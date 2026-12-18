@@ -16,6 +16,7 @@ public partial class DrawerViewModel : ObservableObject
     public IReadOnlyList<ContentProblem> FilteredProblems => Problems
         .Where(problem => ProblemFilter == "All" || problem.Severity.ToString() == ProblemFilter)
         .ToArray();
+    public bool IsProblemsEmpty => Problems.Count == 0;
     public string ProblemSummary =>
         $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} errors · " +
         $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning)} warnings · " +
@@ -77,6 +78,7 @@ public partial class DrawerViewModel : ObservableObject
                 Problems.Add(problem);
         OnPropertyChanged(nameof(FilteredProblems));
         OnPropertyChanged(nameof(ProblemSummary));
+        OnPropertyChanged(nameof(IsProblemsEmpty));
     }
 
     [RelayCommand]
