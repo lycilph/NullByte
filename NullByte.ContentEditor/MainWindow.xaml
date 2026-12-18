@@ -190,9 +190,9 @@
         <Grid Grid.Row="1" x:Name="WorkspaceSurface" SizeChanged="WorkspaceSurface_SizeChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" MinWidth="190" />
-                <ColumnDefinition Width="24" />
+                <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="*" MinWidth="480" />
-                <ColumnDefinition Width="24" />
+                <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="360" MinWidth="300" />
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Margin="0,0,10,0" Background="{DynamicResource PanelBackgroundBrush}"
