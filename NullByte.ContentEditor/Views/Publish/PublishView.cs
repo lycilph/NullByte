@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.ViewModels.Publish;
 
 namespace NullByte.ContentEditor.Views.Publish;
@@ -119,14 +120,6 @@ public sealed class PublishView : UserControl
         {
             Mode = BindingMode.TwoWay
         });
-        ack.SetBinding(IsEnabledProperty, new Binding(nameof(PublishViewModel.WarningCount))
-        {
-            Converter = new System.Windows.Controls.BooleanToVisibilityConverter()
-        });
-        // The checkbox remains available for a publish attempt; the session ignores acknowledgement
-        // unless warnings exist and the acknowledgement revision matches the current validation.
-        ack.ClearValue(IsEnabledProperty);
-
         var publishButton = new Button
         {
             Content = "Publish dirty files",
@@ -161,7 +154,7 @@ public sealed class PublishView : UserControl
         results.Columns.Add(new DataGridTextColumn
         {
             Header = "FILE",
-            Binding = new Binding(nameof(Services.Content.ContentPublishFileResult.FileKey)),
+            Binding = new Binding(nameof(ContentPublishFileResult.FileKey)),
             Width = new DataGridLength(1, DataGridLengthUnitType.Star)
         });
         results.Columns.Add(new DataGridTextColumn
