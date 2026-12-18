@@ -539,7 +539,7 @@ public partial class MainWindow : MetroWindow
         stats.Children.Add(StatCard("51", "Servers", "50 shipped + 1 NEW draft · 69 connections"));
         stats.Children.Add(StatCard("40", "Capabilities", "39 shipped + 1 NEW · 1 authored-only warning", "WarningBrush"));
         stats.Children.Add(StatCard("16", "Milestones", "15 shipped + 1 NEW · 5 empty grants acknowledged", "WarningBrush"));
-        stats.Children.Add(StatCard("1", "Blocking error", "NB5xxx · unknown {host} in events.json", "ErrorBrush"));
+        stats.Children.Add(StatCard("1", "Blocking error", "NB5xxx · unknown {host} in events.json", "DangerBrush"));
 
         var fileRows = new[]
         {
@@ -575,7 +575,7 @@ public partial class MainWindow : MetroWindow
         files.Columns.Add(new DataGridTextColumn { Header = "SCOPE", Binding = new Binding(nameof(OverviewFileRow.Scope)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
 
         var coverage = new UniformGrid { Columns = 2 };
-        coverage.Children.Add(Panel(CoverageItem("✕ ERROR", "Event placeholders match fact payload", "{host} is not supplied by server.hack-completed. This is the single seeded blocker.", "ErrorBrush")));
+        coverage.Children.Add(Panel(CoverageItem("✕ ERROR", "Event placeholders match fact payload", "{host} is not supplied by server.hack-completed. This is the single seeded blocker.", "DangerBrush")));
         coverage.Children.Add(Panel(CoverageItem("✓ PASS", "Server network reachability", "tidelane-exchange is connected through harbor; all shipped servers are reachable.", "AccentBrush")));
         coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Authored-only capability", "market.inspect is granted by the new milestone, but no Core command consumes it yet.", "WarningBrush")));
         coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Milestones granting no capabilities", "Five shipped milestones intentionally grant an empty list; review and acknowledge on Publish.", "WarningBrush")));
@@ -626,7 +626,7 @@ public partial class MainWindow : MetroWindow
         var fileCards = new UniformGrid { Columns = 3 };
         fileCards.Children.Add(FileCard("network.json", "✓ READY", "+ tidelane-exchange and harbor connection", "Reachability and required-port checks pass.", "AccentBrush"));
         fileCards.Children.Add(FileCard("progression.json", "⚠ WARNINGS", "+ market.inspect and first-tidelane-hack milestone", "Authored-only capability and five intentional empty-grant milestones require acknowledgement.", "WarningBrush"));
-        fileCards.Children.Add(FileCard("narrative/events.json", "✕ BLOCKED", "+ system.tidelane-first-hack", "NB5xxx: {host} is not present in the selected fact payload.", "ErrorBrush"));
+        fileCards.Children.Add(FileCard("narrative/events.json", "✕ BLOCKED", "+ system.tidelane-first-hack", "NB5xxx: {host} is not present in the selected fact payload.", "DangerBrush"));
 
         var fixFault = new CheckBox
         {
@@ -647,7 +647,7 @@ public partial class MainWindow : MetroWindow
             Foreground = Brush("PrimaryTextBrush")
         };
         var gateStatus = Label("BLOCKED · 1 error and 2 unacknowledged warnings", 12, true);
-        gateStatus.Foreground = Brush("ErrorBrush");
+        gateStatus.Foreground = Brush("DangerBrush");
         var simulatePublish = new Button
         {
             Content = "Simulate publish eligible files",
@@ -667,7 +667,7 @@ public partial class MainWindow : MetroWindow
             if (hasError)
             {
                 gateStatus.Text = "BLOCKED · 1 error in narrative/events.json";
-                gateStatus.Foreground = Brush("ErrorBrush");
+                gateStatus.Foreground = Brush("DangerBrush");
             }
             else if (!warningsAcknowledged)
             {
