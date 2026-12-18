@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1, F1.2 and F1.4 are complete, including runtime verification; F1.3.1–F1.3.4 implementation is complete, with runtime verification still pending; F2–F5 remain pending.
-Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview implementation complete (runtime verification remains pending for F1.3); F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing, F1.4.4 external-change protection/Output and F1.4.5 shipped-network round-trip verification complete with CI and runtime verification. Malformed network content is handled as structured validation problems rather than crashing validation. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1–F1.4 are complete, including runtime verification; F2–F5 remain pending.
+Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview complete and runtime-verified; F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing, F1.4.4 external-change protection/Output and F1.4.5 shipped-network round-trip verification complete with CI and runtime verification. Malformed network content is handled as structured validation problems rather than crashing validation. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -712,7 +712,7 @@ editor.
 
 ##### F1.3.1 — package switching
 
-**Implementation complete; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Add an explicit **Open Content Package** workflow, selecting a
   `manifest.json` file rather than an arbitrary content file.
@@ -733,7 +733,7 @@ editor.
 
 ##### F1.3.2 — network catalog data
 
-**Implementation complete; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Replace network sample data with actual `network.json` definitions
   from the active package's in-memory working copy.
@@ -750,7 +750,7 @@ editor.
 
 ##### F1.3.3 — detail editing and working-copy integration
 
-**Implementation complete; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Implement server and connection detail editing for the supported
   network fields, with edits applied to immutable definitions in the shared
@@ -767,7 +767,7 @@ editor.
 
 ##### F1.3.4 — JSON preview and integration
 
-**Implementation complete; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Connect the JSON preview to the selected server or connection in the
   current working copy, using readable Web-default JSON with two-space indentation.
@@ -892,9 +892,9 @@ remain assigned to F2/F3.
   publishing workflow, including warning acknowledgement and external-change
   protection (user-confirmed 2026-12-18).
 - [x] Complete repository CI validation, including restore/build/test/format
-  checks (latest CI run #6354 passed before the malformed-data hardening). 
-- [ ] Complete runtime verification of F1.3 package switching, catalog/detail
-  editing and JSON preview before marking all of F1 complete.
+  checks (latest CI run #6361 passed, including malformed-data hardening).
+- [x] Complete runtime verification of F1.3 package switching, catalog/detail
+  editing and JSON preview (user-confirmed 2026-12-18).
 - [x] Review the F1.4 acceptance criteria; F1.4 is complete.
 
 **Exit criteria:** the network catalog supports a complete safe
