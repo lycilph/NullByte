@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Input;
+using System.ComponentModel;
+using NullByte.ContentEditor.ViewModels.Wizards;
 
 namespace NullByte.ContentEditor.Views.Wizards;
 
@@ -10,7 +12,36 @@ public sealed class WizardsView : UserControl
 {
     public WizardsView()
     {
+        DataContextChanged += OnDataContextChanged;
         Content = BuildWizardsPage();
+    }
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.OldValue is WizardsViewModel previous)
+            previous.PropertyChanged -= OnWizardViewModelPropertyChanged;
+
+        if (e.NewValue is WizardsViewModel current)
+        {
+            current.PropertyChanged += OnWizardViewModelPropertyChanged;
+            RenderWizard(current.CurrentWizard);
+        }
+    }
+
+    private void OnWizardViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WizardsViewModel.CurrentWizard) && sender is WizardsViewModel viewModel)
+            RenderWizard(viewModel.CurrentWizard);
+    }
+
+    private void RenderWizard(string? wizard)
+    {
+        Content = wizard switch
+        {
+            "Server" => BuildServerWizard(),
+            "Event" => BuildEventWizard(),
+            _ => BuildWizardsPage()
+        };
     }
 
     private FrameworkElement BuildPage(string eyebrow, string title, string description, params UIElement[] content)
@@ -172,14 +203,8 @@ public sealed class WizardsView : UserControl
 
     private void OpenWizard(string wizard)
     {
-        Content = wizard switch
-        {
-            "Server" => BuildServerWizard(),
-            "Event" => BuildEventWizard(),
-            _ => BuildWizardsPage()
-        };
-        
-        
+        if (DataContext is WizardsViewModel viewModel)
+            viewModel.OpenWizardCommand.Execute(wizard);
     }
 
     private Button BuildWizardBackButton()
@@ -195,7 +220,11 @@ public sealed class WizardsView : UserControl
             BorderBrush = Brush("PanelBorderBrush"),
             BorderThickness = new Thickness(1)
         };
-        back.Click += (_, _) => Content = BuildWizardsPage();
+        back.Click += (_, _) =>
+        {
+            if (DataContext is WizardsViewModel viewModel)
+                viewModel.ReturnToDirectoryCommand.Execute(null);
+        };
         return back;
     }
 
