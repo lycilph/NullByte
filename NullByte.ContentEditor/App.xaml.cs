@@ -4,6 +4,7 @@ using NullByte.ContentEditor.ViewModels.Shell;
 using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.ContentEditor.Services.Navigation;
+using NullByte.ContentEditor.Services.Dialogs;
 using NullByte.ContentEditor.ViewModels.Wizards;
 using NullByte.ContentEditor.ViewModels.Overview;
 using NullByte.ContentEditor.ViewModels.Publish;
@@ -38,6 +39,7 @@ public partial class App : Application
     {
         var registrations = new ServiceCollection();
         registrations.AddSingleton<INavigationService, NavigationService>();
+        registrations.AddSingleton<IDialogService, WpfDialogService>();
         registrations.AddSingleton<ShellViewModel>();
         registrations.AddSingleton<GraphViewModel>();
         registrations.AddSingleton<WorkspaceViewModel>();
