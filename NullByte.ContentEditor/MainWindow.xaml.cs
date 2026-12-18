@@ -532,7 +532,9 @@ public partial class MainWindow : MetroWindow
             var noteText = Label(note, 11);
             noteText.Foreground = Brush(statusKey);
             content.Children.Add(noteText);
-            return Panel(content);
+            var card = Panel(content);
+            card.Margin = new Thickness(0, 0, 10, 0);
+            return card;
         }
 
         var stats = new UniformGrid { Columns = 4 };
@@ -620,7 +622,9 @@ public partial class MainWindow : MetroWindow
             card.Children.Add(header);
             card.Children.Add(Label(summary, 12));
             card.Children.Add(Label(detail, 11));
-            return Panel(card);
+            var surface = Panel(card);
+            surface.Margin = new Thickness(0, 0, 10, 0);
+            return surface;
         }
 
         var fileCards = new UniformGrid { Columns = 3 };
