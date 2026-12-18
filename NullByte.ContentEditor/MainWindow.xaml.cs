@@ -209,9 +209,10 @@ public partial class MainWindow : MetroWindow
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
         Grid.SetColumn(contentColumn, 0);
-        Grid.SetColumn(preview, 1);
+        var previewPanel = Panel(preview);
+        Grid.SetColumn(previewPanel, 1);
         body.Children.Add(contentColumn);
-        body.Children.Add(Panel(preview));
+        body.Children.Add(previewPanel);
 
         var stepStatus = Label("Step 1 of 5 · Choose a template", 11);
         stepStatus.VerticalAlignment = VerticalAlignment.Center;
