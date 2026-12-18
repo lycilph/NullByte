@@ -988,26 +988,7 @@ public partial class ShellWindow : MetroWindow
         JsonPanel.Text = row.JsonPreview;
     }
 
-    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K)
-        {
-            SearchBox.Focus();
-            SearchBox.SelectAll();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Oem2 && !SearchBox.IsKeyboardFocusWithin)
-        {
-            SearchBox.Focus();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocusWithin)
-        {
-            SearchBox.Clear();
-            CatalogGrid.Focus();
-            e.Handled = true;
-        }
-    }
+
 
     private static Dictionary<string, ObservableCollection<CatalogRow>> CreateSampleCatalogs()
     {
