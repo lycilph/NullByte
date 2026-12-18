@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Tests.Services.Content;
@@ -47,6 +48,28 @@ public sealed class ContentEditorStoreTests
 
         Assert.NotNull(result.Files.Single(file => file.Key == "images").Error);
         Assert.True(result.Files.Single(file => file.Key == "network").IsLoaded);
+    }
+
+    [Fact]
+    public void PublishFile_ValidDefinition_ReplacesDeclaredFileWithIndentedWebJson()
+    {
+        using var content = new TemporaryContentDirectory();
+        content.WriteManifest();
+        content.Write("network.json", """{"servers":[],"connections":[]}""");
+        var store = new ContentEditorStore(content.Root);
+        var definition = new
+        {
+            servers = new[] { new { hostname = "edge-kiosk", isHomeServer = false } },
+            connections = Array.Empty<object>()
+        };
+
+        store.PublishFile("network", definition);
+
+        var json = File.ReadAllText(Path.Combine(content.Root, "network.json"));
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("edge-kiosk", document.RootElement.GetProperty("servers")[0].GetProperty("hostname").GetString());
+        Assert.Contains(Environment.NewLine + "  \"servers\"", json);
+        Assert.Empty(Directory.GetFiles(content.Root, "*.tmp", SearchOption.AllDirectories));
     }
 
     private sealed class TemporaryContentDirectory : IDisposable
