@@ -1,40 +1,70 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.ContentEditor.Services.Navigation;
+using NullByte.ContentEditor.ViewModels.Workspace;
+using NullByte.ContentEditor.ViewModels.Graph;
+using NullByte.ContentEditor.ViewModels.Wizards;
+using NullByte.ContentEditor.ViewModels.Overview;
+using NullByte.ContentEditor.ViewModels.Publish;
 
 namespace NullByte.ContentEditor.ViewModels.Shell;
 
-/// <summary>
-/// Owns shell navigation state and forwards navigation intent to the WPF shell.
-/// View construction remains in the view layer and is resolved in a later F1.1 step.
-/// </summary>
+/// <summary>Owns persistent shell state and selects feature view models through navigation.</summary>
 public partial class ShellViewModel : ObservableObject
 {
-    public WorkspaceViewModel Workspace { get; }
-
     private readonly INavigationService navigationService;
+    private readonly GraphViewModel graph;
+    private readonly WizardsViewModel wizards;
+    private readonly OverviewViewModel overview;
+    private readonly PublishViewModel publish;
+    private object activeSurface;
 
-    public ShellViewModel(WorkspaceViewModel workspace, INavigationService navigationService)
+    public WorkspaceViewModel Workspace { get; }
+    public object ActiveSurface
     {
-        Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
-        this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
-        currentSurface = navigationService.CurrentSurface;
-        navigationService.SurfaceChanged += OnSurfaceChanged;
+        get => activeSurface;
+        private set => SetProperty(ref activeSurface, value);
     }
 
-    private void OnSurfaceChanged(object? sender, string surface) => CurrentSurface = surface;
+    public ShellViewModel(WorkspaceViewModel workspace, GraphViewModel graph, WizardsViewModel wizards,
+        OverviewViewModel overview, PublishViewModel publish, INavigationService navigationService)
+    {
+        Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+        this.graph = graph ?? throw new ArgumentNullException(nameof(graph));
+        this.wizards = wizards ?? throw new ArgumentNullException(nameof(wizards));
+        this.overview = overview ?? throw new ArgumentNullException(nameof(overview));
+        this.publish = publish ?? throw new ArgumentNullException(nameof(publish));
+        this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+        activeSurface = Workspace;
+        currentSurface = navigationService.CurrentSurface;
+        navigationService.SurfaceChanged += OnSurfaceChanged;
+        SelectSurface(currentSurface);
+    }
+
+    private void OnSurfaceChanged(object? sender, string surface) => SelectSurface(surface);
+
+    private void SelectSurface(string surface)
+    {
+        CurrentSurface = surface;
+        ActiveSurface = surface switch
+        {
+            "Workspace" => Workspace,
+            "Graph" => graph,
+            "Wizards" => wizards,
+            "Overview" => overview,
+            "Publish" => publish,
+            _ => throw new ArgumentOutOfRangeException(nameof(surface), surface, "Unknown editor surface.")
+        };
+    }
 
     [ObservableProperty]
     private string currentSurface = "Workspace";
 
     public string CurrentSurfaceLabel => $"  /  {CurrentSurface.ToUpperInvariant()}";
-
     partial void OnCurrentSurfaceChanged(string value) => OnPropertyChanged(nameof(CurrentSurfaceLabel));
 
     [ObservableProperty]
     private bool isDrawerExpanded = true;
-
     [ObservableProperty]
     private string selectedDrawerTab = "Problems";
 
@@ -70,7 +100,6 @@ public partial class ShellViewModel : ObservableObject
         ArgumentException.ThrowIfNullOrWhiteSpace(tab);
         if (tab is not ("Problems" or "JSON" or "Output"))
             throw new ArgumentOutOfRangeException(nameof(tab), tab, "Unknown drawer tab.");
-
         SelectedDrawerTab = tab;
     }
 
@@ -80,5 +109,4 @@ public partial class ShellViewModel : ObservableObject
         ArgumentException.ThrowIfNullOrWhiteSpace(surface);
         navigationService.Navigate(surface);
     }
-
 }

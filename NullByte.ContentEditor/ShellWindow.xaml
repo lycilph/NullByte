@@ -226,9 +226,7 @@
             </Grid>
         </Border>
 
-        <ContentControl Grid.Row="1" x:Name="WorkspaceSurface" Content="{Binding Workspace}" />
-
-        <ContentControl x:Name="PageHost" Grid.Row="1" Visibility="Collapsed" />
+        <ContentControl Grid.Row="1" Content="{Binding ActiveSurface}" />
 
         <Border Grid.Row="2" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,1,0,0">

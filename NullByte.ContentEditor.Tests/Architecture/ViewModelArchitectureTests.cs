@@ -1,6 +1,9 @@
 using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Shell;
 using NullByte.ContentEditor.ViewModels.Workspace;
+using NullByte.ContentEditor.ViewModels.Wizards;
+using NullByte.ContentEditor.ViewModels.Overview;
+using NullByte.ContentEditor.ViewModels.Publish;
 using System.Reflection;
 using System.Windows;
 
@@ -13,21 +16,14 @@ public sealed class ViewModelArchitectureTests
     {
         var viewModels = new[]
         {
-            typeof(ShellViewModel),
-            typeof(WorkspaceViewModel),
-            typeof(GraphViewModel)
+            typeof(ShellViewModel), typeof(WorkspaceViewModel), typeof(GraphViewModel),
+            typeof(WizardsViewModel), typeof(OverviewViewModel), typeof(PublishViewModel)
         };
-
         foreach (var viewModel in viewModels)
         {
-            var publicPropertyTypes = viewModel.GetProperties(BindingFlags.Instance | BindingFlags.Public)
-                .Select(property => property.PropertyType);
-            var constructorParameterTypes = viewModel.GetConstructors()
-                .SelectMany(constructor => constructor.GetParameters())
-                .Select(parameter => parameter.ParameterType);
-
-            Assert.DoesNotContain(publicPropertyTypes.Concat(constructorParameterTypes),
-                type => typeof(FrameworkElement).IsAssignableFrom(type));
+            var publicPropertyTypes = viewModel.GetProperties(BindingFlags.Instance | BindingFlags.Public).Select(property => property.PropertyType);
+            var constructorParameterTypes = viewModel.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType);
+            Assert.DoesNotContain(publicPropertyTypes.Concat(constructorParameterTypes), type => typeof(FrameworkElement).IsAssignableFrom(type));
         }
     }
 }

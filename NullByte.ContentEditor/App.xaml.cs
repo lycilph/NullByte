@@ -4,6 +4,9 @@ using NullByte.ContentEditor.ViewModels.Shell;
 using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.ContentEditor.Services.Navigation;
+using NullByte.ContentEditor.ViewModels.Wizards;
+using NullByte.ContentEditor.ViewModels.Overview;
+using NullByte.ContentEditor.ViewModels.Publish;
 using System.Windows;
 
 namespace NullByte.ContentEditor;
@@ -37,6 +40,9 @@ public partial class App : Application
         registrations.AddSingleton<ShellViewModel>();
         registrations.AddSingleton<GraphViewModel>();
         registrations.AddSingleton<WorkspaceViewModel>();
+        registrations.AddSingleton<WizardsViewModel>();
+        registrations.AddSingleton<OverviewViewModel>();
+        registrations.AddSingleton<PublishViewModel>();
         registrations.AddSingleton<ShellWindow>();
         return registrations.BuildServiceProvider();
     }

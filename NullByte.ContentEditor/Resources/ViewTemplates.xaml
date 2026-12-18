@@ -3,11 +3,26 @@
                     xmlns:graphVm="clr-namespace:NullByte.ContentEditor.ViewModels.Graph"
                     xmlns:graphView="clr-namespace:NullByte.ContentEditor"
                     xmlns:workspaceVm="clr-namespace:NullByte.ContentEditor.ViewModels.Workspace"
-                    xmlns:workspaceView="clr-namespace:NullByte.ContentEditor.Views.Workspace">
+                    xmlns:workspaceView="clr-namespace:NullByte.ContentEditor.Views.Workspace"
+                    xmlns:wizardsVm="clr-namespace:NullByte.ContentEditor.ViewModels.Wizards"
+                    xmlns:wizardsView="clr-namespace:NullByte.ContentEditor.Views.Wizards"
+                    xmlns:overviewVm="clr-namespace:NullByte.ContentEditor.ViewModels.Overview"
+                    xmlns:overviewView="clr-namespace:NullByte.ContentEditor.Views.Overview"
+                    xmlns:publishVm="clr-namespace:NullByte.ContentEditor.ViewModels.Publish"
+                    xmlns:publishView="clr-namespace:NullByte.ContentEditor.Views.Publish">
     <DataTemplate DataType="{x:Type workspaceVm:WorkspaceViewModel}">
         <workspaceView:WorkspaceView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type graphVm:GraphViewModel}">
         <graphView:GraphAtlasView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type wizardsVm:WizardsViewModel}">
+        <wizardsView:WizardsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type overviewVm:OverviewViewModel}">
+        <overviewView:OverviewView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type publishVm:PublishViewModel}">
+        <publishView:PublishView />
     </DataTemplate>
 </ResourceDictionary>
