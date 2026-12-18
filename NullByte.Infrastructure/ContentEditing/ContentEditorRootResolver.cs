@@ -52,6 +52,24 @@ public sealed class ContentEditorRootResolver
         return root;
     }
 
+    /// <summary>Resolves and validates a package root from an explicitly selected manifest file.</summary>
+    public string ValidateManifestPath(string manifestPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(manifestPath);
+        var fullPath = Path.GetFullPath(manifestPath);
+        if (!string.Equals(Path.GetFileName(fullPath), "manifest.json", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Select the package's manifest.json file.", nameof(manifestPath));
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("The selected manifest.json file does not exist.", fullPath);
+
+        var root = Path.GetDirectoryName(fullPath)
+            ?? throw new ArgumentException("The selected manifest does not have a containing directory.", nameof(manifestPath));
+        if (IsBuildOutputPath(root))
+            throw new InvalidOperationException($"'{root}' is inside a bin output directory. Select source content instead.");
+
+        return Path.GetFullPath(root);
+    }
+
     public void Save(string contentRoot)
     {
         var root = ValidateExplicitRoot(contentRoot);
