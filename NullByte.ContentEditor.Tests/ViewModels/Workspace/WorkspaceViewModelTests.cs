@@ -162,6 +162,21 @@ public sealed class WorkspaceViewModelTests
     }
 
     [Fact]
+    public void NavigateToProblem_ServerProblem_SelectsItsCatalogItem()
+    {
+        var session = CreateSession(invalidGateway: true);
+        var viewModel = new WorkspaceViewModel(session);
+        var problem = Assert.Single(session.Problems);
+
+        viewModel.NavigateToProblem(problem);
+
+        Assert.Equal("Servers", viewModel.SelectedCategory);
+        Assert.Equal("edge-kiosk", viewModel.SelectedRow?.Id);
+        Assert.Contains(viewModel.SelectedProblems, item => item.Path == problem.Path);
+        Assert.Equal(problem.Path, viewModel.SelectedProblemPath);
+    }
+
+    [Fact]
     public void SessionChanged_RefreshesNetworkCatalog()
     {
         var session = CreateSession();
