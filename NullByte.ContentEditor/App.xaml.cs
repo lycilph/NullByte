@@ -1,16 +1,37 @@
 using ControlzEx.Theming;
+using Microsoft.Extensions.DependencyInjection;
+using NullByte.ContentEditor.ViewModels.Shell;
 using System.Windows;
 
 namespace NullByte.ContentEditor;
 
 public partial class App : Application
 {
+    private ServiceProvider? services;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        // Match the game's ThemeService: apply the MahApps Dark.Green theme
-        // after the application resources have been loaded.
+        services = ConfigureServices();
         ThemeManager.Current.ChangeTheme(this, "Dark.Green");
+
+        var shell = services.GetRequiredService<MainWindow>();
+        MainWindow = shell;
+        shell.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        services?.Dispose();
+        base.OnExit(e);
+    }
+
+    private static ServiceProvider ConfigureServices()
+    {
+        var registrations = new ServiceCollection();
+        registrations.AddSingleton<ShellViewModel>();
+        registrations.AddSingleton<MainWindow>();
+        return registrations.BuildServiceProvider();
     }
 }
