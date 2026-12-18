@@ -47,8 +47,8 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(ContentEditorLayer, ScriptingLayer);
         CheckLayerDoesNotDependOn(ContentEditorLayer, ScriptApiLayer);
 
-        // ArchUnitNET can report shared source-generator helper types from CommunityToolkit.Mvvm
-        // as Presentation dependencies. The assembly reference is the actual project boundary.
+        // CommunityToolkit.Mvvm emits identically named helper types into both WPF assemblies.
+        // ArchUnitNET conflates those generated types, so check the compiled assembly reference instead.
         Assert.DoesNotContain(
             PresentationAssembly.GetName().Name,
             ContentEditorAssembly.GetReferencedAssemblies().Select(assembly => assembly.Name));
