@@ -34,6 +34,7 @@
                             <ComboBoxItem Tag="Info" Content="Information" />
                         </ComboBox>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
                             <ItemsControl ItemsSource="{Binding FilteredProblems}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -63,7 +64,8 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Text="No problems in the active package." Foreground="{DynamicResource SecondaryTextBrush}"
-                                       Visibility="{Binding Problems.Count, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                       Visibility="{Binding IsProblemsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </StackPanel>
                         </ScrollViewer>
                     </Grid>
                     <Grid x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
