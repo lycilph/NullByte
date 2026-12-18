@@ -1,9 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.3 — UI-first implementation plan agreed 2026-12-17.
-Updated on `feature/content-editor-chatgpt` before implementation. Original
-functional requirements remain; §12 now tracks the UI-first work and the
-functional phases that follow visual acceptance.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. Functional phases F1–F5 remain pending.
+Updated on `feature/content-editor-wpf-ui`. Original functional requirements remain; §12 tracks the completed UI-first work and the functional phases that follow.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -93,13 +91,13 @@ everything and writes the source files under `Content/` atomically.
   `progression.json`, `activities.json`, `balance.json`, `factions.json`,
   `augmentations.json`, `narrative/{events,discoveries,dialogue,images}.json`.
 - **Typed definitions** (`NullByte.Content`): init-only `record`s (e.g.
-  `ServerDefinition`, `MilestoneDefinition`; item types dropped the `Content`
-  infix in the #262 vocabulary refactor, roots keep `*ContentDefinition`) —
-  immutable, so the editor's mutable view models map to definitions on
-  validate/publish. `progression.json`'s root is `ProgressionContentDefinition`
-  (capabilities/systems/milestones/programs); the similarly named
-  `ProgressionCatalogContentDefinition.cs` file holds the faction/augmentation
-  roots and is out of the v1 slice.
+  `ServerDefinition`, `MilestoneDefinition`; item types dropped the
+  `Content` infix in the #262 vocabulary refactor, roots keep
+  `*ContentDefinition`) — immutable, so the editor's mutable view models map
+  to definitions on validate/publish. `progression.json`'s root is
+  `ProgressionContentDefinition` (capabilities/systems/milestones/programs);
+  the similarly named `ProgressionCatalogContentDefinition.cs` file holds
+  the faction/augmentation roots and is out of the v1 slice.
 - **Validators** to reuse as-is: `NetworkContentValidator`,
   `ProgressionContentValidator` / `ProgressionCatalogContentValidator`,
   `NarrativeContentValidator`, `ImageCatalogValidator`,
@@ -119,10 +117,10 @@ everything and writes the source files under `Content/` atomically.
 - **JSON conventions on disk:** files are camelCase, two-space indented.
   Runtime providers deserialize with `JsonSerializerDefaults.Web` +
   `PropertyNameCaseInsensitive` (not indented; read-only). Publish
-  serialization is owned by the editor store: Web defaults + `WriteIndented`.
-  Record declaration order differs from file order for some types (e.g.
-  `ServerDefinition.IsHomeServer`), so a no-op publish can normalize
-  formatting once — see the amended §10.
+  serialization is owned by the editor store: Web defaults +
+  `WriteIndented`. Record declaration order differs from file order for
+  some types (e.g. `ServerDefinition.IsHomeServer`), so a no-op publish can
+  normalize formatting once — see the amended §10.
 
 ## 5. Architecture and boundaries
 
@@ -175,10 +173,11 @@ that touches the file system:
 because the *game UI* consumes Core DTOs. This exe is not the game UI: its
 entire job is authoring Content definitions. The rule for the new assembly
 is therefore **added, not weakened**: `NullByte.ContentEditor` may depend
-on `NullByte.Content` and `NullByte.Infrastructure`, and must not depend on
-Domain, Core, Presentation, Scripting or ScriptApi. A `ContentEditorAssemblyMarker`
-and a `Check_ContentEditorLayer_…` ArchUnitNET test are part of Phase 1,
-and the decision is recorded in `DECISIONS.md`. No existing rule changes.
+on `NullByte.Content` and `NullByte.Infrastructure`, and must not depend
+on Domain, Core, Presentation, Scripting or ScriptApi. A
+`ContentEditorAssemblyMarker` and a `Check_ContentEditorLayer_…` ArchUnitNET
+test are part of Phase 1, and the decision is recorded in `DECISIONS.md`.
+No existing rule changes.
 
 ### 5.3 Presentation (exe) structure
 
@@ -196,9 +195,9 @@ Following `WPF_CONVENTIONS.md`, applied inside the new project:
 - **Shared theme/resources:** both `NullByte.Presentation` and
   `NullByte.ContentEditor` consume `NullByte.Wpf.Resources`, a WPF resource
   class library. It owns the shared Dark/Light theme dictionaries, theme brush
-  keys, common control styles (buttons, panels, typography, inputs and tables)
-  and genuinely reusable templates. Both applications retain their own
-  composition roots, application-specific resources, views and templates.
+  keys, common control styles (buttons, panels, typography, inputs and
+  tables) and genuinely reusable templates. Both applications retain their
+  own composition roots, application-specific resources, views and templates.
   The shared library must not reference either application or contain
   application/game logic. Theme-dependent properties use `DynamicResource`;
   resource keys remain consistent between Dark and Light themes.
@@ -430,8 +429,6 @@ feature branch created from this documentation branch.
 
 ### Phase U1 — shared WPF visual foundation
 
-
-
 - [x] Create `NullByte.Wpf.Resources` as a WPF resource class library.
 - [x] Move the existing game's Dark/Light theme dictionaries and shared
   brushes into the library without changing their visual values.
@@ -480,41 +477,74 @@ the shared theme. CI run [#6027](https://github.com/lycilph/NullByte/actions/run
 for a user visual review. Selection, resizing and sample-data presentation
 work; content files remain untouched.
 
-**Accepted:** 2026-12-17 on `feature/content-editor-wpf-ui`. The user reviewed
-the running editor and accepted the workspace, including the game-matched
-Metro title bar and window-command buttons. The prototype remains
-presentation-only; no content files or persistence workflows were changed.
-CI run [#50148327385](https://github.com/lycilph/NullByte/actions/runs/50148327385) passed.
+**Accepted:** 2026-12-17 on `feature/content-editor-wpf-ui`. The user
+reviewed the running editor and accepted the workspace, including the
+game-matched Metro title bar and window-command buttons. The prototype
+remains presentation-only; no content files or persistence workflows were
+changed. CI run [#50148327385](https://github.com/lycilph/NullByte/actions/runs/50148327385) passed.
 
 ### Phase U3 — remaining mockup surfaces
 
-- [ ] Implement the Graph Atlas shell and representative Nodify graph.
-- [ ] Implement graph layer selection, node selection and inspector visuals.
-- [ ] Implement the server wizard's steps and representative network preview.
-- [ ] Implement the narrative event wizard and styled terminal/journal preview.
-- [ ] Implement the content Overview surface.
-- [ ] Implement the Publish/diff/validation-gate surface.
-- [ ] Implement navigation between all surfaces and consistent shared shell
-  state, using representative data only.
-- [ ] Compare each WPF surface with its corresponding HTML page and refine.
+- [x] Implement the Graph Atlas shell and representative Nodify graph.
+- [x] Implement graph layer selection, node selection and inspector visuals.
+- [x] Implement the server wizard's steps and representative network preview.
+- [x] Implement the narrative event wizard and styled terminal/journal preview.
+- [x] Implement the content Overview surface.
+- [x] Implement the Publish/diff/validation-gate surface.
+- [x] Implement the Wizards directory with functional wizard cards and
+  clearly identified planned wizard cards.
+- [x] Add navigation sections for all current content files, with suitable
+  read-only treatment for manifest metadata and settings.
+- [x] Implement consistent tab navigation, breadcrumbs and header actions
+  across the surfaces.
+- [x] Implement the collapsible bottom drawer and representative Problems,
+  JSON and Output tabs.
+- [x] Refine workspace panel spacing, splitter dimensions, details-panel
+  treatment, card spacing and page-width constraints.
+- [x] Compare the WPF surfaces with their corresponding HTML mockups and
+  refine the visual presentation.
 
 **Exit criteria:** every principal page in `proposal-combined-hybrid/` has
-a WPF visual counterpart. Graph editing, content mutation and publishing
-may still be simulated.
+a WPF visual counterpart. The Graph Atlas, wizards, directory, Overview and
+Publish surfaces are present; graph editing, content mutation and publishing
+remain simulated. Planned wizard cards are intentionally non-interactive.
+
+**Accepted:** 2026-12-18 on `feature/content-editor-wpf-ui`. The user
+visually reviewed and accepted the current U3 implementation, including the
+Graph Atlas, Wizards directory and wizard flows, Overview, Publish, content
+navigation, collapsible drawer and workspace refinements. All U3 deliverables
+remain presentation-only.
 
 ### Phase U4 — visual acceptance and refinement
 
-- [ ] Review all principal screens against the HTML mockup at equivalent
-  window sizes.
-- [ ] Verify Dark and Light themes across all screens.
-- [ ] Verify resizing, minimum window sizes, high-DPI scaling and clipping.
-- [ ] Audit keyboard navigation, focus visuals and overlay dismissal.
-- [ ] Verify shared resource changes have not altered the game's appearance.
-- [ ] Capture/review final screenshots and record acceptance before starting
-  functional content-editor implementation.
+- [x] Review all principal screens against the HTML mockup at equivalent
+  window sizes: Workspace, Graph Atlas, Wizards directory, Server wizard,
+  Narrative event wizard, Overview and Publish.
+- [x] Verify Dark and Light theme presentation across the screens.
+- [x] Verify resizing, minimum window behaviour, high-DPI scaling and
+  content clipping.
+- [x] Verify workspace splitter behaviour and bottom-drawer resizing and
+  collapse.
+- [x] Check for unwanted scrollbars, horizontal overflow and content
+  extending beyond the available window width.
+- [x] Audit keyboard navigation, focus visuals and overlay dismissal.
+- [x] Verify visible controls behave consistently with their prototype
+  status; planned wizard cards are clearly non-interactive.
+- [x] Verify titlebar, window controls and the Content Editor application
+  icon.
+- [x] Verify shared resource changes have not altered the game's appearance.
+- [x] Record visual acceptance and the boundary between the UI prototype
+  and subsequent functional implementation.
 
-**Exit criteria:** the WPF visual prototype is explicitly accepted. Record
-remaining visual differences or deferred UI details before functional work.
+**Exit criteria:** the WPF visual prototype is explicitly accepted. Any
+remaining differences or deferred details are recorded before functional
+work begins.
+
+**Accepted:** 2026-12-18 on `feature/content-editor-wpf-ui`. The user
+confirmed that the visual review was complete and accepted the current
+state. U4 is closed; functional content-editor implementation may proceed
+under F1–F5. No functional editing, persistence or publishing behaviour is
+implied by this visual acceptance.
 
 ### Phase F1–F5 — functional implementation (after visual acceptance)
 
@@ -601,5 +631,3 @@ project-local `Infrastructure/`, deterministic fakes; no wall-clock sleeps):
    dialogue-tree surface is out of scope.
 5. **Exe distribution in-repo:** yes — built by `dotnet build NullByte.slnx`
    (dev-only), launched via `dotnet run --project NullByte.ContentEditor`.
-
-
