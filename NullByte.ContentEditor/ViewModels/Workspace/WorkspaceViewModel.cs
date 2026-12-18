@@ -107,6 +107,10 @@ public partial class WorkspaceViewModel : ObservableObject
             || row.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
             || row.Primary.Contains(query, StringComparison.OrdinalIgnoreCase)
             || row.Secondary.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Ports.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Connections.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.References.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Validation.Contains(query, StringComparison.OrdinalIgnoreCase)
             || row.State.Contains(query, StringComparison.OrdinalIgnoreCase));
 
         if (contentSession is not null && IsNetworkCatalog)
@@ -265,7 +269,7 @@ public partial class WorkspaceViewModel : ObservableObject
         return SortDescending ? sorted.Reverse() : sorted;
     }
 
-    private static string FormatMoney(double value) => $"{value:N0}";
+    private static string FormatMoney(double value) => "$" + value.ToString("N0");
 
     private static string FormatValidation(IReadOnlyCollection<NetworkContentValidationError> errors) =>
         errors.Count == 0 ? "✓ Valid" : $"✕ {errors.Count} error(s): {errors.First().Message}";
