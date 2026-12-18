@@ -29,7 +29,7 @@ public partial class WorkspaceView : UserControl
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == "SelectedProblemPath")
-            Dispatcher.BeginInvoke(FocusProblemField, DispatcherPriority.Loaded);
+            Dispatcher.BeginInvoke(new Action(FocusProblemField), DispatcherPriority.Loaded);
     }
 
     private void FocusProblemField()
