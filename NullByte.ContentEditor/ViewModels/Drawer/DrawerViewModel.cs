@@ -17,6 +17,11 @@ public partial class DrawerViewModel : ObservableObject
         .Where(problem => ProblemFilter == "All" || problem.Severity.ToString() == ProblemFilter)
         .ToArray();
     public bool IsFilteredProblemsEmpty => FilteredProblems.Count == 0;
+    public IReadOnlyList<ProblemGroup> ProblemGroups => FilteredProblems
+        .GroupBy(problem => problem.Severity)
+        .OrderBy(group => group.Key)
+        .Select(group => new ProblemGroup(group.Key, group.ToArray()))
+        .ToArray();
     public string ProblemSummary =>
         $"{CountLabel(ContentProblemSeverity.Error, "error")} · " +
         $"{CountLabel(ContentProblemSeverity.Warning, "warning")} · " +
@@ -25,7 +30,9 @@ public partial class DrawerViewModel : ObservableObject
     private string CountLabel(ContentProblemSeverity severity, string label)
     {
         var count = Problems.Count(problem => problem.Severity == severity);
-        return $"{count} {label}{(count == 1 ? string.Empty : "s")}";
+        return severity == ContentProblemSeverity.Info
+            ? $"{count} {label}"
+            : $"{count} {label}{(count == 1 ? string.Empty : "s")}";
     }
 
     public DrawerViewModel(WorkspaceViewModel workspace, IContentSessionService? contentSession = null)
@@ -75,6 +82,7 @@ public partial class DrawerViewModel : ObservableObject
     partial void OnProblemFilterChanged(string value)
     {
         OnPropertyChanged(nameof(FilteredProblems));
+        OnPropertyChanged(nameof(ProblemGroups));
         OnPropertyChanged(nameof(IsFilteredProblemsEmpty));
     }
 
@@ -87,6 +95,7 @@ public partial class DrawerViewModel : ObservableObject
             foreach (var problem in contentSession.Problems)
                 Problems.Add(problem);
         OnPropertyChanged(nameof(FilteredProblems));
+        OnPropertyChanged(nameof(ProblemGroups));
         OnPropertyChanged(nameof(ProblemSummary));
         OnPropertyChanged(nameof(IsFilteredProblemsEmpty));
     }
@@ -111,3 +120,5 @@ public partial class DrawerViewModel : ObservableObject
         SelectedDrawerTab = tab;
     }
 }
+
+public sealed record ProblemGroup(ContentProblemSeverity Severity, IReadOnlyList<ContentProblem> Problems);
