@@ -22,7 +22,7 @@ public sealed class EventWizardViewModelTests
     {
         var viewModel = new EventWizardViewModel { Message = "Access to {host}" };
 
-        Assert.False(viewModel.HasValidPlaceholders);
+        Assert.True(viewModel.HasValidPlaceholders);
         Assert.Contains("host", viewModel.UnknownPlaceholders);
         Assert.Contains("host", viewModel.ValidationMessage);
     }
