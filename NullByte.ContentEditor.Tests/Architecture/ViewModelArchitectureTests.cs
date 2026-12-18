@@ -18,7 +18,7 @@ public sealed class ViewModelArchitectureTests
         var viewModels = new[]
         {
             typeof(ShellViewModel), typeof(WorkspaceViewModel), typeof(GraphViewModel),
-            typeof(WizardsViewModel), typeof(OverviewViewModel), typeof(PublishViewModel), typeof(DrawerViewModel)
+            typeof(WizardsViewModel), typeof(ServerWizardViewModel), typeof(EventWizardViewModel), typeof(OverviewViewModel), typeof(PublishViewModel), typeof(DrawerViewModel)
         };
         foreach (var viewModel in viewModels)
         {
