@@ -10,6 +10,7 @@ public partial class WorkspaceViewModel : ObservableObject
 {
     private readonly Dictionary<string, ObservableCollection<CatalogRow>> catalogs = CreateSampleCatalogs();
     private readonly IContentSessionService? contentSession;
+    private string? selectedProblemPath;
 
     public ObservableCollection<CatalogRow> FilteredRows { get; } = [];
 
@@ -45,7 +46,7 @@ public partial class WorkspaceViewModel : ObservableObject
         .Where(problem => problem.FileKey == "network" && problem.ItemId is not null
             && problem.ItemId.Equals(SelectedRow?.Id, StringComparison.OrdinalIgnoreCase))
         .ToArray() ?? [];
-    public string SelectedProblemPath => SelectedProblems.FirstOrDefault()?.Path ?? string.Empty;
+    public string SelectedProblemPath => selectedProblemPath ?? SelectedProblems.FirstOrDefault()?.Path ?? string.Empty;
     public bool IsServerCatalog => SelectedCategory == "Servers";
     public bool IsConnectionCatalog => SelectedCategory == "Connections";
     public string SelectedRowSubtitle => SelectedRow is null ? string.Empty : $"{SelectedRow.Kind} · {SelectedRow.State}";
@@ -71,6 +72,7 @@ public partial class WorkspaceViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectedRowSubtitle));
         Detail.Select(value);
+        selectedProblemPath = null;
         OnPropertyChanged(nameof(SelectedProblems));
         OnPropertyChanged(nameof(SelectedProblemPath));
         RefreshJsonPreview();
@@ -128,6 +130,7 @@ public partial class WorkspaceViewModel : ObservableObject
                 SelectedRow = row;
         }
 
+        selectedProblemPath = problem.Path;
         OnPropertyChanged(nameof(SelectedProblems));
         OnPropertyChanged(nameof(SelectedProblemPath));
     }
