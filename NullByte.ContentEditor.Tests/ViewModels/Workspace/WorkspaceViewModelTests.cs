@@ -105,7 +105,7 @@ public sealed class WorkspaceViewModelTests
 
         var viewModel = new WorkspaceViewModel(session);
 
-        var row = Assert.Single(viewModel.FilteredRows.Where(item => item.Id == "edge-kiosk"));
+        var row = Assert.Single(viewModel.FilteredRows, item => item.Id == "edge-kiosk");
         Assert.True(row.IsDraft);
         Assert.Contains("Draft", row.State);
     }
@@ -116,7 +116,7 @@ public sealed class WorkspaceViewModelTests
         var session = CreateSession(invalidGateway: true);
         var viewModel = new WorkspaceViewModel(session);
 
-        var row = Assert.Single(viewModel.FilteredRows.Where(item => item.Id == "edge-kiosk"));
+        var row = Assert.Single(viewModel.FilteredRows, item => item.Id == "edge-kiosk");
 
         Assert.StartsWith("✕", row.Validation);
     }
