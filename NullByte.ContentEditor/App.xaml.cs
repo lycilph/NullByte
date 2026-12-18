@@ -12,6 +12,7 @@ using NullByte.ContentEditor.ViewModels.Shell;
 using NullByte.ContentEditor.ViewModels.Wizards;
 using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.Infrastructure.ContentEditing;
+using System.IO;
 using System.Windows;
 
 namespace NullByte.ContentEditor;
