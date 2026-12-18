@@ -278,10 +278,17 @@ public static class CatalogDefinitionRegistry
     private static readonly IReadOnlyDictionary<string, CatalogDefinition> ByCategory =
         All.ToDictionary(definition => definition.Category, StringComparer.OrdinalIgnoreCase);
 
-    public static bool TryGet(string category, out CatalogDefinition? definition)
+    public static bool TryGet(string category, out CatalogDefinition definition)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(category);
-        return ByCategory.TryGetValue(category, out definition);
+        if (ByCategory.TryGetValue(category, out var registeredDefinition))
+        {
+            definition = registeredDefinition;
+            return true;
+        }
+
+        definition = null!;
+        return false;
     }
 
     public static CatalogDefinition Get(string category) =>
