@@ -505,9 +505,25 @@ The guarantee is persisted with progression state. Saves that do not contain the
 
 ## 58. External integration starts stopped and is controlled at runtime
 
-**Decision:** The external integration host starts in the stopped state by default. It is not automatically started with the game. Users start, stop and restart it from the in-game Settings screen while the game session remains active.
+**Decision:** The external integration host starts in the stopped state by default. Automatic startup is opt-in through the "Start integration when NullByte launches" setting, which is off by default; without it the host is not automatically started with the game. Users can also start, stop and restart the host from the in-game Settings screen while the game session remains active.
 
-**Rationale:** External access should be opt-in for each running game session, with an explicit user-controlled security boundary. Keeping the host independent of the game lifecycle also allows it to be restarted without interrupting gameplay.
+**Rationale:** External access should be opt-in for each running game session, with an explicit user-controlled security boundary. The startup setting lets a player who regularly uses an external editor grant that consent once; keeping the default off preserves per-session opt-in. Keeping the host independent of the game lifecycle also allows it to be restarted without interrupting gameplay.
+
+**Consequences:** By default, application startup does not bind a local port or publish a discovery document. When the startup setting is enabled, the application starts the host through `IExternalIntegrationHost.StartAsync`; a start failure is traced but does not prevent the application from launching. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
+
+## 59. Script launch arguments are exposed through nb.Args
+
+**Decision:** Expose the arguments supplied to a script process as `IReadOnlyList<string> Args` on the public `IScriptApi`, accessed as `nb.Args`. The scripting host copies the process launch arguments into a read-only collection when constructing the API adapter. Scripts without arguments receive an empty list. The existing generated entry point and runner argument parameter remain unchanged; `nb.Args` is the supported public access path.
+
+**Rationale:** The process model already carries arguments through terminal, VS Code, child-process launches and save/restart records. Exposing them on the API restores the practical functionality available in the legacy scripting runtime without adding another argument transport or changing the compiler entry point.
+
+**Consequences:** Scripts can use `nb.Args[index]`, `nb.Args.Count` and normal LINQ operations. Arguments remain ordered strings, including empty strings and strings containing spaces. The collection cannot be mutated through the public API. The property has no additional static RAM cost and does not change save compatibility or the external integration protocol.
+
+## 60. External integration script runs require the player to be connected to the target server
+
+**Decision:** An external integration may start a script only on the server currently selected by the player's active game connection. The IntegrationScriptRunCommandHandler validates the target against GameState.Player.CurrentServerId before checking the script file and authorizing process creation. Discovery alone is not sufficient. The restriction applies to integration script-run requests; it does not restrict editor file operations or language-service requests against other discovered servers, and it does not change terminal or in-game script execution.
+
+**Rationale:** External integrations must not provide a way to execute scripts on remote servers that the player has discovered but has not connected to. This mirrors the in-game connection requirement and keeps the rule enforced by authoritative game state rather than relying on extension-side checks.
 
 **Consequences:** Application startup does not bind a local port or publish a discovery document. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
 

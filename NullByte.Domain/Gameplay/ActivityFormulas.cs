@@ -115,6 +115,12 @@ public sealed class ActivityFormulas
             }
         };
 
+    /// <summary>The skills a kind of faction work trains.</summary>
+    public static IReadOnlyCollection<SkillKind> FactionWorkSkills(FactionWorkKind kind) =>
+        FactionWorkWeights.TryGetValue(kind, out var weights)
+            ? weights.Keys.ToArray()
+            : throw new ArgumentOutOfRangeException(nameof(kind));
+
     public (double ReputationPerSecond, IReadOnlyDictionary<SkillKind, double> ExperiencePerSecond)
         FactionWorkRates(FactionWorkKind kind, PlayerSkills playerSkills, double favor, ActivityMode mode)
     {

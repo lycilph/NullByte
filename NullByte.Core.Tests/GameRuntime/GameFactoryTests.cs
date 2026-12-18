@@ -94,6 +94,47 @@ public sealed class GameFactoryTests
         Assert.Equal("Focused", state.Mode);
     }
 
+    [Theory]
+    [InlineData(ActivityArea.Study, "computer-science", "rothman-university", null, "Hacking")]
+    [InlineData(ActivityArea.Work, "pixelworks", null, "security", "Charisma")]
+    [InlineData(ActivityArea.Crime, "deal-drugs", null, null, "Charisma")]
+    public async Task GetActivityState_RunningActivity_ListsTheSkillsItTrains(
+        ActivityArea area, string definitionId, string? facilityId, string? careerId, string expectedSkill)
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+        var actor = new Actor(ActorKind.Ui, string.Empty);
+        var start = await game.SubmitAsync(
+            new StartActivityCommand(area, definitionId, facilityId, careerId), actor, TestContext.Current.CancellationToken);
+        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
+
+        var state = await queries.QueryAsync(new GetActivityStateQuery(), TestContext.Current.CancellationToken);
+
+        Assert.True(start.IsSuccess);
+        Assert.Equal([expectedSkill], state.AffectedSkills);
+    }
+
+    [Fact]
+    public async Task GetActivityState_NoActivity_ListsNoSkills()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
+        await using var game = factory.CreateNewGame();
+        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
+
+        var state = await queries.QueryAsync(new GetActivityStateQuery(), TestContext.Current.CancellationToken);
+
+        Assert.True(state.AffectedSkills.IsDefault);
+    }
+
     [Fact]
     public async Task StartActivity_Work_PublishesConfigurationChangedEventAndLiveReputation()
     {

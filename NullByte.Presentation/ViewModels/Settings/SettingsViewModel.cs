@@ -22,6 +22,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly IAutosaveControl autosaveService;
     private readonly IUserDialogService dialogs;
     private readonly IExternalIntegrationHost integrationHost;
+    private readonly IVsCodeLauncher vsCodeLauncher;
     private bool isInitializing = true;
     private bool isApplyingSessionSpeed;
     private int isDisposed;
@@ -34,7 +35,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         IGameSaveCoordinator saveCoordinator,
         IAutosaveControl autosaveService,
         IUserDialogService dialogs,
-        IExternalIntegrationHost integrationHost)
+        IExternalIntegrationHost integrationHost,
+        IVsCodeLauncher vsCodeLauncher)
     {
         this.themeService = themeService;
         this.settingsStore = settingsStore;
@@ -44,11 +46,13 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         this.autosaveService = autosaveService;
         this.dialogs = dialogs;
         this.integrationHost = integrationHost;
+        this.vsCodeLauncher = vsCodeLauncher;
 
         var settings = settingsStore.Load();
         ShowStartupAnimation = settings.ShowStartupAnimation;
         EnablePeriodicAutosave = settings.EnablePeriodicAutosave;
         SaveAndRestoreOnStartupShutdown = settings.SaveAndRestoreOnStartupShutdown;
+        StartExternalIntegrationOnStartup = settings.StartExternalIntegrationOnStartup;
         SelectedTheme = themeService.CurrentTheme;
         GameSpeedIndex = GetGameSpeedIndex(session.Current.Clock.SpeedMultiplier);
         isInitializing = false;
@@ -99,9 +103,13 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string IntegrationStatusText { get; set; } = "Stopped";
 
+    [ObservableProperty]
+    public partial bool StartExternalIntegrationOnStartup { get; set; }
+
     public bool CanStartIntegration => integrationHost.Status.State is IntegrationHostState.Stopped or IntegrationHostState.Faulted;
     public bool CanStopIntegration => integrationHost.Status.State == IntegrationHostState.Running;
     public bool CanRestartIntegration => integrationHost.Status.State == IntegrationHostState.Running;
+    public bool CanLaunchVsCode => integrationHost.Status.State == IntegrationHostState.Running;
 
     [RelayCommand(CanExecute = nameof(CanStartIntegration))]
     private async Task StartIntegrationAsync() => await RunIntegrationOperationAsync(integrationHost.StartAsync);
@@ -111,6 +119,20 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [RelayCommand(CanExecute = nameof(CanRestartIntegration))]
     private async Task RestartIntegrationAsync() => await RunIntegrationOperationAsync(integrationHost.RestartAsync);
+
+    [RelayCommand(CanExecute = nameof(CanLaunchVsCode))]
+    private async Task LaunchVsCodeAsync()
+    {
+        try
+        {
+            vsCodeLauncher.Launch();
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Launching VS Code failed: {0}", exception);
+            await dialogs.ShowErrorAsync("Launch VS Code", exception.Message);
+        }
+    }
 
     private async Task RunIntegrationOperationAsync(Func<CancellationToken, Task> operation)
     {
@@ -144,9 +166,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         StartIntegrationCommand.NotifyCanExecuteChanged();
         StopIntegrationCommand.NotifyCanExecuteChanged();
         RestartIntegrationCommand.NotifyCanExecuteChanged();
+        LaunchVsCodeCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanStartIntegration));
         OnPropertyChanged(nameof(CanStopIntegration));
         OnPropertyChanged(nameof(CanRestartIntegration));
+        OnPropertyChanged(nameof(CanLaunchVsCode));
     }
 
     private void OnIntegrationStatusChanged(object? sender, EventArgs e)
@@ -326,6 +350,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         ApplyAutosaveSettings();
     }
 
+    partial void OnStartExternalIntegrationOnStartupChanged(bool value)
+    {
+        if (!isInitializing)
+            SaveSettings();
+    }
+
     partial void OnGameSpeedIndexChanged(int value)
     {
         if (value < 0 || value >= GameSpeedOptions.Multipliers.Count)
@@ -475,6 +505,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             settings.ShowStartupAnimation = ShowStartupAnimation;
             settings.EnablePeriodicAutosave = EnablePeriodicAutosave;
             settings.SaveAndRestoreOnStartupShutdown = SaveAndRestoreOnStartupShutdown;
+            settings.StartExternalIntegrationOnStartup = StartExternalIntegrationOnStartup;
             if (includeGameSpeedPreference)
                 settings.GameSpeedMultiplier = GameSpeedOptions.Multipliers[GameSpeedIndex];
             settingsStore.Save(settings);

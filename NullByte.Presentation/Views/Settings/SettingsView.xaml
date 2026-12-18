@@ -107,6 +107,10 @@
                                            Style="{StaticResource SecondaryTextStyle}"
                                            TextWrapping="Wrap"
                                            Margin="0,0,0,12" />
+                                <CheckBox Content="Start integration when NullByte launches"
+                                          IsChecked="{Binding StartExternalIntegrationOnStartup, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"
+                                          Margin="0,0,0,12" />
                                 <TextBlock Text="{Binding IntegrationStatusText}"
                                            Style="{StaticResource SecondaryTextStyle}"
                                            TextWrapping="Wrap"
@@ -125,7 +129,13 @@
                                     <Button Content="Restart"
                                             Command="{Binding RestartIntegrationCommand}"
                                             IsEnabled="{Binding CanRestartIntegration}"
-                                            MinWidth="76" />
+                                            MinWidth="76"
+                                            Margin="0,0,8,0" />
+                                    <Button Content="Launch VS Code"
+                                            Command="{Binding LaunchVsCodeCommand}"
+                                            IsEnabled="{Binding CanLaunchVsCode}"
+                                            MinWidth="110"
+                                            ToolTip="Connects VS Code to this game and opens the workspace in the current window. Start the integration first." />
                                 </StackPanel>
                             </StackPanel>
                         </Border>

@@ -6,6 +6,7 @@ import { GameFileSystemProvider } from "./filesystem";
 import { registerLanguageFeatures, ScriptDiagnosticsController } from "./language";
 import { parseScriptArguments } from "./scriptArguments";
 import { shouldResumeConnection } from "./connectionIntent";
+import { isLaunchUri } from "./launchUri";
 
 let controller: IntegrationController | undefined;
 
@@ -64,6 +65,11 @@ function activateCore(context: vscode.ExtensionContext): void {
   let replaceWorkspaceOnNextConnection = false;
   const connectionIntentKey = "connectionRequested";
   updateStatus(status, "stopped");
+  const requestConnection = async (): Promise<void> => {
+    await context.globalState.update(connectionIntentKey, true);
+    replaceWorkspaceOnNextConnection = true;
+    controller?.start();
+  };
   controller = new IntegrationController(
     (state, detail) => {
       log(`Connection state: ${state}${detail ? ` (${detail})` : ""}; ${controller?.describeConnection() ?? "controller initializing"}.`);
@@ -120,13 +126,23 @@ function activateCore(context: vscode.ExtensionContext): void {
       controller.stop();
       vscode.window.showInformationMessage("Disconnected from NullByte.");
     } else {
-      await context.globalState.update(connectionIntentKey, true);
-      replaceWorkspaceOnNextConnection = true;
-      controller?.start();
+      await requestConnection();
     }
   });
   context.subscriptions.push(
     connectCommand,
+    vscode.window.registerUriHandler({
+      handleUri: async (uri) => {
+        if (!isLaunchUri(uri)) return;
+        log(`Launch URI received: ${uri.toString()}`);
+        if (controller?.connected) {
+          await fileSystem?.ensureWorkspaceFolder();
+          await fileSystem?.refreshAll();
+          return;
+        }
+        await requestConnection();
+      },
+    }),
     vscode.commands.registerCommand("nullbyte.disconnect", async () => {
       await context.globalState.update(connectionIntentKey, false);
       replaceWorkspaceOnNextConnection = false;

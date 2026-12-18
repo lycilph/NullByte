@@ -8,6 +8,7 @@ using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Workspace;
 using NullByte.ViewModels.Workspace.Activities;
+using System.Globalization;
 using System.Reactive.Subjects;
 using System.Windows.Threading;
 
@@ -198,6 +199,59 @@ public sealed class ActiveActivityViewModelTests
     }
 
     [Fact]
+    public async Task Apply_ActiveActivity_ShowsMoneyAndOnlyTheAffectedSkillsInSkillOrder()
+    {
+        var levels = ImmutableDictionary<string, int>.Empty.Add("Hacking", 7).Add("Strength", 3);
+        var game = new FakeGame(CreateView("Focused", "Active", money: 1234567, levels: levels))
+        {
+            AffectedSkills = ["Charisma", "Hacking"]
+        };
+        var dialog = new FakeActiveActivityDialogService();
+        await using var session = new GameSession(game);
+        using var viewModel = new ActiveActivityViewModel(session, dialog);
+
+        PumpDispatcher(Dispatcher.CurrentDispatcher);
+
+        Assert.Equal($"${1234567m.ToString("N0", CultureInfo.CurrentCulture)}", viewModel.MoneyDisplay);
+        Assert.Equal(["Hacking", "Charisma"], viewModel.Skills.Select(skill => skill.Name));
+        Assert.Equal(7, viewModel.Skills[0].Level);
+        Assert.Equal(1, viewModel.Skills[1].Level);
+        Assert.True(viewModel.HasSkills);
+    }
+
+    [Fact]
+    public async Task Apply_ActivityWithoutKnownSkills_ShowsNoSkills()
+    {
+        var game = new FakeGame(CreateView("Focused", "Active"));
+        var dialog = new FakeActiveActivityDialogService();
+        await using var session = new GameSession(game);
+        using var viewModel = new ActiveActivityViewModel(session, dialog);
+
+        PumpDispatcher(Dispatcher.CurrentDispatcher);
+
+        Assert.Empty(viewModel.Skills);
+        Assert.False(viewModel.HasSkills);
+    }
+
+    [Fact]
+    public async Task Apply_ActivityEnds_ClearsSkills()
+    {
+        var game = new FakeGame(CreateView("Focused", "Active")) { AffectedSkills = ["Hacking"] };
+        var dialog = new FakeActiveActivityDialogService();
+        await using var session = new GameSession(game);
+        using var viewModel = new ActiveActivityViewModel(session, dialog);
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        PumpDispatcher(dispatcher);
+        Assert.True(viewModel.HasSkills);
+
+        game.Publish(CreateView(null, null));
+        PumpDispatcher(dispatcher);
+
+        Assert.Empty(viewModel.Skills);
+        Assert.False(viewModel.HasSkills);
+    }
+
+    [Fact]
     public void Heading_StudyActivity_FormatsLifecycleAndKind()
     {
         var activity = new ActivityProgressView(
@@ -235,8 +289,12 @@ public sealed class ActiveActivityViewModelTests
     }
 
     private static GameDynamicView CreateView(
-        string? mode, string? lifecycle, double elapsedSeconds = 65) => new(
-        0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, [],
+        string? mode,
+        string? lifecycle,
+        double elapsedSeconds = 65,
+        decimal money = 0,
+        ImmutableDictionary<string, int>? levels = null) => new(
+        money, 0, ImmutableDictionary<string, double>.Empty, levels ?? ImmutableDictionary<string, int>.Empty, [],
         activity: mode is null ? null : new ActivityProgressView(
             "Study", "algorithms", mode, TimeSpan.FromSeconds(elapsedSeconds), 0, 12.5, 3.25, 0, 0, true,
             lifecycle ?? "Active"));
@@ -280,6 +338,7 @@ public sealed class ActiveActivityViewModelTests
 
         public List<object> SubmittedCommands { get; } = [];
         public bool RejectActivityCommands { get; init; }
+        public ImmutableArray<string> AffectedSkills { get; init; } = [];
         public GameDynamicView Current { get; private set; } = current;
         public IObservable<GameDynamicView> Views => views;
         public IObservable<GameEvent> Events => System.Reactive.Linq.Observable.Empty<GameEvent>();
@@ -310,9 +369,12 @@ public sealed class ActiveActivityViewModelTests
             {
                 var view = new ActivityStateView(
                     "Study", "algorithms", "Focused", TimeSpan.Zero, 0, 0, 0, 0, 0, true,
-                    null, null, 0, "Algorithms");
+                    null, null, 0, "Algorithms", AffectedSkills: AffectedSkills);
                 return Task.FromResult((TResult)(object)view);
             }
+
+            if (query is GetSkillProgressQuery)
+                return Task.FromResult((TResult)(object)new SkillProgressView([]));
 
             throw new NotSupportedException(query.GetType().Name);
         }
