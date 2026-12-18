@@ -45,6 +45,8 @@ public sealed class DrawerViewModelTests
 
         Assert.Single(viewModel.FilteredProblems);
         Assert.Equal(ContentProblemSeverity.Error, viewModel.FilteredProblems[0].Severity);
+        Assert.Single(viewModel.ProblemGroups);
+        Assert.Equal(ContentProblemSeverity.Error, viewModel.ProblemGroups[0].Severity);
         Assert.Equal("1 error · 1 warning · 1 info", viewModel.ProblemSummary);
     }
 
@@ -58,7 +60,7 @@ public sealed class DrawerViewModelTests
 
         Assert.Single(viewModel.Problems);
         Assert.Equal(ContentProblemSeverity.Warning, viewModel.Problems[0].Severity);
-        Assert.Equal("0 errors · 1 warning · 0 infos", viewModel.ProblemSummary);
+        Assert.Equal("0 errors · 1 warning · 0 info", viewModel.ProblemSummary);
     }
 
     private static ContentProblem Problem(ContentProblemSeverity severity, string code) =>
