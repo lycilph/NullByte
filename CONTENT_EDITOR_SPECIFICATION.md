@@ -650,17 +650,22 @@ reset, not an extension of the current code-behind prototype.
   wizard routing, workspace/graph state and the no-WPF-controls view-model
   architecture rule.
 - [x] Corrected the extracted Overview and Publish view binding imports after the first build exposed missing `System.Windows.Data` references.
-- [ ] Remaining F1.1 work: move the Server and Event wizard form/step state
-  and interaction workflows out of WizardsView code-behind; establish and
-  register the dialog-service boundary; finish architecture checks and
-  visually verify all accepted U1–U4 surfaces after the refactor.
+- [x] Added dedicated ServerWizardViewModel and EventWizardViewModel; form
+  values, step navigation, generated previews and event placeholder
+  validation are observable view-model state with commands.
+- [x] Bound wizard controls to their workflow view models; remaining wizard
+  code-behind constructs and arranges WPF controls and applies presentation
+  state only.
+- [x] Added IDialogService and its WPF implementation, registered through DI.
+- [x] Added focused server/event wizard view-model tests and included both
+  workflow view models in the no-WPF-controls architecture test.
+- [ ] Finish the wider architecture review and visually verify all accepted
+  U1–U4 surfaces after the refactor.
 
-This remains an in-progress architecture refactor. The principal surfaces
-now have dedicated feature views and view models, but the Server/Event wizard
-forms still construct controls and own step/input/preview state in the view.
-F1.1 must not be closed until those workflows are moved behind testable
-view-model commands/state, the dialog boundary is established, and visual
-plus automated validation passes.
+This remains an in-progress architecture refactor. The wizard workflows and
+dialog boundary are now represented in testable view-model/service contracts.
+F1.1 must not be closed until the complete architecture review, automated
+validation and visual regression review pass.
 
 - [ ] Review the current `App.xaml(.cs)` and `MainWindow.xaml(.cs)`
   prototype and identify feature responsibilities currently concentrated
