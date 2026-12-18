@@ -1,5 +1,6 @@
 using System.IO;
 using NullByte.Content.Network;
+using NullByte.Content.Progression;
 using NullByte.ContentEditor.Services.Content;
 using NullByte.Infrastructure.ContentEditing;
 
