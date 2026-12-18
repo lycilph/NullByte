@@ -289,8 +289,8 @@
             </Grid>
             <GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Stretch"
                           Background="{DynamicResource PanelBorderBrush}" ShowsPreview="True" />
-            <Border Grid.Column="4" Background="{DynamicResource PanelBackgroundBrush}"
-                    BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1,0,0,0">
+            <Border Grid.Column="4" Margin="8" Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="16,14">
                         <TextBlock Text="DETAIL · SELECTED ITEM" Style="{StaticResource SmallLabel}" />
