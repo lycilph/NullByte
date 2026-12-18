@@ -54,8 +54,7 @@ public partial class MainWindow : MetroWindow
         PageHost.Content = surface switch
         {
             "Graph" => BuildGraphPage(),
-            "Server wizard" => BuildServerWizard(),
-            "Event wizard" => BuildEventWizard(),
+            "Wizards" => BuildWizardsPage(),
             "Overview" => BuildOverviewPage(),
             "Publish" => BuildPublishPage(),
             _ => BuildOverviewPage()
@@ -92,6 +91,95 @@ public partial class MainWindow : MetroWindow
         new() { Text = text, Foreground = Brush("PrimaryTextBrush"), FontSize = size, FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
 
     private UIElement BuildGraphPage() => new GraphAtlasView();
+
+    private UIElement BuildWizardsPage()
+    {
+        Button WizardCard(string title, string subtitle, string description, string destination, string steps, RoutedEventHandler open)
+        {
+            var content = new StackPanel();
+            content.Children.Add(Label(subtitle.ToUpperInvariant(), 10, true));
+            var titleText = Label(title, 19, true);
+            titleText.Margin = new Thickness(0, 7, 0, 5);
+            content.Children.Add(titleText);
+            content.Children.Add(Label(description, 12));
+            var footer = new DockPanel { Margin = new Thickness(0, 18, 0, 0), LastChildFill = false };
+            var file = Label(destination, 11, true);
+            file.FontFamily = new FontFamily("Consolas");
+            DockPanel.SetDock(file, Dock.Left);
+            footer.Children.Add(file);
+            var stepCount = Label(steps, 11);
+            stepCount.HorizontalAlignment = HorizontalAlignment.Right;
+            DockPanel.SetDock(stepCount, Dock.Right);
+            footer.Children.Add(stepCount);
+            content.Children.Add(footer);
+            var button = new Button
+            {
+                Content = content,
+                Background = Brush("PanelBackgroundBrush"),
+                Foreground = Brush("PrimaryTextBrush"),
+                BorderBrush = Brush("PanelBorderBrush"),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(18),
+                Margin = new Thickness(0, 0, 12, 12),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Stretch,
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = $"Open {title}"
+            };
+            button.Click += open;
+            return button;
+        }
+
+        var cards = new UniformGrid { Columns = 2 };
+        cards.Children.Add(WizardCard(
+            "Add server + connection",
+            "Network · Server creation",
+            "Create a server from a template, configure its economy and access requirements, then connect it to an existing neighbour.",
+            "network.json", "5 steps", (_, _) => OpenWizard("Server")));
+        cards.Children.Add(WizardCard(
+            "Add narrative event",
+            "Narrative · Event creation",
+            "Choose a triggering game fact, define filters and delivery behaviour, and compose the player-facing message with a live preview.",
+            "narrative/events.json", "5 steps", (_, _) => OpenWizard("Event")));
+
+        var introduction = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
+        introduction.Children.Add(Label("Choose a guided workflow", 16, true));
+        introduction.Children.Add(Label("Wizards group multi-step creation flows in one place. More workflows can be added here without expanding the main navigation.", 12));
+
+        return BuildPage("Creation tools", "Wizards",
+            "Guided workflows for creating and configuring content.",
+            introduction, cards);
+    }
+
+    private void OpenWizard(string wizard)
+    {
+        PageHost.Content = wizard switch
+        {
+            "Server" => BuildServerWizard(),
+            "Event" => BuildEventWizard(),
+            _ => BuildWizardsPage()
+        };
+        PageHost.Visibility = Visibility.Visible;
+        WorkspaceSurface.Visibility = Visibility.Collapsed;
+        SurfaceLabel.Text = "  /  WIZARDS";
+    }
+
+    private Button BuildWizardBackButton()
+    {
+        var back = new Button
+        {
+            Content = "← All wizards",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(10, 6, 10, 6),
+            Margin = new Thickness(0, 0, 0, 12),
+            Background = Brush("WindowBackgroundBrush"),
+            Foreground = Brush("AccentBrush"),
+            BorderBrush = Brush("PanelBorderBrush"),
+            BorderThickness = new Thickness(1)
+        };
+        back.Click += (_, _) => PageHost.Content = BuildWizardsPage();
+        return back;
+    }
 
     private UIElement BuildServerWizard()
     {
@@ -279,10 +367,11 @@ public partial class MainWindow : MetroWindow
         UpdatePreview();
 
         var wizard = new StackPanel();
+        wizard.Children.Add(BuildWizardBackButton());
         wizard.Children.Add(stepper);
         wizard.Children.Add(body);
         wizard.Children.Add(navigation);
-        return BuildPage("Wizard 1 of 2 · network", "Add server + connection",
+        return BuildPage("Network · Server creation", "Add server + connection",
             "A guided five-step flow for defining a server, tuning its properties and connecting it to the existing network. Values and preview are representative; no files are written.",
             wizard);
     }
@@ -521,10 +610,11 @@ public partial class MainWindow : MetroWindow
         UpdatePreview();
 
         var wizard = new StackPanel();
+        wizard.Children.Add(BuildWizardBackButton());
         wizard.Children.Add(stepper);
         wizard.Children.Add(body);
         wizard.Children.Add(navigation);
-        return BuildPage("Wizard 2 of 2 · narrative", "Add narrative event",
+        return BuildPage("Narrative · Event creation", "Add narrative event",
             "A guided five-step flow for defining a fact-triggered narrative event, filtering its conditions, choosing delivery and authoring its message. Values and preview are representative; no files are written.",
             wizard);
     }
