@@ -628,32 +628,38 @@ reset, not an extension of the current code-behind prototype.
 
 - [x] Reviewed the prototype responsibilities in App and the main window.
 - [x] Added CommunityToolkit.Mvvm and Microsoft.Extensions.DependencyInjection.
-- [x] Removed StartupUri and made App configure DI, resolve the shell and
-  own the service-provider lifetime.
+- [x] Removed StartupUri; App configures DI, resolves the shell and owns the
+  service-provider lifetime.
 - [x] Renamed MainWindow to ShellWindow.
-- [x] Introduced ShellViewModel for current surface/category state,
-  command-based navigation and drawer expansion/tab state; the shell consumes
-  navigation requests to render the existing surfaces and binds drawer state
-  directly to view-model properties/commands.
-- [x] Extracted the catalog workspace layout into a dedicated
-  `WorkspaceView`; catalog data, search/filter state, selection and detail
-  presentation now live in `WorkspaceViewModel` and bind through the shell.
-- [x] Moved representative graph data, node selection and layer visibility
-  into `GraphViewModel`; the Nodify view retains only viewport controls and
-  WPF-specific fit/zoom integration.
-- [x] Added a dedicated NullByte.ContentEditor.Tests project with initial
-  shell navigation command tests and included it in NullByte.slnx.
-- [ ] Remaining F1.1 work: extract Workspace, Graph, Wizards, Overview,
-  Publish and drawer into feature views/view models; introduce a dedicated
-  extract Wizards, Overview and Publish into feature views/view models;
-  add DataTemplate view resolution and navigation/dialog boundaries;
-  establish dialog/navigation boundaries; add architecture checks; and
-  complete visual/build/test validation.
+- [x] Added ShellViewModel and an injected navigation service. The shell
+  selects an active feature view model and uses implicit DataTemplates for
+  view resolution; ShellWindow code-behind now only initializes the view.
+- [x] Extracted Workspace into WorkspaceView/WorkspaceViewModel; catalog
+  data, search/filter, selection and detail presentation are view-model
+  state. Its code-behind is limited to WPF keyboard-focus and splitter
+  integration.
+- [x] Extracted Graph into GraphAtlasView/GraphViewModel; graph data,
+  selection and layer visibility are view-model state. The view retains
+  Nodify viewport integration.
+- [x] Extracted Wizards, Overview and Publish into feature-specific views
+  and view models, with DataTemplate resolution.
+- [x] Extracted the bottom drawer into DrawerView/DrawerViewModel; its
+  expansion, tab selection and workspace JSON preview binding are no longer
+  shell state.
+- [x] Added presentation tests for shell navigation, drawer commands,
+  wizard routing, workspace/graph state and the no-WPF-controls view-model
+  architecture rule.
+- [ ] Remaining F1.1 work: move the Server and Event wizard form/step state
+  and interaction workflows out of WizardsView code-behind; establish and
+  register the dialog-service boundary; finish architecture checks and
+  visually verify all accepted U1–U4 surfaces after the refactor.
 
-This is an initial architecture slice, not F1.1 completion. The existing
-workspace/page construction and several interaction handlers remain in
-ShellWindow code-behind and must be extracted before F1.1 can exit.
-
+This remains an in-progress architecture refactor. The principal surfaces
+now have dedicated feature views and view models, but the Server/Event wizard
+forms still construct controls and own step/input/preview state in the view.
+F1.1 must not be closed until those workflows are moved behind testable
+view-model commands/state, the dialog boundary is established, and visual
+plus automated validation passes.
 
 - [ ] Review the current `App.xaml(.cs)` and `MainWindow.xaml(.cs)`
   prototype and identify feature responsibilities currently concentrated
