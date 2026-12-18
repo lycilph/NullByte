@@ -221,6 +221,33 @@ public sealed class WorkspaceViewModelTests
     }
 
     [Fact]
+    public void SelectCategoryCommand_ResolvesPresentationForEveryInScopeCatalog()
+    {
+        var viewModel = new WorkspaceViewModel();
+
+        foreach (var definition in CatalogDefinitionRegistry.All)
+        {
+            viewModel.SelectCategoryCommand.Execute(definition.Category);
+
+            Assert.Same(definition, viewModel.CurrentCatalog);
+            Assert.NotEmpty(viewModel.CurrentDetailSections);
+            Assert.NotEmpty(definition.Columns);
+        }
+    }
+
+    [Fact]
+    public void SelectedSortIdChanged_PreservesSelectedItemForNonNetworkCatalog()
+    {
+        var viewModel = new WorkspaceViewModel();
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+        viewModel.SelectedRow = viewModel.FilteredRows.Single(row => row.Id == "network.scan");
+
+        viewModel.SelectedSortId = "Primary";
+
+        Assert.Equal("network.scan", viewModel.SelectedRow?.Id);
+    }
+
+    [Fact]
     public void SelectedFilterIdChanged_FiltersDraftsForNonNetworkCatalog()
     {
         var viewModel = new WorkspaceViewModel();
