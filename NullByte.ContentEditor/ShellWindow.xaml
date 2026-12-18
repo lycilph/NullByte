@@ -34,12 +34,6 @@
         </mah:WindowCommands>
     </mah:MetroWindow.LeftWindowCommands>
     <Window.Resources>
-        <DataTemplate DataType="{x:Type workspaceVm:WorkspaceViewModel}">
-            <workspaceView:WorkspaceView />
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type graphVm:GraphViewModel}">
-            <graphView:GraphAtlasView />
-        </DataTemplate>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <Style x:Key="SmallLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
