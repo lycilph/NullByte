@@ -32,7 +32,7 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     private (string Kind, string DefinitionId, string Lifecycle)? backgroundActivitySignature;
     private int isDisposed;
 
-    private static readonly string[] SkillNames =
+    internal static readonly string[] SkillNames =
     [
         "Hacking", "Strength", "Defense", "Dexterity", "Agility", "Charisma"
     ];

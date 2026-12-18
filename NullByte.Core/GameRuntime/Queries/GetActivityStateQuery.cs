@@ -1,5 +1,8 @@
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Domain.Activities;
+using NullByte.Domain.Gameplay;
+using NullByte.Domain.Players;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.GameRuntime.Queries;
 
@@ -20,7 +23,8 @@ public sealed record ActivityStateView(
     string? CareerId,
     int RankIndex,
     string DisplayName,
-    string Lifecycle = "Active");
+    string Lifecycle = "Active",
+    ImmutableArray<string> AffectedSkills = default);
 
 internal sealed class GetActivityStateQueryHandler(ActivityCatalog catalog)
     : IGameQueryHandler<GetActivityStateQuery, ActivityStateView>
@@ -53,7 +57,39 @@ internal sealed class GetActivityStateQueryHandler(ActivityCatalog catalog)
             activity.CareerId,
             activity.RankIndex,
             Describe(activity),
-            activity.Lifecycle.ToString());
+            activity.Lifecycle.ToString(),
+            AffectedSkills(activity));
+    }
+
+    /// <summary>The skills the activity currently awards experience to, in skill order.</summary>
+    private ImmutableArray<string> AffectedSkills(Activity activity)
+    {
+        IEnumerable<SkillKind> skills = activity.Kind switch
+        {
+            ActivityKind.Study or ActivityKind.Training =>
+                Rewarded(catalog.Courses.FirstOrDefault(course => course.Id == activity.DefinitionId)?.ExperiencePerSecond),
+            ActivityKind.Work => Rewarded(FindRank(activity)?.ExperiencePerSecond),
+            ActivityKind.Crime =>
+                Rewarded(catalog.Crimes.FirstOrDefault(crime => crime.Id == activity.DefinitionId)?.Experience),
+            ActivityKind.FactionWork when activity.FactionWorkKind is { } workKind =>
+                ActivityFormulas.FactionWorkSkills(workKind),
+            _ => []
+        };
+        return [.. skills.Distinct().Order().Select(skill => skill.ToString())];
+    }
+
+    private static IEnumerable<SkillKind> Rewarded(IReadOnlyDictionary<SkillKind, double>? experience) =>
+        experience?.Where(item => item.Value > 0).Select(item => item.Key) ?? [];
+
+    private JobRank? FindRank(Activity activity)
+    {
+        var companyId = activity.CompanyId ?? activity.DefinitionId;
+        var career = catalog.Companies
+            .FirstOrDefault(company => company.Id.Equals(companyId, StringComparison.OrdinalIgnoreCase))
+            ?.Careers.FirstOrDefault(candidate => candidate.Id.Equals(activity.CareerId, StringComparison.OrdinalIgnoreCase));
+        return career is not null && activity.RankIndex >= 0 && activity.RankIndex < career.Ranks.Length
+            ? career.Ranks[activity.RankIndex]
+            : null;
     }
 
     private string Describe(Activity activity)
