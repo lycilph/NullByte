@@ -7,6 +7,8 @@
                  xmlns:nodify="https://miroiu.github.io/nodify"
                  xmlns:graphVm="clr-namespace:NullByte.ContentEditor.ViewModels.Graph"
                  xmlns:graphView="clr-namespace:NullByte.ContentEditor"
+                 xmlns:workspaceVm="clr-namespace:NullByte.ContentEditor.ViewModels.Workspace"
+                 xmlns:workspaceView="clr-namespace:NullByte.ContentEditor.Views.Workspace"
                  Title="NullByte Content Editor"
                  Icon="Resources/content-editor.ico"
                  Width="1400" Height="800" MinWidth="1100" MinHeight="700"
@@ -32,6 +34,9 @@
         </mah:WindowCommands>
     </mah:MetroWindow.LeftWindowCommands>
     <Window.Resources>
+        <DataTemplate DataType="{x:Type workspaceVm:WorkspaceViewModel}">
+            <workspaceView:WorkspaceView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type graphVm:GraphViewModel}">
             <graphView:GraphAtlasView />
         </DataTemplate>
@@ -193,7 +198,7 @@
             </Grid>
         </Border>
 
-        <views:WorkspaceView Grid.Row="1" x:Name="WorkspaceSurface" />
+        <ContentControl Grid.Row="1" x:Name="WorkspaceSurface" Content="{Binding Workspace}" />
 
         <ContentControl x:Name="PageHost" Grid.Row="1" Visibility="Collapsed" />
 
