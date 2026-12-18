@@ -635,15 +635,18 @@ reset, not an extension of the current code-behind prototype.
   command-based navigation and drawer expansion/tab state; the shell consumes
   navigation requests to render the existing surfaces and binds drawer state
   directly to view-model properties/commands.
-- [x] Extracted the catalog workspace layout and its current presentation
-  interactions into a dedicated `WorkspaceView`; the shell now hosts it as a
-  child view and delegates category changes to it.
+- [x] Extracted the catalog workspace layout into a dedicated
+  `WorkspaceView`; catalog data, search/filter state, selection and detail
+  presentation now live in `WorkspaceViewModel` and bind through the shell.
+- [x] Moved representative graph data, node selection and layer visibility
+  into `GraphViewModel`; the Nodify view retains only viewport controls and
+  WPF-specific fit/zoom integration.
 - [x] Added a dedicated NullByte.ContentEditor.Tests project with initial
   shell navigation command tests and included it in NullByte.slnx.
 - [ ] Remaining F1.1 work: extract Workspace, Graph, Wizards, Overview,
   Publish and drawer into feature views/view models; introduce a dedicated
-  WorkspaceViewModel and move catalog search/selection/detail state out of
-  WorkspaceView code-behind; add DataTemplate view resolution;
+  extract Wizards, Overview and Publish into feature views/view models;
+  add DataTemplate view resolution and navigation/dialog boundaries;
   establish dialog/navigation boundaries; add architecture checks; and
   complete visual/build/test validation.
 
