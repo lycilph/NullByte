@@ -73,6 +73,78 @@ public sealed class ContentEditorStoreTests
         Assert.Empty(Directory.GetFiles(content.Root, "*.tmp", SearchOption.AllDirectories));
     }
 
+
+    [Fact]
+    public void PublishFile_ShippedNetwork_RoundTripsSemanticallyAndIsByteStable()
+    {
+        var shippedContentRoot = FindShippedContentRoot();
+        using var content = new TemporaryContentDirectory();
+        CopyShippedContentPackage(shippedContentRoot, content.Root);
+
+        var store = new ContentEditorStore(content.Root);
+        var original = store.Load();
+        Assert.False(original.HasErrors);
+
+        var originalNetwork = original.Files.Single(file => file.Key == "network");
+        Assert.NotNull(originalNetwork.Definition);
+        Assert.NotNull(originalNetwork.SourceContentHash);
+
+        store.PublishFile("network", originalNetwork.Definition!, originalNetwork.SourceContentHash!);
+
+        var afterFirstPublish = store.Load();
+        var roundTrippedNetwork = afterFirstPublish.Files.Single(file => file.Key == "network");
+        Assert.NotNull(roundTrippedNetwork.Definition);
+        Assert.True(
+            JsonElement.DeepEquals(
+                JsonSerializer.SerializeToElement(originalNetwork.Definition),
+                JsonSerializer.SerializeToElement(roundTrippedNetwork.Definition)));
+
+        var firstPublishedBytes = File.ReadAllBytes(Path.Combine(content.Root, "network.json"));
+        store.PublishFile("network", roundTrippedNetwork.Definition!, roundTrippedNetwork.SourceContentHash!);
+        var secondPublishedBytes = File.ReadAllBytes(Path.Combine(content.Root, "network.json"));
+
+        Assert.Equal(firstPublishedBytes, secondPublishedBytes);
+    }
+
+    private static string FindShippedContentRoot()
+    {
+        foreach (var start in new[] { AppContext.BaseDirectory, Environment.CurrentDirectory })
+        {
+            var directory = new DirectoryInfo(start);
+            while (directory is not null)
+            {
+                var manifestPath = Path.Combine(directory.FullName, "Content", "manifest.json");
+                if (File.Exists(manifestPath))
+                    return Path.GetDirectoryName(manifestPath)!;
+                directory = directory.Parent;
+            }
+        }
+
+        throw new DirectoryNotFoundException("Could not locate the repository's shipped Content/manifest.json.");
+    }
+
+    private static void CopyShippedContentPackage(string sourceRoot, string destinationRoot)
+    {
+        var relativePaths = new[]
+        {
+            "manifest.json",
+            "network.json",
+            "progression.json",
+            "narrative/events.json",
+            "narrative/discoveries.json",
+            "narrative/dialogue.json",
+            "narrative/images.json"
+        };
+
+        foreach (var relativePath in relativePaths)
+        {
+            var sourcePath = Path.Combine(sourceRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            var destinationPath = Path.Combine(destinationRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
+            File.Copy(sourcePath, destinationPath);
+        }
+    }
+
     private sealed class TemporaryContentDirectory : IDisposable
     {
         public TemporaryContentDirectory()
