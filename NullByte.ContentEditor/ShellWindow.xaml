@@ -29,6 +29,7 @@
         </mah:WindowCommands>
     </mah:MetroWindow.LeftWindowCommands>
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <Style x:Key="SmallLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
             <Setter Property="FontSize" Value="11" />
@@ -335,23 +336,23 @@
 
         <Border Grid.Row="2" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,1,0,0">
-            <Grid x:Name="DrawerGrid" Height="205">
+            <Grid x:Name="DrawerGrid" Height="{Binding DrawerHeight}">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Background="{DynamicResource WindowBackgroundBrush}" LastChildFill="False">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
-                        <Button x:Name="DrawerToggleButton" Content="⌄" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Click="DrawerToggle_Click" ToolTip="Collapse bottom panel" />
+                        <Button x:Name="DrawerToggleButton" Content="{Binding DrawerToggleGlyph}" Command="{Binding ToggleDrawerCommand}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" ToolTip="{Binding DrawerToggleToolTip}" />
                         <TextBlock Text="Problems" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="  ✕1 error" Foreground="{DynamicResource DangerBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
                         <TextBlock Text="  ⚠2 warnings" Foreground="{DynamicResource WarningBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,4">
-                        <Button x:Name="ProblemsTab" Content="Problems" Style="{StaticResource NavigationButtonStyle}" Click="DrawerTab_Click" Tag="Problems" />
-                        <Button Content="JSON preview" Style="{StaticResource NavigationButtonStyle}" Click="DrawerTab_Click" Tag="JSON" />
-                        <Button Content="Output" Style="{StaticResource NavigationButtonStyle}" Click="DrawerTab_Click" Tag="Output" />
+                        <Button x:Name="ProblemsTab" Content="Problems" Style="{StaticResource NavigationButtonStyle}" Command="{Binding SelectDrawerTabCommand}" CommandParameter="Problems" />
+                        <Button Content="JSON preview" Style="{StaticResource NavigationButtonStyle}" Command="{Binding SelectDrawerTabCommand}" CommandParameter="JSON" />
+                        <Button Content="Output" Style="{StaticResource NavigationButtonStyle}" Command="{Binding SelectDrawerTabCommand}" CommandParameter="Output" />
                     </StackPanel>
                 </DockPanel>
                 <Grid x:Name="DrawerContent" Grid.Row="1" Margin="14,8">
-                    <StackPanel x:Name="ProblemsPanel">
+                    <StackPanel x:Name="ProblemsPanel" Visibility="{Binding IsProblemsPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <TextBlock Text="✕  NB5xxx  narrative/events.json  ·  Unknown placeholder {host} in system.tidelane-first-hack"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,3" />
                         <TextBlock Text="⚠  NB2xxx  progression.json  ·  market.inspect is authored data only until Core wires a verb"
@@ -359,10 +360,10 @@
                         <TextBlock Text="⚠  NB2xxx  progression.json  ·  milestone tutorial.expansion.first-cloud-server grants no capabilities"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,3" />
                     </StackPanel>
-                    <TextBlock x:Name="JsonPanel" Visibility="Collapsed" FontFamily="Consolas"
+                    <TextBlock x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
                                Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
                                Text="Select an item to see its representative JSON draft preview." />
-                    <TextBlock x:Name="OutputPanel" Visibility="Collapsed" FontFamily="Consolas"
+                    <TextBlock x:Name="OutputPanel" Visibility="{Binding IsOutputPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
                                Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
                                Text="[content-editor] Loaded source root …\\NullByte\\Content&#x0a;[validate] network.json      ✓ 51 servers, 69 connections&#x0a;[validate] progression.json  ⚠ 2 warnings&#x0a;[validate] events.json       ✕ 1 error — Publish blocked" />
                 </Grid>
