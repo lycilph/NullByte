@@ -64,7 +64,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Text="No problems in the active package." Foreground="{DynamicResource SecondaryTextBrush}"
-                                       Visibility="{Binding IsProblemsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                       Visibility="{Binding IsFilteredProblemsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
