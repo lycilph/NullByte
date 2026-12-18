@@ -1,5 +1,7 @@
+using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.ViewModels.Drawer;
 using NullByte.ContentEditor.ViewModels.Workspace;
+using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Tests.ViewModels.Drawer;
 
@@ -26,5 +28,47 @@ public sealed class DrawerViewModelTests
         Assert.False(viewModel.IsProblemsPanelVisible);
         Assert.True(viewModel.IsJsonPanelVisible);
         Assert.False(viewModel.IsOutputPanelVisible);
+    }
+
+    [Fact]
+    public void ProblemFilterChanged_ErrorFilter_ShowsOnlyErrors()
+    {
+        var session = new TestContentSession(
+        [
+            Problem(ContentProblemSeverity.Error, "network.server.money"),
+            Problem(ContentProblemSeverity.Warning, "network.server.warning"),
+            Problem(ContentProblemSeverity.Info, "network.server.info")
+        ]);
+        var viewModel = new DrawerViewModel(new WorkspaceViewModel(), session);
+
+        viewModel.ProblemFilter = "Error";
+
+        Assert.Single(viewModel.FilteredProblems);
+        Assert.Equal(ContentProblemSeverity.Error, viewModel.FilteredProblems[0].Severity);
+        Assert.Equal("1 errors · 1 warnings · 1 info", viewModel.ProblemSummary);
+    }
+
+    private static ContentProblem Problem(ContentProblemSeverity severity, string code) =>
+        new(severity, code, "network", "C:/Content/network.json", null, "servers[0].hostname", code);
+
+    private sealed class TestContentSession(IReadOnlyList<ContentProblem> problems) : IContentSessionService
+    {
+        public event EventHandler? SessionChanged;
+        public event EventHandler? ProblemsChanged;
+        public ContentEditorLoadResult LoadResult { get; } =
+            new(new ContentEditorRoot("C:/Content", "sample", "1.0.0"), []);
+        public ContentWorkingCopy WorkingCopy { get; } = new(
+            new ContentEditorLoadResult(new ContentEditorRoot("C:/Content", "sample", "1.0.0"), []));
+        public bool HasChanges => false;
+        public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors => [];
+        public IReadOnlyList<ContentProblem> Problems { get; private set; } = problems;
+
+        public void OpenPackage(string manifestPath) => throw new NotSupportedException();
+
+        public void NotifyProblemsChanged(IReadOnlyList<ContentProblem> updated)
+        {
+            Problems = updated;
+            ProblemsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 }
