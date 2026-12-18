@@ -1,4 +1,7 @@
 using NullByte.ContentEditor.Services.Navigation;
+using NullByte.ContentEditor.Services.Content;
+using NullByte.ContentEditor.Services.Dialogs;
+using NullByte.Infrastructure.ContentEditing;
 using NullByte.ContentEditor.ViewModels.Drawer;
 using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Overview;
@@ -60,6 +63,77 @@ public sealed class ShellViewModelTests
         Assert.Throws<ArgumentOutOfRangeException>(() => viewModel.NavigateCommand.Execute("Unknown"));
         Assert.Equal("Workspace", viewModel.CurrentSurface);
         Assert.IsType<WorkspaceViewModel>(viewModel.ActiveSurface);
+    }
+
+    [Fact]
+    public async Task OpenContentPackageCommand_DirtySessionAndCancel_PreservesCurrentSession()
+    {
+        var session = new FakeContentSessionService(hasChanges: true);
+        var dialogs = new FakeDialogService("C:/Packages/next/manifest.json", confirmDiscard: false);
+        var workspace = new WorkspaceViewModel();
+        var viewModel = new ShellViewModel(workspace, new GraphViewModel(), new WizardsViewModel(),
+            new OverviewViewModel(), new PublishViewModel(), new DrawerViewModel(workspace),
+            new NavigationService(), session, dialogs);
+
+        await viewModel.OpenContentPackageCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, session.OpenCalls);
+        Assert.Equal(1, dialogs.ConfirmationCalls);
+        Assert.Equal(0, dialogs.MessageCalls);
+    }
+
+    [Fact]
+    public async Task OpenContentPackageCommand_DirtySessionAndConfirm_OpensSelectedManifest()
+    {
+        var session = new FakeContentSessionService(hasChanges: true);
+        var dialogs = new FakeDialogService("C:/Packages/next/manifest.json", confirmDiscard: true);
+        var workspace = new WorkspaceViewModel();
+        var viewModel = new ShellViewModel(workspace, new GraphViewModel(), new WizardsViewModel(),
+            new OverviewViewModel(), new PublishViewModel(), new DrawerViewModel(workspace),
+            new NavigationService(), session, dialogs);
+
+        await viewModel.OpenContentPackageCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, session.OpenCalls);
+        Assert.Equal("C:/Packages/next/manifest.json", session.LastManifestPath);
+        Assert.Equal(1, dialogs.ConfirmationCalls);
+    }
+
+    private sealed class FakeContentSessionService(bool hasChanges) : IContentSessionService
+    {
+        public event EventHandler? SessionChanged;
+        public ContentEditorLoadResult LoadResult { get; } = new(
+            new ContentEditorRoot("C:/Packages/current", "nullbyte.current", "1.0.0"), []);
+        public ContentWorkingCopy WorkingCopy { get; } = new(new ContentEditorLoadResult(
+            new ContentEditorRoot("C:/Packages/current", "nullbyte.current", "1.0.0"), []));
+        public bool HasChanges => hasChanges;
+        public int OpenCalls { get; private set; }
+        public string? LastManifestPath { get; private set; }
+
+        public void OpenPackage(string manifestPath)
+        {
+            OpenCalls++;
+            LastManifestPath = manifestPath;
+            SessionChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private sealed class FakeDialogService(string? manifestPath, bool confirmDiscard) : IDialogService
+    {
+        public int ConfirmationCalls { get; private set; }
+        public int MessageCalls { get; private set; }
+        public Task<string?> SelectManifestAsync() => Task.FromResult(manifestPath);
+        public Task<bool> ConfirmDiscardChangesAsync()
+        {
+            ConfirmationCalls++;
+            return Task.FromResult(confirmDiscard);
+        }
+        public Task ShowMessageAsync(string title, string message)
+        {
+            MessageCalls++;
+            return Task.CompletedTask;
+        }
+        public Task<bool> ConfirmAsync(string title, string message) => Task.FromResult(true);
     }
 
     [Fact]
