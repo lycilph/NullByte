@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete pending runtime verification; F1.3.4–F5 remain pending.
-Updated on `feature/content-editor-f1-3-network-catalog` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4–F5 remain pending.
+Updated on `feature/content-editor-f1-3-network-catalog` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -767,9 +767,15 @@ editor.
 
 ##### F1.3.4 — JSON preview and integration
 
-- [ ] Connect the JSON preview to the current working copy.
-- [ ] Keep catalog selection, detail selection and preview synchronized
-  across package switches and edits.
+**Implementation complete; runtime verification pending.**
+
+- [x] Connect the JSON preview to the selected server or connection in the
+  current working copy, using readable Web-default JSON with two-space indentation.
+- [x] Keep catalog selection, detail selection and preview synchronized
+  across package switches and edits; refresh the preview after in-memory edits.
+- [x] Clearly label whether the preview is an unpublished working-copy draft
+  or an unchanged definition from the active package; state that source files
+  remain unchanged.
 
 **Exit criteria:** authors can open and switch content packages through
 their manifests, with failed loads preserving the current session and dirty
