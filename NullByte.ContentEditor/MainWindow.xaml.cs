@@ -691,7 +691,7 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildOverviewPage()
     {
-        Border StatCard(string value, string caption, string note, string statusKey = "AccentBrush")
+        UIElement StatCard(string value, string caption, string note, string statusKey = "AccentBrush")
         {
             var content = new StackPanel();
             content.Children.Add(Label(value, 28, true));
@@ -783,7 +783,7 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildPublishPage()
     {
-        Border FileCard(string file, string status, string summary, string detail, string brushKey)
+        UIElement FileCard(string file, string status, string summary, string detail, string brushKey)
         {
             var card = new StackPanel();
             var header = new DockPanel();
