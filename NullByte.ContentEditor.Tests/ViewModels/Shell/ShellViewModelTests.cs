@@ -5,6 +5,31 @@ namespace NullByte.ContentEditor.Tests.ViewModels.Shell;
 public sealed class ShellViewModelTests
 {
     [Fact]
+    public void ToggleDrawerCommand_ExpandedDrawer_CollapsesDrawer()
+    {
+        var viewModel = new ShellViewModel();
+
+        viewModel.ToggleDrawerCommand.Execute(null);
+
+        Assert.False(viewModel.IsDrawerExpanded);
+        Assert.Equal(36, viewModel.DrawerHeight);
+        Assert.False(viewModel.IsDrawerContentVisible);
+    }
+
+    [Fact]
+    public void SelectDrawerTabCommand_ValidTab_UpdatesVisiblePanel()
+    {
+        var viewModel = new ShellViewModel();
+
+        viewModel.SelectDrawerTabCommand.Execute("JSON");
+
+        Assert.Equal("JSON", viewModel.SelectedDrawerTab);
+        Assert.False(viewModel.IsProblemsPanelVisible);
+        Assert.True(viewModel.IsJsonPanelVisible);
+        Assert.False(viewModel.IsOutputPanelVisible);
+    }
+
+    [Fact]
     public void NavigateCommand_ValidSurface_UpdatesCurrentSurfaceAndRaisesRequest()
     {
         var viewModel = new ShellViewModel();
