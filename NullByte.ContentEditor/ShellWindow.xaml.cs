@@ -990,29 +990,6 @@ public partial class ShellWindow : MetroWindow
         JsonPanel.Text = row.JsonPreview;
     }
 
-    private bool drawerExpanded = true;
-
-    private void DrawerToggle_Click(object sender, RoutedEventArgs e)
-    {
-        drawerExpanded = !drawerExpanded;
-        DrawerGrid.Height = drawerExpanded ? 205 : 36;
-        DrawerContent.Visibility = drawerExpanded ? Visibility.Visible : Visibility.Collapsed;
-        DrawerToggleButton.Content = drawerExpanded ? "⌄" : "›";
-        DrawerToggleButton.ToolTip = drawerExpanded ? "Collapse bottom panel" : "Expand bottom panel";
-    }
-
-    private void DrawerTab_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: string tab })
-        {
-            return;
-        }
-
-        ProblemsPanel.Visibility = tab == "Problems" ? Visibility.Visible : Visibility.Collapsed;
-        JsonPanel.Visibility = tab == "JSON" ? Visibility.Visible : Visibility.Collapsed;
-        OutputPanel.Visibility = tab == "Output" ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K)
