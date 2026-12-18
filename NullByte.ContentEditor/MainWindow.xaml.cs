@@ -524,45 +524,222 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildOverviewPage()
     {
-        var grid = new UniformGrid { Columns = 4 };
-        foreach (var (value, caption) in new[] { ("51", "Servers · 50 shipped +1 draft"), ("69", "Connections"), ("40", "Capabilities"), ("18", "Narrative events") })
+        Border StatCard(string value, string caption, string note, string statusKey = "AccentBrush")
         {
-            var stat = new StackPanel();
-            stat.Children.Add(Label(value, 27, true));
-            stat.Children.Add(Label(caption, 11));
-            grid.Children.Add(Panel(stat));
+            var content = new StackPanel();
+            content.Children.Add(Label(value, 28, true));
+            content.Children.Add(Label(caption, 12, true));
+            var noteText = Label(note, 11);
+            noteText.Foreground = Brush(statusKey);
+            content.Children.Add(noteText);
+            return Panel(content);
         }
-        var detail = new StackPanel();
-        detail.Children.Add(Label("CONTENT HEALTH", 10, true));
-        foreach (var row in new[] { "network.json        ✓  51 servers · 69 connections", "progression.json    ⚠  2 warnings · 40 capabilities", "narrative/events    ✕  1 error · 18 events", "manifest.json       ✓  7 content files · read-only" })
-            detail.Children.Add(Label(row, 13));
-        detail.Children.Add(Label("Coverage: all manifest entries represented. Four out-of-scope files remain read-only.", 12));
-        return BuildPage("Whole-content health", "Content overview", "Representative counts and per-file health across the content manifest.", grid, Panel(detail));
+
+        var stats = new UniformGrid { Columns = 4 };
+        stats.Children.Add(StatCard("51", "Servers", "50 shipped + 1 NEW draft · 69 connections"));
+        stats.Children.Add(StatCard("40", "Capabilities", "39 shipped + 1 NEW · 1 authored-only warning", "WarningBrush"));
+        stats.Children.Add(StatCard("16", "Milestones", "15 shipped + 1 NEW · 5 empty grants acknowledged", "WarningBrush"));
+        stats.Children.Add(StatCard("1", "Blocking error", "NB5xxx · unknown {host} in events.json", "ErrorBrush"));
+
+        var fileRows = new[]
+        {
+            new OverviewFileRow("network.json", "51 servers · 69 connections", "+ server + connection", "✓ Valid · reachable from home", "Editable"),
+            new OverviewFileRow("progression.json", "40 capabilities · 16 milestones · 7 programs", "+ capability + milestone", "⚠ Authored-only capability; 5 shipped empty grants", "Editable"),
+            new OverviewFileRow("narrative/events.json", "14 events", "+ system.tidelane-first-hack", "✕ NB5xxx · {host} is not in fact payload", "Editable"),
+            new OverviewFileRow("narrative/discoveries.json", "3 discoveries", "—", "✓ Valid", "Read-only in overview"),
+            new OverviewFileRow("narrative/dialogue.json", "10 entries", "—", "✓ Valid · catalog depth only", "Read-only in overview"),
+            new OverviewFileRow("narrative/images.json", "1 image", "—", "✓ Valid", "Read-only in overview"),
+            new OverviewFileRow("activities.json", "4 facilities · 8 courses · 3 companies · 6 crimes", "—", "Out of v1 editing slice", "Read-only"),
+            new OverviewFileRow("balance.json", "Scalar tuning", "—", "Out of v1 editing slice", "Read-only"),
+            new OverviewFileRow("factions.json", "8 factions", "—", "Out of v1 editing slice", "Read-only"),
+            new OverviewFileRow("augmentations.json", "25 augmentations", "—", "Out of v1 editing slice", "Read-only"),
+            new OverviewFileRow("manifest.json", "nullbyte.default · v1.0.0", "Never dirty", "✓ Identity verified", "Never written")
+        };
+
+        var files = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+            MinHeight = 330,
+            MaxHeight = 430,
+            Background = Brush("PanelBackgroundBrush"),
+            Foreground = Brush("PrimaryTextBrush"),
+            ItemsSource = fileRows
+        };
+        files.Columns.Add(new DataGridTextColumn { Header = "FILE", Binding = new Binding(nameof(OverviewFileRow.File)), Width = new DataGridLength(1.25, DataGridLengthUnitType.Star) });
+        files.Columns.Add(new DataGridTextColumn { Header = "CONTENTS", Binding = new Binding(nameof(OverviewFileRow.Contents)), Width = new DataGridLength(1.8, DataGridLengthUnitType.Star) });
+        files.Columns.Add(new DataGridTextColumn { Header = "SESSION DRAFT", Binding = new Binding(nameof(OverviewFileRow.Draft)), Width = new DataGridLength(1.6, DataGridLengthUnitType.Star) });
+        files.Columns.Add(new DataGridTextColumn { Header = "HEALTH", Binding = new Binding(nameof(OverviewFileRow.Health)), Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
+        files.Columns.Add(new DataGridTextColumn { Header = "SCOPE", Binding = new Binding(nameof(OverviewFileRow.Scope)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+
+        var coverage = new UniformGrid { Columns = 2 };
+        coverage.Children.Add(Panel(CoverageItem("✕ ERROR", "Event placeholders match fact payload", "{host} is not supplied by server.hack-completed. This is the single seeded blocker.", "ErrorBrush")));
+        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "Server network reachability", "tidelane-exchange is connected through harbor; all shipped servers are reachable.", "AccentBrush")));
+        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Authored-only capability", "market.inspect is granted by the new milestone, but no Core command consumes it yet.", "WarningBrush")));
+        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Milestones granting no capabilities", "Five shipped milestones intentionally grant an empty list; review and acknowledge on Publish.", "WarningBrush")));
+        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "References and identifiers", "Representative draft IDs are unique and the shown references resolve.", "AccentBrush")));
+        coverage.Children.Add(Panel(CoverageItem("ⓘ INFO", "Manifest coverage", "All manifest entries are represented. activities, balance, factions and augmentations remain read-only.", "SecondaryTextBrush")));
+
+        var chain = new StackPanel();
+        chain.Children.Add(Label("THE CURRENT CONTENT BEAT", 10, true));
+        chain.Children.Add(Label("home  →  harbor  →  tidelane-exchange (NEW)", 13, true));
+        chain.Children.Add(Label("server.hack-completed  →  expansion.market.first-tidelane-hack  →  market.inspect  →  system.tidelane-first-hack", 12));
+        chain.Children.Add(Label("The event message currently contains the only blocking placeholder issue. Fixing it clears the narrative/events.json gate; the other two dirty files are independently valid with warnings.", 11));
+
+        return BuildPage("Whole-content health", "Whole content at a glance",
+            "A representative manifest-wide view of shipped content, this session's drafts, validation health and the v1 editing boundary. Counts are illustrative UI data, not loaded from disk.",
+            stats, Panel(new StackPanel { Children = { Label("PER-FILE HEALTH", 10, true), files } }),
+            Panel(new StackPanel { Children = { Label("COVERAGE CHECKS", 10, true), coverage } }),
+            Panel(chain));
+
+        StackPanel CoverageItem(string status, string title, string detail, string brushKey)
+        {
+            var item = new StackPanel();
+            var statusText = Label(status, 10, true);
+            statusText.Foreground = Brush(brushKey);
+            item.Children.Add(statusText);
+            item.Children.Add(Label(title, 13, true));
+            item.Children.Add(Label(detail, 11));
+            return item;
+        }
     }
 
     private UIElement BuildPublishPage()
     {
-        var stack = new StackPanel();
-        stack.Children.Add(Label("PUBLISH GATE", 10, true));
-        stack.Children.Add(Label("✕ BLOCKED — 1 error prevents publishing narrative/events.json", 16, true));
-        stack.Children.Add(Label("Each dirty file is validated and written atomically on publish. This prototype does not write files.", 12));
-        var diff = new DataGrid { AutoGenerateColumns = false, IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, MinHeight = 210, Background = Brush("PanelBackgroundBrush"), Foreground = Brush("PrimaryTextBrush") };
-        diff.Columns.Add(new DataGridTextColumn { Header = "Change", Binding = new Binding("Change"), Width = 90 });
-        diff.Columns.Add(new DataGridTextColumn { Header = "File", Binding = new Binding("File"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-        diff.Columns.Add(new DataGridTextColumn { Header = "Summary", Binding = new Binding("Summary"), Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
-        diff.ItemsSource = new[]
+        Border FileCard(string file, string status, string summary, string detail, string brushKey)
         {
-            new DiffRow("+", "network.json", "Add server tidelane-exchange and connection from harbor"),
-            new DiffRow("+", "progression.json", "Add milestone expansion.market.first-tidelane-hack"),
-            new DiffRow("+", "narrative/events.json", "Add system.tidelane-first-hack"),
-            new DiffRow("!", "narrative/events.json", "Unknown placeholder {host} — NB5xxx")
+            var card = new StackPanel();
+            var header = new DockPanel();
+            var statusText = Label(status, 10, true);
+            statusText.Foreground = Brush(brushKey);
+            DockPanel.SetDock(statusText, Dock.Right);
+            header.Children.Add(statusText);
+            header.Children.Add(Label(file, 13, true));
+            card.Children.Add(header);
+            card.Children.Add(Label(summary, 12));
+            card.Children.Add(Label(detail, 11));
+            return Panel(card);
+        }
+
+        var fileCards = new UniformGrid { Columns = 3 };
+        fileCards.Children.Add(FileCard("network.json", "✓ READY", "+ tidelane-exchange and harbor connection", "Reachability and required-port checks pass.", "AccentBrush"));
+        fileCards.Children.Add(FileCard("progression.json", "⚠ WARNINGS", "+ market.inspect and first-tidelane-hack milestone", "Authored-only capability and five intentional empty-grant milestones require acknowledgement.", "WarningBrush"));
+        fileCards.Children.Add(FileCard("narrative/events.json", "✕ BLOCKED", "+ system.tidelane-first-hack", "NB5xxx: {host} is not present in the selected fact payload.", "ErrorBrush"));
+
+        var fixFault = new CheckBox
+        {
+            Content = "Simulate fixing {host} in the Event wizard and re-running validation",
+            Margin = new Thickness(0, 5, 0, 10),
+            Foreground = Brush("PrimaryTextBrush")
         };
-        stack.Children.Add(Panel(diff));
-        stack.Children.Add(Label("✓ network.json — ready     ⚠ progression.json — warnings only     ✕ narrative/events.json — blocked", 12));
-        return BuildPage("Drafts & publish · shell-level", "Publish drafts → source Content/*.json", "Diff preview and per-file validation gate. The action is intentionally simulated in this UI-only phase.", Panel(stack));
+        var acknowledgeCapability = new CheckBox
+        {
+            Content = "Acknowledge: market.inspect is authored-only until Core wires a command",
+            Margin = new Thickness(0, 5, 0, 5),
+            Foreground = Brush("PrimaryTextBrush")
+        };
+        var acknowledgeEmptyGrants = new CheckBox
+        {
+            Content = "Acknowledge: five shipped milestones intentionally grant no capabilities",
+            Margin = new Thickness(0, 5, 0, 5),
+            Foreground = Brush("PrimaryTextBrush")
+        };
+        var gateStatus = Label("BLOCKED · 1 error and 2 unacknowledged warnings", 12, true);
+        gateStatus.Foreground = Brush("ErrorBrush");
+        var simulatePublish = new Button
+        {
+            Content = "Simulate publish eligible files",
+            Padding = new Thickness(14, 8, 14, 8),
+            IsEnabled = false,
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        var result = Label("No files have been written. This page is a visual prototype.", 11);
+        result.Foreground = Brush("SecondaryTextBrush");
+
+        void UpdateGate()
+        {
+            var hasError = !fixFault.IsChecked.GetValueOrDefault();
+            var warningsAcknowledged = acknowledgeCapability.IsChecked.GetValueOrDefault()
+                && acknowledgeEmptyGrants.IsChecked.GetValueOrDefault();
+            simulatePublish.IsEnabled = !hasError && warningsAcknowledged;
+            if (hasError)
+            {
+                gateStatus.Text = "BLOCKED · 1 error in narrative/events.json";
+                gateStatus.Foreground = Brush("ErrorBrush");
+            }
+            else if (!warningsAcknowledged)
+            {
+                gateStatus.Text = "READY WITH WARNINGS · acknowledge both warnings to continue";
+                gateStatus.Foreground = Brush("WarningBrush");
+            }
+            else
+            {
+                gateStatus.Text = "READY · all errors resolved and warnings acknowledged";
+                gateStatus.Foreground = Brush("AccentBrush");
+            }
+            result.Text = "No files have been written. This page is a visual prototype.";
+        }
+
+        fixFault.Checked += (_, _) => UpdateGate();
+        fixFault.Unchecked += (_, _) => UpdateGate();
+        acknowledgeCapability.Checked += (_, _) => UpdateGate();
+        acknowledgeCapability.Unchecked += (_, _) => UpdateGate();
+        acknowledgeEmptyGrants.Checked += (_, _) => UpdateGate();
+        acknowledgeEmptyGrants.Unchecked += (_, _) => UpdateGate();
+        simulatePublish.Click += (_, _) =>
+        {
+            result.Text = "Simulation complete: network.json, progression.json and narrative/events.json would be eligible. No files were written.";
+            result.Foreground = Brush("AccentBrush");
+        };
+
+        var gateContent = new StackPanel();
+        gateContent.Children.Add(Label("VALIDATION GATE", 10, true));
+        gateContent.Children.Add(Label("Errors block only their own dirty file. Warnings require explicit acknowledgement before publishing.", 12));
+        gateContent.Children.Add(fixFault);
+        gateContent.Children.Add(acknowledgeCapability);
+        gateContent.Children.Add(acknowledgeEmptyGrants);
+        gateContent.Children.Add(gateStatus);
+        gateContent.Children.Add(simulatePublish);
+        gateContent.Children.Add(result);
+
+        var diff = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+            MinHeight = 190,
+            MaxHeight = 280,
+            Background = Brush("PanelBackgroundBrush"),
+            Foreground = Brush("PrimaryTextBrush"),
+            ItemsSource = new[]
+            {
+                new DiffRow("+", "network.json", "Add server tidelane-exchange", "Ready"),
+                new DiffRow("+", "network.json", "Add connection harbor → tidelane-exchange", "Ready"),
+                new DiffRow("+", "progression.json", "Add market.inspect and first-tidelane-hack milestone", "Warnings"),
+                new DiffRow("+", "narrative/events.json", "Add system.tidelane-first-hack", "Blocked"),
+                new DiffRow("!", "narrative/events.json", "Unknown placeholder {host} · NB5xxx", "Error")
+            }
+        };
+        diff.Columns.Add(new DataGridTextColumn { Header = "CHANGE", Binding = new Binding(nameof(DiffRow.Change)), Width = 75 });
+        diff.Columns.Add(new DataGridTextColumn { Header = "FILE", Binding = new Binding(nameof(DiffRow.File)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        diff.Columns.Add(new DataGridTextColumn { Header = "SUMMARY", Binding = new Binding(nameof(DiffRow.Summary)), Width = new DataGridLength(2.5, DataGridLengthUnitType.Star) });
+        diff.Columns.Add(new DataGridTextColumn { Header = "GATE", Binding = new Binding(nameof(DiffRow.Gate)), Width = 110 });
+
+        var destination = new StackPanel();
+        destination.Children.Add(Label("PUBLISH TARGET", 10, true));
+        destination.Children.Add(Label("Source Content/*.json · contentId nullbyte.default · v1.0.0", 12, true));
+        destination.Children.Add(Label("manifest.json is never written. Build-output copies under bin/ are never publish targets.", 11));
+
+        return BuildPage("Drafts & publish · shell-level", "Review changes before publishing",
+            "Inspect the per-file diff and validation result. The real editor publishes each eligible dirty file atomically; this prototype only simulates the gate and never writes files.",
+            fileCards, Panel(gateContent), Panel(new StackPanel { Children = { Label("DIFF VS SOURCE CONTENT", 10, true), diff } }), Panel(destination));
     }
 
-    private sealed record DiffRow(string Change, string File, string Summary);
+    private sealed record OverviewFileRow(string File, string Contents, string Draft, string Health, string Scope);
+    private sealed record DiffRow(string Change, string File, string Summary, string Gate);
 
     private void Category_Click(object sender, RoutedEventArgs e)
     {
