@@ -147,7 +147,7 @@ public sealed class ContentSessionServiceTests
         var fileResult = Assert.Single(result.Files);
         Assert.Equal(ContentPublishFileStatus.BlockedByErrors, fileResult.Status);
         Assert.True(draft.IsDirty);
-        Assert.Contains("homeServer", File.ReadAllText(Path.Combine(initialRoot, "network.json")));
+        Assert.Contains("\\\"hostname\\\":\\\"home\\\"", File.ReadAllText(Path.Combine(initialRoot, "network.json")));
     }
 
     private sealed class TemporaryPackages : IDisposable
