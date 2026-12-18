@@ -7,11 +7,17 @@ public interface IContentSessionService
 {
     event EventHandler? SessionChanged;
     event EventHandler? ProblemsChanged;
+    event EventHandler? OutputChanged
+    {
+        add { }
+        remove { }
+    }
     ContentEditorLoadResult LoadResult { get; }
     ContentWorkingCopy WorkingCopy { get; }
     bool HasChanges { get; }
     IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors { get; }
     IReadOnlyList<ContentProblem> Problems => [];
+    IReadOnlyList<ContentOutputEntry> OutputEntries => [];
     int ValidationRevision => 0;
     void OpenPackage(string manifestPath);
 
