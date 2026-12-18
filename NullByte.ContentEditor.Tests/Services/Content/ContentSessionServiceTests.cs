@@ -1,4 +1,5 @@
 using System.IO;
+using NullByte.Content.Network;
 using NullByte.ContentEditor.Services.Content;
 using NullByte.Infrastructure.ContentEditing;
 
@@ -48,6 +49,56 @@ public sealed class ContentSessionServiceTests
         Assert.Null(resolver.Resolve([], packages.CreateDirectory("executable"), packages.CreateDirectory("working")));
     }
 
+    [Fact]
+    public void Constructor_InvalidNetwork_ExposesStructuredValidationProblems()
+    {
+        using var packages = new TemporaryPackages();
+        var initialRoot = packages.Create("invalid-network", "nullbyte.invalid", invalidNetwork: true);
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+
+        var session = new ContentSessionService(initialRoot, resolver);
+
+        var problem = Assert.Single(session.Problems);
+        Assert.Equal(ContentProblemSeverity.Error, problem.Severity);
+        Assert.Equal("network.homeServer.count", problem.Code);
+        Assert.Equal("network", problem.FileKey);
+        Assert.Equal(Path.Combine(initialRoot, "network.json"), problem.FilePath);
+        Assert.Equal("servers", problem.Path);
+        Assert.Null(problem.ItemId);
+    }
+
+    [Fact]
+    public void WorkingCopyDefinitionChanged_RevalidatesAndClearsResolvedProblems()
+    {
+        using var packages = new TemporaryPackages();
+        var initialRoot = packages.Create("initial", "nullbyte.initial");
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+        var session = new ContentSessionService(initialRoot, resolver);
+        var draft = session.WorkingCopy.GetFile("network");
+
+        draft.ReplaceDefinition(new NetworkContentDefinition(), "home");
+
+        Assert.Contains(session.Problems, problem => problem.Code == "network.homeServer.count");
+
+        draft.ReplaceDefinition(new NetworkContentDefinition
+        {
+            Servers =
+            [
+                new ServerDefinition
+                {
+                    Hostname = "home",
+                    IsHomeServer = true,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                }
+            ]
+        }, "home");
+
+        Assert.Empty(session.Problems);
+        Assert.Empty(session.NetworkValidationErrors);
+    }
+
     private sealed class TemporaryPackages : IDisposable
     {
         public TemporaryPackages()
@@ -65,7 +116,7 @@ public sealed class ContentSessionServiceTests
             return path;
         }
 
-        public string Create(string name, string contentId, bool malformedNetwork = false)
+        public string Create(string name, string contentId, bool malformedNetwork = false, bool invalidNetwork = false)
         {
             var root = CreateDirectory(name);
             Write(root, "manifest.json", $$"""
@@ -81,7 +132,11 @@ public sealed class ContentSessionServiceTests
               "images": "narrative/images.json"
             }
             """);
-            Write(root, "network.json", malformedNetwork ? "{ invalid" : """{"servers":[],"connections":[]}""");
+            Write(root, "network.json", malformedNetwork
+                ? "{ invalid"
+                : invalidNetwork
+                    ? """{"servers":[],"connections":[]}"""
+                    : """{"servers":[{"hostname":"home","isHomeServer":true,"minimumSecurity":1,"startingSecurity":1,"requiredHackingLevel":1}],"connections":[]}""");
             Write(root, "progression.json", """{"capabilities":[],"systems":[],"milestones":[],"programs":[]}""");
             Write(root, "narrative/events.json", """{"events":[]}""");
             Write(root, "narrative/discoveries.json", """{"discoveries":[]}""");
