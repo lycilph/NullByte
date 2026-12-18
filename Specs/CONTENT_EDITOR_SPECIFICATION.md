@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. Functional phases F1–F5 remain pending.
-Updated on `feature/content-editor-f1-1-mvvm` — F1.1 architecture refactor complete. Original functional requirements remain; §12 tracks the completed UI-first work and the functional phases that follow.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3–F5 remain pending.
+Updated on `feature/content-editor-f1-2-store` — F1.2 source resolution and working-copy foundation complete and runtime-verified. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -681,21 +681,32 @@ and the accepted visual design is preserved.
 
 #### F1.2 — source resolution, store and working-copy foundation
 
-- [ ] Implement the Infrastructure editor store and source resolution
-  (§5.1, §9).
-- [ ] Implement command-line, saved-setting, automatic-discovery and
-  first-run folder-picker resolution in the specified order.
-- [ ] Persist and display the selected content root and content identity.
-- [ ] Load and deserialize the v1 content files, reporting parse/load errors
-  per file.
-- [ ] Introduce the shared content-session/workspace service and working-copy
-  model, with file/item dirty tracking and discard operations.
-- [ ] Keep all edits in memory; no editor action writes to source files yet.
-- [ ] Add the architecture rules and marker described in §5.2.
+**Completed — 2026-12-18** on `feature/content-editor-f1-2-store`.
 
-**Exit criteria:** the editor loads the repository's real source content,
-shows its identity/root, and can hold a dirty working copy without modifying
-disk. Invalid individual files are reported without crashing the editor.
+- [x] Implemented the Infrastructure editor store and source resolution
+  (§5.1, §9).
+- [x] Implemented command-line, saved-setting, automatic-discovery and
+  first-run folder-picker resolution in the specified order.
+- [x] Persisted and displayed the selected content root and content identity.
+- [x] Loaded and deserialized the v1 content files, reporting parse/load
+  errors per file.
+- [x] Introduced the shared content-session service and working-copy model,
+  with file/item dirty tracking and discard operations.
+- [x] Kept edits in memory; no editor action writes to source files.
+- [x] Added the architecture marker and rules described in §5.2.
+- [x] Added the standalone `Content.Sample` package with representative
+  network, progression and narrative content for editor development.
+- [x] Passed runtime verification: the user confirmed source selection,
+  content identity/status and loading behaviour work as expected.
+- [x] Passed repository CI on the sample-package implementation commit
+  (`2e4f9d29e2e2c8deef4b917e0085fd4381351058`): formatting, build and tests
+  all succeeded (CI run
+  [#6223](https://github.com/lycilph/NullByte/actions/runs/50290251269)).
+
+**Exit criteria — met:** the editor loads the repository's real source
+content, shows its identity/root, and can hold a dirty working copy without
+modifying disk. Invalid individual files are reported without crashing the
+editor.
 
 #### F1.3 — functional network catalog and detail editing
 
