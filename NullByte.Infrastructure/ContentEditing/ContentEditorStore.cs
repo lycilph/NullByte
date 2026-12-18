@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using NullByte.Content.Narrative;
 using NullByte.Content.Network;
@@ -22,13 +24,15 @@ public sealed class ContentEditorStore
     };
 
     private readonly string contentRoot;
+    private readonly string manifestPath;
     private readonly ContentManifestProvider manifest;
 
     public ContentEditorStore(string contentRoot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentRoot);
         this.contentRoot = Path.GetFullPath(contentRoot);
-        manifest = new ContentManifestProvider(Path.Combine(this.contentRoot, "manifest.json"));
+        manifestPath = Path.Combine(this.contentRoot, "manifest.json");
+        manifest = new ContentManifestProvider(manifestPath);
     }
 
     public ContentEditorLoadResult Load()
@@ -54,14 +58,44 @@ public sealed class ContentEditorStore
         return new NetworkContentValidator().Validate(network);
     }
 
+    /// <summary>Checks whether the package identity or any manifest-declared source path changed.</summary>
+    public bool HasManifestChanged(ContentEditorLoadResult baseline)
+    {
+        ArgumentNullException.ThrowIfNull(baseline);
+        var currentManifest = new ContentManifestProvider(manifestPath);
+        var identity = currentManifest.Load();
+        if (!string.Equals(identity.Id, baseline.Root.ContentId, StringComparison.Ordinal) ||
+            !string.Equals(identity.Version, baseline.Root.ContentVersion, StringComparison.Ordinal))
+            return true;
+
+        foreach (var file in baseline.Files)
+        {
+            if (!string.Equals(
+                Path.GetFullPath(currentManifest.GetContentFilePath(file.Key)),
+                Path.GetFullPath(file.Path),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Returns the current SHA-256 fingerprint of a manifest-declared source file.</summary>
+    public string GetSourceContentHash(string key)
+    {
+        var path = manifest.GetContentFilePath(key);
+        return Hash(File.ReadAllBytes(path));
+    }
+
     /// <summary>
-    /// Serializes one manifest-declared content definition and atomically replaces its source file.
-    /// The temporary file is created beside the destination so replacement stays on the same volume.
+    /// Serializes one manifest-declared definition and atomically replaces its source file.
+    /// The expected hash is checked immediately before replacement to avoid overwriting external edits.
     /// </summary>
-    public void PublishFile(string key, object definition)
+    public string PublishFile(string key, object definition, string expectedSourceContentHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(definition);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedSourceContentHash);
 
         var destinationPath = manifest.GetContentFilePath(key);
         var directory = Path.GetDirectoryName(destinationPath)
@@ -72,6 +106,7 @@ public sealed class ContentEditorStore
         try
         {
             var json = JsonSerializer.Serialize(definition, definition.GetType(), PublishJsonOptions);
+            var bytes = Encoding.UTF8.GetBytes(json);
             using (var stream = new FileStream(
                 temporaryPath,
                 FileMode.CreateNew,
@@ -79,14 +114,17 @@ public sealed class ContentEditorStore
                 FileShare.None,
                 bufferSize: 4096,
                 FileOptions.WriteThrough))
-            using (var writer = new StreamWriter(stream))
             {
-                writer.Write(json);
-                writer.Flush();
+                stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }
 
+            var currentHash = Hash(File.ReadAllBytes(destinationPath));
+            if (!string.Equals(currentHash, expectedSourceContentHash, StringComparison.Ordinal))
+                throw new ContentSourceConflictException(key, destinationPath);
+
             File.Move(temporaryPath, destinationPath, overwrite: true);
+            return Hash(bytes);
         }
         finally
         {
@@ -101,11 +139,12 @@ public sealed class ContentEditorStore
         try
         {
             path = manifest.GetContentFilePath(key);
-            var json = File.ReadAllText(path);
+            var bytes = File.ReadAllBytes(path);
+            var json = Encoding.UTF8.GetString(bytes);
             var definition = JsonSerializer.Deserialize<T>(json, JsonOptions);
             return definition is null
-                ? new ContentFileSnapshot(key, path, null, "The file contains an empty JSON value.")
-                : new ContentFileSnapshot(key, path, definition, null);
+                ? new ContentFileSnapshot(key, path, null, "The file contains an empty JSON value.", Hash(bytes))
+                : new ContentFileSnapshot(key, path, definition, null, Hash(bytes));
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
@@ -113,4 +152,14 @@ public sealed class ContentEditorStore
             return new ContentFileSnapshot(key, path, null, exception.Message);
         }
     }
+
+    private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+}
+
+/// <summary>Raised when a source file no longer matches the version originally loaded by the editor.</summary>
+public sealed class ContentSourceConflictException(string key, string path)
+    : IOException($"Content file '{key}' changed outside the editor: {path}")
+{
+    public string FileKey { get; } = key;
+    public string FilePath { get; } = path;
 }
