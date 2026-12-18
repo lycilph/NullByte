@@ -20,6 +20,35 @@ public sealed class ShellViewModelTests
         new PublishViewModel(), new DrawerViewModel(new WorkspaceViewModel()), new NavigationService());
 
     [Fact]
+    public void PublishButton_ValidationChanges_UpdatesLabelAndErrorState()
+    {
+        var session = new FakeContentSessionService(hasChanges: true);
+        session.Problems.Add(new(ContentProblemSeverity.Error, "test.error", "network", "network.json",
+            "server-a", "servers[0].hostname", "Invalid hostname."));
+        session.Problems.Add(new(ContentProblemSeverity.Error, "test.error", "network", "network.json",
+            "server-b", "servers[1].hostname", "Invalid hostname."));
+        var publish = new PublishViewModel(session);
+        var workspace = new WorkspaceViewModel();
+        var viewModel = new ShellViewModel(workspace, new GraphViewModel(), new WizardsViewModel(),
+            new OverviewViewModel(), publish, new DrawerViewModel(workspace), new NavigationService(), session);
+
+        Assert.Equal("Publish · 2 errors", viewModel.PublishButtonLabel);
+        Assert.True(viewModel.HasPublishErrors);
+
+        session.Problems.RemoveAt(1);
+        session.RaiseProblemsChanged();
+
+        Assert.Equal("Publish · 1 error", viewModel.PublishButtonLabel);
+        Assert.True(viewModel.HasPublishErrors);
+
+        session.Problems.Clear();
+        session.RaiseProblemsChanged();
+
+        Assert.Equal("Publish", viewModel.PublishButtonLabel);
+        Assert.False(viewModel.HasPublishErrors);
+    }
+
+    [Fact]
     public void NavigateCommand_ValidSurface_UpdatesActiveSurface()
     {
         var navigation = new NavigationService();
@@ -114,8 +143,12 @@ public sealed class ShellViewModelTests
             new ContentEditorRoot("C:/Packages/current", "nullbyte.current", "1.0.0"), []));
         public bool HasChanges => hasChanges;
         public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors => [];
+        public List<ContentProblem> Problems { get; } = [];
+        IReadOnlyList<ContentProblem> IContentSessionService.Problems => Problems;
         public int OpenCalls { get; private set; }
         public string? LastManifestPath { get; private set; }
+
+        public void RaiseProblemsChanged() => ProblemsChanged?.Invoke(this, EventArgs.Empty);
 
         public void OpenPackage(string manifestPath)
         {
