@@ -106,6 +106,27 @@ public sealed class ContentSessionService : IContentSessionService
 
         foreach (var draft in dirtyFiles)
         {
+            if (string.IsNullOrWhiteSpace(draft.SourceContentHash) ||
+                !string.Equals(store.GetSourceContentHash(draft.Key), draft.SourceContentHash, StringComparison.Ordinal))
+            {
+                publishRequiresReload = true;
+                var message = $"Content file '{draft.Key}' changed outside the editor. Reload the package before publishing.";
+                AddOutput("Conflict", message);
+                break;
+            }
+        }
+
+        if (publishRequiresReload)
+        {
+            foreach (var draft in dirtyFiles)
+                results.Add(new ContentPublishFileResult(
+                    draft.Key, draft.SourcePath, ContentPublishFileStatus.Conflict,
+                    "A source file changed outside the editor. Reload the package before publishing."));
+            return new ContentPublishResult(revision, results);
+        }
+
+        foreach (var draft in dirtyFiles)
+        {
             if (publishRequiresReload)
             {
                 results.Add(new ContentPublishFileResult(
