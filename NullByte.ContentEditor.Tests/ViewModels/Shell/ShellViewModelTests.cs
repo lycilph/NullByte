@@ -103,6 +103,11 @@ public sealed class ShellViewModelTests
     private sealed class FakeContentSessionService(bool hasChanges) : IContentSessionService
     {
         public event EventHandler? SessionChanged;
+        public event EventHandler? ProblemsChanged
+        {
+            add { }
+            remove { }
+        }
         public ContentEditorLoadResult LoadResult { get; } = new(
             new ContentEditorRoot("C:/Packages/current", "nullbyte.current", "1.0.0"), []);
         public ContentWorkingCopy WorkingCopy { get; } = new(new ContentEditorLoadResult(
@@ -142,8 +147,7 @@ public sealed class ShellViewModelTests
     public void SelectCategoryCommand_ValidCategory_UpdatesWorkspaceSelection()
     {
         var workspace = new WorkspaceViewModel();
-        var viewModel = new ShellViewModel(workspace, new GraphViewModel(), new WizardsViewModel(), new OverviewViewModel(),
-            new PublishViewModel(), new DrawerViewModel(workspace), new NavigationService());
+        var viewModel = new ShellViewModel(workspace, new GraphViewModel(), new WizardsViewModel(), new OverviewViewModel(), new PublishViewModel(), new DrawerViewModel(workspace), new NavigationService());
 
         workspace.SelectCategoryCommand.Execute("Connections");
 
