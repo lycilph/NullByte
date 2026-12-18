@@ -250,22 +250,24 @@ public sealed class ContentSessionService : IContentSessionService
         if (homeServers.Length != 1)
             return [];
 
-        var adjacency = network.Servers.ToDictionary(
-            server => server.Hostname,
-            _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase),
-            StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, HashSet<string>> adjacency = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var server in network.Servers.Where(server => !string.IsNullOrWhiteSpace(server.Hostname)))
+            adjacency.TryAdd(server.Hostname.Trim(), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
         foreach (var connection in network.Connections)
         {
-            if (!adjacency.TryGetValue(connection.From, out var from) ||
-                !adjacency.TryGetValue(connection.To, out var to))
+            var fromName = connection.From.Trim();
+            var toName = connection.To.Trim();
+            if (!adjacency.TryGetValue(fromName, out var from) ||
+                !adjacency.TryGetValue(toName, out var to))
                 continue;
-            from.Add(connection.To);
-            to.Add(connection.From);
+            from.Add(toName);
+            to.Add(fromName);
         }
 
         var reachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Queue<string>();
-        pending.Enqueue(homeServers[0].Hostname);
+        pending.Enqueue(homeServers[0].Hostname.Trim());
         while (pending.TryDequeue(out var hostname))
         {
             if (!reachable.Add(hostname) || !adjacency.TryGetValue(hostname, out var neighbors))
@@ -276,7 +278,7 @@ public sealed class ContentSessionService : IContentSessionService
 
         return network.Servers
             .Select((server, index) => (server, index))
-            .Where(item => !reachable.Contains(item.server.Hostname))
+            .Where(item => !reachable.Contains(item.server.Hostname.Trim()))
             .Select(item => new ContentProblem(
                 ContentProblemSeverity.Warning,
                 "editor.network.server.unreachable",
