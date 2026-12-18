@@ -380,11 +380,27 @@ public partial class WorkspaceViewModel : ObservableObject
             ? SelectedSortId == "To"
                 ? rows.OrderBy(row => row.Secondary, StringComparer.OrdinalIgnoreCase)
                 : rows.OrderBy(row => row.Primary, StringComparer.OrdinalIgnoreCase)
-            : SelectedSortId == "Hostname"
-                ? rows.OrderBy(row => row.Id, StringComparer.OrdinalIgnoreCase)
-                : rows.OrderBy(row => row.SortValue).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase);
+            : SelectedSortId switch
+            {
+                "Money" => rows.OrderBy(row => NumericValue(row.SortValue, row.Money)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                "Difficulty" => rows.OrderBy(row => NumericValue(row.SortValue, row.Difficulty)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                "Hacking level" => rows.OrderBy(row => NumericValue(row.SortValue, row.Level)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                "RAM" => rows.OrderBy(row => NumericValue(row.SortValue, row.Ram)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                _ => rows.OrderBy(row => row.Id, StringComparer.OrdinalIgnoreCase)
+            };
 
         return SortDescending ? sorted.Reverse() : sorted;
+    }
+
+    private static double NumericValue(double sourceValue, string displayValue)
+    {
+        if (sourceValue != 0)
+            return sourceValue;
+
+        var normalized = displayValue.Replace("$", string.Empty, StringComparison.Ordinal)
+            .Replace(",", string.Empty, StringComparison.Ordinal)
+            .Replace(" GB", string.Empty, StringComparison.Ordinal);
+        return double.TryParse(normalized, out var value) ? value : 0;
     }
 
     private static bool IsDraftRow(CatalogRow row) =>
