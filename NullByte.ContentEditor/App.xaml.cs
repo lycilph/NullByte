@@ -16,8 +16,8 @@ public partial class App : Application
         services = ConfigureServices();
         ThemeManager.Current.ChangeTheme(this, "Dark.Green");
 
-        var shell = services.GetRequiredService<MainWindow>();
-        MainWindow = shell;
+        var shell = services.GetRequiredService<ShellWindow>();
+        ShellWindow = shell;
         shell.Show();
     }
 
@@ -31,7 +31,7 @@ public partial class App : Application
     {
         var registrations = new ServiceCollection();
         registrations.AddSingleton<ShellViewModel>();
-        registrations.AddSingleton<MainWindow>();
+        registrations.AddSingleton<ShellWindow>();
         return registrations.BuildServiceProvider();
     }
 }
