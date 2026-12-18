@@ -256,8 +256,15 @@ public sealed class WorkspaceViewModelTests
         public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors =>
             ContentEditorStore.ValidateNetwork((NetworkContentDefinition)WorkingCopy.GetFile("network").CurrentDefinition!);
         public IReadOnlyList<ContentProblem> Problems => NetworkValidationErrors.Select(error =>
-            new ContentProblem(ContentProblemSeverity.Error, error.Code, "network", "C:/Content/network.json",
-                null, error.Path, error.Message)).ToArray();
+        {
+            string? itemId = null;
+            if (error.Path.StartsWith("servers[1]", StringComparison.Ordinal))
+                itemId = "edge-kiosk";
+            else if (error.Path.StartsWith("servers[0]", StringComparison.Ordinal))
+                itemId = "home";
+            return new ContentProblem(ContentProblemSeverity.Error, error.Code, "network", "C:/Content/network.json",
+                itemId, error.Path, error.Message);
+        }).ToArray();
 
         public void OpenPackage(string manifestPath) => throw new NotSupportedException();
 
