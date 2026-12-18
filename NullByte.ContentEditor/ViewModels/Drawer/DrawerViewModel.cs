@@ -1,22 +1,46 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.ViewModels.Workspace;
+using System.Collections.ObjectModel;
 
 namespace NullByte.ContentEditor.ViewModels.Drawer;
 
 /// <summary>Owns the collapsible diagnostics, JSON preview and output drawer state.</summary>
 public partial class DrawerViewModel : ObservableObject
 {
-    public WorkspaceViewModel Workspace { get; }
+    private readonly IContentSessionService? contentSession;
 
-    public DrawerViewModel(WorkspaceViewModel workspace) =>
+    public WorkspaceViewModel Workspace { get; }
+    public ObservableCollection<ContentProblem> Problems { get; } = [];
+    public IReadOnlyList<ContentProblem> FilteredProblems => Problems
+        .Where(problem => ProblemFilter == "All" || problem.Severity.ToString() == ProblemFilter)
+        .ToArray();
+    public string ProblemSummary =>
+        $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} errors · " +
+        $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning)} warnings · " +
+        $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Info)} info";
+
+    public DrawerViewModel(WorkspaceViewModel workspace, IContentSessionService? contentSession = null)
+    {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+        this.contentSession = contentSession;
+        if (contentSession is not null)
+        {
+            contentSession.ProblemsChanged += OnProblemsChanged;
+            contentSession.SessionChanged += OnProblemsChanged;
+            RefreshProblems();
+        }
+    }
 
     [ObservableProperty]
     private bool isDrawerExpanded = true;
 
     [ObservableProperty]
     private string selectedDrawerTab = "Problems";
+
+    [ObservableProperty]
+    private string problemFilter = "All";
 
     public double DrawerHeight => IsDrawerExpanded ? 205 : 36;
     public bool IsDrawerContentVisible => IsDrawerExpanded;
@@ -39,6 +63,28 @@ public partial class DrawerViewModel : ObservableObject
         OnPropertyChanged(nameof(IsProblemsPanelVisible));
         OnPropertyChanged(nameof(IsJsonPanelVisible));
         OnPropertyChanged(nameof(IsOutputPanelVisible));
+    }
+
+    partial void OnProblemFilterChanged(string value) => OnPropertyChanged(nameof(FilteredProblems));
+
+    private void OnProblemsChanged(object? sender, EventArgs e) => RefreshProblems();
+
+    private void RefreshProblems()
+    {
+        Problems.Clear();
+        if (contentSession is not null)
+            foreach (var problem in contentSession.Problems)
+                Problems.Add(problem);
+        OnPropertyChanged(nameof(FilteredProblems));
+        OnPropertyChanged(nameof(ProblemSummary));
+    }
+
+    [RelayCommand]
+    private void SelectProblem(ContentProblem problem)
+    {
+        ArgumentNullException.ThrowIfNull(problem);
+        Workspace.NavigateToProblem(problem);
+        SelectedDrawerTab = "Problems";
     }
 
     [RelayCommand]
