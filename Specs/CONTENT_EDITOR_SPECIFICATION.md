@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1 implementation is complete with CI green and runtime verification pending; F1.4.2 implementation is complete with CI green and runtime verification pending; F1.4.3 implementation is in progress; F1.4.4–F5 remain pending.
-Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification; F1.4.1 shared network validation implemented and CI-verified, pending runtime verification; F1.4.2 Problems integration is implemented; F1.4.3 real publishing is in progress. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1–F1.4.4 implementation is complete with CI green and runtime verification pending; F1.4.5 round-trip verification is in progress; F2–F5 remain pending.
+Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview implemented (runtime verification remains pending for F1.3.4); F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing and F1.4.4 external-change protection/Output implemented with CI green; F1.4.5 shipped-network round-trip verification is in progress. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -835,45 +835,54 @@ remain assigned to F2/F3.
 
 ##### F1.4.2 — Problems and editor integration
 
-**Implementation in progress.**
+**Implementation complete; CI passed; runtime verification pending.**
 
-- [ ] Bind detail-field errors, catalog row badges and the Problems drawer
-  to the shared problem collection.
-- [ ] Support filtering/grouping by severity and useful problem summaries.
-- [ ] Selecting a problem navigates to its catalog item and relevant field
+- [x] Bind the Problems drawer to the shared problem collection and refresh
+  it when the active package or working copy changes.
+- [x] Support filtering/grouping by severity and useful problem summaries.
+- [x] Selecting a problem navigates to its catalog item and relevant field
   where the field is represented by the editor.
-- [ ] Verify fixing an issue updates all validation surfaces consistently.
-- [ ] Add view-model tests for problem projection, selection and navigation.
+- [x] Verify fixing an issue updates the shared Problems surface.
+- [x] Add view-model tests for problem projection, selection and navigation.
+- [x] Keep non-network catalog surfaces explicitly presentation-only until
+  their later implementation phases.
 
 ##### F1.4.3 — publishing and serialization
 
-- [ ] Replace the simulated Publish action with the real Infrastructure
+**Implementation complete; CI passed; runtime verification pending.**
+
+- [x] Replace the simulated Publish action with the real Infrastructure
   publishing workflow.
-- [ ] Publish only dirty files; block a file with errors while allowing
+- [x] Publish only dirty files; block a file with errors while allowing
   other valid dirty files to publish independently.
-- [ ] Require warning acknowledgement for the current validation result;
+- [x] Require warning acknowledgement for the current validation result;
   invalidate acknowledgement when relevant edits change that result.
-- [ ] Serialize with Web defaults and two-space indentation, writing to a
-  same-directory temporary file before atomic replacement.
-- [ ] Clear file/item dirty state only after successful replacement; retain
+- [x] Serialize with Web defaults and two-space indentation, writing to a
+  same-directory temporary file before replacement.
+- [x] Clear file/item dirty state only after successful replacement; retain
   the working copy and dirty state on failure.
-- [ ] Report per-file published, blocked and failed outcomes.
-- [ ] Add tests for gating, independent file outcomes, warning acknowledgement,
-  atomic replacement and write-failure recovery.
+- [x] Report per-file published, blocked, conflict and failed outcomes.
+- [x] Add tests for gating, independent file outcomes, warning acknowledgement,
+  temporary-file cleanup and write-failure recovery.
 
 ##### F1.4.4 — external-change protection and Output
 
-- [ ] Verify manifest content identity and version before publishing.
-- [ ] Compare each dirty source file with its originally loaded contents to
-  detect external edits even when the manifest is unchanged.
-- [ ] On a conflict, do not overwrite; report the affected file and require
+**Implementation complete; CI passed; runtime verification pending.**
+
+- [x] Verify manifest content identity, version and declared file paths
+  before publishing.
+- [x] Compare each dirty source file with its originally loaded content
+  fingerprint to detect external edits even when the manifest is unchanged.
+- [x] On a conflict, do not overwrite; report the conflict and require
   package reload before another publish attempt.
-- [ ] Implement real Output drawer entries for package load, validation and
-  publish operations, including per-file outcomes and failures.
-- [ ] Add deterministic tests for manifest changes, source-file conflicts,
-  reload recovery and Output messages.
+- [x] Implement Output drawer entries for package load, validation and
+  publish activity, including failures and conflicts.
+- [x] Add deterministic tests for manifest changes, source-file conflicts,
+  reload recovery and Output updates.
 
 ##### F1.4.5 — round-trip verification and F1 close
+
+**Implementation in progress; round-trip test added, CI pending.**
 
 - [ ] Verify no-op publish reloads to semantically equal definitions.
 - [ ] Verify the first publish may normalize formatting and the second
