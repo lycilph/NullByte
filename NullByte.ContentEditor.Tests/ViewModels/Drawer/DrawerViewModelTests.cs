@@ -80,6 +80,21 @@ public sealed class DrawerViewModelTests
         Assert.Equal(problem.Path, workspace.SelectedProblemPath);
     }
 
+
+    [Fact]
+    public void OutputChanged_ReceivesOperationEntries()
+    {
+        var session = new TestContentSession([]);
+        var viewModel = new DrawerViewModel(new WorkspaceViewModel(), session);
+
+        session.NotifyOutputChanged(new ContentOutputEntry(
+            DateTimeOffset.UtcNow, "Published", "network: Published successfully."));
+
+        var entry = Assert.Single(viewModel.OutputEntries);
+        Assert.Equal("Published", entry.Category);
+        Assert.Contains("network", entry.Message);
+    }
+
     private static ContentProblem Problem(ContentProblemSeverity severity, string code) =>
         new(severity, code, "network", "C:/Content/network.json", null, "servers[0].hostname", code);
 
@@ -87,6 +102,7 @@ public sealed class DrawerViewModelTests
     {
         public event EventHandler? SessionChanged { add { } remove { } }
         public event EventHandler? ProblemsChanged;
+        public event EventHandler? OutputChanged;
         public ContentEditorLoadResult LoadResult { get; } =
             new(new ContentEditorRoot("C:/Content", "sample", "1.0.0"), []);
         public ContentWorkingCopy WorkingCopy { get; } = new(
@@ -94,6 +110,7 @@ public sealed class DrawerViewModelTests
         public bool HasChanges => false;
         public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors => [];
         public IReadOnlyList<ContentProblem> Problems { get; private set; } = problems;
+        public IReadOnlyList<ContentOutputEntry> OutputEntries { get; private set; } = [];
 
         public void OpenPackage(string manifestPath) => throw new NotSupportedException();
 
@@ -101,6 +118,12 @@ public sealed class DrawerViewModelTests
         {
             Problems = updated;
             ProblemsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void NotifyOutputChanged(ContentOutputEntry entry)
+        {
+            OutputEntries = [entry];
+            OutputChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }
