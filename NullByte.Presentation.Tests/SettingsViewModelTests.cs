@@ -69,6 +69,34 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public void Constructor_LoadsSavedExternalIntegrationStartupPreference()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        store.Save(new AppSettings { StartExternalIntegrationOnStartup = true });
+
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, CreateSession());
+
+        Assert.True(viewModel.StartExternalIntegrationOnStartup);
+    }
+
+    [Fact]
+    public void StartExternalIntegrationOnStartupChanged_PersistsPreferenceWithoutOverwritingOtherSettings()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        store.Save(new AppSettings { Theme = AppTheme.Light, ShowStartupAnimation = false });
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Light), store, CreateSession());
+
+        viewModel.StartExternalIntegrationOnStartup = true;
+
+        var savedSettings = store.Load();
+        Assert.True(savedSettings.StartExternalIntegrationOnStartup);
+        Assert.Equal(AppTheme.Light, savedSettings.Theme);
+        Assert.False(savedSettings.ShowStartupAnimation);
+    }
+
+    [Fact]
     public void Constructor_LoadsSavedGameSpeedWithoutOverridingActiveSession()
     {
         using var directory = new TemporaryDirectory();

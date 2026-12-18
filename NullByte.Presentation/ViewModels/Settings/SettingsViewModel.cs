@@ -49,6 +49,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         ShowStartupAnimation = settings.ShowStartupAnimation;
         EnablePeriodicAutosave = settings.EnablePeriodicAutosave;
         SaveAndRestoreOnStartupShutdown = settings.SaveAndRestoreOnStartupShutdown;
+        StartExternalIntegrationOnStartup = settings.StartExternalIntegrationOnStartup;
         SelectedTheme = themeService.CurrentTheme;
         GameSpeedIndex = GetGameSpeedIndex(session.Current.Clock.SpeedMultiplier);
         isInitializing = false;
@@ -98,6 +99,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string IntegrationStatusText { get; set; } = "Stopped";
+
+    [ObservableProperty]
+    public partial bool StartExternalIntegrationOnStartup { get; set; }
 
     public bool CanStartIntegration => integrationHost.Status.State is IntegrationHostState.Stopped or IntegrationHostState.Faulted;
     public bool CanStopIntegration => integrationHost.Status.State == IntegrationHostState.Running;
@@ -326,6 +330,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         ApplyAutosaveSettings();
     }
 
+    partial void OnStartExternalIntegrationOnStartupChanged(bool value)
+    {
+        if (!isInitializing)
+            SaveSettings();
+    }
+
     partial void OnGameSpeedIndexChanged(int value)
     {
         if (value < 0 || value >= GameSpeedOptions.Multipliers.Count)
@@ -475,6 +485,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             settings.ShowStartupAnimation = ShowStartupAnimation;
             settings.EnablePeriodicAutosave = EnablePeriodicAutosave;
             settings.SaveAndRestoreOnStartupShutdown = SaveAndRestoreOnStartupShutdown;
+            settings.StartExternalIntegrationOnStartup = StartExternalIntegrationOnStartup;
             if (includeGameSpeedPreference)
                 settings.GameSpeedMultiplier = GameSpeedOptions.Multipliers[GameSpeedIndex];
             settingsStore.Save(settings);
