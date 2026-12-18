@@ -63,6 +63,7 @@ public partial class WorkspaceViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectedRowSubtitle));
         Detail.Select(value);
+        RefreshJsonPreview();
     }
 
     [RelayCommand]
@@ -98,7 +99,11 @@ public partial class WorkspaceViewModel : ObservableObject
         RefreshRows();
     }
 
-    private void OnContentSessionChanged(object? sender, EventArgs e) => RefreshRows();
+    private void OnContentSessionChanged(object? sender, EventArgs e)
+    {
+        RefreshRows();
+        RefreshJsonPreview();
+    }
 
     private void RefreshRows()
     {
@@ -142,6 +147,8 @@ public partial class WorkspaceViewModel : ObservableObject
             SelectedRow = FilteredRows.FirstOrDefault();
         else
             OnPropertyChanged(nameof(SelectedRowSubtitle));
+
+        RefreshJsonPreview();
     }
 
     private IReadOnlyList<CatalogRow> GetCurrentRows()
