@@ -190,12 +190,12 @@
         <Grid Grid.Row="1" x:Name="WorkspaceSurface" SizeChanged="WorkspaceSurface_SizeChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" MinWidth="190" />
-                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="24" />
                 <ColumnDefinition Width="*" MinWidth="480" />
-                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="24" />
                 <ColumnDefinition Width="360" MinWidth="300" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{DynamicResource PanelBackgroundBrush}"
+            <Border Grid.Column="0" Margin="0,0,10,0" Background="{DynamicResource PanelBackgroundBrush}"
                     BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,1,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10,12">
@@ -244,7 +244,7 @@
             <GridSplitter x:Name="LeftPanelSplitter" Grid.Column="1" Width="3" HorizontalAlignment="Center"
                           VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
                           ShowsPreview="True" />
-            <Grid Grid.Column="2" Margin="16,14,12,12">
+            <Grid Grid.Column="2" Margin="10,14,10,12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -291,7 +291,7 @@
             <GridSplitter x:Name="RightPanelSplitter" Grid.Column="3" Width="3" HorizontalAlignment="Center"
                           VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
                           ShowsPreview="True" />
-            <Border Grid.Column="4" Margin="8" Background="{DynamicResource PanelBackgroundBrush}"
+            <Border Grid.Column="4" Margin="10,8,8,8" Background="{DynamicResource PanelBackgroundBrush}"
                     BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="16,14">
