@@ -156,14 +156,30 @@ public sealed class GraphNode : INotifyPropertyChanged
     }
 }
 
-public sealed class GraphConnector
+public sealed class GraphConnector : INotifyPropertyChanged
 {
-    public Point Anchor { get; set; }
+    private Point anchor;
+
+    public Point Anchor
+    {
+        get => anchor;
+        set
+        {
+            if (anchor == value) return;
+            anchor = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Anchor)));
+        }
+    }
+
     public bool IsConnected => true;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
 
-public sealed class GraphConnection
+public sealed class GraphConnection : INotifyPropertyChanged
 {
+    private bool isLayerVisible = true;
+
     public GraphConnection(GraphConnector source, GraphConnector target, string layer)
     {
         Source = source;
@@ -174,5 +190,17 @@ public sealed class GraphConnection
     public GraphConnector Source { get; }
     public GraphConnector Target { get; }
     public string Layer { get; }
-    public bool IsLayerVisible { get; set; } = true;
+
+    public bool IsLayerVisible
+    {
+        get => isLayerVisible;
+        set
+        {
+            if (isLayerVisible == value) return;
+            isLayerVisible = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsLayerVisible)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
