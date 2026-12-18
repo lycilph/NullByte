@@ -30,7 +30,11 @@ public sealed class EventWizardViewModelTests
     [Fact]
     public void TriggerChanged_Payload_UpdatesAvailableFields()
     {
-        var viewModel = new EventWizardViewModel\n        {\n            Trigger = "network.servers-discovered",\n            Message = "Discovered: {hostnames}"\n        };
+        var viewModel = new EventWizardViewModel
+        {
+            Trigger = "network.servers-discovered",
+            Message = "Discovered: {hostnames}"
+        };
 
         Assert.Equal("Available payload: hostnames", viewModel.AvailablePayload);
         Assert.Contains("n00dles, harbor, ledgerline", viewModel.TerminalPreview);
