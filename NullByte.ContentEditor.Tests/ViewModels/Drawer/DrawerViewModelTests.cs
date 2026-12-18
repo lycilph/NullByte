@@ -48,6 +48,19 @@ public sealed class DrawerViewModelTests
         Assert.Equal("1 error · 1 warning · 1 info", viewModel.ProblemSummary);
     }
 
+    [Fact]
+    public void ProblemsChanged_UpdatesDrawerCollectionAndSummary()
+    {
+        var session = new TestContentSession([Problem(ContentProblemSeverity.Error, "network.error")]);
+        var viewModel = new DrawerViewModel(new WorkspaceViewModel(), session);
+
+        session.NotifyProblemsChanged([Problem(ContentProblemSeverity.Warning, "network.warning")]);
+
+        Assert.Single(viewModel.Problems);
+        Assert.Equal(ContentProblemSeverity.Warning, viewModel.Problems[0].Severity);
+        Assert.Equal("0 errors · 1 warning · 0 infos", viewModel.ProblemSummary);
+    }
+
     private static ContentProblem Problem(ContentProblemSeverity severity, string code) =>
         new(severity, code, "network", "C:/Content/network.json", null, "servers[0].hostname", code);
 
