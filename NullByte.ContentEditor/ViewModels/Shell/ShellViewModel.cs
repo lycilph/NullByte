@@ -22,6 +22,7 @@ public partial class ShellViewModel : ObservableObject
     private string selectedDrawerTab = "Problems";
 
     public double DrawerHeight => IsDrawerExpanded ? 205 : 36;
+    public bool IsDrawerContentVisible => IsDrawerExpanded;
     public string DrawerToggleGlyph => IsDrawerExpanded ? "⌄" : "›";
     public string DrawerToggleToolTip => IsDrawerExpanded ? "Collapse bottom panel" : "Expand bottom panel";
     public bool IsProblemsPanelVisible => SelectedDrawerTab == "Problems";
@@ -31,6 +32,7 @@ public partial class ShellViewModel : ObservableObject
     partial void OnIsDrawerExpandedChanged(bool value)
     {
         OnPropertyChanged(nameof(DrawerHeight));
+        OnPropertyChanged(nameof(IsDrawerContentVisible));
         OnPropertyChanged(nameof(DrawerToggleGlyph));
         OnPropertyChanged(nameof(DrawerToggleToolTip));
     }
