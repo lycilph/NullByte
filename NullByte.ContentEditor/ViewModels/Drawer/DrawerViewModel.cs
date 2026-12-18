@@ -22,10 +22,10 @@ public partial class DrawerViewModel : ObservableObject
         .OrderBy(group => group.Key)
         .Select(group => new ProblemGroup(group.Key, group.ToArray()))
         .ToArray();
-    public string ProblemSummary =>
-        $"{CountLabel(ContentProblemSeverity.Error, "error")} · " +
-        $"{CountLabel(ContentProblemSeverity.Warning, "warning")} · " +
-        $"{CountLabel(ContentProblemSeverity.Info, "info")}";
+    public string ErrorSummary => CountLabel(ContentProblemSeverity.Error, "error");
+    public string WarningSummary => CountLabel(ContentProblemSeverity.Warning, "warning");
+    public string InfoSummary => CountLabel(ContentProblemSeverity.Info, "info");
+    public string ProblemSummary => $"{ErrorSummary} · {WarningSummary} · {InfoSummary}";
 
     private string CountLabel(ContentProblemSeverity severity, string label)
     {
@@ -96,6 +96,9 @@ public partial class DrawerViewModel : ObservableObject
                 Problems.Add(problem);
         OnPropertyChanged(nameof(FilteredProblems));
         OnPropertyChanged(nameof(ProblemGroups));
+        OnPropertyChanged(nameof(ErrorSummary));
+        OnPropertyChanged(nameof(WarningSummary));
+        OnPropertyChanged(nameof(InfoSummary));
         OnPropertyChanged(nameof(ProblemSummary));
         OnPropertyChanged(nameof(IsFilteredProblemsEmpty));
     }
