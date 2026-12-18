@@ -2,7 +2,7 @@ using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Services.Content;
 
-/// <summary>An in-memory draft of one source file. It never writes to disk.</summary>
+/// <summary>A session-local draft of one source file.</summary>
 public sealed class ContentFileDraft
 {
     private readonly HashSet<string> dirtyItemIds = new(StringComparer.Ordinal);
@@ -40,6 +40,14 @@ public sealed class ContentFileDraft
         ArgumentException.ThrowIfNullOrWhiteSpace(itemId);
         dirtyItemIds.Add(itemId);
         IsDirty = true;
+    }
+
+    /// <summary>Marks the current definition as the new source baseline after a successful disk write.</summary>
+    internal void MarkPublished()
+    {
+        OriginalDefinition = CurrentDefinition;
+        dirtyItemIds.Clear();
+        IsDirty = false;
     }
 
     internal void Discard()
