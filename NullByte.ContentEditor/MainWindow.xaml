@@ -241,8 +241,9 @@
                     </StackPanel>
                 </ScrollViewer>
             </Border>
-            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
-                          Background="{DynamicResource PanelBorderBrush}" ShowsPreview="True" />
+            <GridSplitter Grid.Column="1" Width="3" Height="48" HorizontalAlignment="Center"
+                          VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
+                          ShowsPreview="True" />
             <Grid Grid.Column="2" Margin="16,14,12,12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -287,8 +288,9 @@
                                VerticalAlignment="Center" Margin="8,0" />
                 </StackPanel>
             </Grid>
-            <GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Stretch"
-                          Background="{DynamicResource PanelBorderBrush}" ShowsPreview="True" />
+            <GridSplitter Grid.Column="3" Width="3" Height="48" HorizontalAlignment="Center"
+                          VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
+                          ShowsPreview="True" />
             <Border Grid.Column="4" Margin="8" Background="{DynamicResource PanelBackgroundBrush}"
                     BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
