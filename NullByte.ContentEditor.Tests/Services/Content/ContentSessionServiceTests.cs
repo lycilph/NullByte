@@ -207,10 +207,104 @@ public sealed class ContentSessionServiceTests
         var result = session.Publish(acknowledgedValidationRevision: -1);
 
         var fileResult = Assert.Single(result.Files);
-        Assert.Equal(ContentPublishFileStatus.Failed, fileResult.Status);
+        Assert.Equal(ContentPublishFileStatus.Conflict, fileResult.Status);
         Assert.True(draft.IsDirty);
         Assert.True(session.HasChanges);
         Assert.Empty(Directory.GetFiles(root, "*.tmp", SearchOption.AllDirectories));
+    }
+
+
+    [Fact]
+    public void Publish_ManifestIdentityChanges_ReportsConflictAndPreservesSource()
+    {
+        using var packages = new TemporaryPackages();
+        var root = packages.Create("manifest-conflict", "nullbyte.manifest-conflict");
+        var session = new ContentSessionService(
+            root, new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json")));
+        session.WorkingCopy.GetFile("network").ReplaceDefinition(new NetworkContentDefinition
+        {
+            Servers =
+            [
+                new ServerDefinition
+                {
+                    Hostname = "replacement-home",
+                    IsHomeServer = true,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                }
+            ]
+        });
+
+        var manifestPath = Path.Combine(root, "manifest.json");
+        File.WriteAllText(manifestPath, File.ReadAllText(manifestPath).Replace("1.0.0", "2.0.0"));
+
+        var result = session.Publish(-1);
+
+        Assert.Equal(ContentPublishFileStatus.Conflict, Assert.Single(result.Files).Status);
+        Assert.Contains("hostname\\":\\"home", File.ReadAllText(Path.Combine(root, "network.json")));
+        Assert.Contains(session.OutputEntries, entry => entry.Category == "Conflict");
+        Assert.True(session.HasChanges);
+    }
+
+    [Fact]
+    public void Publish_SourceFileChanges_RequiresReloadAndReloadRestoresPublishing()
+    {
+        using var packages = new TemporaryPackages();
+        var root = packages.Create("source-conflict", "nullbyte.source-conflict");
+        var manifestPath = Path.Combine(root, "manifest.json");
+        var session = new ContentSessionService(
+            root, new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json")));
+        session.WorkingCopy.GetFile("network").ReplaceDefinition(new NetworkContentDefinition
+        {
+            Servers =
+            [
+                new ServerDefinition
+                {
+                    Hostname = "replacement-home",
+                    IsHomeServer = true,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                }
+            ]
+        });
+
+        File.WriteAllText(Path.Combine(root, "network.json"),
+            """{"servers":[{"hostname":"external-home","isHomeServer":true,"minimumSecurity":1,"startingSecurity":1,"requiredHackingLevel":1}],"connections":[]}""");
+
+        var conflict = session.Publish(-1);
+
+        Assert.Equal(ContentPublishFileStatus.Conflict, Assert.Single(conflict.Files).Status);
+        Assert.Contains("external-home", File.ReadAllText(Path.Combine(root, "network.json")));
+        Assert.True(session.HasChanges);
+
+        var blockedUntilReload = session.Publish(-1);
+        Assert.Equal(ContentPublishFileStatus.Conflict, Assert.Single(blockedUntilReload.Files).Status);
+
+        session.OpenPackage(manifestPath);
+        Assert.False(session.HasChanges);
+        session.WorkingCopy.GetFile("network").ReplaceDefinition(new NetworkContentDefinition
+        {
+            Servers =
+            [
+                new ServerDefinition
+                {
+                    Hostname = "reloaded-home",
+                    IsHomeServer = true,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                }
+            ]
+        });
+
+        var published = session.Publish(-1);
+
+        Assert.Equal(ContentPublishFileStatus.Published, Assert.Single(published.Files).Status);
+        Assert.Contains("reloaded-home", File.ReadAllText(Path.Combine(root, "network.json")));
+        Assert.Contains(session.OutputEntries, entry => entry.Category == "Load");
+        Assert.Contains(session.OutputEntries, entry => entry.Category == "Published");
     }
 
     private sealed class TemporaryPackages : IDisposable
