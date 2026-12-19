@@ -1,6 +1,6 @@
 # NullByte Simplified Rewrite — Architecture Proposal
 
-**Status:** Accepted architecture; rewrite in progress on this branch. Stages 1–2 (project layout, Core contracts, fixed-step engine, owner thread, Rx streams, starter network/filesystem/hacking/clock slice, terminal adapter and minimal WPF shell) are implemented; later stages remain planned.
+**Status:** Accepted architecture; rewrite in progress on this branch. Stages 1–2 (project layout, Core contracts, fixed-step engine, owner thread, Rx streams, starter network/filesystem/hacking/clock slice, terminal adapter and minimal WPF shell) plus a thin Roslyn scripting validation slice (`ScriptApi`, script host, `Actor.Script` adapter, terminal `run`) are implemented; later stages remain planned.
 **Branch:** `feature/simplified-rewrite`
 **Scope:** Whole-solution rewrite with no save, content or public-API compatibility constraints.
 

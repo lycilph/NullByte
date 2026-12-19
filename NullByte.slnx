@@ -21,5 +21,6 @@
   <Folder Name="/Test/">
     <Project Path="NullByte.Core.Tests/NullByte.Core.Tests.csproj" />
     <Project Path="NullByte.Presentation.Tests/NullByte.Presentation.Tests.csproj" />
+    <Project Path="NullByte.Scripting.Tests/NullByte.Scripting.Tests.csproj" />
   </Folder>
 </Solution>

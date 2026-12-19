@@ -9,23 +9,31 @@ namespace NullByte.Core.Tests;
 public sealed class FileGameplayTests
 {
     [Fact]
-    public void StarterHome_HasSeededReadmeAndNotesDirectory()
+    public void StarterHome_HasSeededReadmeNotesAndScript()
     {
         var engine = TestGame.CreateEngine();
 
         var root = engine.ExecuteQuery(new GetDirectoryListingQuery("home", ""));
         var notes = engine.ExecuteQuery(new GetDirectoryListingQuery("home", "notes"));
+        var scripts = engine.ExecuteQuery(new GetDirectoryListingQuery("home", "scripts"));
         var readme = engine.ExecuteQuery(new GetFileContentQuery("home", "readme.txt"));
         var boot = engine.ExecuteQuery(new GetFileContentQuery("home", "notes/boot.txt"));
+        var script = engine.ExecuteQuery(new GetFileContentQuery("home", "scripts/hello.cs"));
 
         Assert.NotNull(root);
-        Assert.Equal([new DirectoryEntryView("notes", true), new DirectoryEntryView("readme.txt", false)], root.Entries);
+        Assert.Equal(
+            [new DirectoryEntryView("notes", true), new DirectoryEntryView("scripts", true), new DirectoryEntryView("readme.txt", false)],
+            root.Entries);
         Assert.NotNull(notes);
         Assert.Equal([new DirectoryEntryView("boot.txt", false)], notes.Entries);
+        Assert.NotNull(scripts);
+        Assert.Equal([new DirectoryEntryView("hello.cs", false)], scripts.Entries);
         Assert.NotNull(readme);
         Assert.Contains("NullByte starter node", readme.Content);
         Assert.NotNull(boot);
         Assert.Contains("NB-0001 initialized", boot.Content);
+        Assert.NotNull(script);
+        Assert.Contains("nb.HackAsync", script.Content);
     }
 
     [Fact]

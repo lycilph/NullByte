@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Scripting;
 using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Terminal;
@@ -16,11 +17,15 @@ namespace NullByte.Presentation.Terminal;
 public sealed class CommandTerminal
 {
     private readonly IGame game;
+    private readonly ScriptHost scripts;
+    private long nextScriptId;
 
-    public CommandTerminal(IGame game)
+    public CommandTerminal(IGame game, ScriptHost scripts)
     {
         ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(scripts);
         this.game = game;
+        this.scripts = scripts;
     }
 
     public IObservable<TerminalEntry> Notifications => game.Events
@@ -66,6 +71,7 @@ public sealed class CommandTerminal
             "mkdir" => await MakeDirectoryAsync(arguments, cancellationToken),
             "rm" => await DeleteAsync(arguments, cancellationToken),
             "write" => await WriteFileAsync(arguments, cancellationToken),
+            "run" => await RunScriptAsync(arguments, cancellationToken),
             "speed" => await SetSpeedAsync(arguments, cancellationToken),
             "pause" => await SetPausedAsync(true, cancellationToken),
             "resume" => await SetPausedAsync(false, cancellationToken),
@@ -159,6 +165,7 @@ public sealed class CommandTerminal
         new("  mkdir <path>         Create a directory", TerminalEntryKind.Output),
         new("  rm [-r] <path>       Delete a file or directory", TerminalEntryKind.Output),
         new("  write <path> [text]  Create or replace a file", TerminalEntryKind.Output),
+        new("  run <path>           Run a C# script from the current server", TerminalEntryKind.Output),
         new("  speed <multiplier>   Set simulation speed (0.1 to 100)", TerminalEntryKind.Output),
         new("  pause / resume       Pause or resume the simulation", TerminalEntryKind.Output)
     ];
@@ -380,6 +387,50 @@ public sealed class CommandTerminal
         return result.IsSuccess
             ? [new($"Wrote {FormatPath(result.Value!)}.", TerminalEntryKind.Output)]
             : [Error(result.Message ?? "Unable to write file.")];
+    }
+
+    private async Task<IReadOnlyList<TerminalEntry>> RunScriptAsync(List<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 2)
+            return [Error("Usage: run <path>")];
+
+        var player = game.Current.Player;
+        if (!VirtualPath.TryResolveFile(player.CurrentDirectory, arguments[1], out var path, out var error))
+            return [Error(error)];
+
+        var file = await game.QueryAsync(new GetFileContentQuery(player.CurrentServer, path), cancellationToken);
+        if (file is null)
+            return [Error($"File '{FormatPath(path)}' does not exist.")];
+
+        var scriptId = $"script-{Interlocked.Increment(ref nextScriptId)}";
+        var output = new List<string>();
+        var result = await scripts.RunAsync(
+            scriptId,
+            file.Content,
+            line =>
+            {
+                lock (output)
+                    output.Add(line);
+            },
+            cancellationToken);
+
+        TerminalEntry[] outputEntries;
+        lock (output)
+            outputEntries = output.Select(line => new TerminalEntry(line, TerminalEntryKind.Output)).ToArray();
+
+        var diagnostics = result.Diagnostics
+            .Select(diagnostic => Error($"{diagnostic.Id} at line {diagnostic.Line}, column {diagnostic.Column}: {diagnostic.Message}"))
+            .ToArray();
+
+        return result.Status switch
+        {
+            ScriptRunStatus.Succeeded when outputEntries.Length > 0 => outputEntries,
+            ScriptRunStatus.Succeeded => [new("Script finished with no output.", TerminalEntryKind.System)],
+            ScriptRunStatus.CompilationFailed when diagnostics.Length > 0 => diagnostics,
+            ScriptRunStatus.CompilationFailed => [Error(result.Error ?? "Script compilation failed.")],
+            ScriptRunStatus.Canceled => [.. outputEntries, new("Script canceled.", TerminalEntryKind.System)],
+            _ => [.. outputEntries, .. diagnostics, Error(result.Error ?? "Script failed.")]
+        };
     }
 
     private async Task<IReadOnlyList<TerminalEntry>> SetSpeedAsync(List<string> arguments, CancellationToken cancellationToken)

@@ -1,9 +1,12 @@
 using System.Reactive.Concurrency;
+using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Scripting;
 
 namespace NullByte.Presentation.Tests;
 
@@ -24,7 +27,7 @@ public sealed class CommandTerminalTests
     public async Task ExecuteAsync_Help_ListsAvailableCommands()
     {
         using var runtime = CreateRuntime();
-        var terminal = new CommandTerminal(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
 
         var entries = await terminal.ExecuteAsync("help", TestCancellation);
 
@@ -37,7 +40,7 @@ public sealed class CommandTerminalTests
     public async Task ExecuteAsync_UnknownCommand_ReturnsError()
     {
         using var runtime = CreateRuntime();
-        var terminal = new CommandTerminal(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
 
         var entries = await terminal.ExecuteAsync("dance", TestCancellation);
 
@@ -50,7 +53,7 @@ public sealed class CommandTerminalTests
     public async Task ExecuteAsync_UnterminatedQuote_ReturnsError()
     {
         using var runtime = CreateRuntime();
-        var terminal = new CommandTerminal(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
 
         var entries = await terminal.ExecuteAsync("write \"unterminated", TestCancellation);
 
@@ -63,7 +66,7 @@ public sealed class CommandTerminalTests
     public async Task ExecuteAsync_ScanConnectScanHome_UpdatesLocationAndShowsNeighbors()
     {
         using var runtime = CreateRuntime();
-        var terminal = new CommandTerminal(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
 
         var undiscovered = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
         Assert.Contains(undiscovered, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("not been discovered", StringComparison.Ordinal));
@@ -95,7 +98,7 @@ public sealed class CommandTerminalTests
     public async Task ExecuteAsync_FileCommands_WorkWithRelativePathsAndQuotes()
     {
         using var runtime = CreateRuntime();
-        var terminal = new CommandTerminal(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
 
         var root = await terminal.ExecuteAsync("ls", TestCancellation);
         Assert.Contains(root, entry => entry.Text.Contains("notes/", StringComparison.Ordinal) && entry.Text.Contains("readme.txt", StringComparison.Ordinal));
@@ -141,7 +144,7 @@ public sealed class CommandTerminalTests
     public async Task ExecuteAsync_HackCancelAndSimulationCommands_ReportCoreResults()
     {
         using var runtime = CreateRuntime();
-        var terminal = new CommandTerminal(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
         await terminal.ExecuteAsync("scan", TestCancellation);
         await terminal.ExecuteAsync("connect n00dles", TestCancellation);
 
@@ -171,6 +174,77 @@ public sealed class CommandTerminalTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_RunScript_PrintsOutputAndFormatsRejection()
+    {
+        using var runtime = CreateRuntime();
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+
+        var listing = await terminal.ExecuteAsync("ls scripts", TestCancellation);
+        Assert.Contains(listing, entry => entry.Text.Contains("hello.cs", StringComparison.Ordinal));
+
+        var entries = await terminal.ExecuteAsync("run scripts/hello.cs", TestCancellation);
+
+        Assert.Contains(entries, entry => entry.Text == "Hello from home: $0, hacking level 1.");
+        Assert.Contains(entries, entry => entry.Text.StartsWith("Hack skipped:", StringComparison.Ordinal));
+
+        var missing = await terminal.ExecuteAsync("run scripts/missing.cs", TestCancellation);
+        Assert.Contains(missing, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("does not exist", StringComparison.Ordinal));
+
+        var usage = await terminal.ExecuteAsync("run", TestCancellation);
+        Assert.Contains(usage, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("Usage", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_RunScriptHack_WaitsForTimedCompletion()
+    {
+        var fakeTime = new FakeTimeProvider();
+        using var runtime = new GameRuntime(
+            GameSetup.Starter with { RandomSeed = 0 },
+            new GameLoopOptions
+            {
+                FixedStep = TimeSpan.FromMilliseconds(50),
+                MaxStepsPerIteration = 256,
+                MaxBatchSize = 32
+            },
+            fakeTime,
+            TaskPoolScheduler.Default);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+        await terminal.ExecuteAsync("scan", TestCancellation);
+        await terminal.ExecuteAsync("connect n00dles", TestCancellation);
+        const string hackScript = """
+            using NullByte.ScriptApi;
+
+            var player = await nb.GetPlayerAsync();
+            nb.Print($"Hello from {player.CurrentServer}: ${player.Money:0}.");
+
+            var hack = await nb.HackAsync(1);
+            nb.Print($"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.");
+            """;
+        var write = await runtime.SendAsync(
+            new WriteFileCommand("hack.cs", hackScript),
+            Actor.Terminal,
+            TestCancellation);
+        Assert.True(write.IsSuccess);
+
+        var startedOperation = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = runtime.Views.Subscribe(view =>
+        {
+            if (!view.Operations.Active.IsDefaultOrEmpty)
+                startedOperation.TrySetResult(view.Operations.Active[0].Duration);
+        });
+
+        var scriptRun = terminal.ExecuteAsync("run hack.cs", TestCancellation);
+        var duration = await startedOperation.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        fakeTime.Advance(duration + TimeSpan.FromMilliseconds(50));
+        await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
+
+        var entries = await scriptRun.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        Assert.Contains(entries, entry => entry.Text == "Hello from n00dles: $0.");
+        Assert.Contains(entries, entry => entry.Text.StartsWith("Hacked n00dles for $", StringComparison.Ordinal));
+        Assert.Empty(runtime.Current.Operations.Active);
+    }
+
+    [Fact]
     public async Task Notifications_WhenHackCompletes_FormatsCompletionMessage()
     {
         var fakeTime = new FakeTimeProvider();
@@ -184,7 +258,7 @@ public sealed class CommandTerminalTests
             },
             fakeTime,
             TaskPoolScheduler.Default);
-        var terminal = new CommandTerminal(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
         var notification = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = terminal.Notifications.Subscribe(entry => notification.TrySetResult(entry));
 

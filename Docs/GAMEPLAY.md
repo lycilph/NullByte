@@ -1,12 +1,12 @@
 # NullByte Gameplay, Progression and Narrative
 
-**Status:** Agreed target model. Stage 2 implements the playable network/filesystem/hacking/clock slice and terminal shell described under "Implemented gameplay slice"; progression, narrative, content, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
+**Status:** Agreed target model. Stages 2 and a thin Roslyn scripting validation slice implement the playable network/filesystem/hacking/clock slice, terminal shell and script host described under "Implemented gameplay slice"; progression, narrative, content, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
 
-## Implemented gameplay slice (stage 2)
+## Implemented gameplay slice (stage 2 + scripting slice)
 
 ### Starter world
 
-`GameSetup.Starter` defines the home server `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff`. Home links to `n00dles`, `kiosk-04` and `campus-wifi`; `n00dles` links to `foodnstuff`. The home server is seeded with `readme.txt` and `notes/boot.txt`. A custom `GameSetup` can supply other servers, links, seeded files, starting directory/experience, balance values and a random seed.
+`GameSetup.Starter` defines the home server `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff`. Home links to `n00dles`, `kiosk-04` and `campus-wifi`; `n00dles` links to `foodnstuff`. The home server is seeded with `readme.txt`, `notes/boot.txt` and `scripts/hello.cs`. A custom `GameSetup` can supply other servers, links, seeded files, starting directory/experience, balance values and a random seed.
 
 ### Network and location
 
@@ -37,6 +37,14 @@ Mutations emit `FileCreated`, `FileModified` or `FileDeleted`; directory changes
 ### Simulation controls
 
 Speed can be set from 0.1 to 100 with `speed <multiplier>`; `pause` and `resume` control the clock. Elapsed real time is applied at the previous speed before a speed/pause command runs. Paused time is ignored, and timed operations only advance with fixed simulation steps.
+
+### Scripting (validation slice)
+
+- `run <path>` loads a C# script from the current server's virtual filesystem relative to the current directory and compiles/executes it off the game loop with Roslyn. Output lines appear in the terminal; compilation diagnostics and runtime failures format as terminal errors.
+- Scripts are top-level C# statements with `nb` (`IScriptApi`): `nb.Print(message)`, `await nb.GetPlayerAsync()` and `await nb.HackAsync(threads = 1)`.
+- Every script call routes through Core commands/queries with `Actor.Script(scriptId)`. `HackAsync` starts a hack against the current server as that actor and waits for its timed completion event. Ordinary command rejections surface as `ScriptApiException` with the Core rejection code.
+- Canceling a script run stops waiting and cancels all operations owned by that script without producing completion rewards. Uncaught script errors and rejections cancel the script's operations and fail the run.
+- The starter home server contains `scripts/hello.cs`, which prints the player profile and either hacks the current server or reports why the hack was rejected. RAM costing, arguments, editor/language services and the wider script API are deferred to later scripting work.
 
 ## Target model
 

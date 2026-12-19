@@ -117,6 +117,24 @@ public sealed record GameSetup
             SYSTEM: NB-0001 initialized.
             Operator connection established.
             """;
+        const string helloScript = """
+            using NullByte.ScriptApi;
+
+            var player = await nb.GetPlayerAsync();
+            nb.Print($"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.");
+
+            try
+            {
+                var hack = await nb.HackAsync(1);
+                nb.Print(hack.Succeeded
+                    ? $"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}."
+                    : $"Hack failed on {hack.TargetHostname}.");
+            }
+            catch (ScriptApiException exception)
+            {
+                nb.Print($"Hack skipped: {exception.Message}");
+            }
+            """;
 
         return new GameSetup
         {
@@ -138,7 +156,8 @@ public sealed record GameSetup
             Files =
             [
                 new InitialFile("home", "readme.txt", readme),
-                new InitialFile("home", "notes/boot.txt", bootNote)
+                new InitialFile("home", "notes/boot.txt", bootNote),
+                new InitialFile("home", "scripts/hello.cs", helloScript)
             ],
             RandomSeed = 0
         };
