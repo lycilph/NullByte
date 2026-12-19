@@ -279,8 +279,21 @@
                                     <TextBox x:Name="DetailGrowthParameterField" Grid.Row="8" Grid.Column="1" Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                                     <TextBlock Grid.Row="9" Text="Maximum RAM" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
                                     <TextBox x:Name="DetailMaximumRamField" Grid.Row="9" Grid.Column="1" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
-                                    <TextBlock Grid.Row="10" Text="Ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
-                                    <TextBox x:Name="DetailPortsField" Grid.Row="10" Grid.Column="1" Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="10" Text="Ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <ItemsControl Grid.Row="10" Grid.Column="1" ItemsSource="{Binding Detail.PortOptions}" Margin="0,0,0,8">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          Margin="0,0,12,4" VerticalAlignment="Center"
+                                                          Foreground="{DynamicResource PrimaryTextBrush}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <TextBlock Grid.Row="11" Text="Required ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
                                     <TextBox x:Name="DetailRequiredPortsField" Grid.Row="11" Grid.Column="1" Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                                     <TextBlock Grid.Row="12" Text="Has root access" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
