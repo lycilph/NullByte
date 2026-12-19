@@ -1,6 +1,6 @@
 using NullByte.Core.Views;
 
-namespace NullByte.Core;
+namespace NullByte.Core.Contracts;
 
 public interface IGame
 {

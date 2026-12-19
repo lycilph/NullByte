@@ -1,0 +1,147 @@
+namespace NullByte.Core.Gameplay.Files;
+
+internal enum FileSystemEntryKind
+{
+    Directory,
+    File
+}
+
+internal readonly record struct FileSystemEntry(string Name, FileSystemEntryKind Kind);
+
+/// <summary>In-memory per-server files and directories. Never touches the host file system.</summary>
+internal sealed class FileSystemState
+{
+    private sealed class ServerFiles
+    {
+        public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
+
+        public HashSet<string> Directories { get; } = new(StringComparer.Ordinal);
+
+        public HashSet<string> FileAncestors { get; } = new(StringComparer.Ordinal);
+    }
+
+    private readonly Dictionary<string, ServerFiles> servers = new(StringComparer.OrdinalIgnoreCase);
+
+    public void WriteInitialFile(string hostname, string path, string content)
+    {
+        var normalized = VirtualPath.NormalizeFile(path);
+        var server = GetOrCreate(hostname);
+        EnsureParentDirectories(server, normalized);
+        server.Files[normalized] = content;
+    }
+
+    public bool FileExists(string hostname, string path) =>
+        Find(hostname)?.Files.ContainsKey(path) ?? false;
+
+    public bool DirectoryExists(string hostname, string path) =>
+        path.Length == 0 || (Find(hostname)?.Directories.Contains(path) ?? false);
+
+    public bool HasFileAncestor(string hostname, string path)
+    {
+        var server = Find(hostname);
+        return server is not null && VirtualPath.Ancestors(path).Any(server.Files.ContainsKey);
+    }
+
+    public bool TryReadFile(string hostname, string path, out string content)
+    {
+        if (Find(hostname) is { } server && server.Files.TryGetValue(path, out var stored))
+        {
+            content = stored;
+            return true;
+        }
+
+        content = string.Empty;
+        return false;
+    }
+
+    public bool TryListDirectory(string hostname, string directory, out IReadOnlyList<FileSystemEntry> entries)
+    {
+        if (!DirectoryExists(hostname, directory))
+        {
+            entries = [];
+            return false;
+        }
+
+        var children = new List<FileSystemEntry>();
+        if (Find(hostname) is { } server)
+        {
+            children.AddRange(server.Directories
+                .Where(path => VirtualPath.Parent(path) == directory)
+                .Select(path => new FileSystemEntry(VirtualPath.Name(path), FileSystemEntryKind.Directory)));
+            children.AddRange(server.Files.Keys
+                .Where(path => VirtualPath.Parent(path) == directory)
+                .Select(path => new FileSystemEntry(VirtualPath.Name(path), FileSystemEntryKind.File)));
+        }
+
+        entries = children
+            .OrderBy(item => item.Kind)
+            .ThenBy(item => item.Name, StringComparer.Ordinal)
+            .ToArray();
+        return true;
+    }
+
+    public bool WriteFile(string hostname, string path, string content)
+    {
+        var server = GetOrCreate(hostname);
+        var created = !server.Files.ContainsKey(path);
+        server.Files[path] = content;
+        return created;
+    }
+
+    public void CreateDirectory(string hostname, string path)
+    {
+        var server = GetOrCreate(hostname);
+        EnsureParentDirectories(server, path);
+        server.Directories.Add(path);
+    }
+
+    public bool RemoveFile(string hostname, string path) =>
+        Find(hostname) is { } server && server.Files.Remove(path);
+
+    public bool HasChildren(string hostname, string directory)
+    {
+        if (Find(hostname) is not { } server)
+            return false;
+        if (directory.Length == 0)
+            return server.Files.Count > 0 || server.Directories.Count > 0;
+
+        var prefix = directory + "/";
+        return server.Files.Keys.Any(path => path.StartsWith(prefix, StringComparison.Ordinal)) ||
+            server.Directories.Any(path => path.StartsWith(prefix, StringComparison.Ordinal));
+    }
+
+    public void RemoveDirectoryTree(string hostname, string directory)
+    {
+        if (Find(hostname) is not { } server)
+            return;
+
+        var prefix = directory + "/";
+        foreach (var file in server.Files.Keys.Where(path => path.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
+            server.Files.Remove(file);
+        foreach (var child in server.Directories.Where(path => path == directory ||
+            path.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
+        {
+            server.Directories.Remove(child);
+        }
+    }
+
+    private ServerFiles? Find(string hostname) =>
+        servers.TryGetValue(hostname, out var server) ? server : null;
+
+    private ServerFiles GetOrCreate(string hostname)
+    {
+        if (!servers.TryGetValue(hostname, out var server))
+        {
+            server = new ServerFiles();
+            servers.Add(hostname, server);
+        }
+
+        return server;
+    }
+
+    private static void EnsureParentDirectories(ServerFiles server, string path)
+    {
+        foreach (var ancestor in VirtualPath.Ancestors(path))
+            server.Directories.Add(ancestor);
+    }
+}

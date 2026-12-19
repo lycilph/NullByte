@@ -59,9 +59,20 @@ public interface IGame
 - A command/query task completes after its batch has published the new view and emitted its events; it does not wait for Rx observers.
 - Ordinary gameplay rejection is `CommandResult.Rejected`, not an exception.
 
-### Current headless slice
+### Implemented gameplay slice
 
-Stage 1 provides `EarnMoneyCommand(decimal Amount, string Reason)`, `GetMoneyQuery`, `MoneyEarned` and `PlayerView(decimal Money)` to exercise command, query, view and event publication end to end. These are scaffolding and will be replaced/absorbed as gameplay systems arrive.
+Stage 1's `EarnMoneyCommand`, `GetMoneyQuery` and `MoneyEarned` remain as scaffolding and tests alongside the stage 2 gameplay systems.
+
+Stage 2 implements the first playable slice:
+
+- `GameSetup` describes servers, connections, seeded files, home hostname, starting directory/experience, random seed and balance values. `GameSetup.Starter` provides `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff` with starter files on `home`. `GameRuntime` accepts a custom setup; tests construct it with a fake clock and scheduler.
+- Networking commands: `ScanCommand`, `ConnectCommand`, `HomeCommand`. Queries: `GetNetworkOverviewQuery`, `GetServerDetailsQuery`, `GetPlayerProfileQuery`. Events: `ServersDiscovered`, `ServerConnected`, `WorkingDirectoryChanged`.
+- Filesystem commands: `ChangeDirectoryCommand`, `WriteFileCommand`, `MakeDirectoryCommand`, `DeletePathCommand`. Queries: `GetDirectoryListingQuery`, `GetFileContentQuery`. Events: `FileCreated`, `FileModified`, `FileDeleted`. Paths are normalized slash-separated paths resolved relative to the current directory; files live only in in-memory Core state per server.
+- Hacking commands: `HackCommand`, `CancelOperationCommand`, `CancelOwnedOperationsCommand`. Queries/events: `HackCompleted`, `SkillLevelGained`, `OperationCanceled`. Hacking is a timed operation with deterministic seeded outcomes, security increases and failed/successful experience; crossing a level threshold emits `SkillLevelGained`.
+- Simulation commands: `SetSimulationSpeedCommand`, `SetPausedCommand`. Speed is valid from 0.1 to 100; pause freezes accumulation and timed operations.
+- `GameView` now contains `PlayerView` (money, current/home server, directory, hacking level/experience) and `OperationsView` (active timed operation progress). Larger or on-demand data stays behind typed queries.
+
+The WPF terminal adapter (`NullByte.Presentation/Terminal/CommandTerminal.cs`) parses terminal input and dispatches these commands/queries through `IGame`, formatting immediate results and asynchronous event notifications such as hack completion without reading mutable Core state.
 
 ## Game loop (implemented)
 
@@ -70,37 +81,44 @@ A dedicated background thread named `NullByte Game` owns all mutation. The synch
 ```text
 loop:
   wait until work is queued or the next fixed step is due
+  capture elapsed real time since the last iteration
+  accumulate elapsed real time * current speed and run due fixed steps
+    (bounded by MaxStepsPerIteration and max accumulated time)
   drain up to MaxBatchSize queued items in FIFO order
   execute commands; collect emitted events
   execute queries read-only
-  accumulate elapsed real time * speed on the monotonic clock
-  run due fixed steps, bounded by MaxStepsPerIteration and max accumulated time
-  if the batch did work or any step ran:
+  advance timed operations on each fixed step
+  if any step ran or the batch did work:
       stamp event sequence numbers
       publish immutable GameView
       emit collected events to Rx streams
   complete the batch's callers
 ```
 
-- Default fixed step: 50 ms; up to 8 catch-up steps per iteration; accumulated time is capped at `FixedStep * MaxStepsPerIteration`. Speed starts at 1, not paused; speed/pause controls arrive with game systems.
+- Default fixed step: 50 ms; up to 8 catch-up steps per iteration; accumulated time is capped at `FixedStep * MaxStepsPerIteration`. Speed starts at 1, not paused; `SetSimulationSpeedCommand` and `SetPausedCommand` change the clock.
+- Elapsed real time is applied at the previous speed before queued commands execute, so changing speed or pausing commits prior elapsed time at the old rate.
 - `GameClock` is an immutable snapshot (`Elapsed`, `Speed`, `IsPaused`) updated at publication.
-- Timed operations (planned) are explicit data advanced by fixed steps, not `Task.Delay` tasks. Completion and cancellation are handled on the loop.
-- Event sequence numbers are assigned at publication; `Views` publishes before `Events` for the same transition.
+- Timed operations are explicit data advanced by fixed steps, not `Task.Delay` tasks. Completion and cancellation are handled on the loop; operations carry their initiating `Actor` as owner and complete/cancel in start order without both happening.
+- Events are stamped with sequence numbers at publication; `Views` publishes before `Events` for the same transition.
 
 ## Views and queries (partially implemented)
 
-- `GameView` is an immutable record composed of immutable section records. Stage 1 has `PlayerView`; planned sections include skills, operations, activity, progression and narrative.
+- `GameView` is an immutable record composed of immutable section records. Stage 2 implements `PlayerView` and `OperationsView`; planned sections include activity, progression and narrative.
 - `Current` returns the latest published `GameView` from any thread.
 - `Views` and `Events` deliver off the loop through an Rx scheduler. Slow consumers may lag or coalesce; there is no replay-for-first-subscriber or custom broadcast machinery.
-- Stable/larger data (network overview, server details, listings, file contents, botnet state, save snapshots) will be read through typed queries sharing the mailbox.
+- Stable/larger data (network overview, server details, player profile, directory listings, file contents, and later botnet state and save snapshots) is read through typed queries sharing the mailbox. Queries never expose mutable state.
 - A save request (planned) is a query returning an immutable snapshot DTO; serialization and file I/O happen in Presentation adapters off-loop. Loading builds and validates a replacement runtime before swapping it into the session.
 
 ## Commands, events, narrative and progression
 
-There is one immutable past-tense event vocabulary (for example `MoneyEarned`, and planned gameplay events such as `HackCompleted`, `ServerConnected`, `FileCreated`, `RuleApplied`, `NarrativeEntryAdded`, `AugmentationInstalled`, `PrestigeCompleted`).
+There is one immutable past-tense event vocabulary (for example `MoneyEarned`, `HackCompleted`, `ServerConnected`, `FileCreated`, `SkillLevelGained`, and planned entries such as `RuleApplied`, `NarrativeEntryAdded`, `AugmentationInstalled`, `PrestigeCompleted`).
 
 A narrative/progression service (planned) subscribes to `Events` off-thread, matches event-only triggers and submits typed commands back via `IGame.SendAsync` with `Actor.System`. Consequences apply on a later loop iteration. See `GAMEPLAY.md` and `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` for the rule and state model.
 
 ## Persistence boundary (planned)
 
 One versioned JSON save model covers permanent and run state (player, network, filesystem, botnet, activities, progression, narrative log/dialogue, random state, clock). There is no migration/restoration pipeline or deep validation layer initially. Presentation adapters own JSON I/O, named slots and autosave.
+
+## Presentation shell (implemented)
+
+`NullByte.Presentation` hosts the WPF application. `App` is the composition root: it creates `GameRuntime`, `CommandTerminal` and `MainWindowViewModel`, shows `MainWindow`, and disposes subscriptions and the runtime on exit. `MainWindow` displays player/clock status, active operation progress, terminal output history and a terminal input box. The terminal parser/dispatcher is WPF-free and covered by `NullByte.Presentation.Tests` using a fake clock.

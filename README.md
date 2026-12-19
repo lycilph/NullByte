@@ -14,7 +14,8 @@ NullByte is a text-driven incremental hacking game for Windows, rebuilt as a WPF
 This branch (`feature/simplified-rewrite`) is a greenfield rewrite. The old runtime and documentation were removed and remain in git history.
 
 - **Stage 1 (implemented):** four-project layout, core contracts, synchronous fixed-step engine, owner-thread loop, Rx view/event streams and a small money command/query/event slice.
-- **Next stages:** inventory/network/hacking and terminal (stage 2), progression/narrative/content/persistence (stage 3), scripting and remaining systems (stage 4).
+- **Stage 2 (implemented):** starter network and servers, scan/connect/home, per-server virtual filesystem, deterministic hacking with timed operations and skill leveling, simulation speed/pause, terminal parser/dispatcher and a minimal WPF shell.
+- **Next stages:** progression/narrative/content/persistence (stage 3), scripting and remaining systems (stage 4).
 
 The agreed target design is in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`; living documentation describes implemented behavior as it lands.
 

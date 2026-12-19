@@ -1,5 +1,11 @@
 using System.Collections.Immutable;
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Views;
 
 namespace NullByte.Core.Runtime;
@@ -13,35 +19,45 @@ internal sealed partial class GameEngine
     private readonly GameLoopOptions options;
     private readonly TimeSpan maxAccumulatedTime;
     private readonly List<GameEvent> pendingEvents = [];
-    private readonly GameState state = new();
+    private readonly GameState state;
 
     private TimeSpan accumulatedTime;
     private TimeSpan elapsedTime;
     private long eventSequence;
-    private const double speed = 1d;
 
     public GameEngine(GameLoopOptions options)
+        : this(options, GameSetup.Starter)
+    {
+    }
+
+    public GameEngine(GameLoopOptions options, GameSetup setup)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(setup);
         options.Validate();
+        setup.Validate();
         this.options = options;
         maxAccumulatedTime = TimeSpan.FromTicks(options.FixedStep.Ticks * options.MaxStepsPerIteration);
+        state = new GameState(setup);
         Current = CreateView();
     }
 
     public GameView Current { get; private set; }
 
-    public GameClock Clock => new(elapsedTime, speed, false);
+    public GameClock Clock => new(elapsedTime, state.Speed, state.IsPaused);
 
     internal TimeSpan? TimeUntilNextStep
     {
         get
         {
+            if (state.IsPaused || state.Speed <= 0)
+                return null;
+
             var remainingTicks = options.FixedStep.Ticks - accumulatedTime.Ticks;
             if (remainingTicks <= 0)
                 return TimeSpan.Zero;
 
-            return TimeSpan.FromTicks((long)Math.Ceiling(remainingTicks / speed));
+            return TimeSpan.FromTicks((long)Math.Ceiling(remainingTicks / state.Speed));
         }
     }
 
@@ -49,29 +65,49 @@ internal sealed partial class GameEngine
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        if (command is EarnMoneyCommand earnMoney)
-            return UnsafeTypeCast<TResult>(Handle(earnMoney, actor));
-
-        return CommandResult<TResult>.Failed($"No handler is registered for command '{command.GetType().Name}'.");
+        return command switch
+        {
+            EarnMoneyCommand earnMoney => UnsafeTypeCast<TResult>(Handle(earnMoney, actor)),
+            ScanCommand scan => UnsafeTypeCast<TResult>(Handle(scan, actor)),
+            ConnectCommand connect => UnsafeTypeCast<TResult>(Handle(connect, actor)),
+            HomeCommand home => UnsafeTypeCast<TResult>(Handle(home, actor)),
+            HackCommand hack => UnsafeTypeCast<TResult>(Handle(hack, actor)),
+            CancelOperationCommand cancel => UnsafeTypeCast<TResult>(Handle(cancel, actor)),
+            CancelOwnedOperationsCommand cancelOwned => UnsafeTypeCast<TResult>(Handle(cancelOwned, actor)),
+            SetSimulationSpeedCommand setSpeed => UnsafeTypeCast<TResult>(Handle(setSpeed, actor)),
+            SetPausedCommand setPaused => UnsafeTypeCast<TResult>(Handle(setPaused, actor)),
+            ChangeDirectoryCommand changeDirectory => UnsafeTypeCast<TResult>(Handle(changeDirectory, actor)),
+            WriteFileCommand writeFile => UnsafeTypeCast<TResult>(Handle(writeFile, actor)),
+            MakeDirectoryCommand makeDirectory => UnsafeTypeCast<TResult>(Handle(makeDirectory, actor)),
+            DeletePathCommand deletePath => UnsafeTypeCast<TResult>(Handle(deletePath, actor)),
+            _ => CommandResult<TResult>.Failed($"No handler is registered for command '{command.GetType().Name}'.")
+        };
     }
 
     internal TResult ExecuteQuery<TResult>(IQuery<TResult> query)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        if (query is GetMoneyQuery getMoney)
-            return (TResult)(object)Handle(getMoney);
-
-        throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.");
+        return query switch
+        {
+            GetMoneyQuery getMoney => UnsafeQueryCast<TResult>(Handle(getMoney)),
+            GetPlayerProfileQuery playerProfile => UnsafeQueryCast<TResult>(Handle(playerProfile)),
+            GetNetworkOverviewQuery networkOverview => UnsafeQueryCast<TResult>(Handle(networkOverview)),
+            GetServerDetailsQuery serverDetails => UnsafeQueryCast<TResult>(Handle(serverDetails)),
+            GetDirectoryListingQuery directoryListing => UnsafeQueryCast<TResult>(Handle(directoryListing)),
+            GetFileContentQuery fileContent => UnsafeQueryCast<TResult>(Handle(fileContent)),
+            _ => throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.")
+        };
     }
 
     /// <summary>Accumulates real elapsed time and advances due fixed steps.</summary>
     internal int Advance(TimeSpan realElapsed)
     {
-        if (realElapsed <= TimeSpan.Zero || speed <= 0d)
+        if (realElapsed <= TimeSpan.Zero || state.IsPaused || state.Speed <= 0)
             return 0;
 
-        var scaledTicks = (long)Math.Round(realElapsed.Ticks * speed, MidpointRounding.AwayFromZero);
+        var scaled = Math.Min(realElapsed.Ticks * state.Speed, maxAccumulatedTime.Ticks);
+        var scaledTicks = (long)Math.Round(scaled, MidpointRounding.AwayFromZero);
         if (scaledTicks <= 0)
             return 0;
 
@@ -111,15 +147,47 @@ internal sealed partial class GameEngine
 
     private void AdvanceSimulation(TimeSpan fixedStep)
     {
-        // Simulation and timed operations advance here in later rewrite stages.
+        AdvanceOperations(fixedStep);
     }
 
     private void Emit(GameEvent gameEvent) => pendingEvents.Add(gameEvent);
 
-    private static GameView CreateView(GameState state) => new(new PlayerView(state.Player.Money));
+    private static GameView CreateView(GameState state)
+    {
+        var player = new PlayerView(
+            state.Player.Money,
+            state.Player.CurrentServer,
+            state.Player.HomeServer,
+            state.Player.CurrentDirectory,
+            state.Player.GetHackingLevel(state.Balance),
+            state.Player.HackingExperience);
+
+        var operations = state.Operations.Active
+            .Select(operation => new OperationView(
+                operation.Id,
+                OperationName(operation.Type),
+                operation.TargetHostname,
+                operation.Threads,
+                operation.Owner,
+                operation.Elapsed,
+                operation.Duration,
+                operation.Progress))
+            .ToImmutableArray();
+
+        return new GameView(player, new OperationsView(operations));
+    }
+
+    private static string OperationName(OperationType type) => type switch
+    {
+        OperationType.Hack => "hack",
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown operation type.")
+    };
 
     private GameView CreateView() => CreateView(state);
 
     private static CommandResult<TResult> UnsafeTypeCast<TResult>(object result) =>
         (CommandResult<TResult>)result;
+
+    private static TResult UnsafeQueryCast<TResult>(object? result) =>
+        (TResult)result!;
 }

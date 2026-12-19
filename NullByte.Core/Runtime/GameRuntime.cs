@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Views;
 
 namespace NullByte.Core.Runtime;
@@ -33,19 +35,35 @@ public sealed class GameRuntime : IGame, IDisposable
     }
 
     public GameRuntime(GameLoopOptions options)
-        : this(options, TimeProvider.System, TaskPoolScheduler.Default)
+        : this(GameSetup.Starter, options)
+    {
+    }
+
+    public GameRuntime(GameSetup setup)
+        : this(setup, GameLoopOptions.Default)
+    {
+    }
+
+    public GameRuntime(GameSetup setup, GameLoopOptions options)
+        : this(setup, options, TimeProvider.System, TaskPoolScheduler.Default)
     {
     }
 
     internal GameRuntime(GameLoopOptions options, TimeProvider timeProvider, IScheduler scheduler)
+        : this(GameSetup.Starter, options, timeProvider, scheduler)
     {
+    }
+
+    internal GameRuntime(GameSetup setup, GameLoopOptions options, TimeProvider timeProvider, IScheduler scheduler)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(scheduler);
 
         this.options = options;
         this.timeProvider = timeProvider;
-        engine = new GameEngine(options);
+        engine = new GameEngine(options, setup);
         views = viewSubject.ObserveOn(scheduler);
         events = eventSubject.ObserveOn(scheduler);
         currentView = engine.Current;
@@ -134,6 +152,13 @@ public sealed class GameRuntime : IGame, IDisposable
             if (stopping)
                 break;
 
+            // Elapsed time is applied at the previous speed before queued commands run,
+            // so changing speed or pausing commits prior elapsed time at the old rate.
+            var now = timeProvider.GetTimestamp();
+            var elapsed = timeProvider.GetElapsedTime(lastTimestamp, now);
+            lastTimestamp = now;
+            var steps = engine.Advance(elapsed);
+
             var batch = DrainBatch();
             foreach (var work in batch)
             {
@@ -147,11 +172,6 @@ public sealed class GameRuntime : IGame, IDisposable
                 }
             }
 
-            var now = timeProvider.GetTimestamp();
-            var elapsed = timeProvider.GetElapsedTime(lastTimestamp, now);
-            lastTimestamp = now;
-
-            var steps = engine.Advance(elapsed);
             if (batch.Count > 0 || steps > 0)
                 Publish(engine.Commit());
             else

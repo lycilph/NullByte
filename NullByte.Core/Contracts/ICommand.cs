@@ -1,9 +1,5 @@
-namespace NullByte.Core;
+namespace NullByte.Core.Contracts;
 
 public interface ICommand<TResult>
-{
-}
-
-public interface IQuery<TResult>
 {
 }

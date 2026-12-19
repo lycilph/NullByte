@@ -1,0 +1,126 @@
+using System.Collections.Immutable;
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Views;
+
+namespace NullByte.Core.Runtime;
+
+internal sealed partial class GameEngine
+{
+    private CommandResult<ScanResult> Handle(ScanCommand command, Actor actor)
+    {
+        var current = state.Network.Get(state.Player.CurrentServer);
+        var neighbors = state.Network.GetConnectedServers(current.Hostname)
+            .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var newlyDiscovered = new List<string>();
+
+        foreach (var neighbor in neighbors)
+        {
+            if (state.Player.Discover(neighbor.Hostname))
+                newlyDiscovered.Add(neighbor.Hostname);
+        }
+
+        if (newlyDiscovered.Count > 0)
+            Emit(new ServersDiscovered(newlyDiscovered.ToImmutableArray()));
+
+        return CommandResult<ScanResult>.Success(new ScanResult(
+            current.Hostname,
+            neighbors.Select(server => server.Hostname).ToImmutableArray(),
+            newlyDiscovered.ToImmutableArray()));
+    }
+
+    private CommandResult<string> Handle(ConnectCommand command, Actor actor)
+    {
+        if (string.IsNullOrWhiteSpace(command.Hostname))
+            return CommandResult<string>.Rejected("invalid-target", "A server name is required.");
+
+        var target = state.Network.Find(command.Hostname);
+        if (target is null)
+            return CommandResult<string>.Rejected("server-not-found", $"Unknown server: {command.Hostname.Trim()}");
+
+        if (string.Equals(target.Hostname, state.Player.CurrentServer, StringComparison.OrdinalIgnoreCase))
+            return CommandResult<string>.Rejected("already-connected", $"Already connected to {target.Hostname}.");
+
+        if (!state.Player.HasDiscovered(target.Hostname))
+            return CommandResult<string>.Rejected("server-not-discovered", $"Server '{target.Hostname}' has not been discovered.");
+
+        if (!state.Network.AreConnected(state.Player.CurrentServer, target.Hostname))
+            return CommandResult<string>.Rejected(
+                "server-not-adjacent",
+                $"Server '{target.Hostname}' is not directly connected to the current server.");
+
+        var previous = state.Player.CurrentServer;
+        state.Player.CurrentServer = target.Hostname;
+        state.Player.CurrentDirectory = string.Empty;
+        Emit(new ServerConnected(target.Hostname, previous));
+        return CommandResult<string>.Success(target.Hostname);
+    }
+
+    private CommandResult<string> Handle(HomeCommand command, Actor actor)
+    {
+        var home = state.Player.HomeServer;
+        if (!string.Equals(state.Player.CurrentServer, home, StringComparison.OrdinalIgnoreCase))
+        {
+            var previous = state.Player.CurrentServer;
+            state.Player.CurrentServer = home;
+            state.Player.CurrentDirectory = string.Empty;
+            Emit(new ServerConnected(home, previous));
+        }
+        else if (state.Player.CurrentDirectory.Length > 0)
+        {
+            state.Player.CurrentDirectory = string.Empty;
+            Emit(new WorkingDirectoryChanged(home, string.Empty));
+        }
+
+        return CommandResult<string>.Success(home);
+    }
+
+    private NetworkOverviewView Handle(GetNetworkOverviewQuery query)
+    {
+        var discovered = state.Player.DiscoveredServers
+            .Select(hostname => state.Network.Get(hostname))
+            .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var servers = discovered
+            .Select(server => new NetworkServerSummaryView(
+                server.Hostname,
+                ConnectedDiscoveredHostnames(server.Hostname),
+                string.Equals(server.Hostname, state.Player.CurrentServer, StringComparison.OrdinalIgnoreCase)))
+            .ToImmutableArray();
+
+        return new NetworkOverviewView(discovered.Length, servers);
+    }
+
+    private ServerDetailsView? Handle(GetServerDetailsQuery query)
+    {
+        if (string.IsNullOrWhiteSpace(query.Hostname))
+            return null;
+
+        var server = state.Network.Find(query.Hostname);
+        if (server is null || !state.Player.HasDiscovered(server.Hostname))
+            return null;
+
+        return new ServerDetailsView(
+            server.Hostname,
+            server.Money,
+            server.MaximumMoney,
+            server.Security,
+            server.MinimumSecurity,
+            server.BaseDifficulty,
+            server.RequiredHackingLevel,
+            server.GrowthParameter,
+            server.RamGb,
+            string.Equals(server.Hostname, state.Player.CurrentServer, StringComparison.OrdinalIgnoreCase),
+            ConnectedDiscoveredHostnames(server.Hostname));
+    }
+
+    private ImmutableArray<string> ConnectedDiscoveredHostnames(string hostname) =>
+        state.Network.GetConnectedServers(hostname)
+            .Where(server => state.Player.HasDiscovered(server.Hostname))
+            .Select(server => server.Hostname)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToImmutableArray();
+}

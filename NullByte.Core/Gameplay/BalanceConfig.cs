@@ -1,0 +1,24 @@
+namespace NullByte.Core.Gameplay;
+
+/// <summary>Balance values for the implemented hacking, skill and timing rules.</summary>
+public sealed record BalanceConfig
+{
+    public static BalanceConfig Default { get; } = new();
+
+    public double HackChanceSkillFactor { get; init; } = 1.75;
+    public double HackingChanceMultiplier { get; init; } = 1.0;
+    public double HackBalanceFactor { get; init; } = 240.0;
+    public double HackingMoneyMultiplier { get; init; } = 1.0;
+    public double HackSecurityIncrease { get; init; } = 0.002;
+    public double HackTimeMultiplier { get; init; } = 1.0;
+    public double HackDifficultyFactor { get; init; } = 2.5;
+    public double HackDifficultyBase { get; init; } = 500.0;
+    public double HackSkillBase { get; init; } = 50.0;
+    public double SkillLogarithmMultiplier { get; init; } = 32.0;
+    public double SkillExperienceOffset { get; init; } = 534.6;
+    public double SkillLevelOffset { get; init; } = 200.0;
+    public double BaseHackingExperience { get; init; } = 3.0;
+    public double FailedHackExperienceFactor { get; init; } = 0.25;
+    public double HackingExperienceDifficultyFactor { get; init; } = 0.3;
+    public double HackingExperienceMultiplier { get; init; } = 1.0;
+}

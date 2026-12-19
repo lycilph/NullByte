@@ -1,6 +1,6 @@
 # NullByte Simplified Rewrite — Architecture Proposal
 
-**Status:** Accepted architecture; rewrite in progress on this branch. Stage 1 (four-project layout, Core contracts, fixed-step engine, owner thread, Rx streams and headless slice) is implemented; later stages remain planned.
+**Status:** Accepted architecture; rewrite in progress on this branch. Stages 1–2 (project layout, Core contracts, fixed-step engine, owner thread, Rx streams, starter network/filesystem/hacking/clock slice, terminal adapter and minimal WPF shell) are implemented; later stages remain planned.
 **Branch:** `feature/simplified-rewrite`
 **Scope:** Whole-solution rewrite with no save, content or public-API compatibility constraints.
 
@@ -322,7 +322,7 @@ public sealed record EvaluateFactionInvitationsEffect : RuleEffect;
 ## 12. Rewrite sequence
 
 1. **Core skeleton and headless vertical slice (implemented):** four-project layout, contracts, synchronous tick engine with manual test seam, owner thread wrapper, command/query/view/event plumbing with Rx streams, fake-clock engine tests and Core runtime tests.
-2. **First playable slice:** network/servers/virtual filesystem, connect/scan/hack and timed operations, simulation/clock, terminal parser, minimal WPF shell bound to views and commands.
+2. **First playable slice (implemented):** network/servers/virtual filesystem, connect/scan/hack and timed operations, simulation/clock, terminal parser, minimal WPF shell bound to views and commands.
 3. **Progression, narrative, content and persistence:** event-subscriber rule engine, unlocks, narrative log, dialogue, content records/loader, save snapshot query and new save/load/autosave adapter.
 4. **Scripting and remaining systems:** Roslyn host and `ScriptApi` adapter, skills/activities/factions/augmentations and in-place prestige, botnet/cloud servers, editor/integration adapters as needed. Defer or drop the content editor.
 

@@ -1,8 +1,46 @@
 # NullByte Gameplay, Progression and Narrative
 
-**Status:** Agreed target model. Stage 1 implements only the headless command/query/event foundation; the systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
+**Status:** Agreed target model. Stage 2 implements the playable network/filesystem/hacking/clock slice and terminal shell described under "Implemented gameplay slice"; progression, narrative, content, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
 
-## State split
+## Implemented gameplay slice (stage 2)
+
+### Starter world
+
+`GameSetup.Starter` defines the home server `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff`. Home links to `n00dles`, `kiosk-04` and `campus-wifi`; `n00dles` links to `foodnstuff`. The home server is seeded with `readme.txt` and `notes/boot.txt`. A custom `GameSetup` can supply other servers, links, seeded files, starting directory/experience, balance values and a random seed.
+
+### Network and location
+
+- `scan` discovers every server directly connected to the current server and reports neighbors. Scanning again only reports already-discovered neighbors.
+- `connect <server>` requires the target to be discovered and directly connected to the current server. Connecting resets the working directory to the root. `home` returns directly to the home server and resets the working directory.
+- Scanning discovers neighbors; server details and network overview are read through Core queries and only expose discovered servers.
+
+### Virtual filesystem
+
+Each server has an in-memory slash-separated filesystem with directories and files, flat normalized paths up to 8 segments and 256 characters, and a root directory. Paths never touch the host filesystem. Relative paths (`.`, `..`) resolve against the player's current directory on the current server.
+
+- `write <path> [text]` creates or replaces a file; parent directories must exist.
+- `mkdir <path>` creates one directory under an existing parent.
+- `cd [path]`, `pwd`, `ls [path]` and `cat <path>` inspect and change location/files.
+- `rm [-r] <path>` deletes a file, an empty directory, or recursively a directory. The root and the current working directory's ancestors cannot be deleted.
+
+Mutations emit `FileCreated`, `FileModified` or `FileDeleted`; directory changes emit `WorkingDirectoryChanged`.
+
+### Hacking and skills
+
+- `hack [threads]` starts a timed operation against the current server if the server has money and base difficulty, the player meets its required hacking level, and threads are between 1 and 1024.
+- Operation duration comes from `HackingFormulas` using hacking level, required level and security. Active operations are visible with elapsed time, duration and progress.
+- On completion, a deterministic seeded roll decides success. Success steals a percentage of server money, increases security and grants full hacking experience; failure grants a quarter of the experience and leaves money/security unchanged.
+- Hacking experience accumulates and derives hacking level through the logarithmic skill formula. Crossing a level threshold emits `SkillLevelGained`.
+- Operations carry the initiating actor as owner. `cancel <id>` cancels one owned operation and `cancel` cancels all operations owned by the terminal actor; canceled operations never complete.
+- Balance values live in `BalanceConfig` defaults in Core; JSON-authored balance content is deferred to stage 3.
+
+### Simulation controls
+
+Speed can be set from 0.1 to 100 with `speed <multiplier>`; `pause` and `resume` control the clock. Elapsed real time is applied at the previous speed before a speed/pause command runs. Paused time is ignored, and timed operations only advance with fixed simulation steps.
+
+## Target model
+
+### State split
 
 Mutable progression state is divided into permanent and run-scoped containers:
 

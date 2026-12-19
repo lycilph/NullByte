@@ -1,4 +1,4 @@
-namespace NullByte.Core;
+namespace NullByte.Core.Contracts;
 
 public sealed record GameClock(TimeSpan Elapsed, double Speed, bool IsPaused)
 {

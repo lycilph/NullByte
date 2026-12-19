@@ -1,6 +1,16 @@
 # WPF Conventions
 
-The WPF shell is scaffolded in stage 1 and grows from stage 2. Keep the following rules as views and view models are added.
+The WPF shell was scaffolded in stage 1 and gained the first playable terminal UI in stage 2. Keep the following rules as views and view models are added.
+
+## Implemented shell (stage 2)
+
+- `App.xaml.cs` is the composition root: creates `GameRuntime`, constructs `CommandTerminal` and `MainWindowViewModel`, shows `MainWindow`, and disposes subscriptions and the runtime on exit.
+- `Terminal/CommandTerminal.cs` is WPF-free. It parses terminal input, dispatches typed Core commands/queries via `IGame` with `Actor.Terminal`, formats immediate results, and exposes an Rx `Notifications` stream for asynchronous event messages such as hack completion and skill level-ups.
+- `ViewModels/MainWindowViewModel.cs` owns observable terminal history, input text, player/clock status and active-operation text. It subscribes to `IGame.Views` and terminal notifications and marshals updates onto the UI synchronization context.
+- `MainWindow.xaml` displays player/clock status, active operations, terminal output history and an input box with Enter-to-submit; code-behind only handles focus and auto-scrolling.
+- `NullByte.Presentation.Tests` covers the terminal adapter against a real runtime with a fake clock.
+
+## Rules
 
 - Views own layout, bindings and visual presentation; view models adapt Core views/queries and submit commands. Neither owns game rules or accesses mutable game state.
 - Bind to immutable `GameView` sections through Rx and submit typed commands/queries through `IGame`/`IGameSession`.

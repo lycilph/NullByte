@@ -31,7 +31,7 @@ Production projects:
 - `NullByte.Scripting` — Roslyn compilation/host and ScriptApi-to-Core adapter.
 - `NullByte.Presentation` — WPF host, view models, and adapters for content, saves, settings and integrations.
 
-Tests live with the owning project: `NullByte.Core.Tests` now; `NullByte.Scripting.Tests` and `NullByte.Presentation.Tests` as those stages land. Project references enforce dependency direction; there is no separate architecture-test project.
+Tests live with the owning project: `NullByte.Core.Tests` and `NullByte.Presentation.Tests` now; `NullByte.Scripting.Tests` as that stage lands. Project references enforce dependency direction; there is no separate architecture-test project.
 
 Shared test setup, fakes and builders live in each test project's `Infrastructure/` folder. Keep one-off setup local. Test names follow `MethodName_StateUnderTest_ExpectedBehavior`. Prefer deterministic fake time over sleeps.
 
