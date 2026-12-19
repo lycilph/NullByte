@@ -113,6 +113,10 @@ public sealed class ProgressionCatalogDetailViewModelTests
         emptyNot.AddChildCommand.Execute(null);
         Assert.False(emptyNot.CanAddChild);
         Assert.False(emptyNot.AddChildCommand.CanExecute(null));
+        var composite = new ConditionNodeViewModel(new AllOfConditionDefinition(), () => { });
+        composite.AddChildCommand.Execute(null);
+        composite.Type = "programOwned";
+        Assert.Empty(composite.Children);
     }
 
     private static CatalogRow SystemRow() =>
