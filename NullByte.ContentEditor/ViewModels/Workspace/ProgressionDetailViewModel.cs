@@ -156,14 +156,16 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
     [RelayCommand]
     private void AddCondition()
     {
-        Conditions.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), Update));
+        Conditions.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), Update,
+            node => { Conditions.Remove(node); Update(); }));
         Update();
     }
 
     private void AddCondition(ConditionDefinition? condition)
     {
         if (condition is not null)
-            Conditions.Add(new ConditionNodeViewModel(condition, Update));
+            Conditions.Add(new ConditionNodeViewModel(condition, Update,
+                node => { Conditions.Remove(node); Update(); }));
     }
 
     private void Update()
@@ -242,6 +244,7 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
 public sealed partial class ConditionNodeViewModel : ObservableObject
 {
     private readonly Action changed;
+    private readonly Action<ConditionNodeViewModel>? remove;
     private bool loading;
     [ObservableProperty] private string type;
     [ObservableProperty] private string operand = string.Empty;
@@ -249,10 +252,13 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
     public IReadOnlyList<string> Types { get; } =
         ["allOf", "anyOf", "not", "capabilityAvailable", "milestoneCompleted", "programOwned",
          "discoveryRead", "dialogueEntryCompleted", "dialogueChoiceRecorded"];
+    public IRelayCommand RemoveCommand { get; }
 
-    public ConditionNodeViewModel(ConditionDefinition definition, Action changed)
+    public ConditionNodeViewModel(ConditionDefinition definition, Action changed, Action<ConditionNodeViewModel>? remove = null)
     {
         this.changed = changed;
+        this.remove = remove;
+        RemoveCommand = new RelayCommand(() => this.remove?.Invoke(this));
         (type, operand) = definition switch
         {
             AllOfConditionDefinition => ("allOf", ""),
@@ -268,11 +274,11 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
         };
         loading = true;
         if (definition is AllOfConditionDefinition all)
-            foreach (var child in all.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed));
+            foreach (var child in all.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed, node => { Children.Remove(node); changed(); }));
         if (definition is AnyOfConditionDefinition any)
             foreach (var child in any.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed));
         if (definition is NotConditionDefinition not && not.Condition is not null)
-            Children.Add(new ConditionNodeViewModel(not.Condition, changed));
+            Children.Add(new ConditionNodeViewModel(not.Condition, changed, node => { Children.Remove(node); changed(); }));
         loading = false;
     }
 
@@ -282,7 +288,8 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
     [RelayCommand]
     private void AddChild()
     {
-        Children.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), changed));
+        Children.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), changed,
+            node => { Children.Remove(node); changed(); }));
         changed();
     }
 
