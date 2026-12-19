@@ -236,6 +236,9 @@
                                 IsEnabled="{Binding Detail.CanClone}" />
                         <Button Style="{StaticResource ActionButton}" Content="{Binding ProgressionDetail.CloneButtonText}"
                                 Command="{Binding ProgressionDetail.CloneAsNewCommand}" IsEnabled="{Binding ProgressionDetail.CanClone}" />
+                        <Button Style="{StaticResource ActionButton}" Content="{Binding ProgressionCatalogDetail.CloneButtonText}"
+                                Command="{Binding ProgressionCatalogDetail.CloneAsNewCommand}"
+                                IsEnabled="{Binding ProgressionCatalogDetail.CanClone}" />
                         <TextBlock Text="Other catalog sections are presentation-only" Style="{StaticResource SmallLabel}"
                                    VerticalAlignment="Center" Margin="8,0" />
                     </StackPanel>
@@ -255,6 +258,85 @@
                             <TextBlock Text="DETAILS" Style="{StaticResource SmallLabel}" />
                             <TextBlock Text="{Binding Detail.IdentityMessage}" Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,6,0,10" />
+
+                            <StackPanel Visibility="{Binding ProgressionCatalogDetail.IsSystemSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock Text="ID" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Name" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Description" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Description, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                </Grid>
+                                <TextBlock Text="CAPABILITIES IN THIS SYSTEM" Style="{StaticResource SmallLabel}" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.CapabilityOptions}" Margin="0,4">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2,12,4"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="RELATED ITEMS" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.RelatedItems}">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Button Command="{Binding NavigateCommand}" Content="{Binding Label}" HorizontalContentAlignment="Left"
+                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding ProgressionCatalogDetail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding ProgressionCatalogDetail.IsMilestoneSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock Text="ID" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Name" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Description" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Description, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="3" Text="Trigger fact" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding ProgressionCatalogDetail.AvailableFacts}"
+                                              SelectedItem="{Binding ProgressionCatalogDetail.FactId, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                                <TextBlock Text="FACT PAYLOAD FILTERS" Style="{StaticResource SmallLabel}" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.Filters}" Margin="0,4">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Grid Margin="0,2">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <ComboBox ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding Field, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" />
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Operators}" SelectedItem="{Binding FilterOperator, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" />
+                                            <TextBox Grid.Column="2" Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" />
+                                            <Button Grid.Column="3" Content="×" Command="{Binding RemoveCommand}" Padding="6,2" />
+                                        </Grid>
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="+ Add filter" Command="{Binding ProgressionCatalogDetail.AddFilterCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="GRANTED CAPABILITIES" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.CapabilityOptions}" Margin="0,4">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2,12,4"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="NARRATIVE EVENT" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ComboBox ItemsSource="{Binding ProgressionCatalogDetail.AvailableNarrativeEvents}"
+                                          SelectedItem="{Binding ProgressionCatalogDetail.NarrativeEventId, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="RELATED ITEMS" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.RelatedItems}">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Button Command="{Binding NavigateCommand}" Content="{Binding Label}" HorizontalContentAlignment="Left"
+                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding ProgressionCatalogDetail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
 
                             <StackPanel Visibility="{Binding ProgressionDetail.IsCapabilitySelected, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid Margin="0,6,0,10">
