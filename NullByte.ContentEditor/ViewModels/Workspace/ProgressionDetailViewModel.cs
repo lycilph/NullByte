@@ -30,6 +30,7 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
     public ObservableCollection<string> AvailableCapabilities { get; } = [];
     public ObservableCollection<string> AvailableMilestones { get; } = [];
     public ObservableCollection<string> AvailablePrograms { get; } = [];
+    public ObservableCollection<CapabilityGrantOptionViewModel> CapabilityGrants { get; } = [];
     public ObservableCollection<ConditionNodeViewModel> Conditions { get; } = [];
     public bool HasRelatedItems => RelatedItems.Count > 0;
     public bool CanClone => IsCapabilitySelected || IsProgramSelected;
@@ -51,6 +52,7 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
             IsProgramSelected = false;
             RelatedItems.Clear();
             Conditions.Clear();
+            CapabilityGrants.Clear();
             ValidationMessage = string.Empty;
             if (session?.WorkingCopy.Files.GetValueOrDefault("progression")?.CurrentDefinition is not ProgressionContentDefinition progression || row is null)
                 return;
@@ -100,6 +102,13 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
                 Description = programDefinition.Description;
                 Price = programDefinition.Price.ToString(CultureInfo.InvariantCulture);
                 AddCondition(programDefinition.PurchaseCondition);
+                foreach (var capability in progression.Capabilities ?? [])
+                    if (capability is not null)
+                        CapabilityGrants.Add(new CapabilityGrantOptionViewModel(
+                            capability.Id,
+                            capability.Name,
+                            programDefinition.GrantedCapabilityIds?.Contains(capability.Id, StringComparer.OrdinalIgnoreCase) == true,
+                            Update));
                 foreach (var capabilityId in programDefinition.GrantedCapabilityIds ?? [])
                     if (!string.IsNullOrWhiteSpace(capabilityId))
                         RelatedItems.Add(new CatalogReferenceViewModel("Capabilities", capabilityId, capabilityId, "Granted capability", navigate));
@@ -140,7 +149,7 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
             var source = progression.Programs?.FirstOrDefault(item => item?.Id == selectedId);
             if (source is null) return;
             var clone = source with { Id = cloneId, Name = source.Name + " copy" };
-            Replace(progression with { Programs = [.. progression.Programs ?? [], clone] }, cloneId);
+            Replace(progression with { Programs = [.. (progression.Programs ?? []), clone] }, cloneId);
         }
     }
 
@@ -194,7 +203,8 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
             var updated = progression.Programs![index]! with
             {
                 Id = Id.Trim(), Name = Name.Trim(), Description = Description, Price = amount,
-                PurchaseCondition = Conditions.FirstOrDefault()?.Build()
+                PurchaseCondition = Conditions.FirstOrDefault()?.Build(),
+                GrantedCapabilityIds = CapabilityGrants.Where(option => option.IsSelected).Select(option => (string?)option.Id).ToArray()
             };
             var items = progression.Programs.ToArray();
             items[index] = updated;
@@ -303,4 +313,24 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
             _ => new AllOfConditionDefinition { Conditions = children }
         };
     }
+}
+
+
+/// <summary>Selectable capability grant on a program.</summary>
+public sealed partial class CapabilityGrantOptionViewModel : ObservableObject
+{
+    private readonly Action changed;
+    public string Id { get; }
+    public string Name { get; }
+    [ObservableProperty] private bool isSelected;
+
+    public CapabilityGrantOptionViewModel(string id, string name, bool isSelected, Action changed)
+    {
+        Id = id;
+        Name = name;
+        this.isSelected = isSelected;
+        this.changed = changed;
+    }
+
+    partial void OnIsSelectedChanged(bool value) => changed();
 }
