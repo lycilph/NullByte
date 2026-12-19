@@ -280,7 +280,7 @@
                                     <TextBlock Grid.Row="9" Text="Maximum RAM" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
                                     <TextBox x:Name="DetailMaximumRamField" Grid.Row="9" Grid.Column="1" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                                     <TextBlock Grid.Row="10" Text="Ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
-                                    <ItemsControl Grid.Row="10" Grid.Column="1" ItemsSource="{Binding Detail.PortOptions}" Margin="0,0,0,8">
+                                    <ItemsControl x:Name="DetailPortsOptions" Grid.Row="10" Grid.Column="1" ItemsSource="{Binding Detail.PortOptions}" Margin="0,0,0,8">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel Orientation="Horizontal" />
