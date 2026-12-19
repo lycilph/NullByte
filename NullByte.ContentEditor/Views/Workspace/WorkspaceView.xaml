@@ -8,7 +8,7 @@
         <HierarchicalDataTemplate DataType="{x:Type vm:ConditionNodeViewModel}" ItemsSource="{Binding Children}">
             <StackPanel Orientation="Horizontal" Margin="0,3">
                 <ComboBox Width="175" ItemsSource="{Binding Types}" SelectedItem="{Binding Type, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBox Width="150" Margin="5,0" Text="{Binding Operand, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox Width="150" Margin="5,0" ItemsSource="{Binding OperandOptions}" SelectedItem="{Binding Operand, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Content="+ Child" Command="{Binding AddChildCommand}" IsEnabled="{Binding CanAddChild}" Padding="5,2" Margin="2,0" />
                 <Button Content="×" Command="{Binding RemoveCommand}" Padding="5,2" Margin="2,0" />
             </StackPanel>
