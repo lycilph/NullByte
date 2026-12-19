@@ -258,6 +258,7 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
         ["allOf", "anyOf", "not", "capabilityAvailable", "milestoneCompleted", "programOwned",
          "discoveryRead", "dialogueEntryCompleted", "dialogueChoiceRecorded"];
     public IRelayCommand RemoveCommand { get; }
+    public bool CanAddChild => Type is "allOf" or "anyOf" || Type == "not" && Children.Count == 0;
 
     public ConditionNodeViewModel(ConditionDefinition definition, Action changed, Action<ConditionNodeViewModel>? remove = null)
     {
@@ -279,15 +280,23 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
         };
         loading = true;
         if (definition is AllOfConditionDefinition all)
-            foreach (var child in all.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed, node => { Children.Remove(node); changed(); }));
+            foreach (var child in all.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed, RemoveNestedChild));
         if (definition is AnyOfConditionDefinition any)
-            foreach (var child in any.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed));
+            foreach (var child in any.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed, RemoveNestedChild));
         if (definition is NotConditionDefinition not && not.Condition is not null)
-            Children.Add(new ConditionNodeViewModel(not.Condition, changed, node => { Children.Remove(node); changed(); }));
+            Children.Add(new ConditionNodeViewModel(not.Condition, changed, RemoveNestedChild));
         loading = false;
     }
 
-    partial void OnTypeChanged(string value) { if (!loading) changed(); }
+    partial void OnTypeChanged(string value)
+    {
+        if (!loading)
+        {
+            OnPropertyChanged(nameof(CanAddChild));
+            AddChildCommand.NotifyCanExecuteChanged();
+            changed();
+        }
+    }
     partial void OnOperandChanged(string value) { if (!loading) changed(); }
 
     [RelayCommand]
