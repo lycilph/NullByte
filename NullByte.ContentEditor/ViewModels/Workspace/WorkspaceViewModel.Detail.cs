@@ -3,10 +3,12 @@ namespace NullByte.ContentEditor.ViewModels.Workspace;
 public partial class WorkspaceViewModel
 {
     public NetworkDetailViewModel Detail { get; private set; } = null!;
+    public ProgressionDetailViewModel ProgressionDetail { get; private set; } = null!;
 
     private void InitializeDetail()
     {
         Detail = new NetworkDetailViewModel(contentSession, RefreshRows, NavigateToCatalogItem);
+        ProgressionDetail = new ProgressionDetailViewModel(contentSession, RefreshRows, NavigateToCatalogItem);
     }
 
     private void NavigateToCatalogItem(string category, string itemId)
