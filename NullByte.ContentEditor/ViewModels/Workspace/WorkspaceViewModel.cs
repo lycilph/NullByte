@@ -364,7 +364,8 @@ public partial class WorkspaceViewModel : ObservableObject
                 return new CatalogRow(capability.Id, capability.Name, capability.Description, state, "Capability",
                     "—", "—", "—", "—", "—", "—", grants + " grant/reference(s)",
                     FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
-            }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
+            })
+                .Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
 
         if (SelectedCategory == "Programs")
@@ -381,7 +382,8 @@ public partial class WorkspaceViewModel : ObservableObject
                 return new CatalogRow(program.Id, program.Name, price, state, "Program", price,
                     "—", "—", "—", "—", "—", grants + " capability grant(s)",
                     FormatValidation(itemErrors), "{ }") { IsDraft = isDraft, SortValue = (double)program.Price };
-            }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
+            })
+            .Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
 
         if (SelectedCategory == "Systems")
