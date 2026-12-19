@@ -6,33 +6,16 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <ApplicationIcon>Resources/nullbyte.ico</ApplicationIcon>
     <AssemblyName>NullByte</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="MahApps.Metro" Version="2.4.11" />
-    <PackageReference Include="MahApps.Metro.IconPacks.Lucide" Version="6.2.1" />
-    <PackageReference Include="Nodify" Version="7.3.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
     <PackageReference Include="System.Reactive" Version="7.0.0" />
-    <Resource Include="Resources/nullbyte.ico" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="../Content/**/*">
-      <Link>Content/%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="../NullByte.Wpf.Resources/NullByte.Wpf.Resources.csproj" />
     <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
-    <ProjectReference Include="../NullByte.Infrastructure/NullByte.Infrastructure.csproj" />
     <ProjectReference Include="../NullByte.Scripting/NullByte.Scripting.csproj" />
   </ItemGroup>
 

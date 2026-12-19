@@ -7,12 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../NullByte.Domain/NullByte.Domain.csproj" />
+    <PackageReference Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="NullByte.Core.Tests" />
-    <InternalsVisibleTo Include="NullByte.Scripting.Tests" />
   </ItemGroup>
 
 </Project>

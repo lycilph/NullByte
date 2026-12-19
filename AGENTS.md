@@ -1,0 +1,60 @@
+# NullByte Agent Guide
+
+Compact operating rules for AI coding agents. Load only the docs relevant to the task.
+
+## Project truth
+
+- `feature/simplified-rewrite` is a greenfield rewrite of an incremental hacking game in C# / WPF on .NET 11.
+- The agreed target design is `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`; living docs describe implemented behavior.
+- Removed legacy code and docs live in git history. Do not restore or copy old architecture.
+- Production projects are exactly `NullByte.Core`, `NullByte.ScriptApi`, `NullByte.Scripting` and `NullByte.Presentation`.
+
+## Hard invariants
+
+- Only code running on the game-owner loop mutates game state; all state-changing inputs are typed `ICommand<TResult>` through `IGame.SendAsync`.
+- Handlers and fixed-step advancement are synchronous, do no I/O, never block, never call back into `IGame`, and never expose mutable state.
+- Validate expected rejection cases before mutating; ordinary rejection returns `CommandResult.Rejected`. There is no rollback after partial mutation.
+- Reads return immutable snapshots (`Current`/`Views`) or immutable query results (`QueryAsync`).
+- Views and events are delivered off the loop through Rx without custom broadcast/observer machinery.
+- Narrative/progression rules match only event payloads off-thread; state-dependent checks run in loop command handlers.
+- `Core` references only `System.Reactive` (and optional logging abstractions): no WPF, I/O or Roslyn. `ScriptApi` references nothing. `Scripting` references `Core` and `ScriptApi`. `Presentation` references `Core` and `Scripting`.
+- Do not add compatibility shims for old saves, content or APIs unless requested.
+
+## Read by task
+
+| Task | Read |
+|---|---|
+| Contracts, loop, threading, commands/views/events | `Docs/ARCHITECTURE.md` |
+| Progression, narrative, content, rules | `Docs/GAMEPLAY.md` |
+| Build, tests, conventions, workflow | `Docs/DEVELOPMENT.md` |
+| Gameplay/story/content writing | `Docs/DESIGN.md` |
+| WPF views and view models | `Docs/WPF.md` |
+
+## Build and verify
+
+Run from the repository root in PowerShell:
+
+```powershell
+dotnet restore NullByte.slnx
+dotnet build NullByte.slnx
+dotnet test NullByte.slnx
+dotnet format NullByte.slnx --verify-no-changes --severity warn
+```
+
+Run the affected test project first, then broader checks when practical. Report only commands actually run and results observed.
+
+## Tests
+
+- Tests live with the owning project: `NullByte.Core.Tests`, `NullByte.Scripting.Tests`, `NullByte.Presentation.Tests` (add them as stages land).
+- Name tests `MethodName_StateUnderTest_ExpectedBehavior`.
+- Put shared setup/fakes/builders in the test project's `Infrastructure/` folder; keep one-off setup local.
+- Prefer deterministic tests with a fake clock; avoid wall-clock sleeps.
+
+## Working process
+
+1. Investigate the relevant code, tests and docs first.
+2. Ask clarifying questions and agree the goal and approach before changing code for substantial work.
+3. Work on a focused feature/fix branch; never commit directly to `master`.
+4. Make the smallest coherent change; update tests with the implementation.
+5. Commit only when asked or when the invoked workflow grants it; never push, open a PR or merge without explicit approval.
+6. Update the one owning doc when behavior changes; do not add history or stale specs.

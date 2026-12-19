@@ -25,24 +25,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Publish maintained guides, current specifications and historical records.
-          # Docs/ and Specs/ are authoritative; wiki/ is generated during this workflow.
+          # Docs/ is authoritative; wiki/ is generated during this workflow.
           sources=(
+            "README.md|Home.md"
             "Docs/ARCHITECTURE.md|ARCHITECTURE.md"
-            "Docs/CODEBASE.md|CODEBASE.md"
-            "Docs/DECISIONS.md|DECISIONS.md"
+            "Docs/GAMEPLAY.md|GAMEPLAY.md"
             "Docs/DEVELOPMENT.md|DEVELOPMENT.md"
-            "Docs/NARRATIVE.md|NARRATIVE.md"
-            "Docs/README.md|README.md"
-            "Docs/ROADMAP.md|ROADMAP.md"
-            "Docs/WPF_CONVENTIONS.md|WPF_CONVENTIONS.md"
-            "Specs/NETWORK_MAP_SPECIFICATION.md|NETWORK_MAP_SPECIFICATION.md"
-            "Specs/SCRIPT_OUTPUT_SPECIFICATION.md|SCRIPT_OUTPUT_SPECIFICATION.md"
-            "Specs/SCRIPT_COMMUNICATION_SPECIFICATION.md|SCRIPT_COMMUNICATION_SPECIFICATION.md"
-            "Specs/M8_SPECIFICATION.md|M8_SPECIFICATION.md"
-            "Specs/EDITOR_SPECIFICATION.md|EDITOR_SPECIFICATION.md"
-            "Specs/REFACTORING_SPECIFICATION.md|REFACTORING_SPECIFICATION.md"
-            "Docs/LEGACY_GAP_ANALYSIS.md|LEGACY_GAP_ANALYSIS.md"
+            "Docs/DESIGN.md|DESIGN.md"
+            "Docs/WPF.md|WPF.md"
+            "Specs/REWRITE_ARCHITECTURE_PROPOSAL.md|REWRITE_ARCHITECTURE_PROPOSAL.md"
           )
 
           mkdir -p wiki

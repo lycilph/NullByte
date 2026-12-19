@@ -1,0 +1,12 @@
+<Window x:Class="NullByte.Presentation.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NullByte"
+        Width="960"
+        Height="600">
+    <Grid>
+        <TextBlock HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Text="NullByte rewrite in progress" />
+    </Grid>
+</Window>
