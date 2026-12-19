@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Content.Network;
+using NullByte.Content.Progression;
 using NullByte.ContentEditor.Services.Content;
 using System.Collections.ObjectModel;
 
@@ -13,6 +14,9 @@ public partial class WorkspaceViewModel : ObservableObject
     private string? selectedProblemPath;
 
     public ObservableCollection<CatalogRow> FilteredRows { get; } = [];
+    public ObservableCollection<CatalogDetailSectionViewModel> CurrentDetailSections { get; } = [];
+    public CatalogDefinition? CurrentCatalog { get; private set; }
+    public bool HasCatalogDefinition => CurrentCatalog is not null;
 
     [ObservableProperty]
     private string selectedCategory = "Servers";
@@ -33,19 +37,38 @@ public partial class WorkspaceViewModel : ObservableObject
     private string resultCountText = string.Empty;
 
     [ObservableProperty]
-    private string networkFacet = "All";
+    private string selectedFilterId = "All";
 
     [ObservableProperty]
-    private string networkSort = "Hostname";
+    private string selectedSortId = "Hostname";
+
+    // Compatibility aliases retained for existing network-specific callers and tests.
+    public string NetworkFacet
+    {
+        get => SelectedFilterId;
+        set => SelectedFilterId = value;
+    }
+
+    public string NetworkSort
+    {
+        get => SelectedSortId;
+        set => SelectedSortId = value;
+    }
 
     [ObservableProperty]
     private bool sortDescending;
 
     public bool IsNetworkCatalog => SelectedCategory is "Servers" or "Connections";
     public IReadOnlyList<ContentProblem> SelectedProblems => contentSession?.Problems
-        .Where(problem => problem.FileKey == "network" && problem.ItemId is not null
+        .Where(problem => problem.FileKey == CurrentFileKey && problem.ItemId is not null
             && problem.ItemId.Equals(SelectedRow?.Id, StringComparison.OrdinalIgnoreCase))
         .ToArray() ?? [];
+    private string CurrentFileKey => SelectedCategory switch
+    {
+        "Servers" or "Connections" => "network",
+        "Capabilities" or "Programs" or "Systems" or "Milestones" => "progression",
+        _ => string.Empty
+    };
     public string SelectedProblemPath => selectedProblemPath ?? SelectedProblems.FirstOrDefault()?.Path ?? string.Empty;
     public bool IsServerCatalog => SelectedCategory == "Servers";
     public bool IsConnectionCatalog => SelectedCategory == "Connections";
@@ -64,14 +87,16 @@ public partial class WorkspaceViewModel : ObservableObject
     }
 
     partial void OnSearchTextChanged(string value) => RefreshRows();
-    partial void OnNetworkFacetChanged(string value) => RefreshRows();
-    partial void OnNetworkSortChanged(string value) => RefreshRows();
+    partial void OnSelectedFilterIdChanged(string value) => RefreshRows();
+    partial void OnSelectedSortIdChanged(string value) => RefreshRows();
     partial void OnSortDescendingChanged(bool value) => RefreshRows();
 
     partial void OnSelectedRowChanged(CatalogRow? value)
     {
         OnPropertyChanged(nameof(SelectedRowSubtitle));
         Detail.Select(value);
+        ProgressionDetail.Select(value);
+        ProgressionCatalogDetail.Select(value);
         selectedProblemPath = null;
         OnPropertyChanged(nameof(SelectedProblems));
         OnPropertyChanged(nameof(SelectedProblemPath));
@@ -86,9 +111,24 @@ public partial class WorkspaceViewModel : ObservableObject
             return;
 
         SelectedCategory = category;
+        CurrentCatalog = CatalogDefinitionRegistry.TryGet(category, out var definition) ? definition : null;
+        OnPropertyChanged(nameof(CurrentCatalog));
+        OnPropertyChanged(nameof(HasCatalogDefinition));
+        CurrentDetailSections.Clear();
+        if (CurrentCatalog is not null)
+        {
+            foreach (var section in CurrentCatalog.DetailSections)
+                CurrentDetailSections.Add(new CatalogDetailSectionViewModel(section));
+        }
+
         SearchText = string.Empty;
-        NetworkFacet = "All";
-        NetworkSort = category == "Connections" ? "From" : "Hostname";
+        SelectedFilterId = "All";
+        SelectedSortId = category switch
+        {
+            "Connections" => "From",
+            "Servers" => "Hostname",
+            _ => "Id"
+        };
         SortDescending = false;
         OnPropertyChanged(nameof(IsNetworkCatalog));
         OnPropertyChanged(nameof(IsServerCatalog));
@@ -99,7 +139,9 @@ public partial class WorkspaceViewModel : ObservableObject
             "Servers" or "Connections" => contentSession is null
                 ? "network.json · presentation-only sample"
                 : "network.json · active content package",
-            "Milestones" or "Capabilities" or "Programs" => "Presentation-only sample · progression.json",
+            "Milestones" or "Capabilities" or "Programs" or "Systems" => contentSession is null
+                ? "progression.json · presentation-only sample"
+                : "progression.json · active content package",
             "Facilities" or "Courses" or "Companies" or "Crimes" => "Presentation-only sample · activities.json",
             "Balance settings" => "Presentation-only sample · balance.json",
             "Factions" => "Presentation-only sample · factions.json",
@@ -114,12 +156,17 @@ public partial class WorkspaceViewModel : ObservableObject
     public void NavigateToProblem(ContentProblem problem)
     {
         ArgumentNullException.ThrowIfNull(problem);
-        if (problem.FileKey != "network")
+        var category = problem.FileKey switch
+        {
+            "network" => problem.Path.StartsWith("connections[", StringComparison.Ordinal) ? "Connections" : "Servers",
+            "progression" when problem.Path.StartsWith("capabilities[", StringComparison.Ordinal) => "Capabilities",
+            "progression" when problem.Path.StartsWith("programs[", StringComparison.Ordinal) => "Programs",
+            "progression" when problem.Path.StartsWith("systems[", StringComparison.Ordinal) => "Systems",
+            "progression" when problem.Path.StartsWith("milestones[", StringComparison.Ordinal) => "Milestones",
+            _ => string.Empty
+        };
+        if (category.Length == 0)
             return;
-
-        var category = problem.Path.StartsWith("connections[", StringComparison.Ordinal)
-            ? "Connections"
-            : "Servers";
         SelectCategoryCommand.Execute(category);
 
         if (problem.ItemId is not null)
@@ -166,11 +213,10 @@ public partial class WorkspaceViewModel : ObservableObject
             || row.Validation.Contains(query, StringComparison.OrdinalIgnoreCase)
             || row.State.Contains(query, StringComparison.OrdinalIgnoreCase));
 
-        if (contentSession is not null && IsNetworkCatalog)
-            filtered = filtered.Where(MatchesNetworkFacet);
+        if (CurrentCatalog is not null)
+            filtered = filtered.Where(MatchesCurrentFilter);
 
-        if (IsNetworkCatalog)
-            filtered = SortNetworkRows(filtered);
+        filtered = SortCurrentRows(filtered);
 
         var previouslySelectedId = Detail?.SelectedItemId is { Length: > 0 } detailId
             ? detailId
@@ -196,6 +242,14 @@ public partial class WorkspaceViewModel : ObservableObject
 
     private IReadOnlyList<CatalogRow> GetCurrentRows()
     {
+        if (contentSession is not null && SelectedCategory is "Capabilities" or "Programs" or "Systems" or "Milestones")
+        {
+            if (contentSession.WorkingCopy.Files.TryGetValue("progression", out var progressionDraft)
+                && progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
+                return GetProgressionRows(progression);
+            return [];
+        }
+
         if (contentSession is null || !IsNetworkCatalog)
             return catalogs.TryGetValue(SelectedCategory, out var sampleRows) ? sampleRows : [];
 
@@ -291,46 +345,175 @@ public partial class WorkspaceViewModel : ObservableObject
         }).ToArray();
     }
 
-    private bool MatchesNetworkFacet(CatalogRow row)
+    private IReadOnlyList<CatalogRow> GetProgressionRows(ProgressionContentDefinition progression)
     {
-        if (NetworkFacet == "All")
+        var draft = contentSession!.WorkingCopy.GetFile("progression");
+        var errors = contentSession.Problems.Where(problem => problem.FileKey == "progression").ToArray();
+        if (SelectedCategory == "Capabilities")
+        {
+            return (progression.Capabilities ?? []).Select((capability, index) =>
+            {
+                if (capability is null) return null;
+                var prefix = "capabilities[" + index + "]";
+                var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                var grants = (progression.Programs ?? []).Count(program => program?.GrantedCapabilityIds?.Contains(capability.Id) == true)
+                    + (progression.Milestones ?? []).Count(milestone => milestone?.GrantedCapabilityIds?.Contains(capability.Id) == true)
+                    + (progression.Systems ?? []).Count(system => system?.CapabilityIds?.Contains(capability.Id) == true);
+                var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(capability.Id));
+                var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+                return new CatalogRow(capability.Id, capability.Name, capability.Description, state, "Capability",
+                    "—", "—", "—", "—", "—", "—", grants + " grant/reference(s)",
+                    FormatValidation(itemErrors), "{ }")
+                { IsDraft = isDraft };
+            })
+                .Where(row => row is not null).Cast<CatalogRow>().ToArray();
+        }
+
+        if (SelectedCategory == "Programs")
+        {
+            return (progression.Programs ?? []).Select((program, index) =>
+            {
+                if (program is null) return null;
+                var prefix = "programs[" + index + "]";
+                var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                var grants = (program.GrantedCapabilityIds ?? []).Count;
+                var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(program.Id));
+                var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+                var price = "$" + program.Price.ToString("N0");
+                return new CatalogRow(program.Id, program.Name, price, state, "Program", price,
+                    "—", "—", "—", "—", "—", grants + " capability grant(s)",
+                    FormatValidation(itemErrors), "{ }")
+                { IsDraft = isDraft, SortValue = (double)program.Price };
+            })
+            .Where(row => row is not null).Cast<CatalogRow>().ToArray();
+        }
+
+        if (SelectedCategory == "Systems")
+        {
+            return (progression.Systems ?? []).Select((system, index) =>
+            {
+                if (system is null) return null;
+                var prefix = "systems[" + index + "]";
+                var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                var capabilityIds = (system.CapabilityIds ?? []).Where(id => id is not null)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var capabilities = capabilityIds.Count;
+                var programs = (progression.Programs ?? []).Count(program =>
+                    program?.GrantedCapabilityIds?.Any(id => id is not null && capabilityIds.Contains(id)) == true);
+                var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(system.Id));
+                var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+                return new CatalogRow(system.Id, system.Name, programs + " related program(s)", state, "System",
+                    "—", "—", "—", "—", "—", "—", capabilities + " capability(ies)",
+                    FormatValidation(itemErrors), "{ }")
+                { IsDraft = isDraft };
+            }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
+        }
+
+        return (progression.Milestones ?? []).Select((milestone, index) =>
+        {
+            if (milestone is null) return null;
+            var prefix = "milestones[" + index + "]";
+            var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+            var filterSummary = string.Join(" · ", (milestone.Filters ?? [])
+                .Where(filter => filter is not null)
+                .Select(filter => filter!.Field + " " + filter.Operator + " " + filter.Value.ToString()));
+            var grants = (milestone.GrantedCapabilityIds ?? []).Count;
+            var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(milestone.Id));
+            var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+            var references = grants + " capability grant(s)" +
+                (string.IsNullOrWhiteSpace(milestone.NarrativeEventId) ? string.Empty : " · " + milestone.NarrativeEventId);
+            return new CatalogRow(milestone.Id, milestone.FactId,
+                filterSummary.Length == 0 ? "No payload filters" : filterSummary,
+                state, "Milestone", "—", "—", "—", "—", "—", "—", references,
+                FormatValidation(itemErrors), "{ }")
+            { IsDraft = isDraft };
+        }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
+    }
+
+    private bool MatchesCurrentFilter(CatalogRow row)
+    {
+        if (SelectedFilterId == "All")
             return true;
 
-        if (SelectedCategory == "Servers")
+        if (IsNetworkCatalog)
         {
-            return NetworkFacet switch
+            if (SelectedCategory == "Servers")
             {
-                "Home server" => row.State.Contains("Home", StringComparison.Ordinal),
-                "With ports" => row.Ports != "—",
-                "Without ports" => row.Ports == "—",
-                "Connected" => !row.References.StartsWith("0 ", StringComparison.Ordinal),
-                "Orphaned" => row.References.StartsWith("0 ", StringComparison.Ordinal),
-                "Drafts" => row.IsDraft,
+                return SelectedFilterId switch
+                {
+                    "Home server" => row.State.Contains("Home", StringComparison.Ordinal),
+                    "With ports" => row.Ports != "—",
+                    "Without ports" => row.Ports == "—",
+                    "Connected" => !row.References.StartsWith("0 ", StringComparison.Ordinal),
+                    "Orphaned" => row.References.StartsWith("0 ", StringComparison.Ordinal),
+                    "Drafts" => IsDraftRow(row),
+                    "Invalid" => row.Validation.StartsWith("✕", StringComparison.Ordinal),
+                    _ => true
+                };
+            }
+
+            return SelectedFilterId switch
+            {
+                "Drafts" => IsDraftRow(row),
                 "Invalid" => row.Validation.StartsWith("✕", StringComparison.Ordinal),
                 _ => true
             };
         }
 
-        return NetworkFacet switch
+        return SelectedFilterId switch
         {
-            "Drafts" => row.IsDraft,
+            "Drafts" => IsDraftRow(row),
             "Invalid" => row.Validation.StartsWith("✕", StringComparison.Ordinal),
             _ => true
         };
     }
 
-    private IEnumerable<CatalogRow> SortNetworkRows(IEnumerable<CatalogRow> rows)
+    private IEnumerable<CatalogRow> SortCurrentRows(IEnumerable<CatalogRow> rows)
     {
-        IOrderedEnumerable<CatalogRow> sorted = SelectedCategory == "Connections"
-            ? NetworkSort == "To"
-                ? rows.OrderBy(row => row.Secondary, StringComparer.OrdinalIgnoreCase)
-                : rows.OrderBy(row => row.Primary, StringComparer.OrdinalIgnoreCase)
-            : NetworkSort == "Hostname"
-                ? rows.OrderBy(row => row.Id, StringComparer.OrdinalIgnoreCase)
-                : rows.OrderBy(row => row.SortValue).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase);
+        if (IsNetworkCatalog)
+            return SortNetworkRows(rows);
+
+        IOrderedEnumerable<CatalogRow> sorted = SelectedSortId switch
+        {
+            "Primary" => rows.OrderBy(row => row.Primary, StringComparer.OrdinalIgnoreCase),
+            "Secondary" => rows.OrderBy(row => row.Secondary, StringComparer.OrdinalIgnoreCase),
+            _ => rows.OrderBy(row => row.Id, StringComparer.OrdinalIgnoreCase)
+        };
 
         return SortDescending ? sorted.Reverse() : sorted;
     }
+
+    private IEnumerable<CatalogRow> SortNetworkRows(IEnumerable<CatalogRow> rows)
+    {
+        IOrderedEnumerable<CatalogRow> sorted = SelectedCategory == "Connections"
+            ? SelectedSortId == "To"
+                ? rows.OrderBy(row => row.Secondary, StringComparer.OrdinalIgnoreCase)
+                : rows.OrderBy(row => row.Primary, StringComparer.OrdinalIgnoreCase)
+            : SelectedSortId switch
+            {
+                "Money" => rows.OrderBy(row => NumericValue(row.SortValue, row.Money)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                "Difficulty" => rows.OrderBy(row => NumericValue(row.SortValue, row.Difficulty)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                "Hacking level" => rows.OrderBy(row => NumericValue(row.SortValue, row.Level)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                "RAM" => rows.OrderBy(row => NumericValue(row.SortValue, row.Ram)).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase),
+                _ => rows.OrderBy(row => row.Id, StringComparer.OrdinalIgnoreCase)
+            };
+
+        return SortDescending ? sorted.Reverse() : sorted;
+    }
+
+    private static double NumericValue(double sourceValue, string displayValue)
+    {
+        if (sourceValue != 0)
+            return sourceValue;
+
+        var normalized = displayValue.Replace("$", string.Empty, StringComparison.Ordinal)
+            .Replace(",", string.Empty, StringComparison.Ordinal)
+            .Replace(" GB", string.Empty, StringComparison.Ordinal);
+        return double.TryParse(normalized, out var value) ? value : 0;
+    }
+
+    private static bool IsDraftRow(CatalogRow row) =>
+        row.IsDraft || row.State.Contains("draft", StringComparison.OrdinalIgnoreCase);
 
     private static string FormatMoney(double value) => "$" + value.ToString("N0");
 
@@ -382,6 +565,7 @@ public partial class WorkspaceViewModel : ObservableObject
                 Row("httpworm", "HTTP port opener", "$500,000", "✓ Valid", "Program", json: """{ "id": "httpworm" }"""),
                 Row("sqlinject", "SQL port opener", "$1,500,000", "✓ Valid", "Program", json: """{ "id": "sqlinject" }""")
             },
+            ["Systems"] = new(),
             ["Facilities"] = new()
             {
                 Row("rothman-university", "university", "Experience ×1 · cost ×1", "✓ Valid", "Facility", json: """{ "name": "rothman-university", "kind": "university", "experienceMultiplier": 1, "costMultiplier": 1 }"""),

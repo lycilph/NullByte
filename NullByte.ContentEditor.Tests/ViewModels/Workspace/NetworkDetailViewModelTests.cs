@@ -23,6 +23,24 @@ public sealed class NetworkDetailViewModelTests
     }
 
     [Fact]
+    public void ServerPortOptions_ExposeSupportedPortsAndUpdateWorkingCopy()
+    {
+        var session = CreateSession();
+        var detail = new NetworkDetailViewModel(session, () => { });
+        detail.Select(ServerRow("edge-kiosk"));
+
+        Assert.Equal(new[] { "ssh", "ftp", "smtp", "http", "sql" }, detail.PortOptions.Select(option => option.Name));
+        Assert.True(detail.PortOptions.Single(option => option.Name == "ssh").IsSelected);
+        Assert.All(detail.PortOptions.Where(option => option.Name != "ssh"), option => Assert.False(option.IsSelected));
+
+        detail.PortOptions.Single(option => option.Name == "smtp").IsSelected = true;
+        detail.PortOptions.Single(option => option.Name == "ssh").IsSelected = false;
+
+        Assert.Equal(new[] { "smtp" }, Assert.Single(CurrentNetwork(session).Servers,
+            server => server.Hostname == "edge-kiosk").Ports);
+    }
+
+    [Fact]
     public void ConnectionEndpointChanged_UsesTypedServerChoicesAndUpdatesWorkingCopy()
     {
         var session = CreateSession();
@@ -65,6 +83,43 @@ public sealed class NetworkDetailViewModelTests
         Assert.Equal("edge-kiosk", Assert.Single(CurrentNetwork(session).Servers,
             server => server.Hostname == "edge-kiosk").Hostname);
         Assert.Contains("already in use", detail.ValidationMessage);
+    }
+
+    [Fact]
+    public void ServerSelection_ExposesNavigableInboundAndOutboundConnections()
+    {
+        var session = CreateSession();
+        (string Category, string ItemId)? destination = null;
+        var detail = new NetworkDetailViewModel(session, () => { },
+            (category, itemId) => destination = (category, itemId));
+        detail.Select(ServerRow("edge-kiosk"));
+
+        var relationship = Assert.Single(detail.RelatedItems);
+        Assert.Equal("Connections", relationship.Category);
+        Assert.Equal("home → edge-kiosk", relationship.ItemId);
+        Assert.Equal("Inbound connection", relationship.Relationship);
+
+        relationship.NavigateCommand.Execute(null);
+
+        Assert.Equal(("Connections", "home → edge-kiosk"), destination);
+    }
+
+    [Fact]
+    public void ConnectionSelection_ExposesNavigableEndpointServers()
+    {
+        var session = CreateSession();
+        (string Category, string ItemId)? destination = null;
+        var detail = new NetworkDetailViewModel(session, () => { },
+            (category, itemId) => destination = (category, itemId));
+        detail.Select(ConnectionRow("home → edge-kiosk"));
+
+        Assert.Equal(new[] { "home", "edge-kiosk" }, detail.RelatedItems.Select(item => item.ItemId));
+        Assert.Equal("Source endpoint", detail.RelatedItems[0].Relationship);
+        Assert.Equal("Destination endpoint", detail.RelatedItems[1].Relationship);
+
+        detail.RelatedItems[1].NavigateCommand.Execute(null);
+
+        Assert.Equal(("Servers", "edge-kiosk"), destination);
     }
 
     private static CatalogRow ServerRow(string id) =>

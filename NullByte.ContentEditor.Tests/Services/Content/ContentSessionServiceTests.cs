@@ -69,6 +69,23 @@ public sealed class ContentSessionServiceTests
     }
 
     [Fact]
+    public void Constructor_InvalidProgression_ExposesStructuredValidationProblems()
+    {
+        using var packages = new TemporaryPackages();
+        var root = packages.Create("invalid-progression", "nullbyte.invalid-progression");
+        File.WriteAllText(Path.Combine(root, "progression.json"),
+            """{"capabilities":[{"id":"","name":""}],"systems":[],"milestones":[],"programs":[]}""");
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+
+        var session = new ContentSessionService(root, resolver);
+
+        Assert.Contains(session.Problems, problem =>
+            problem.FileKey == "progression" && problem.Code == "progression.id.required");
+        Assert.Contains(session.Problems, problem =>
+            problem.FileKey == "progression" && problem.Code == "progression.name.required");
+    }
+
+    [Fact]
     public void Constructor_MalformedNetworkWithNullEndpoints_ExposesProblemsWithoutThrowing()
     {
         using var packages = new TemporaryPackages();

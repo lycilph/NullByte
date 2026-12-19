@@ -5,6 +5,7 @@ using NullByte.Content.Narrative;
 using NullByte.Content.Network;
 using NullByte.Content.Progression;
 using NullByte.Infrastructure.Content;
+using NullByte.Core.Gameplay;
 
 namespace NullByte.Infrastructure.ContentEditing;
 
@@ -49,6 +50,59 @@ public sealed class ContentEditorStore
             LoadFile<ImageCatalogContentDefinition>("images")
         ];
         return new ContentEditorLoadResult(root, files);
+    }
+
+    /// <summary>Returns the authoritative code-owned gameplay fact ids and payload fields.</summary>
+    public static IReadOnlyList<ContentFactVocabularyEntry> GetFactVocabulary()
+    {
+        var vocabulary = new GameFactVocabulary();
+        return GameFactVocabulary.KnownFactIds
+            .Select(id => new ContentFactVocabularyEntry(id, vocabulary.GetPayloadFields(id)))
+            .ToArray();
+    }
+
+    /// <summary>Runs progression validation, including the code-owned fact and payload-field vocabulary.</summary>
+    public static IReadOnlyList<ProgressionContentValidationError> ValidateProgression(
+        ProgressionContentDefinition progression,
+        NarrativeEventContentDefinition? narrativeEvents = null)
+    {
+        ArgumentNullException.ThrowIfNull(progression);
+        var errors = new ProgressionContentValidator().Validate(progression).ToList();
+        var vocabulary = new GameFactVocabulary();
+        foreach (var (milestone, index) in (progression.Milestones ?? []).Select((item, index) => (item, index)))
+        {
+            if (milestone is null || string.IsNullOrWhiteSpace(milestone.FactId))
+                continue;
+            if (!vocabulary.IsKnown(milestone.FactId))
+            {
+                errors.Add(new ProgressionContentValidationError(
+                    "progression.fact.unknown",
+                    $"milestones[{index}].factId",
+                    $"Gameplay fact '{milestone.FactId}' is not registered in the code-owned fact vocabulary."));
+                continue;
+            }
+
+            errors.AddRange(FactPayloadFilterValidator.Validate(
+                milestone.FactId,
+                milestone.Filters,
+                $"milestones[{index}].filters",
+                vocabulary,
+                "progression.fact").Select(error =>
+                    new ProgressionContentValidationError(error.Code, error.Path, error.Message)));
+
+            if (!string.IsNullOrWhiteSpace(milestone.NarrativeEventId)
+                && narrativeEvents is not null
+                && !(narrativeEvents.Events ?? []).Any(item =>
+                    item?.Id.Equals(milestone.NarrativeEventId, StringComparison.Ordinal) == true))
+            {
+                errors.Add(new ProgressionContentValidationError(
+                    "progression.milestone.narrativeEvent.unknown",
+                    $"milestones[{index}].narrativeEventId",
+                    $"Narrative event '{milestone.NarrativeEventId}' does not exist."));
+            }
+        }
+
+        return errors;
     }
 
     /// <summary>Runs the canonical network validator for the editor's current in-memory definition.</summary>

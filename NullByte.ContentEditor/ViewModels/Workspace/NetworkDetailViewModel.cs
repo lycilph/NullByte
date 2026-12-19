@@ -13,10 +13,15 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
 {
     private readonly IContentSessionService? session;
     private readonly Action refreshCatalog;
+    private readonly Action<string, string> navigate;
     private bool loading;
     private string selectedId = string.Empty;
 
     public ObservableCollection<string> AvailableServers { get; } = [];
+    public ObservableCollection<NetworkPortOptionViewModel> PortOptions { get; } = [];
+    public ObservableCollection<CatalogReferenceViewModel> RelatedItems { get; } = [];
+    public string RelationshipHeading => IsServerSelected ? "NETWORK CONNECTIONS" : "ENDPOINT SERVERS";
+    public bool HasRelatedItems => RelatedItems.Count > 0;
     public string SelectedItemId => selectedId;
     [ObservableProperty] private bool isServerSelected;
     [ObservableProperty] private bool isConnectionSelected;
@@ -30,7 +35,6 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
     [ObservableProperty] private string growthParameter = "0";
     [ObservableProperty] private string maximumRam = "0";
     [ObservableProperty] private string requiredPorts = "0";
-    [ObservableProperty] private string portsText = string.Empty;
     [ObservableProperty] private bool hasRootAccess;
     [ObservableProperty] private bool isHomeServer;
     [ObservableProperty] private string connectionFrom = string.Empty;
@@ -41,10 +45,11 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
     public bool CanClone => IsServerSelected || IsConnectionSelected;
     public string CloneButtonText => IsConnectionSelected ? "Clone connection" : "Clone server";
 
-    public NetworkDetailViewModel(IContentSessionService? session, Action refreshCatalog)
+    public NetworkDetailViewModel(IContentSessionService? session, Action refreshCatalog, Action<string, string>? navigate = null)
     {
         this.session = session;
         this.refreshCatalog = refreshCatalog;
+        this.navigate = navigate ?? ((_, _) => { });
     }
 
     public void Select(CatalogRow? row)
@@ -55,6 +60,9 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             IsServerSelected = false;
             IsConnectionSelected = false;
             AvailableServers.Clear();
+            RelatedItems.Clear();
+            OnPropertyChanged(nameof(HasRelatedItems));
+            OnPropertyChanged(nameof(RelationshipHeading));
             if (session?.WorkingCopy.GetFile("network").CurrentDefinition is not NetworkContentDefinition network || row is null)
             {
                 ClearFields();
@@ -70,6 +78,7 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             {
                 selectedId = serverDefinition.Hostname;
                 IsServerSelected = true;
+                OnPropertyChanged(nameof(RelationshipHeading));
                 Hostname = serverDefinition.Hostname;
                 MaximumMoney = Format(serverDefinition.MaximumMoney);
                 StartingMoney = Format(serverDefinition.StartingMoney);
@@ -80,11 +89,20 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
                 GrowthParameter = Format(serverDefinition.GrowthParameter);
                 MaximumRam = Format(serverDefinition.MaximumRam);
                 RequiredPorts = serverDefinition.RequiredPorts.ToString(CultureInfo.InvariantCulture);
-                PortsText = string.Join(", ", serverDefinition.Ports);
+                SetPorts(serverDefinition.Ports);
                 HasRootAccess = serverDefinition.HasRootAccess;
                 IsHomeServer = serverDefinition.IsHomeServer;
                 IdentityMessage = $"ID: {serverDefinition.Hostname}";
                 ValidationMessage = string.Empty;
+                foreach (var edge in network.Connections.Where(edge =>
+                    edge.From.Equals(serverDefinition.Hostname, StringComparison.OrdinalIgnoreCase)
+                    || edge.To.Equals(serverDefinition.Hostname, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var direction = edge.From.Equals(serverDefinition.Hostname, StringComparison.OrdinalIgnoreCase) ? "Outbound" : "Inbound";
+                    var id = $"{edge.From} → {edge.To}";
+                    RelatedItems.Add(new CatalogReferenceViewModel("Connections", id, id, $"{direction} connection", navigate));
+                }
+                OnPropertyChanged(nameof(HasRelatedItems));
                 return;
             }
 
@@ -94,10 +112,14 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             {
                 selectedId = row.Id;
                 IsConnectionSelected = true;
+                OnPropertyChanged(nameof(RelationshipHeading));
                 ConnectionFrom = connection.From;
                 ConnectionTo = connection.To;
                 IdentityMessage = $"Connection: {connection.From} → {connection.To}";
                 ValidationMessage = string.Empty;
+                RelatedItems.Add(new CatalogReferenceViewModel("Servers", connection.From, connection.From, "Source endpoint", navigate));
+                RelatedItems.Add(new CatalogReferenceViewModel("Servers", connection.To, connection.To, "Destination endpoint", navigate));
+                OnPropertyChanged(nameof(HasRelatedItems));
                 return;
             }
 
@@ -122,7 +144,6 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
     partial void OnGrowthParameterChanged(string value) => UpdateServer();
     partial void OnMaximumRamChanged(string value) => UpdateServer();
     partial void OnRequiredPortsChanged(string value) => UpdateServer();
-    partial void OnPortsTextChanged(string value) => UpdateServer();
     partial void OnHasRootAccessChanged(bool value) => UpdateServer();
     partial void OnIsHomeServerChanged(bool value) => UpdateServer();
     partial void OnConnectionFromChanged(string value) => UpdateConnection();
@@ -217,7 +238,7 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             GrowthParameter = growth,
             MaximumRam = ram,
             RequiredPorts = portCount,
-            Ports = PortsText.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
+            Ports = PortOptions.Where(option => option.IsSelected).Select(option => option.Name).ToArray(),
             HasRootAccess = HasRootAccess,
             IsHomeServer = IsHomeServer
         };
@@ -273,6 +294,13 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
         refreshCatalog();
     }
 
+    private void SetPorts(IReadOnlyList<string> selectedPorts)
+    {
+        PortOptions.Clear();
+        foreach (var port in new[] { "ssh", "ftp", "smtp", "http", "sql" })
+            PortOptions.Add(new NetworkPortOptionViewModel(port, selectedPorts.Contains(port, StringComparer.OrdinalIgnoreCase), UpdateServer));
+    }
+
     private void RefreshServerChoices()
     {
         if (session?.WorkingCopy.GetFile("network").CurrentDefinition is not NetworkContentDefinition network)
@@ -285,11 +313,15 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
     private void ClearFields()
     {
         selectedId = string.Empty;
-        Hostname = MaximumMoney = StartingMoney = BaseDifficulty = GrowthParameter = MaximumRam = PortsText = string.Empty;
+        Hostname = MaximumMoney = StartingMoney = BaseDifficulty = GrowthParameter = MaximumRam = string.Empty;
+        PortOptions.Clear();
         MaximumMoney = StartingMoney = "0";
         MinimumSecurity = StartingSecurity = "1";
         RequiredHackingLevel = RequiredPorts = "0";
         ConnectionFrom = ConnectionTo = ValidationMessage = IdentityMessage = string.Empty;
+        RelatedItems.Clear();
+        OnPropertyChanged(nameof(HasRelatedItems));
+        OnPropertyChanged(nameof(RelationshipHeading));
     }
 
     private static int IndexOfServer(NetworkContentDefinition network, string id) =>
@@ -309,4 +341,15 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
         }
         return builder.ToString().Trim('-');
     }
+}
+
+/// <summary>One supported server port and its editable selection state.</summary>
+public sealed partial class NetworkPortOptionViewModel(string name, bool isSelected, Action selectionChanged) : ObservableObject
+{
+    public string Name { get; } = name;
+
+    [ObservableProperty]
+    private bool isSelected = isSelected;
+
+    partial void OnIsSelectedChanged(bool value) => selectionChanged();
 }

@@ -1,9 +1,19 @@
 <UserControl x:Class="NullByte.ContentEditor.Views.Workspace.WorkspaceView"
              PreviewKeyDown="WorkspaceView_PreviewKeyDown"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:NullByte.ContentEditor.ViewModels.Workspace">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <HierarchicalDataTemplate DataType="{x:Type vm:ConditionNodeViewModel}" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Margin="0,3">
+                <ComboBox Width="175" ItemsSource="{Binding Types}" SelectedItem="{Binding Type, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox Width="150" Margin="5,0" ItemsSource="{Binding OperandOptions}" SelectedItem="{Binding Operand, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding RequiresOperand}" />
+                <Button Content="+ Child" Command="{Binding AddChildCommand}" IsEnabled="{Binding CanAddChild}" Padding="5,2" Margin="2,0" />
+                <Button Content="×" Command="{Binding RemoveCommand}" Padding="5,2" Margin="2,0" />
+            </StackPanel>
+        </HierarchicalDataTemplate>
+
                 <Style x:Key="SmallLabel" TargetType="TextBlock">
                     <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
                     <Setter Property="FontSize" Value="11" />
@@ -137,6 +147,7 @@
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Milestones" Content="Milestones                                  15+1"   />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Capabilities" Content="Capabilities                               39+1"   />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Programs" Content="Programs                                       7"   />
+                            <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Systems" Content="Systems" />
                             <TextBlock Text="ACTIVITIES · activities.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Facilities" Content="Facilities                                        4"   />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Courses" Content="Courses                                           8"   />
@@ -206,57 +217,28 @@
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,7,0,0"
-                                    Visibility="{Binding IsNetworkCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    Visibility="{Binding HasCatalogDefinition, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock Text="Filter" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <ComboBox SelectedValue="{Binding NetworkFacet}" SelectedValuePath="Tag" Width="140" Margin="0,0,12,0"
-                                      Visibility="{Binding IsServerCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="All" Content="All servers" />
-                                <ComboBoxItem Tag="Home server" Content="Home server" />
-                                <ComboBoxItem Tag="With ports" Content="With ports" />
-                                <ComboBoxItem Tag="Without ports" Content="Without ports" />
-                                <ComboBoxItem Tag="Connected" Content="Connected" />
-                                <ComboBoxItem Tag="Orphaned" Content="Orphaned" />
-                                <ComboBoxItem Tag="Drafts" Content="Drafts" />
-                                <ComboBoxItem Tag="Invalid" Content="Invalid" />
-                            </ComboBox>
-                            <ComboBox SelectedValue="{Binding NetworkFacet}" SelectedValuePath="Tag" Width="140" Margin="0,0,12,0"
-                                      Visibility="{Binding IsConnectionCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="All" Content="All connections" />
-                                <ComboBoxItem Tag="Drafts" Content="Drafts" />
-                                <ComboBoxItem Tag="Invalid" Content="Invalid" />
-                            </ComboBox>
+                            <ComboBox ItemsSource="{Binding CurrentCatalog.Filters}" DisplayMemberPath="Label" SelectedValuePath="Id"
+                                      SelectedValue="{Binding SelectedFilterId}" Width="150" Margin="0,0,12,0" />
                             <TextBlock Text="Sort" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <ComboBox SelectedValue="{Binding NetworkSort}" SelectedValuePath="Tag" Width="130" Margin="0,0,10,0"
-                                      Visibility="{Binding IsServerCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="Hostname" Content="Hostname" />
-                                <ComboBoxItem Tag="Money" Content="Maximum money" />
-                                <ComboBoxItem Tag="Difficulty" Content="Difficulty" />
-                                <ComboBoxItem Tag="Hacking level" Content="Hacking level" />
-                                <ComboBoxItem Tag="RAM" Content="RAM" />
-                            </ComboBox>
-                            <ComboBox SelectedValue="{Binding NetworkSort}" SelectedValuePath="Tag" Width="130" Margin="0,0,10,0"
-                                      Visibility="{Binding IsConnectionCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="From" Content="From server" />
-                                <ComboBoxItem Tag="To" Content="To server" />
-                            </ComboBox>
+                            <ComboBox ItemsSource="{Binding CurrentCatalog.Sorts}" DisplayMemberPath="Label" SelectedValuePath="Id"
+                                      SelectedValue="{Binding SelectedSortId}" Width="145" Margin="0,0,10,0" />
                             <CheckBox Content="Descending" IsChecked="{Binding SortDescending}" VerticalAlignment="Center"
                                       Foreground="{DynamicResource SecondaryTextBrush}" />
                         </StackPanel>
                     </StackPanel>
                     <DataGrid x:Name="CatalogGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserSortColumns="False"
                               ItemsSource="{Binding FilteredRows}"
-                              SelectedItem="{Binding SelectedRow, Mode=TwoWay}" IsReadOnly="True">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="ID / HOSTNAME" Binding="{Binding Id}" Width="1.5*" />
-                            <DataGridTextColumn Header="PRIMARY" Binding="{Binding Primary}" Width="1.1*" />
-                            <DataGridTextColumn Header="SECONDARY" Binding="{Binding Secondary}" Width="1.1*" />
-                            <DataGridTextColumn Header="STATE" Binding="{Binding State}" Width="Auto" />
-                            <DataGridTextColumn Header="VALIDATION" Binding="{Binding Validation}" Width="1.5*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                              SelectedItem="{Binding SelectedRow, Mode=TwoWay}" IsReadOnly="True" />
                     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,9,0,0">
                         <Button Style="{StaticResource ActionButton}" Content="Clone as new…" Command="{Binding Detail.CloneAsNewCommand}"
                                 IsEnabled="{Binding Detail.CanClone}" />
+                        <Button Style="{StaticResource ActionButton}" Content="{Binding ProgressionDetail.CloneButtonText}"
+                                Command="{Binding ProgressionDetail.CloneAsNewCommand}" IsEnabled="{Binding ProgressionDetail.CanClone}" />
+                        <Button Style="{StaticResource ActionButton}" Content="{Binding ProgressionCatalogDetail.CloneButtonText}"
+                                Command="{Binding ProgressionCatalogDetail.CloneAsNewCommand}"
+                                IsEnabled="{Binding ProgressionCatalogDetail.CanClone}" />
                         <TextBlock Text="Other catalog sections are presentation-only" Style="{StaticResource SmallLabel}"
                                    VerticalAlignment="Center" Margin="8,0" />
                     </StackPanel>
@@ -273,86 +255,246 @@
                                        FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,6,0,2" />
                             <TextBlock x:Name="DetailSubtitle" Text="{Binding SelectedRowSubtitle, TargetNullValue=''}" Style="{StaticResource SecondaryTextStyle}" />
                             <Separator Margin="0,14" Background="{DynamicResource PanelBorderBrush}" />
-                            <TextBlock Text="PROPERTIES" Style="{StaticResource SmallLabel}" />
-                            <Grid Margin="0,10,0,12">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="105" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Max money" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailMoney" Grid.Column="1" Text="{Binding SelectedRow.Money, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="1" Text="Difficulty" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailDifficulty" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedRow.Difficulty, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="2" Text="Required level" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailLevel" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedRow.Level, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="3" Text="RAM" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailRam" Grid.Row="3" Grid.Column="1" Text="{Binding SelectedRow.Ram, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="4" Text="Ports" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailPorts" Grid.Row="4" Grid.Column="1" Text="{Binding SelectedRow.Ports, TargetNullValue=''}" FontFamily="Consolas" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="5" Text="Connections" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailConnections" Grid.Row="5" Grid.Column="1" Text="{Binding SelectedRow.Connections, TargetNullValue=''}" FontFamily="Consolas" TextWrapping="Wrap" />
-                            </Grid>
-                            <Separator Margin="0,4,0,12" Background="{DynamicResource PanelBorderBrush}" />
-                            <TextBlock Text="REFERENCED BY" Style="{StaticResource SmallLabel}" />
-                            <TextBlock x:Name="DetailReferences" Text="{Binding SelectedRow.References, TargetNullValue=''}"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,8,0,12" />
-                            <TextBlock Text="VALIDATION" Style="{StaticResource SmallLabel}" />
-                            <TextBlock x:Name="DetailValidation" Text="{Binding SelectedRow.Validation, TargetNullValue=''}"
-                                       Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
-                            <ItemsControl ItemsSource="{Binding SelectedProblems}" Margin="0,6,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
-                                                CornerRadius="3" Padding="6" Margin="0,2">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
-                                                           Foreground="{DynamicResource AccentBrush}" />
-                                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource DangerBrush}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Separator Margin="0,14" Background="{DynamicResource PanelBorderBrush}" />
-                            <TextBlock Text="EDIT NETWORK ITEM" Style="{StaticResource SmallLabel}" />
+                            <TextBlock Text="DETAILS" Style="{StaticResource SmallLabel}" />
                             <TextBlock Text="{Binding Detail.IdentityMessage}" Foreground="{DynamicResource SecondaryTextBrush}"
-                                       Margin="0,6,0,8" />
+                                       Margin="0,6,0,10" />
+
+                            <StackPanel Visibility="{Binding ProgressionCatalogDetail.IsSystemSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock Text="ID" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Name" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Description" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Description, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                </Grid>
+                                <TextBlock Text="CAPABILITIES IN THIS SYSTEM" Style="{StaticResource SmallLabel}" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.CapabilityOptions}" Margin="0,4">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2,12,4"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="RELATED ITEMS" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.RelatedItems}">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Button Command="{Binding NavigateCommand}" Content="{Binding Label}" HorizontalContentAlignment="Left"
+                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding ProgressionCatalogDetail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding ProgressionCatalogDetail.IsMilestoneSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock Text="ID" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Name" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Description" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProgressionCatalogDetail.Description, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="3" Text="Trigger fact" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding ProgressionCatalogDetail.AvailableFacts}"
+                                              SelectedItem="{Binding ProgressionCatalogDetail.FactId, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                                <TextBlock Text="FACT PAYLOAD FILTERS" Style="{StaticResource SmallLabel}" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.Filters}" Margin="0,4">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Grid Margin="0,2">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <ComboBox ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding Field, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" />
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Operators}" SelectedItem="{Binding FilterOperator, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" />
+                                            <TextBox Grid.Column="2" Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" />
+                                            <Button Grid.Column="3" Content="×" Command="{Binding RemoveCommand}" Padding="6,2" />
+                                        </Grid>
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="+ Add filter" Command="{Binding ProgressionCatalogDetail.AddFilterCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="GRANTED CAPABILITIES" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.CapabilityOptions}" Margin="0,4">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2,12,4"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="NARRATIVE EVENT" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ComboBox ItemsSource="{Binding ProgressionCatalogDetail.AvailableNarrativeEvents}"
+                                          SelectedItem="{Binding ProgressionCatalogDetail.NarrativeEventId, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="RELATED ITEMS" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionCatalogDetail.RelatedItems}">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Button Command="{Binding NavigateCommand}" Content="{Binding Label}" HorizontalContentAlignment="Left"
+                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding ProgressionCatalogDetail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding ProgressionDetail.IsCapabilitySelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="ID" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Column="1" Text="{Binding ProgressionDetail.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Name" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProgressionDetail.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Description" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProgressionDetail.Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="3" Text="Initially available" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <CheckBox Grid.Row="3" Grid.Column="1" IsChecked="{Binding ProgressionDetail.InitiallyAvailable}" />
+                                </Grid>
+                                <TextBlock Text="UNLOCK CONDITION" Style="{StaticResource SmallLabel}" />
+                                <TreeView ItemsSource="{Binding ProgressionDetail.Conditions}" BorderThickness="0" Background="Transparent" Margin="0,4" />
+                                <Button Content="+ Add condition" Command="{Binding ProgressionDetail.AddConditionCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="RELATED ITEMS" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionDetail.RelatedItems}">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Button Command="{Binding NavigateCommand}" Content="{Binding Label}" HorizontalContentAlignment="Left"
+                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding ProgressionDetail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding ProgressionDetail.IsProgramSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="ID" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Column="1" Text="{Binding ProgressionDetail.Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Name" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProgressionDetail.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Description" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProgressionDetail.Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="58" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="3" Text="Price" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ProgressionDetail.Price, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                                <TextBlock Text="PURCHASE CONDITION" Style="{StaticResource SmallLabel}" />
+                                <TreeView ItemsSource="{Binding ProgressionDetail.Conditions}" BorderThickness="0" Background="Transparent" Margin="0,4" />
+                                <Button Content="+ Add condition" Command="{Binding ProgressionDetail.AddConditionCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="GRANTED CAPABILITIES" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionDetail.CapabilityGrants}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2,12,4"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ItemsControl ItemsSource="{Binding ProgressionDetail.RelatedItems}">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <Button Command="{Binding NavigateCommand}" Content="{Binding Label}" HorizontalContentAlignment="Left"
+                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding ProgressionDetail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+
                             <StackPanel Visibility="{Binding Detail.IsServerSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock Text="Hostname" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailHostnameField" Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Maximum money" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailMaximumMoneyField" Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Starting money" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailStartingMoneyField" Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Base difficulty" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailBaseDifficultyField" Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Minimum security" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailMinimumSecurityField" Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Starting security" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailStartingSecurityField" Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Required hacking level" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailRequiredHackingLevelField" Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Growth parameter" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailGrowthParameterField" Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Maximum RAM" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailMaximumRamField" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Ports (comma-separated)" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailPortsField" Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <TextBlock Text="Required ports" Style="{StaticResource SmallLabel}" />
-                                <TextBox x:Name="DetailRequiredPortsField" Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                <CheckBox Content="Has root access" IsChecked="{Binding Detail.HasRootAccess}" Margin="0,2,0,5" />
-                                <CheckBox Content="Home server" IsChecked="{Binding Detail.IsHomeServer}" Margin="0,2,0,8" />
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="112" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Hostname" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailHostnameField" Grid.Column="1" Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Home server" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Detail.IsHomeServer}" VerticalAlignment="Center" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Maximum money" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailMaximumMoneyField" Grid.Row="2" Grid.Column="1" Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="3" Text="Starting money" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailStartingMoneyField" Grid.Row="3" Grid.Column="1" Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="4" Text="Base difficulty" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailBaseDifficultyField" Grid.Row="4" Grid.Column="1" Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="5" Text="Minimum security" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailMinimumSecurityField" Grid.Row="5" Grid.Column="1" Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="6" Text="Starting security" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailStartingSecurityField" Grid.Row="6" Grid.Column="1" Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="7" Text="Required hacking level" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailRequiredHackingLevelField" Grid.Row="7" Grid.Column="1" Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="8" Text="Growth parameter" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailGrowthParameterField" Grid.Row="8" Grid.Column="1" Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="9" Text="Maximum RAM" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailMaximumRamField" Grid.Row="9" Grid.Column="1" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="10" Text="Ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Top" Margin="0,4,8,8" />
+                                    <ItemsControl x:Name="DetailPortsOptions" Grid.Row="10" Grid.Column="1" ItemsSource="{Binding Detail.PortOptions}" Margin="0,0,0,8">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          Margin="0,0,12,4" VerticalAlignment="Center"
+                                                          Foreground="{DynamicResource PrimaryTextBrush}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Grid.Row="11" Text="Required ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailRequiredPortsField" Grid.Row="11" Grid.Column="1" Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="12" Text="Has root access" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <CheckBox Grid.Row="12" Grid.Column="1" IsChecked="{Binding Detail.HasRootAccess}" VerticalAlignment="Center" />
+                                </Grid>
                             </StackPanel>
+
                             <StackPanel Visibility="{Binding Detail.IsConnectionSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock Text="From server" Style="{StaticResource SmallLabel}" />
-                                <ComboBox x:Name="DetailConnectionFromField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionFrom}"
-                                          Margin="0,3,0,8" />
-                                <TextBlock Text="To server" Style="{StaticResource SmallLabel}" />
-                                <ComboBox x:Name="DetailConnectionToField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionTo}"
-                                          Margin="0,3,0,8" />
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="112" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="From server" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <ComboBox x:Name="DetailConnectionFromField" Grid.Column="1" ItemsSource="{Binding Detail.AvailableServers}"
+                                              SelectedItem="{Binding Detail.ConnectionFrom}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="To server" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox x:Name="DetailConnectionToField" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Detail.AvailableServers}"
+                                              SelectedItem="{Binding Detail.ConnectionTo}" />
+                                </Grid>
                             </StackPanel>
+
+                            <Expander Header="{Binding Detail.RelationshipHeading}" IsExpanded="True" Margin="0,0,0,6"
+                                      Visibility="{Binding Detail.HasRelatedItems, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ItemsControl ItemsSource="{Binding Detail.RelatedItems}" Margin="8,6,4,8">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Command="{Binding NavigateCommand}" Background="Transparent" BorderThickness="0"
+                                                    HorizontalContentAlignment="Stretch" Padding="5,4" Margin="0,1">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource AccentBrush}" />
+                                                    <TextBlock Text="{Binding Relationship}" Style="{StaticResource SmallLabel}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
                             <TextBlock Text="{Binding Detail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}"
                                        TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>

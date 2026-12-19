@@ -1,4 +1,5 @@
 using NullByte.Content.Network;
+using NullByte.Content.Progression;
 using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.Infrastructure.ContentEditing;
@@ -204,6 +205,180 @@ public sealed class WorkspaceViewModelTests
         session.NotifySessionChanged();
 
         Assert.Contains(viewModel.FilteredRows, row => row.Id == "new-node");
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_CapabilitiesAndPrograms_ProjectsLoadedProgressionDefinitions()
+    {
+        var network = CreateNetwork();
+        var progression = new ProgressionContentDefinition
+        {
+            Capabilities =
+            [
+                new CapabilityDefinition { Id = "cap.inspect", Name = "Inspect", Description = "Inspect data." }
+            ],
+            Programs =
+            [
+                new ProgramDefinition
+                {
+                    Id = "tool.inspect",
+                    Name = "Inspection tool",
+                    Price = 1250,
+                    GrantedCapabilityIds = ["cap.inspect"]
+                }
+            ]
+        };
+        var loadResult = new ContentEditorLoadResult(
+            new ContentEditorRoot("C:/Content", "sample.progression", "1.0.0"),
+            [
+                new ContentFileSnapshot("network", "C:/Content/network.json", network, null),
+                new ContentFileSnapshot("progression", "C:/Content/progression.json", progression, null)
+            ]);
+        var viewModel = new WorkspaceViewModel(new TestContentSession(loadResult));
+
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        var capability = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("cap.inspect", capability.Id);
+        Assert.Equal("Inspect", capability.Primary);
+        Assert.Equal("1 grant/reference(s)", capability.References);
+
+        viewModel.SelectCategoryCommand.Execute("Programs");
+
+        var program = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("tool.inspect", program.Id);
+        Assert.Equal("Inspection tool", program.Primary);
+        Assert.Equal("$1,250", program.Secondary);
+        Assert.Equal("1 capability grant(s)", program.References);
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_SystemsAndMilestones_ProjectsLoadedProgressionDefinitions()
+    {
+        var progression = new ProgressionContentDefinition
+        {
+            Capabilities = [new CapabilityDefinition { Id = "cap.scan", Name = "Network scan" }],
+            Systems = [new SystemDefinition { Id = "system.network", Name = "Network", CapabilityIds = ["cap.scan"] }],
+            Milestones =
+            [
+                new MilestoneDefinition
+                {
+                    Id = "milestone.first-scan",
+                    Name = "First scan",
+                    FactId = "network.servers-discovered",
+                    GrantedCapabilityIds = ["cap.scan"]
+                }
+            ]
+        };
+        var loadResult = new ContentEditorLoadResult(
+            new ContentEditorRoot("C:/Content", "sample.progression", "1.0.0"),
+            [
+                new ContentFileSnapshot("network", "C:/Content/network.json", CreateNetwork(), null),
+                new ContentFileSnapshot("progression", "C:/Content/progression.json", progression, null)
+            ]);
+        var viewModel = new WorkspaceViewModel(new TestContentSession(loadResult));
+
+        viewModel.SelectCategoryCommand.Execute("Systems");
+
+        var system = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("system.network", system.Id);
+        Assert.Equal("Network", system.Primary);
+        Assert.Equal("1 capability(ies)", system.References);
+
+        viewModel.SelectCategoryCommand.Execute("Milestones");
+
+        var milestone = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("milestone.first-scan", milestone.Id);
+        Assert.Equal("network.servers-discovered", milestone.Primary);
+        Assert.Equal("1 capability grant(s)", milestone.References);
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_Milestones_DoesNotFallBackToSampleRowsWhenProgressionIsUnavailable()
+    {
+        var viewModel = new WorkspaceViewModel(CreateSession());
+
+        viewModel.SelectCategoryCommand.Execute("Milestones");
+
+        Assert.Empty(viewModel.FilteredRows);
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_ResolvesTypeSpecificCatalogPresentation()
+    {
+        var viewModel = new WorkspaceViewModel();
+
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        Assert.Equal("Capabilities", viewModel.CurrentCatalog?.Category);
+        Assert.Equal("Progression", viewModel.CurrentCatalog?.Group);
+        Assert.NotEmpty(viewModel.CurrentCatalog!.Columns);
+        Assert.NotEmpty(viewModel.CurrentDetailSections);
+        Assert.Equal("Id", viewModel.SelectedSortId);
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_ResolvesPresentationForEveryInScopeCatalog()
+    {
+        var viewModel = new WorkspaceViewModel();
+
+        foreach (var definition in CatalogDefinitionRegistry.All)
+        {
+            viewModel.SelectCategoryCommand.Execute(definition.Category);
+
+            Assert.Same(definition, viewModel.CurrentCatalog);
+            Assert.NotEmpty(viewModel.CurrentDetailSections);
+            Assert.NotEmpty(definition.Columns);
+        }
+    }
+
+    [Fact]
+    public void SelectedSortIdChanged_PreservesSelectedItemForNonNetworkCatalog()
+    {
+        var viewModel = new WorkspaceViewModel();
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+        viewModel.SelectedRow = viewModel.FilteredRows.Single(row => row.Id == "network.scan");
+
+        viewModel.SelectedSortId = "Primary";
+
+        Assert.Equal("network.scan", viewModel.SelectedRow?.Id);
+    }
+
+    [Fact]
+    public void SelectedFilterIdChanged_FiltersDraftsForNonNetworkCatalog()
+    {
+        var viewModel = new WorkspaceViewModel();
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        viewModel.SelectedFilterId = "Drafts";
+
+        var row = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("market.inspect", row.Id);
+    }
+
+    [Fact]
+    public void SelectedSortIdChanged_SortsNonNetworkCatalogBySelectedColumn()
+    {
+        var viewModel = new WorkspaceViewModel();
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        viewModel.SelectedSortId = "Primary";
+
+        Assert.Equal(
+            new[] { "market.inspect", "network.scan", "server.root-access" },
+            viewModel.FilteredRows.Select(row => row.Id));
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_SystemsResolvesDedicatedCatalogEvenWhenEmpty()
+    {
+        var viewModel = new WorkspaceViewModel();
+
+        viewModel.SelectCategoryCommand.Execute("Systems");
+
+        Assert.Equal("Systems", viewModel.CurrentCatalog?.Category);
+        Assert.NotEmpty(viewModel.CurrentCatalog!.Columns);
+        Assert.Empty(viewModel.FilteredRows);
     }
 
     private static TestContentSession CreateSession(bool invalidGateway = false)
