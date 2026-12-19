@@ -60,6 +60,17 @@ public sealed class CatalogDefinitionRegistryTests
     }
 
     [Fact]
+    public void NetworkOverviewLists_OmitConnectionsColumns()
+    {
+        Assert.DoesNotContain(
+            CatalogDefinitionRegistry.Get("Servers").Columns,
+            column => column.BindingPath == nameof(CatalogRow.Connections));
+        Assert.DoesNotContain(
+            CatalogDefinitionRegistry.Get("Connections").Columns,
+            column => column.BindingPath == nameof(CatalogRow.Connections));
+    }
+
+    [Fact]
     public void Get_ThrowsForCatalogOutsideF2Scope()
     {
         Assert.Throws<KeyNotFoundException>(() => CatalogDefinitionRegistry.Get("Factions"));
