@@ -525,22 +525,6 @@ The guarantee is persisted with progression state. Saves that do not contain the
 
 **Rationale:** External integrations must not provide a way to execute scripts on remote servers that the player has discovered but has not connected to. This mirrors the in-game connection requirement and keeps the rule enforced by authoritative game state rather than relying on extension-side checks.
 
-**Consequences:** Application startup does not bind a local port or publish a discovery document. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
-
-## 59. Script launch arguments are exposed through nb.Args
-
-**Decision:** Expose the arguments supplied to a script process as `IReadOnlyList<string> Args` on the public `IScriptApi`, accessed as `nb.Args`. The scripting host copies the process launch arguments into a read-only collection when constructing the API adapter. Scripts without arguments receive an empty list. The existing generated entry point and runner argument parameter remain unchanged; `nb.Args` is the supported public access path.
-
-**Rationale:** The process model already carries arguments through terminal, VS Code, child-process launches and save/restart records. Exposing them on the API restores the practical functionality available in the legacy scripting runtime without adding another argument transport or changing the compiler entry point.
-
-**Consequences:** Scripts can use `nb.Args[index]`, `nb.Args.Count` and normal LINQ operations. Arguments remain ordered strings, including empty strings and strings containing spaces. The collection cannot be mutated through the public API. The property has no additional static RAM cost and does not change save compatibility or the external integration protocol.
-
-## 60. External integration script runs require the player to be connected to the target server
-
-**Decision:** An external integration may start a script only on the server currently selected by the player's active game connection. The IntegrationScriptRunCommandHandler validates the target against GameState.Player.CurrentServerId before checking the script file and authorizing process creation. Discovery alone is not sufficient. The restriction applies to integration script-run requests; it does not restrict editor file operations or language-service requests against other discovered servers, and it does not change terminal or in-game script execution.
-
-**Rationale:** External integrations must not provide a way to execute scripts on remote servers that the player has discovered but has not connected to. This mirrors the in-game connection requirement and keeps the rule enforced by authoritative game state rather than relying on extension-side checks.
-
 **Consequences:** A request targeting a discovered but non-current server is rejected with script-run-not-connected and no process is launched. The integration may still browse and edit files on discovered servers as before. IntegrationRestrictedActorPolicy remains focused on actor-level command authorization; connection state is validated by the script-run command handler.
 
 ## 61. Expose stable view and event streams on the game session
@@ -549,4 +533,4 @@ The guarantee is persisted with progression state. Saves that do not contain the
 
 **Rationale:** About seventeen consumers repeated the same resubscribe-on-`Changed`, dispose and stale-game checks. Each copy was a place where a replacement could leave a page attached to a disposed game.
 
-**Consequences:** Pages no longer subscribe to `IGame.Views` directly or handle `Changed` themselves; they override `OnGameBound` only to load or reset state tied to one game. `Changed` remains for state that belongs to a specific runtime. `BotnetPageViewModel` is migrated; the remaining pages and the Core-side consumers (`RoutineDispatcher`, `TerminalSession`, `ScriptService`, `ExternalIntegrationApplication`) still use their own subscription handling and migrate one at a time.
+**Consequences:** Pages no longer subscribe to `IGame.Views` directly or handle `Changed` themselves; they override `OnGameBound` only to load or reset state tied to one game. `Changed` remains for state that belongs to a specific runtime. `GamePageViewModelBase` also provides `SubmitUiAsync` (UI actor, stale-game check and exception handling) and `RunCoalescedAsync`, which coalesces refresh requests made while a load is running. `ActivityPageViewModelBase`, `BotnetPageViewModel`, `CloudServersPageViewModel` and `DarkWebPageViewModel` use the base class. The remaining pages (for example the network map, stats, journal and debug pages) and the Core-side consumers (`RoutineDispatcher`, `TerminalSession`, `ScriptService`, `ExternalIntegrationApplication`) still use their own subscription handling and migrate one at a time.

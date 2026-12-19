@@ -64,6 +64,30 @@ public sealed class DarkWebPageViewModelTests
         Assert.Equal(250m, viewModel.PlayerMoney);
     }
 
+    [Fact]
+    public async Task SessionReplacement_WhileActive_ReloadsCatalogAndFollowsReplacementGame()
+    {
+        var original = new FakeGame();
+        var replacement = new FakeGame();
+        replacement.SetPlayerMoney(500m);
+        await using var session = new GameSession(original);
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        using var viewModel = new DarkWebPageViewModel(session);
+        viewModel.Activate();
+        PumpDispatcher(dispatcher);
+
+        await session.ReplaceAsync(replacement);
+        PumpDispatcher(dispatcher);
+
+        Assert.Equal(1, replacement.CatalogQueryCount);
+        Assert.Equal(500m, viewModel.PlayerMoney);
+
+        replacement.SetPlayerMoney(750m);
+        replacement.PublishView();
+        PumpDispatcher(dispatcher);
+        Assert.Equal(750m, viewModel.PlayerMoney);
+    }
+
     private static void PumpDispatcher(Dispatcher dispatcher)
     {
         var frame = new DispatcherFrame();

@@ -22,6 +22,8 @@ public abstract partial class GamePageViewModelBase : ObservableObject, IDisposa
 
     private IDisposable? subscription;
     private volatile bool isActive;
+    private int refreshRunning;
+    private int refreshRequested;
     private int disposed;
 
     protected GamePageViewModelBase(IGameSession session)
@@ -134,6 +136,33 @@ public abstract partial class GamePageViewModelBase : ObservableObject, IDisposa
         {
             Status = exception.Message;
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="load"/> against the active game. Requests made while a load is running are
+    /// coalesced into one more load afterwards, so a change published during a load is never missed.
+    /// Loads stop when the page is deactivated or disposed. <paramref name="load"/> handles its own errors.
+    /// </summary>
+    protected async Task RunCoalescedAsync(Func<IGame, Task> load)
+    {
+        Volatile.Write(ref refreshRequested, 1);
+        while (Volatile.Read(ref refreshRequested) == 1)
+        {
+            if (Interlocked.CompareExchange(ref refreshRunning, 1, 0) != 0) return;
+
+            try
+            {
+                while (Interlocked.Exchange(ref refreshRequested, 0) == 1)
+                {
+                    if (!IsActive) break;
+                    await load(Session.Current).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref refreshRunning, 0);
+            }
         }
     }
 

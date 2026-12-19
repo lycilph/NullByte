@@ -2,38 +2,25 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Views;
 using System.Collections.ObjectModel;
-using System.Reactive.Linq;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 
 /// <summary>Presentation model for the player-owned cloud server management page.</summary>
-public sealed partial class CloudServersPageViewModel : ObservableObject, IDisposable
+public sealed partial class CloudServersPageViewModel : GamePageViewModelBase
 {
-    private readonly IGameSession session;
-    private readonly Dispatcher dispatcher;
-    private IDisposable? gameSubscription;
     private CloudServersView? cloudState;
-    private IGame? subscribedGame;
-    private bool isActive;
-    private int disposed;
 
-    public CloudServersPageViewModel(IGameSession session)
+    public CloudServersPageViewModel(IGameSession session) : base(session)
     {
-        this.session = session ?? throw new ArgumentNullException(nameof(session));
-        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-        session.Changed += OnSessionChanged;
+        Status = "Cloud servers ready.";
     }
 
     [ObservableProperty] public partial int ServerCount { get; set; }
     [ObservableProperty] public partial int MaximumCount { get; set; } = 5;
-    [ObservableProperty] public partial decimal PlayerMoney { get; set; }
     [ObservableProperty] public partial bool CanPurchaseServer { get; set; }
-    [ObservableProperty] public partial string Status { get; set; } = "Cloud servers ready.";
     [ObservableProperty] public partial string NewHostname { get; set; } = string.Empty;
     [ObservableProperty] public partial int SelectedRamTier { get; set; } = 8;
 
@@ -62,8 +49,6 @@ public sealed partial class CloudServersPageViewModel : ObservableObject, IDispo
 
     partial void OnNewHostnameChanged(string value) => UpdateCanPurchase();
 
-    partial void OnPlayerMoneyChanged(decimal value) => UpdateCanPurchase();
-
     partial void OnServerCountChanged(int value) => OnPropertyChanged(nameof(ServerCountDisplay));
 
     partial void OnMaximumCountChanged(int value) => OnPropertyChanged(nameof(ServerCountDisplay));
@@ -71,161 +56,74 @@ public sealed partial class CloudServersPageViewModel : ObservableObject, IDispo
     [RelayCommand]
     private async Task PurchaseServerAsync()
     {
-        var game = session.Current;
-        try
-        {
-            var result = await game.SubmitAsync(
-                new PurchaseCloudServerCommand(NewHostname.Trim(), SelectedRamTier),
-                new Actor(ActorKind.Ui, string.Empty));
-            if (!ReferenceEquals(game, session.Current))
-            {
-                Status = "The active game changed before the purchase completed.";
-                return;
-            }
+        var game = Session.Current;
+        var result = await SubmitUiAsync(
+            new PurchaseCloudServerCommand(NewHostname.Trim(), SelectedRamTier),
+            "The active game changed before the purchase completed.");
+        if (result is null) return;
 
-            Status = result.IsSuccess
-                ? $"Cloud server '{result.Value!.Hostname}' purchased with {result.Value.RamGb} GB RAM for ${result.Value.Cost:N2}."
-                : result.Message ?? "Cloud server purchase was rejected.";
+        Status = result.IsSuccess
+            ? $"Cloud server '{result.Value!.Hostname}' purchased with {result.Value.RamGb} GB RAM for ${result.Value.Cost:N2}."
+            : result.Message ?? "Cloud server purchase was rejected.";
 
-            if (result.IsSuccess)
-            {
-                NewHostname = string.Empty;
-                await RefreshCloudStateAsync(game);
-            }
-        }
-        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        if (result.IsSuccess)
         {
-            Status = exception.Message;
+            NewHostname = string.Empty;
+            await RefreshCloudStateAsync(game);
         }
     }
 
     [RelayCommand]
     private async Task UpgradeServerAsync(Guid serverId)
     {
-        var game = session.Current;
-        try
-        {
-            var result = await game.SubmitAsync(
-                new UpgradeCloudServerCommand(serverId),
-                new Actor(ActorKind.Ui, string.Empty));
-            if (!ReferenceEquals(game, session.Current))
-            {
-                Status = "The active game changed before the upgrade completed.";
-                return;
-            }
+        var game = Session.Current;
+        var result = await SubmitUiAsync(
+            new UpgradeCloudServerCommand(serverId),
+            "The active game changed before the upgrade completed.");
+        if (result is null) return;
 
-            Status = result.IsSuccess
-                ? $"'{result.Value!.Hostname}' upgraded to {result.Value.RamGb} GB RAM for ${result.Value.Cost:N2}."
-                : result.Message ?? "Upgrade was rejected.";
+        Status = result.IsSuccess
+            ? $"'{result.Value!.Hostname}' upgraded to {result.Value.RamGb} GB RAM for ${result.Value.Cost:N2}."
+            : result.Message ?? "Upgrade was rejected.";
 
-            if (result.IsSuccess)
-                await RefreshCloudStateAsync(game);
-        }
-        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
-        {
-            Status = exception.Message;
-        }
+        if (result.IsSuccess)
+            await RefreshCloudStateAsync(game);
     }
 
     [RelayCommand]
     private async Task RenameServerAsync(CloudServerItemViewModel? item)
     {
         if (item is null) return;
-        var game = session.Current;
-        try
-        {
-            var result = await game.SubmitAsync(
-                new RenameCloudServerCommand(item.Id, item.NewHostname.Trim()),
-                new Actor(ActorKind.Ui, string.Empty));
-            if (!ReferenceEquals(game, session.Current))
-            {
-                Status = "The active game changed before the rename completed.";
-                return;
-            }
+        var game = Session.Current;
+        var result = await SubmitUiAsync(
+            new RenameCloudServerCommand(item.Id, item.NewHostname.Trim()),
+            "The active game changed before the rename completed.");
+        if (result is null) return;
 
-            Status = result.IsSuccess
-                ? $"Renamed cloud server to '{result.Value!.Hostname}'."
-                : result.Message ?? "Rename was rejected.";
+        Status = result.IsSuccess
+            ? $"Renamed cloud server to '{result.Value!.Hostname}'."
+            : result.Message ?? "Rename was rejected.";
 
-            if (result.IsSuccess)
-                await RefreshCloudStateAsync(game);
-        }
-        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
-        {
-            Status = exception.Message;
-        }
+        if (result.IsSuccess)
+            await RefreshCloudStateAsync(game);
     }
 
-    public void Dispose()
+    protected override void OnGameBound(IGame game)
     {
-        if (Interlocked.Exchange(ref disposed, 1) != 0) return;
-        session.Changed -= OnSessionChanged;
-        isActive = false;
-        gameSubscription?.Dispose();
-        gameSubscription = null;
-    }
-
-    public void Activate()
-    {
-        if (Volatile.Read(ref disposed) != 0 || isActive) return;
-        isActive = true;
-        SubscribeToGame(session.Current);
-    }
-
-    public void Deactivate()
-    {
-        if (!isActive) return;
-        isActive = false;
-        gameSubscription?.Dispose();
-        gameSubscription = null;
-    }
-
-    private void OnSessionChanged(IGame game)
-    {
-        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
-        if (dispatcher.CheckAccess())
-            SubscribeToGame(game);
-        else
-            _ = dispatcher.BeginInvoke(() =>
-            {
-                if (ReferenceEquals(session.Current, game))
-                    SubscribeToGame(game);
-            });
-    }
-
-    private void SubscribeToGame(IGame game)
-    {
-        if (!isActive || !ReferenceEquals(session.Current, game))
-            return;
-
-        if (game is not IGameQueries queries)
-        {
-            System.Diagnostics.Trace.TraceError("The active game does not provide typed queries.");
-            return;
-        }
-
-        if (ReferenceEquals(subscribedGame, game) && gameSubscription is not null)
-            return;
-
-        gameSubscription?.Dispose();
-        subscribedGame = game;
         cloudState = null;
-        gameSubscription = game.Views
-            .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
-            .Subscribe(_ => Refresh(), error => System.Diagnostics.Trace.TraceError("Cloud server view stream failed: {0}", error));
         Refresh();
-        _ = RefreshCloudStateAsync(game, queries);
+        _ = RefreshCloudStateAsync(game);
     }
 
-    private void Refresh()
+    protected override void OnViewChanged(GameDynamicView view)
     {
-        if (Volatile.Read(ref disposed) != 0) return;
-
-        PlayerMoney = session.Current.Current.PlayerMoney;
+        base.OnViewChanged(view);
         UpdateCanPurchase();
         foreach (var server in Servers)
             server.UpdateAffordability(PlayerMoney);
     }
+
+    private void Refresh() => OnViewChanged(Session.Current.Current);
 
     private void UpdateCanPurchase()
     {
@@ -238,25 +136,11 @@ public sealed partial class CloudServersPageViewModel : ObservableObject, IDispo
 
     private async Task RefreshCloudStateAsync(IGame game)
     {
-        if (game is not IGameQueries queries)
-            return;
-
-        await RefreshCloudStateAsync(game, queries).ConfigureAwait(false);
-    }
-
-    private async Task RefreshCloudStateAsync(IGame game, IGameQueries queries)
-    {
         try
         {
-            var result = await queries.QueryAsync(new GetCloudServersQuery()).ConfigureAwait(false);
-            if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current))
-                return;
-
-            await dispatcher.InvokeAsync(() =>
+            var result = await Session.Queries.QueryAsync(new GetCloudServersQuery()).ConfigureAwait(false);
+            await ApplyAsync(game, () =>
             {
-                if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current))
-                    return;
-
                 cloudState = result;
                 ServerCount = result.ServerCount;
                 MaximumCount = result.MaximumCount;

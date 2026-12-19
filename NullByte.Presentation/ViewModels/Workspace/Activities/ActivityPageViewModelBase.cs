@@ -13,9 +13,6 @@ namespace NullByte.ViewModels.Workspace.Activities;
 /// </summary>
 public abstract class ActivityPageViewModelBase : GamePageViewModelBase
 {
-    private int refreshRunning;
-    private int refreshRequested;
-
     protected ActivityPageViewModelBase(IGameSession session) : base(session)
     {
     }
@@ -26,35 +23,17 @@ public abstract class ActivityPageViewModelBase : GamePageViewModelBase
     /// Reloads the page's data. Requests made while a load is running are coalesced into one more load
     /// afterwards, so a change published during a load is never missed.
     /// </summary>
-    public async Task RefreshAsync()
+    public Task RefreshAsync() => RunCoalescedAsync(async game =>
     {
-        Volatile.Write(ref refreshRequested, 1);
-        while (Volatile.Read(ref refreshRequested) == 1)
+        try
         {
-            if (Interlocked.CompareExchange(ref refreshRunning, 1, 0) != 0) return;
-
-            try
-            {
-                while (Interlocked.Exchange(ref refreshRequested, 0) == 1)
-                {
-                    if (!IsActive) break;
-
-                    try
-                    {
-                        await LoadAsync(Session.Current, Session.Queries).ConfigureAwait(false);
-                    }
-                    catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
-                    {
-                        System.Diagnostics.Trace.TraceError("Could not refresh the activity page: {0}", exception);
-                    }
-                }
-            }
-            finally
-            {
-                Volatile.Write(ref refreshRunning, 0);
-            }
+            await LoadAsync(game, Session.Queries).ConfigureAwait(false);
         }
-    }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not refresh the activity page: {0}", exception);
+        }
+    });
 
     /// <summary>Queries what the page needs and hands the result to <see cref="GamePageViewModelBase.ApplyAsync"/>.</summary>
     protected abstract Task LoadAsync(IGame game, IGameQueries queries);
