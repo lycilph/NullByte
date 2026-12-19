@@ -1,6 +1,7 @@
 using System.IO;
 using NullByte.Content.Network;
 using NullByte.Content.Progression;
+using NullByte.Content.Narrative;
 using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Services.Content;
@@ -239,7 +240,10 @@ public sealed class ContentSessionService : IContentSessionService
         {
             if (progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
             {
-                var progressionErrors = ContentEditorStore.ValidateProgression(progression);
+                var narrativeEvents = WorkingCopy.Files.TryGetValue("narrativeEvents", out var narrativeDraft)
+                    ? narrativeDraft.CurrentDefinition as NarrativeEventContentDefinition
+                    : null;
+                var progressionErrors = ContentEditorStore.ValidateProgression(progression, narrativeEvents);
                 currentProblems.AddRange(progressionErrors.Select(error => new ContentProblem(
                     ContentProblemSeverity.Error, error.Code, progressionDraft.Key, progressionDraft.SourcePath,
                     ResolveProgressionItemId(progression, error.Path), error.Path, error.Message)));
