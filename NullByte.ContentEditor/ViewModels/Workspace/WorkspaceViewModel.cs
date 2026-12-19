@@ -240,7 +240,8 @@ public partial class WorkspaceViewModel : ObservableObject
     {
         if (contentSession is not null
             && SelectedCategory is "Capabilities" or "Programs"
-            && contentSession.WorkingCopy.GetFile("progression").CurrentDefinition is ProgressionContentDefinition progression)
+            && contentSession.WorkingCopy.Files.TryGetValue("progression", out var progressionDraft)
+            && progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
             return GetProgressionRows(progression);
 
         if (contentSession is null || !IsNetworkCatalog)
