@@ -1,5 +1,6 @@
 using System.IO;
 using NullByte.Content.Network;
+using NullByte.Content.Progression;
 using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Services.Content;
@@ -207,39 +208,74 @@ public sealed class ContentSessionService : IContentSessionService
     private void RefreshValidation()
     {
         validationRevision++;
+        List<ContentProblem> currentProblems = [];
 
-        if (!WorkingCopy.Files.TryGetValue("network", out var draft))
+        if (WorkingCopy.Files.TryGetValue("network", out var networkDraft))
         {
-            networkValidationErrors = [];
-            problems = [];
-            AddOutput("Validation", "No network definition is loaded.");
-            ProblemsChanged?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
-        if (draft.CurrentDefinition is not NetworkContentDefinition network)
-        {
-            networkValidationErrors = [];
-            problems = draft.LoadError is null
-                ? []
-                : [new ContentProblem(
-                    ContentProblemSeverity.Error, "content.network.load", draft.Key,
-                    draft.SourcePath, null, "$", draft.LoadError)];
+            if (networkDraft.CurrentDefinition is NetworkContentDefinition network)
+            {
+                networkValidationErrors = ContentEditorStore.ValidateNetwork(network);
+                currentProblems.AddRange(networkValidationErrors.Select(error => new ContentProblem(
+                    ContentProblemSeverity.Error, error.Code, networkDraft.Key, networkDraft.SourcePath,
+                    ResolveItemId(network, error.Path), error.Path, error.Message)));
+                currentProblems.AddRange(FindUnreachableServerWarnings(network, networkDraft));
+            }
+            else
+            {
+                networkValidationErrors = [];
+                if (networkDraft.LoadError is not null)
+                    currentProblems.Add(new ContentProblem(
+                        ContentProblemSeverity.Error, "content.network.load", networkDraft.Key,
+                        networkDraft.SourcePath, null, "$", networkDraft.LoadError));
+            }
         }
         else
         {
-            networkValidationErrors = ContentEditorStore.ValidateNetwork(network);
-            var currentProblems = networkValidationErrors
-                .Select(error => new ContentProblem(
-                    ContentProblemSeverity.Error, error.Code, draft.Key, draft.SourcePath,
-                    ResolveItemId(network, error.Path), error.Path, error.Message))
-                .ToList();
-            currentProblems.AddRange(FindUnreachableServerWarnings(network, draft));
-            problems = currentProblems;
+            networkValidationErrors = [];
         }
 
-        AddOutput("Validation", $"Network validation completed: {problems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} error(s), {problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning)} warning(s).");
+        if (WorkingCopy.Files.TryGetValue("progression", out var progressionDraft))
+        {
+            if (progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
+            {
+                var progressionErrors = new ProgressionContentValidator().Validate(progression);
+                currentProblems.AddRange(progressionErrors.Select(error => new ContentProblem(
+                    ContentProblemSeverity.Error, error.Code, progressionDraft.Key, progressionDraft.SourcePath,
+                    ResolveProgressionItemId(progression, error.Path), error.Path, error.Message)));
+            }
+            else if (progressionDraft.LoadError is not null)
+            {
+                currentProblems.Add(new ContentProblem(
+                    ContentProblemSeverity.Error, "content.progression.load", progressionDraft.Key,
+                    progressionDraft.SourcePath, null, "$", progressionDraft.LoadError));
+            }
+        }
+
+        problems = currentProblems;
+        AddOutput("Validation",
+            $"Content validation completed: {problems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} error(s), {problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning)} warning(s).");
         ProblemsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static string? ResolveProgressionItemId(ProgressionContentDefinition progression, string path)
+    {
+        if (TryGetIndex(path, "capabilities", out var capabilityIndex)
+            && capabilityIndex < (progression.Capabilities?.Count ?? 0))
+            return progression.Capabilities?[capabilityIndex]?.Id;
+
+        if (TryGetIndex(path, "programs", out var programIndex)
+            && programIndex < (progression.Programs?.Count ?? 0))
+            return progression.Programs?[programIndex]?.Id;
+
+        if (TryGetIndex(path, "systems", out var systemIndex)
+            && systemIndex < (progression.Systems?.Count ?? 0))
+            return progression.Systems?[systemIndex]?.Id;
+
+        if (TryGetIndex(path, "milestones", out var milestoneIndex)
+            && milestoneIndex < (progression.Milestones?.Count ?? 0))
+            return progression.Milestones?[milestoneIndex]?.Id;
+
+        return null;
     }
 
     private static IReadOnlyList<ContentProblem> FindUnreachableServerWarnings(
