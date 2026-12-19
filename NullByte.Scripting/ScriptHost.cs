@@ -1,0 +1,87 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Operations;
+using NullByte.ScriptApi;
+using NullByte.Scripting.Adapters;
+using NullByte.Scripting.Compilation;
+
+namespace NullByte.Scripting;
+
+public enum ScriptRunStatus
+{
+    Succeeded,
+    CompilationFailed,
+    Failed,
+    Canceled
+}
+
+public sealed record ScriptDiagnostic(string Id, string Message, int Line, int Column);
+
+public sealed record ScriptRunResult(
+    ScriptRunStatus Status,
+    IReadOnlyList<ScriptDiagnostic> Diagnostics,
+    string? Error)
+{
+    public bool Succeeded => Status == ScriptRunStatus.Succeeded;
+}
+
+/// <summary>
+/// Compiles and executes player C# scripts off the game loop. Script gameplay calls go only
+/// through <see cref="IGame"/> as <c>Actor.Script(scriptId)</c>; stopping a script submits
+/// <see cref="CancelOwnedOperationsCommand"/> for that actor.
+/// </summary>
+public sealed class ScriptHost
+{
+    private readonly IGame game;
+
+    public ScriptHost(IGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        this.game = game;
+    }
+
+    public async Task<ScriptRunResult> RunAsync(
+        string scriptId,
+        string source,
+        Action<string> output,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(scriptId);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(output);
+
+        if (cancellationToken.IsCancellationRequested)
+            return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
+
+        var compilation = ScriptCompiler.Compile(source, scriptId + ".cs");
+        if (compilation.Assembly is null)
+            return new ScriptRunResult(ScriptRunStatus.CompilationFailed, compilation.Diagnostics, "Script compilation failed.");
+
+        var actor = Actor.Script(scriptId);
+        var api = new ScriptApiAdapter(game, actor, output, cancellationToken);
+        try
+        {
+            await ScriptAssemblyLoader.RunAsync(compilation.Assembly, api).ConfigureAwait(false);
+            return new ScriptRunResult(ScriptRunStatus.Succeeded, [], null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            await CancelOwnedOperationsAsync(actor).ConfigureAwait(false);
+            return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
+        }
+        catch (ScriptApiException exception)
+        {
+            await CancelOwnedOperationsAsync(actor).ConfigureAwait(false);
+            return new ScriptRunResult(ScriptRunStatus.Failed, [], $"{exception.Code}: {exception.Message}");
+        }
+        catch (Exception exception)
+        {
+            await CancelOwnedOperationsAsync(actor).ConfigureAwait(false);
+            return new ScriptRunResult(ScriptRunStatus.Failed, [], exception.Message);
+        }
+    }
+
+    private async Task CancelOwnedOperationsAsync(Actor actor)
+    {
+        await game.SendAsync(new CancelOwnedOperationsCommand(), actor, CancellationToken.None).ConfigureAwait(false);
+    }
+}

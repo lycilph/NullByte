@@ -1,10 +1,10 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Views;
 using System.Collections.Concurrent;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
-using NullByte.Core.Views;
 
 namespace NullByte.Core.Runtime;
 

@@ -1,12 +1,12 @@
 # NullByte Gameplay, Progression and Narrative
 
-**Status:** Agreed target model. Stage 2 implements the playable network/filesystem/hacking/clock slice and terminal shell described under "Implemented gameplay slice"; progression, narrative, content, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
+**Status:** Agreed target model. Stages 2 and a thin Roslyn scripting validation slice implement the playable network/filesystem/hacking/clock slice, terminal shell and script host described under "Implemented gameplay slice"; progression, narrative, content, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
 
-## Implemented gameplay slice (stage 2)
+## Implemented gameplay slice (stage 2 + scripting slice)
 
 ### Starter world
 
-`GameSetup.Starter` defines the home server `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff`. Home links to `n00dles`, `kiosk-04` and `campus-wifi`; `n00dles` links to `foodnstuff`. The home server is seeded with `readme.txt` and `notes/boot.txt`. A custom `GameSetup` can supply other servers, links, seeded files, starting directory/experience, balance values and a random seed.
+`GameSetup.Starter` defines the home server `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff`. Home links to `n00dles`, `kiosk-04` and `campus-wifi`; `n00dles` links to `foodnstuff`. The home server is seeded with `readme.txt`, `notes/boot.txt` and `scripts/hello.cs`. A custom `GameSetup` can supply other servers, links, seeded files, starting directory/experience, balance values and a random seed.
 
 ### Network and location
 
@@ -27,7 +27,7 @@ Mutations emit `FileCreated`, `FileModified` or `FileDeleted`; directory changes
 
 ### Hacking and skills
 
-- `hack [threads]` starts a timed operation against the current server if the server has money and base difficulty, the player meets its required hacking level, and threads are between 1 and 1024.
+- `hack [threads]` starts a timed operation against the current server if the server has money and base difficulty, the player meets its required hacking level, and threads are between 1 and 1024. The terminal waits for the operation to complete or be canceled and returns the formatted result, blocking further terminal commands until it resolves.
 - Operation duration comes from `HackingFormulas` using hacking level, required level and security. Active operations are visible with elapsed time, duration and progress.
 - On completion, a deterministic seeded roll decides success. Success steals a percentage of server money, increases security and grants full hacking experience; failure grants a quarter of the experience and leaves money/security unchanged.
 - Hacking experience accumulates and derives hacking level through the logarithmic skill formula. Crossing a level threshold emits `SkillLevelGained`.
@@ -37,6 +37,14 @@ Mutations emit `FileCreated`, `FileModified` or `FileDeleted`; directory changes
 ### Simulation controls
 
 Speed can be set from 0.1 to 100 with `speed <multiplier>`; `pause` and `resume` control the clock. Elapsed real time is applied at the previous speed before a speed/pause command runs. Paused time is ignored, and timed operations only advance with fixed simulation steps.
+
+### Scripting (validation slice)
+
+- `run <path>` loads a C# script from the current server's virtual filesystem relative to the current directory and starts it in the background off the game loop with Roslyn. The command returns immediately so the terminal stays usable; output lines, compilation diagnostics and runtime failures arrive asynchronously as terminal notifications.
+- Scripts are top-level C# statements with `nb` (`IScriptApi`): `nb.Print(message)`, `await nb.GetPlayerAsync()` and `await nb.HackAsync(threads = 1)`.
+- Every script call routes through Core commands/queries with `Actor.Script(scriptId)`. `HackAsync` starts a hack against the current server as that actor and waits for its timed completion event before the script continues; this waits inside the script without blocking the terminal or other scripts. Ordinary command rejections surface as `ScriptApiException` with the Core rejection code.
+- Canceling a script run stops waiting and cancels all operations owned by that script without producing completion rewards. Uncaught script errors and rejections cancel the script's operations and fail the run.
+- The starter home server contains `scripts/hello.cs`, which prints the player profile and either hacks the current server or reports why the hack was rejected. RAM costing, arguments, editor/language services and the wider script API are deferred to later scripting work.
 
 ## Target model
 

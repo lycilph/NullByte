@@ -1,11 +1,11 @@
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Reactive.Disposables;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Core.Views;
 using NullByte.Presentation.Terminal;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Reactive.Disposables;
 
 namespace NullByte.Presentation.ViewModels;
 

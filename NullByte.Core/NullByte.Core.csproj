@@ -13,6 +13,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="NullByte.Core.Tests" />
     <InternalsVisibleTo Include="NullByte.Presentation.Tests" />
+    <InternalsVisibleTo Include="NullByte.Scripting.Tests" />
   </ItemGroup>
 
 </Project>

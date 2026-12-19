@@ -15,7 +15,8 @@ This branch (`feature/simplified-rewrite`) is a greenfield rewrite. The old runt
 
 - **Stage 1 (implemented):** four-project layout, core contracts, synchronous fixed-step engine, owner-thread loop, Rx view/event streams and a small money command/query/event slice.
 - **Stage 2 (implemented):** starter network and servers, scan/connect/home, per-server virtual filesystem, deterministic hacking with timed operations and skill leveling, simulation speed/pause, terminal parser/dispatcher and a minimal WPF shell.
-- **Next stages:** progression/narrative/content/persistence (stage 3), scripting and remaining systems (stage 4).
+- **Scripting validation slice (implemented):** dependency-free script API, Roslyn compilation and off-loop script host, `Actor.Script` command/query adapter, operation cancellation, terminal `run <path>` and a starter `scripts/hello.cs`.
+- **Next stages:** progression/narrative/content/persistence (stage 3), remaining scripting systems and gameplay (stage 4).
 
 The agreed target design is in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`; living documentation describes implemented behavior as it lands.
 

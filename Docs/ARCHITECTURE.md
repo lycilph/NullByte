@@ -65,14 +65,21 @@ Stage 1's `EarnMoneyCommand`, `GetMoneyQuery` and `MoneyEarned` remain as scaffo
 
 Stage 2 implements the first playable slice:
 
-- `GameSetup` describes servers, connections, seeded files, home hostname, starting directory/experience, random seed and balance values. `GameSetup.Starter` provides `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff` with starter files on `home`. `GameRuntime` accepts a custom setup; tests construct it with a fake clock and scheduler.
+- `GameSetup` describes servers, connections, seeded files, home hostname, starting directory/experience, random seed and balance values. `GameSetup.Starter` provides `home` plus `n00dles`, `kiosk-04`, `campus-wifi` and `foodnstuff` with starter files on `home`, including `scripts/hello.cs`. `GameRuntime` accepts a custom setup; tests construct it with a fake clock and scheduler.
 - Networking commands: `ScanCommand`, `ConnectCommand`, `HomeCommand`. Queries: `GetNetworkOverviewQuery`, `GetServerDetailsQuery`, `GetPlayerProfileQuery`. Events: `ServersDiscovered`, `ServerConnected`, `WorkingDirectoryChanged`.
 - Filesystem commands: `ChangeDirectoryCommand`, `WriteFileCommand`, `MakeDirectoryCommand`, `DeletePathCommand`. Queries: `GetDirectoryListingQuery`, `GetFileContentQuery`. Events: `FileCreated`, `FileModified`, `FileDeleted`. Paths are normalized slash-separated paths resolved relative to the current directory; files live only in in-memory Core state per server.
 - Hacking commands: `HackCommand`, `CancelOperationCommand`, `CancelOwnedOperationsCommand`. Queries/events: `HackCompleted`, `SkillLevelGained`, `OperationCanceled`. Hacking is a timed operation with deterministic seeded outcomes, security increases and failed/successful experience; crossing a level threshold emits `SkillLevelGained`.
 - Simulation commands: `SetSimulationSpeedCommand`, `SetPausedCommand`. Speed is valid from 0.1 to 100; pause freezes accumulation and timed operations.
 - `GameView` now contains `PlayerView` (money, current/home server, directory, hacking level/experience) and `OperationsView` (active timed operation progress). Larger or on-demand data stays behind typed queries.
 
-The WPF terminal adapter (`NullByte.Presentation/Terminal/CommandTerminal.cs`) parses terminal input and dispatches these commands/queries through `IGame`, formatting immediate results and asynchronous event notifications such as hack completion without reading mutable Core state.
+The WPF terminal adapter (`NullByte.Presentation/Terminal/CommandTerminal.cs`) parses terminal input and dispatches these commands/queries through `IGame`, formatting immediate results and asynchronous notifications such as skill level-ups without reading mutable Core state. `hack` blocks the terminal until its timed operation completes or is canceled. Its `run <path>` command loads a script from the current server's virtual filesystem, starts it in the background through `ScriptHost`, and publishes script output, diagnostics and failures through the terminal's `Notifications` stream so the terminal stays responsive.
+
+### Scripting validation slice (implemented)
+
+- `NullByte.ScriptApi` defines the narrow `IScriptApi` exposed to scripts as `nb`: `Print`, `GetPlayerAsync` and `HackAsync(threads = 1)`, plus immutable profile/hack DTOs and `ScriptApiException` with a stable `Code`. It references no other project.
+- `NullByte.Scripting.ScriptHost` compiles top-level C# source with Roslyn into an in-memory assembly whose generated async entry point receives `IScriptApi`. Compilation errors map to line/column `ScriptDiagnostic` values. Compiled code loads in a collectible `AssemblyLoadContext` off the game loop.
+- `ScriptApiAdapter` maps each script call to `IGame` using `Actor.Script(scriptId)`. `HackAsync` sends `HackCommand`, then waits for the matching `HackCompleted` event; command rejections throw `ScriptApiException` with the Core rejection code. Canceling the script's `CancellationToken` stops waiting and `ScriptHost` submits `CancelOwnedOperationsCommand` for the script actor so partial operations never complete. Uncaught exceptions and rejections return a failed run result and cancel owned operations.
+- Scripts share the same Core commands, queries and deterministic rules as manual play; no script code mutates game state directly.
 
 ## Game loop (implemented)
 
@@ -121,4 +128,4 @@ One versioned JSON save model covers permanent and run state (player, network, f
 
 ## Presentation shell (implemented)
 
-`NullByte.Presentation` hosts the WPF application. `App` is the composition root: it creates `GameRuntime`, `CommandTerminal` and `MainWindowViewModel`, shows `MainWindow`, and disposes subscriptions and the runtime on exit. `MainWindow` displays player/clock status, active operation progress, terminal output history and a terminal input box. The terminal parser/dispatcher is WPF-free and covered by `NullByte.Presentation.Tests` using a fake clock.
+`NullByte.Presentation` hosts the WPF application. `App` is the composition root: it creates `GameRuntime`, `ScriptHost`, `CommandTerminal` and `MainWindowViewModel`, shows `MainWindow`, and disposes subscriptions and the runtime on exit. `MainWindow` displays player/clock status, active operation progress, terminal output history and a terminal input box. The terminal parser/dispatcher is WPF-free and covered by `NullByte.Presentation.Tests` using a fake clock.

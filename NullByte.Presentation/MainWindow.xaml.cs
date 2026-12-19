@@ -1,6 +1,6 @@
+using NullByte.Presentation.ViewModels;
 using System.Collections.Specialized;
 using System.Windows;
-using NullByte.Presentation.ViewModels;
 
 namespace NullByte.Presentation;
 

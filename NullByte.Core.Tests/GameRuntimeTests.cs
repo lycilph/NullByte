@@ -1,9 +1,9 @@
-using System.Reactive.Concurrency;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Views;
+using System.Reactive.Concurrency;
 
 namespace NullByte.Core.Tests;
 
