@@ -49,9 +49,11 @@ selection, inspector, refresh lifecycle, and Connect behaviour.
 3. Keep the existing lifecycle and gating: topology loads only while the
    page is active, refreshes are event-driven, and the page remains gated
    by the `network-map` program.
-4. Add no new Core query, DTO, command, or persistence format. All derived
-   data (hops, paths, neighbours, Connect eligibility as a UX hint) is
-   computed in Presentation from the existing immutable DTOs.
+4. Add no new Core query, command, or persistence format. Derived data
+   (hops, paths, neighbours, layout) is computed in Presentation from the
+   immutable DTOs (`NetworkTopology`). Whether Connect is accepted is
+   reported by Core as `NetworkServerSummaryView.CanConnect`, so the rule
+   lives in one place; Presentation only explains the reason.
 5. Provide non-colour encodings for every state (chips, pips, glyphs, text)
    so the UI remains readable in greyscale, in the Light theme, and to
    assistive technologies.
@@ -77,7 +79,7 @@ selection, inspector, refresh lifecycle, and Connect behaviour.
 
 | Source | Fields used |
 |---|---|
-| `GetNetworkOverviewQuery` → `NetworkServerSummaryView` | `Id`, `Hostname`, `ConnectedDiscoveredServerIds`, `IsCurrent`, `HasRootAccess`, `HasBackdoor`, `OpenedPortCount`, `RequiredPortCount` |
+| `GetNetworkOverviewQuery` → `NetworkServerSummaryView` | `Id`, `Hostname`, `ConnectedDiscoveredServerIds`, `IsCurrent`, `HasRootAccess`, `HasBackdoor`, `OpenedPortCount`, `RequiredPortCount`, `CanConnect` |
 | `GetPlayerProfileQuery` → `PlayerProfileView` | `HomeServerId` (graph root/fallback) |
 | `GetProgramCatalogQuery` | ownership of program `network-map` (availability gate) |
 
@@ -90,7 +92,7 @@ Derived in Presentation (on each load, O(V+E)):
 - BFS distance (“hops”) and predecessor map from the **current** server —
   gives hop counts and the shortest path to any selected server;
 - neighbour lists (hostname-sorted) for inspector chips;
-- Connect eligibility (UX hint only; Core re-validates authoritatively).
+- the reason text for Connect eligibility (Core reports `CanConnect` and re-validates authoritatively).
 
 The current `NetworkMapNodeViewModel` record has no `Id`. The combined
 design adds an internal, presentation-only `Id` (and split port counts
@@ -228,11 +230,11 @@ current server, clickable shortest-path breadcrumb
 pattern already used by other Presentation view models.
 `CapabilityActorPolicy` requires `network.connect` for any non-System
 actor, and `ConnectCommandHandler` remains the authority (discovered +
-adjacent-or-backdoored). Presentation computes eligibility only as a UX
-hint:
+adjacent-or-backdoored). Core reports the result per server as
+`CanConnect`; Presentation only chooses the explanation:
 
-- enabled iff selected ≠ current **and** (adjacent to current **or**
-  target has a backdoor); `Enter` in either view activates it when
+- enabled iff Core reports `CanConnect` (selected ≠ current **and**
+  (adjacent to current **or** target has a backdoor)); `Enter` in either view activates it when
   enabled and does nothing (focus retained, no dialog) otherwise;
 - disabled always carries a reason string (“not adjacent and no backdoor
   — step via `<next hop>` first”, “you are already here”, “no discovered
