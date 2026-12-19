@@ -184,7 +184,9 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
             if (index < 0) return;
             var updated = progression.Capabilities![index]! with
             {
-                Id = Id.Trim(), Name = Name.Trim(), Description = Description,
+                Id = Id.Trim(),
+                Name = Name.Trim(),
+                Description = Description,
                 InitiallyAvailable = InitiallyAvailable,
                 UnlockCondition = Conditions.FirstOrDefault()?.Build()
             };
@@ -204,7 +206,10 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
             if (index < 0) return;
             var updated = progression.Programs![index]! with
             {
-                Id = Id.Trim(), Name = Name.Trim(), Description = Description, Price = amount,
+                Id = Id.Trim(),
+                Name = Name.Trim(),
+                Description = Description,
+                Price = amount,
                 PurchaseCondition = Conditions.FirstOrDefault()?.Build(),
                 GrantedCapabilityIds = CapabilityGrants.Where(option => option.IsSelected).Select(option => (string?)option.Id).ToArray()
             };
