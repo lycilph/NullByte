@@ -67,6 +67,43 @@ public sealed class NetworkDetailViewModelTests
         Assert.Contains("already in use", detail.ValidationMessage);
     }
 
+    [Fact]
+    public void ServerSelection_ExposesNavigableInboundAndOutboundConnections()
+    {
+        var session = CreateSession();
+        (string Category, string ItemId)? destination = null;
+        var detail = new NetworkDetailViewModel(session, () => { },
+            (category, itemId) => destination = (category, itemId));
+        detail.Select(ServerRow("edge-kiosk"));
+
+        var relationship = Assert.Single(detail.RelatedItems);
+        Assert.Equal("Connections", relationship.Category);
+        Assert.Equal("home → edge-kiosk", relationship.ItemId);
+        Assert.Equal("Inbound connection", relationship.Relationship);
+
+        relationship.NavigateCommand.Execute(null);
+
+        Assert.Equal(("Connections", "home → edge-kiosk"), destination);
+    }
+
+    [Fact]
+    public void ConnectionSelection_ExposesNavigableEndpointServers()
+    {
+        var session = CreateSession();
+        (string Category, string ItemId)? destination = null;
+        var detail = new NetworkDetailViewModel(session, () => { },
+            (category, itemId) => destination = (category, itemId));
+        detail.Select(ConnectionRow("home → edge-kiosk"));
+
+        Assert.Equal(new[] { "home", "edge-kiosk" }, detail.RelatedItems.Select(item => item.ItemId));
+        Assert.Equal("Source endpoint", detail.RelatedItems[0].Relationship);
+        Assert.Equal("Destination endpoint", detail.RelatedItems[1].Relationship);
+
+        detail.RelatedItems[1].NavigateCommand.Execute(null);
+
+        Assert.Equal(("Servers", "edge-kiosk"), destination);
+    }
+
     private static CatalogRow ServerRow(string id) =>
         new(id, "", "", "", "Server", "", "", "", "", "", "", "", "", "{}");
 
