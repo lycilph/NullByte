@@ -3,15 +3,12 @@ using CommunityToolkit.Mvvm.Input;
 using Nodify.Interactivity;
 using NullByte.Core.Gameplay.Networking;
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using System.Collections.ObjectModel;
-using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -28,32 +25,21 @@ public enum NetworkMapSortMode
 
 /// <summary>
 /// Presentation model for the Network Map page. Loads its topology only while
-/// visible (see <see cref="Activate"/>); the lightweight availability check used
+/// visible (see <see cref="GamePageViewModelBase.Activate"/>); the lightweight availability check used
 /// for the workspace menu entry point queries the program catalog only.
-/// All derived data (hops, shortest paths, neighbours, Connect eligibility,
-/// layered layout and camera state) is computed here from the immutable DTOs;
-/// Core remains the authority. The graph surface is a read-only Nodify editor:
-/// this view model owns node locations and the editor gestures, the view owns
-/// only pointer capture and focus movement.
+/// Graph structure and layout come from <see cref="NetworkTopology"/>, the Recon List search/filter/sort
+/// from <see cref="NetworkMapFilter"/>, and whether Connect is accepted from Core
+/// (<see cref="NetworkServerSummaryView.CanConnect"/>); this class owns the view state: selection,
+/// camera, node locations and the editor gestures. The graph surface is a read-only Nodify editor:
+/// the view owns only pointer capture and focus movement.
 /// </summary>
-public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
+public partial class NetworkMapPageViewModel : GamePageViewModelBase
 {
-    private const double LayerSpacing = 300;
-    private const double LayerPitchY = 150;
-    private const double TrayPitchX = 214;
-    private const double TrayPitchY = 92;
-    private const double WorldTop = 70;
+    /// <summary>Program whose ownership unlocks the page (the availability gate).</summary>
+    private const string NetworkMapProgramId = "network-map";
 
-    private readonly IGameSession session;
-    private readonly Dispatcher dispatcher;
     private readonly NetworkMapTrayDecoratorViewModel trayDecorator = new();
-    private IDisposable? gameSubscription;
-    private IGame? subscribedGame;
-    private volatile bool isActive;
     private int lastKnownDiscoveredCount = -1;
-    private int refreshRunning;
-    private int refreshRequested;
-    private int disposed;
     private bool selectionInitialized;
     private bool suppressCameraTouch;
     private bool worldLoaded;
@@ -62,12 +48,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     private Dictionary<Guid, NetworkMapNodeViewModel> nodesById = [];
     private NetworkMapNodeViewModel? currentServerNode;
 
-    public NetworkMapPageViewModel(IGameSession session)
+    public NetworkMapPageViewModel(IGameSession session) : base(session)
     {
-        this.session = session ?? throw new ArgumentNullException(nameof(session));
-        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+        Status = "Network topology unavailable.";
         Decorators.Add(trayDecorator);
-        session.Changed += OnSessionChanged;
     }
 
     /// <summary>Every discovered server, in DTO order. Drives counts and the graph.</summary>
@@ -96,9 +80,6 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     /// <summary>Read-only editor gestures: navigation only, no node/connection editing.</summary>
     public EditorGestures Gestures { get; } = CreateReadOnlyGestures();
-
-    [ObservableProperty]
-    public partial string Status { get; set; } = "Network topology unavailable.";
 
     [ObservableProperty]
     public partial bool IsUnlocked { get; set; }
@@ -214,36 +195,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     public void EndCameraMove() => suppressCameraTouch = false;
 
-    public void Activate()
-    {
-        if (Volatile.Read(ref disposed) != 0 || isActive) return;
-        isActive = true;
-        selectionInitialized = false;
-        suppressCameraTouch = false;
-        worldLoaded = false;
-        IsCameraTouched = false;
-        NewHostCount = 0;
-        SubscribeToGame(session.Current);
-    }
-
-    public void Deactivate()
-    {
-        if (!isActive) return;
-        isActive = false;
-        gameSubscription?.Dispose();
-        gameSubscription = null;
-        subscribedGame = null;
-    }
-
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref disposed, 1) != 0) return;
-        session.Changed -= OnSessionChanged;
-        isActive = false;
-        gameSubscription?.Dispose();
-        gameSubscription = null;
-        subscribedGame = null;
-    }
+    protected override bool ObservesEvents => true;
 
     /// <summary>
     /// Reloads the map when the page is visible. When it is not, only the
@@ -252,48 +204,29 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task RefreshAsync()
     {
-        if (!isActive)
+        if (!IsActive)
         {
             await RefreshAvailabilityAsync();
             return;
         }
 
-        Volatile.Write(ref refreshRequested, 1);
-        while (Volatile.Read(ref refreshRequested) == 1)
-        {
-            if (Interlocked.CompareExchange(ref refreshRunning, 1, 0) != 0) return;
-
-            try
-            {
-                while (Interlocked.Exchange(ref refreshRequested, 0) == 1)
-                {
-                    if (Volatile.Read(ref disposed) != 0 || !isActive) break;
-                    await LoadMapAsync();
-                }
-            }
-            finally
-            {
-                Volatile.Write(ref refreshRunning, 0);
-            }
-        }
+        await RunCoalescedAsync(LoadMapAsync);
     }
 
     /// <summary>Queries only program ownership; used to gate the workspace menu entry.</summary>
     public async Task<bool> RefreshAvailabilityAsync()
     {
-        var game = session.Current;
-        if (game is not IGameQueries queries) return IsUnlocked;
-
+        var game = Session.Current;
         try
         {
-            var catalog = await queries.QueryAsync(new GetProgramCatalogQuery()).ConfigureAwait(false);
-            var unlocked = catalog.Any(program => program.Id == "network-map" && program.IsOwned);
-            await dispatcher.InvokeAsync(() =>
+            var catalog = await Session.Queries.QueryAsync(new GetProgramCatalogQuery()).ConfigureAwait(false);
+            var unlocked = catalog.Any(program => program.Id == NetworkMapProgramId && program.IsOwned);
+            await Dispatcher.InvokeAsync(() =>
             {
-                if (Volatile.Read(ref disposed) == 0 && ReferenceEquals(game, session.Current))
+                if (!IsDisposed && ReferenceEquals(game, Session.Current))
                     IsUnlocked = unlocked;
             });
-            return ReferenceEquals(game, session.Current) ? unlocked : IsUnlocked;
+            return ReferenceEquals(game, Session.Current) ? unlocked : IsUnlocked;
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
@@ -414,22 +347,14 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         var target = SelectedServer;
         if (target is null || !CanConnect) return;
 
-        var game = session.Current;
-        try
-        {
-            var result = await game.SubmitAsync(
-                new ConnectCommand(target.Hostname), new Actor(ActorKind.Ui, string.Empty));
-            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current)) return;
-            Status = result.IsSuccess
-                ? $"Connected to {result.Value!.Hostname}."
-                : result.Message ?? "Connection rejected.";
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
-        {
-            System.Diagnostics.Trace.TraceError("Network map connect failed: {0}", exception);
-            if (Volatile.Read(ref disposed) == 0 && ReferenceEquals(game, session.Current))
-                Status = exception.Message;
-        }
+        var result = await SubmitUiAsync(
+            new ConnectCommand(target.Hostname),
+            "The active game changed before the connection completed.");
+        if (result is null) return;
+
+        Status = result.IsSuccess
+            ? $"Connected to {result.Value!.Hostname}."
+            : result.Message ?? "Connection rejected.";
     }
 
     /// <summary>
@@ -510,10 +435,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     private void UpdateSearchNoMatch()
     {
-        var query = SearchText?.Trim() ?? string.Empty;
+        var filter = CurrentFilter;
         // In the list the zero-match overlay already explains the state.
-        SearchNoMatch = query.Length > 0 && !IsListView
-            && !AllServers.Any(node => node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase));
+        SearchNoMatch = filter.HasSearch && !IsListView
+            && !AllServers.Any(node => filter.MatchesSearch(node.Hostname));
     }
 
     partial void OnViewportLocationChanged(Point value)
@@ -528,24 +453,18 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     partial void OnNewHostCountChanged(int value) => OnPropertyChanged(nameof(ShowNewHosts));
 
-    private async Task LoadMapAsync()
+    private async Task LoadMapAsync(IGame game)
     {
-        var game = session.Current;
-        if (game is not IGameQueries queries)
-            return;
-
         try
         {
+            var queries = Session.Queries;
             var catalog = await queries.QueryAsync(new GetProgramCatalogQuery()).ConfigureAwait(false);
-            var unlocked = catalog.Any(program => program.Id == "network-map" && program.IsOwned);
+            var unlocked = catalog.Any(program => program.Id == NetworkMapProgramId && program.IsOwned);
             var map = await queries.QueryAsync(new GetNetworkOverviewQuery()).ConfigureAwait(false);
             var profile = await queries.QueryAsync(new GetPlayerProfileQuery()).ConfigureAwait(false);
-            if (!ReferenceEquals(game, session.Current))
-                return;
 
-            await dispatcher.InvokeAsync(() =>
+            await ApplyAsync(game, () =>
             {
-                if (!CanApply(game)) return;
                 IsUnlocked = unlocked;
 
                 if (!unlocked)
@@ -567,10 +486,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await dispatcher.InvokeAsync(() =>
-            {
-                if (CanApply(game)) Status = exception.Message;
-            });
+            await ApplyAsync(game, () => Status = exception.Message);
         }
     }
 
@@ -601,19 +517,21 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         var wasLoaded = worldLoaded;
         var servers = map.DiscoveredServers;
         var byId = servers.ToDictionary(server => server.Id);
-        var adjacency = BuildAdjacency(servers, byId);
+        var topology = NetworkTopology.Create(servers);
 
         var currentId = servers.FirstOrDefault(server => server.IsCurrent)?.Id
             ?? (profile.CurrentServerId is { } profileCurrent && byId.ContainsKey(profileCurrent)
                 ? profileCurrent
                 : servers[0].Id);
-        var (distances, predecessors) = BreadthFirst(adjacency, servers.ToDictionary(server => server.Id, server => server.Hostname), currentId);
+        var paths = topology.ShortestPathsFrom(currentId);
 
         var authoredHomeId = profile.HomeServerId is { } authoredHome && byId.ContainsKey(authoredHome)
             ? authoredHome
             : (Guid?)null;
         var homeId = authoredHomeId ?? servers[0].Id;
-        var layout = ComputeLayout(servers, adjacency, homeId);
+        var layout = topology.ComputeLayout(homeId, stableRanks);
+        foreach (var (id, rank) in layout.Ranks)
+            stableRanks[id] = rank;
 
         var previousSelectedId = SelectedServer?.Id;
         var isFirstLoad = knownServerIds.Count == 0;
@@ -634,9 +552,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                 server.HasBackdoor,
                 server.OpenedPortCount,
                 server.RequiredPortCount,
-                distances.TryGetValue(server.Id, out var hopCount) ? hopCount : (int?)null)
+                paths.HopsTo(server.Id))
             {
                 LayerIndex = layout.LayerById[server.Id],
+                CanConnect = server.CanConnect,
                 IsNew = !isFirstLoad && !knownServerIds.Contains(server.Id),
             };
             newNodesById[server.Id] = node;
@@ -645,11 +564,11 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
         foreach (var node in nodes)
         {
-            node.Neighbours = adjacency[node.Id]
+            node.Neighbours = topology.NeighbourIds(node.Id)
                 .Select(id => newNodesById[id])
                 .OrderBy(neighbour => neighbour.Hostname, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-            node.PathFromCurrent = BuildPath(newNodesById, predecessors, distances, currentId, node.Id);
+            node.PathFromCurrent = paths.PathTo(node.Id).Select(id => newNodesById[id]).ToArray();
         }
 
         currentServerNode = newNodesById[currentId];
@@ -662,7 +581,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         Connections.Clear();
         foreach (var node in nodes)
         {
-            foreach (var neighbourId in adjacency[node.Id])
+            foreach (var neighbourId in topology.NeighbourIds(node.Id))
             {
                 if (node.Id.CompareTo(neighbourId) >= 0) continue;
                 var neighbour = newNodesById[neighbourId];
@@ -678,10 +597,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
             }
         }
 
-        trayDecorator.Location = new Point(layout.TrayBounds.X, layout.TrayBounds.Y);
-        trayDecorator.Width = layout.TrayBounds.Width;
-        trayDecorator.Height = layout.TrayBounds.Height;
-        trayDecorator.IsVisible = layout.TrayBounds.Width > 0;
+        trayDecorator.Location = new Point(layout.Tray.X, layout.Tray.Y);
+        trayDecorator.Width = layout.Tray.Width;
+        trayDecorator.Height = layout.Tray.Height;
+        trayDecorator.IsVisible = layout.Tray.Width > 0;
 
         HasServers = true;
         CountsText = $"{nodes.Count} discovered · {nodes.Count(node => node.HasRootAccess)} rooted · {nodes.Count(node => node.HasBackdoor)} backdoored";
@@ -712,44 +631,13 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         Status = $"{map.DiscoveredServerCount} discovered servers. Current location is highlighted.";
     }
 
+    private NetworkMapFilter CurrentFilter => new(
+        SearchText, FilterReachable, FilterRoot, FilterBackdoor, FilterPortsReady, SortMode);
+
     private void RebuildVisibleServers()
     {
-        var query = SearchText?.Trim() ?? string.Empty;
-        IEnumerable<NetworkMapNodeViewModel> filtered = AllServers;
-
-        if (query.Length > 0)
-            filtered = filtered.Where(node => node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase));
-        if (FilterReachable)
-            filtered = filtered.Where(node => node.HopsFromCurrent is not null);
-        if (FilterRoot)
-            filtered = filtered.Where(node => node.HasRootAccess);
-        if (FilterBackdoor)
-            filtered = filtered.Where(node => node.HasBackdoor);
-        if (FilterPortsReady)
-            filtered = filtered.Where(node => node.IsPortsReady);
-
-        filtered = SortMode switch
-        {
-            NetworkMapSortMode.Name => filtered.OrderBy(node => node.Hostname, StringComparer.OrdinalIgnoreCase),
-            NetworkMapSortMode.RootFirst => filtered
-                .OrderBy(node => node.HasRootAccess ? 0 : 1)
-                .ThenBy(node => node.Hostname, StringComparer.OrdinalIgnoreCase),
-            NetworkMapSortMode.BackdoorFirst => filtered
-                .OrderBy(node => node.HasBackdoor ? 0 : 1)
-                .ThenBy(node => node.Hostname, StringComparer.OrdinalIgnoreCase),
-            NetworkMapSortMode.PortsReadyFirst => filtered
-                .OrderBy(node => node.IsPortsReady ? 0 : 1)
-                .ThenBy(node => node.Hostname, StringComparer.OrdinalIgnoreCase),
-            NetworkMapSortMode.MostNeighbours => filtered
-                .OrderByDescending(node => node.Neighbours.Count)
-                .ThenBy(node => node.Hostname, StringComparer.OrdinalIgnoreCase),
-            _ => filtered
-                .OrderBy(node => node.HopsFromCurrent ?? int.MaxValue)
-                .ThenBy(node => node.Hostname, StringComparer.OrdinalIgnoreCase),
-        };
-
         VisibleServers.Clear();
-        foreach (var node in filtered) VisibleServers.Add(node);
+        foreach (var node in CurrentFilter.Apply(AllServers)) VisibleServers.Add(node);
 
         HasVisibleServers = VisibleServers.Count > 0;
         ShowZeroMatchState = HasServers && !HasVisibleServers;
@@ -836,15 +724,14 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     private void UpdateDimming()
     {
-        var query = SearchText?.Trim() ?? string.Empty;
-        var hasSearch = query.Length > 0;
+        var filter = CurrentFilter;
         HashSet<Guid>? pathIds = SelectedServer?.PathFromCurrent is { Count: > 0 } path
             ? path.Select(node => node.Id).ToHashSet()
             : null;
 
         foreach (var node in AllServers)
         {
-            var searchDimmed = hasSearch && !node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase);
+            var searchDimmed = !filter.MatchesSearch(node.Hostname);
             var selectionDimmed = pathIds is not null && !pathIds.Contains(node.Id);
             node.IsDimmed = searchDimmed || selectionDimmed;
         }
@@ -853,9 +740,9 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         {
             var from = nodesById.GetValueOrDefault(connection.FromId);
             var to = nodesById.GetValueOrDefault(connection.ToId);
-            var searchDimmed = hasSearch && from is not null && to is not null
-                && !from.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !to.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase);
+            var searchDimmed = filter.HasSearch && from is not null && to is not null
+                && !filter.MatchesSearch(from.Hostname)
+                && !filter.MatchesSearch(to.Hostname);
             var selectionDimmed = pathIds is not null && !connection.IsPath;
             connection.IsDimmed = searchDimmed || selectionDimmed;
         }
@@ -880,19 +767,13 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // Core allows a direct connection to any discovered backdoored server,
-        // regardless of adjacency or reachability; eligibility mirrors that.
-        if (selected.HasBackdoor)
+        // Core decides whether Connect is accepted (CanConnect); this only explains why.
+        if (selected.CanConnect)
         {
             CanConnect = true;
-            ConnectReason = "Has a backdoor — Connect works from anywhere.";
-            return;
-        }
-
-        if (current is not null && selected.HopsFromCurrent == 1)
-        {
-            CanConnect = true;
-            ConnectReason = $"Adjacent to {current.Hostname}.";
+            ConnectReason = selected.HasBackdoor
+                ? "Has a backdoor — Connect works from anywhere."
+                : $"Adjacent to {current?.Hostname}.";
             return;
         }
 
@@ -930,117 +811,38 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         ShowInspectorPlaceholder = InspectorServer is null
             || (IsListView && HasServers && !HasVisibleServers);
 
-    private bool CanApply(IGame game) =>
-        Volatile.Read(ref disposed) == 0 && isActive && ReferenceEquals(game, session.Current);
-
     private void RequestRefresh() => _ = RefreshAsync();
 
-    private void OnSessionChanged(IGame game)
+    protected override void OnActivating()
     {
-        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
-        if (dispatcher.CheckAccess()) SubscribeToGame(game);
-        else _ = dispatcher.BeginInvoke(() =>
-        {
-            if (ReferenceEquals(session.Current, game)) SubscribeToGame(game);
-        });
+        selectionInitialized = false;
+        suppressCameraTouch = false;
+        worldLoaded = false;
+        IsCameraTouched = false;
+        NewHostCount = 0;
+        // The first view of an activation is not a change; OnGameBound requests the initial load.
+        lastKnownDiscoveredCount = Session.Current.Current.DiscoveredServerCount;
     }
 
-    private void SubscribeToGame(IGame game)
+    protected override void OnGameBound(IGame game)
     {
-        if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current)) return;
-        if (ReferenceEquals(subscribedGame, game) && gameSubscription is not null) return;
-
-        gameSubscription?.Dispose();
-        subscribedGame = game;
         lastKnownDiscoveredCount = game.Current.DiscoveredServerCount;
-        var context = new DispatcherSynchronizationContext(dispatcher);
-        var views = game.Views
-            .ObserveOn(context)
-            .Subscribe(OnViewChanged, error => System.Diagnostics.Trace.TraceError("Network map view stream failed: {0}", error));
-        var locationChanges = game.Events
-            .OfType<PlayerLocationChangedEvent>()
-            .ObserveOn(context)
-            .Subscribe(_ => RequestRefresh(), error => System.Diagnostics.Trace.TraceError("Network map event stream failed: {0}", error));
-        gameSubscription = new System.Reactive.Disposables.CompositeDisposable(views, locationChanges);
         RequestRefresh();
     }
 
-    private void OnViewChanged(GameDynamicView view)
+    protected override void OnViewChanged(GameDynamicView view)
     {
-        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
+        base.OnViewChanged(view);
+        if (!IsActive) return;
         if (view.DiscoveredServerCount == lastKnownDiscoveredCount) return;
         lastKnownDiscoveredCount = view.DiscoveredServerCount;
         RequestRefresh();
     }
 
-    /// <summary>
-    /// Defensively symmetrised adjacency: a link listed from either side
-    /// connects both nodes. Only discovered-to-discovered links are kept.
-    /// </summary>
-    private static Dictionary<Guid, HashSet<Guid>> BuildAdjacency(
-        IReadOnlyList<NetworkServerSummaryView> servers,
-        IReadOnlyDictionary<Guid, NetworkServerSummaryView> byId)
+    protected override void OnGameEvent(GameEvent gameEvent)
     {
-        var adjacency = servers.ToDictionary(server => server.Id, _ => new HashSet<Guid>());
-        foreach (var server in servers)
-        {
-            foreach (var connectedId in server.ConnectedDiscoveredServerIds)
-            {
-                if (!byId.ContainsKey(connectedId) || connectedId == server.Id) continue;
-                adjacency[server.Id].Add(connectedId);
-                adjacency[connectedId].Add(server.Id);
-            }
-        }
-
-        return adjacency;
-    }
-
-    private static (Dictionary<Guid, int> Distances, Dictionary<Guid, Guid> Predecessors) BreadthFirst(
-        Dictionary<Guid, HashSet<Guid>> adjacency,
-        IReadOnlyDictionary<Guid, string> hostnames,
-        Guid rootId)
-    {
-        var distances = new Dictionary<Guid, int> { [rootId] = 0 };
-        var predecessors = new Dictionary<Guid, Guid>();
-        var queue = new Queue<Guid>();
-        queue.Enqueue(rootId);
-
-        while (queue.TryDequeue(out var currentId))
-        {
-            // Hostname order keeps predecessor choices deterministic across loads.
-            foreach (var neighbourId in adjacency[currentId].OrderBy(id => hostnames[id], StringComparer.OrdinalIgnoreCase))
-            {
-                if (distances.ContainsKey(neighbourId)) continue;
-                distances[neighbourId] = distances[currentId] + 1;
-                predecessors[neighbourId] = currentId;
-                queue.Enqueue(neighbourId);
-            }
-        }
-
-        return (distances, predecessors);
-    }
-
-    private static NetworkMapNodeViewModel[] BuildPath(
-        IReadOnlyDictionary<Guid, NetworkMapNodeViewModel> nodesById,
-        Dictionary<Guid, Guid> predecessors,
-        Dictionary<Guid, int> distances,
-        Guid currentId,
-        Guid targetId)
-    {
-        if (!distances.ContainsKey(targetId)) return [];
-        if (targetId == currentId) return [nodesById[currentId]];
-
-        var path = new List<NetworkMapNodeViewModel>();
-        var cursor = targetId;
-        while (true)
-        {
-            path.Add(nodesById[cursor]);
-            if (cursor == currentId) break;
-            cursor = predecessors[cursor];
-        }
-
-        path.Reverse();
-        return path.ToArray();
+        if (gameEvent is PlayerLocationChangedEvent)
+            RequestRefresh();
     }
 
     private static int CompareForEdge(NetworkMapNodeViewModel left, NetworkMapNodeViewModel right)
@@ -1054,141 +856,6 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     private static int LayerSortKey(NetworkMapNodeViewModel node) =>
         node.LayerIndex < 0 ? int.MaxValue : node.LayerIndex;
-
-    private sealed record LayoutResult(
-        Dictionary<Guid, (double X, double Y)> Positions,
-        Dictionary<Guid, int> LayerById,
-        Rect TrayBounds);
-
-    /// <summary>
-    /// Layered layout: BFS depth from home is the horizontal layer, ordering
-    /// within a layer is refined by barycentre sweeps starting from the ranks
-    /// retained across refreshes (so an unchanged topology never reshuffles),
-    /// and servers with no path from home go to a tray below the layers.
-    /// </summary>
-    private LayoutResult ComputeLayout(
-        IReadOnlyList<NetworkServerSummaryView> servers,
-        Dictionary<Guid, HashSet<Guid>> adjacency,
-        Guid homeId)
-    {
-        var hostnames = servers.ToDictionary(server => server.Id, server => server.Hostname);
-        var (depths, _) = BreadthFirst(adjacency, hostnames, homeId);
-
-        var layers = depths
-            .GroupBy(pair => pair.Value)
-            .OrderBy(group => group.Key)
-            .Select(group => group.Select(pair => pair.Key).ToList())
-            .ToList();
-        var maxDepth = layers.Count - 1;
-        var maxLayerCount = layers.Count == 0 ? 0 : layers.Max(layer => layer.Count);
-
-        // Initial order: previously ranked servers keep their relative order;
-        // new servers append by hostname and are placed by the sweeps below.
-        foreach (var layer in layers)
-        {
-            var known = layer
-                .Where(id => stableRanks.ContainsKey(id))
-                .OrderBy(id => stableRanks[id])
-                .ThenBy(id => hostnames[id], StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            var unknown = layer
-                .Where(id => !stableRanks.ContainsKey(id))
-                .OrderBy(id => hostnames[id], StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            layer.Clear();
-            layer.AddRange(known);
-            layer.AddRange(unknown);
-        }
-
-        for (var round = 0; round < 2; round++)
-        {
-            for (var layerIndex = 1; layerIndex < layers.Count; layerIndex++)
-                ReorderByBarycentre(layers[layerIndex], layers[layerIndex - 1], adjacency, hostnames);
-            for (var layerIndex = layers.Count - 2; layerIndex >= 0; layerIndex--)
-                ReorderByBarycentre(layers[layerIndex], layers[layerIndex + 1], adjacency, hostnames);
-        }
-
-        var positions = new Dictionary<Guid, (double X, double Y)>();
-        var layerById = new Dictionary<Guid, int>();
-        for (var layerIndex = 0; layerIndex < layers.Count; layerIndex++)
-        {
-            var layer = layers[layerIndex];
-            var startY = WorldTop + (maxLayerCount - layer.Count) * LayerPitchY / 2.0;
-            for (var index = 0; index < layer.Count; index++)
-            {
-                var id = layer[index];
-                positions[id] = (80 + layerIndex * LayerSpacing, startY + index * LayerPitchY);
-                layerById[id] = layerIndex;
-                stableRanks[id] = index;
-            }
-        }
-
-        var trayIds = servers
-            .Where(server => !depths.ContainsKey(server.Id))
-            .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
-            .Select(server => server.Id)
-            .ToList();
-        var trayBounds = new Rect();
-        if (trayIds.Count > 0)
-        {
-            var layerAreaWidth = Math.Max(800, (maxDepth + 1) * LayerSpacing);
-            var columns = Math.Max(1, (int)(layerAreaWidth / TrayPitchX));
-            var rows = (int)Math.Ceiling(trayIds.Count / (double)columns);
-            var trayX = 64;
-            var trayY = WorldTop + maxLayerCount * LayerPitchY + 40;
-            trayBounds = new Rect(trayX, trayY, columns * TrayPitchX + 32, 40 + rows * TrayPitchY + 16);
-
-            for (var index = 0; index < trayIds.Count; index++)
-            {
-                var column = index % columns;
-                var row = index / columns;
-                positions[trayIds[index]] = (trayX + 16 + column * TrayPitchX, trayY + 36 + row * TrayPitchY);
-                layerById[trayIds[index]] = -1;
-            }
-        }
-
-        return new LayoutResult(positions, layerById, trayBounds);
-    }
-
-    private static void ReorderByBarycentre(
-        List<Guid> layer,
-        List<Guid> referenceLayer,
-        Dictionary<Guid, HashSet<Guid>> adjacency,
-        IReadOnlyDictionary<Guid, string> hostnames)
-    {
-        if (layer.Count < 2) return;
-
-        var referenceIndex = referenceLayer
-            .Select((id, index) => (id, index))
-            .ToDictionary(pair => pair.id, pair => pair.index);
-        var currentIndex = layer
-            .Select((id, index) => (id, index))
-            .ToDictionary(pair => pair.id, pair => pair.index);
-
-        var keys = new Dictionary<Guid, double>();
-        foreach (var id in layer)
-        {
-            var neighbourIndices = adjacency[id]
-                .Where(referenceIndex.ContainsKey)
-                .Select(id2 => referenceIndex[id2])
-                .OrderBy(index => index)
-                .ToList();
-            keys[id] = neighbourIndices.Count == 0
-                ? currentIndex[id]
-                : neighbourIndices.Count % 2 == 1
-                    ? neighbourIndices[neighbourIndices.Count / 2]
-                    : (neighbourIndices[neighbourIndices.Count / 2 - 1] + neighbourIndices[neighbourIndices.Count / 2]) / 2.0;
-        }
-
-        layer.Sort((a, b) =>
-        {
-            var byKey = keys[a].CompareTo(keys[b]);
-            if (byKey != 0) return byKey;
-            var byCurrent = currentIndex[a].CompareTo(currentIndex[b]);
-            if (byCurrent != 0) return byCurrent;
-            return string.Compare(hostnames[a], hostnames[b], StringComparison.OrdinalIgnoreCase);
-        });
-    }
 
     /// <summary>
     /// Read-only gesture set for the graph editor: panning (right/middle/Space)
@@ -1301,6 +968,9 @@ public partial class NetworkMapNodeViewModel : ObservableObject
 
     /// <summary>BFS layer from home; -1 when the server is unreachable from home (tray).</summary>
     public int LayerIndex { get; init; } = -1;
+
+    /// <summary>Core's answer to whether a Connect to this server would be accepted right now.</summary>
+    public bool CanConnect { get; init; }
 
     public bool IsInTray => LayerIndex < 0;
 

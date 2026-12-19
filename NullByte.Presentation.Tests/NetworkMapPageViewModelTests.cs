@@ -926,6 +926,7 @@ public sealed class NetworkMapPageViewModelTests
             ProgramOwned = programOwned;
             ServersData = StandardServers(archiveBackdoor, asymmetric).ToList();
             currentId = Ids["n00dles"];
+            ServersData = WithConnectEligibility(ServersData);
             RefreshCurrentView();
         }
 
@@ -958,26 +959,43 @@ public sealed class NetworkMapPageViewModelTests
 
         public void SetServers(IEnumerable<NetworkServerSummaryView> servers)
         {
-            ServersData = servers.ToList();
+            ServersData = WithConnectEligibility(servers);
             RefreshCurrentView();
         }
 
         public void SetCurrentServer(string hostname)
         {
             currentId = IdOf(hostname);
-            ServersData = ServersData
-                .Select(server => server with { IsCurrent = server.Id == currentId })
-                .ToList();
+            ServersData = WithConnectEligibility(ServersData
+                .Select(server => server with { IsCurrent = server.Id == currentId }));
             RefreshCurrentView();
         }
 
         public void AddServer(string hostname, IEnumerable<string> links)
         {
             ServersData.Add(Server(hostname, links));
+            ServersData = WithConnectEligibility(ServersData);
             RefreshCurrentView();
         }
 
         public Guid IdFor(string hostname) => IdOf(hostname);
+
+        /// <summary>Stands in for Core: a server can be connected to when it is not the current one and is either backdoored or linked to it.</summary>
+        private List<NetworkServerSummaryView> WithConnectEligibility(IEnumerable<NetworkServerSummaryView> servers)
+        {
+            var list = servers.ToList();
+            var current = list.FirstOrDefault(server => server.Id == currentId);
+            return list
+                .Select(server => server with
+                {
+                    CanConnect = current is not null
+                        && server.Id != currentId
+                        && (server.HasBackdoor
+                            || current.ConnectedDiscoveredServerIds.Contains(server.Id)
+                            || server.ConnectedDiscoveredServerIds.Contains(currentId)),
+                })
+                .ToList();
+        }
 
         private void RefreshCurrentView() => currentView = new(
             0, ServersData.Count,

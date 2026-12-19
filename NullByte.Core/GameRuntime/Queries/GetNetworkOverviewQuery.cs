@@ -9,6 +9,7 @@ internal sealed class GetNetworkOverviewQueryHandler : IGameQueryHandler<GetNetw
     public NetworkOverviewView Handle(GetNetworkOverviewQuery query, NullByte.Domain.GameState state)
     {
         var discovered = state.Player.DiscoveredServerIds.ToHashSet();
+        var currentServerId = state.Player.CurrentServerId;
         var servers = state.Network.Servers
             .Where(server => discovered.Contains(server.Id))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
@@ -24,7 +25,11 @@ internal sealed class GetNetworkOverviewQueryHandler : IGameQueryHandler<GetNetw
                 server.HasRootAccess,
                 server.HasBackdoor,
                 server.OpenedPorts.Count,
-                server.RequiredPorts))
+                server.RequiredPorts,
+                // Mirrors the acceptance rules of ConnectCommandHandler for a discovered target.
+                currentServerId is { } currentId
+                    && server.Id != currentId
+                    && (server.HasBackdoor || state.Network.AreConnected(currentId, server.Id))))
             .ToImmutableArray();
 
         return new NetworkOverviewView(servers.Length, servers);

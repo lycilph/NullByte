@@ -42,6 +42,8 @@ public abstract partial class GamePageViewModelBase : ObservableObject, IDisposa
     /// <summary>True while the page is visible and not disposed.</summary>
     protected bool IsActive => isActive && Volatile.Read(ref disposed) == 0;
 
+    protected bool IsDisposed => Volatile.Read(ref disposed) != 0;
+
     /// <summary>Set to true to receive <see cref="OnGameEvent"/>. Pages that ignore events skip the subscription.</summary>
     protected virtual bool ObservesEvents => false;
 
@@ -49,6 +51,7 @@ public abstract partial class GamePageViewModelBase : ObservableObject, IDisposa
     {
         if (Volatile.Read(ref disposed) != 0 || isActive) return;
         isActive = true;
+        OnActivating();
 
         var context = new DispatcherSynchronizationContext(Dispatcher);
         var name = GetType().Name;
@@ -83,6 +86,14 @@ public abstract partial class GamePageViewModelBase : ObservableObject, IDisposa
         isActive = false;
         subscription?.Dispose();
         subscription = null;
+    }
+
+    /// <summary>
+    /// Called on the UI thread at the start of every activation, before the page subscribes. Reset per-visit
+    /// state here; it is not called when the game is replaced while the page stays active.
+    /// </summary>
+    protected virtual void OnActivating()
+    {
     }
 
     /// <summary>

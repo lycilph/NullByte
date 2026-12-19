@@ -8,6 +8,11 @@ public sealed record PlayerProfileView(
     string CurrentDirectory,
     ImmutableArray<Guid> DiscoveredServerIds);
 
+/// <summary>
+/// A discovered server in the network overview. <paramref name="CanConnect"/> is Core's authoritative answer to
+/// "would a Connect command to this server be accepted right now" (not the current server, and either backdoored
+/// or directly linked to the current server); presentation only explains the reason.
+/// </summary>
 public sealed record NetworkServerSummaryView(
     Guid Id,
     string Hostname,
@@ -16,7 +21,8 @@ public sealed record NetworkServerSummaryView(
     bool HasRootAccess = false,
     bool HasBackdoor = false,
     int OpenedPortCount = 0,
-    int RequiredPortCount = 0);
+    int RequiredPortCount = 0,
+    bool CanConnect = false);
 
 public sealed record NetworkOverviewView(
     int DiscoveredServerCount,

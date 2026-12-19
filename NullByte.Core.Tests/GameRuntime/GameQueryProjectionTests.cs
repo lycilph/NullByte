@@ -193,6 +193,45 @@ public sealed class GameQueryProjectionTests
         Assert.Equal(200, botnetConfiguration.MaximumLevel);
         Assert.Equal("Upgrade RAM", botnetConfiguration.RamUpgradeLabel);
     }
+    [Fact]
+    public async Task NetworkOverview_CanConnect_FollowsConnectCommandAcceptanceRules()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var homeId = new ServerId(Guid.NewGuid());
+        var adjacentId = new ServerId(Guid.NewGuid());
+        var farId = new ServerId(Guid.NewGuid());
+        var farBackdoorId = new ServerId(Guid.NewGuid());
+        var network = new Network();
+        network.AddServer(new Server(homeId, "home", 0, 0, 1, 1, 8, hasRootAccess: true));
+        network.AddServer(new Server(adjacentId, "adjacent", 100, 1_000, 2, 2, 4));
+        network.AddServer(new Server(farId, "far", 100, 1_000, 2, 2, 4));
+        network.AddServer(new Server(farBackdoorId, "far-backdoor", 100, 1_000, 2, 2, 4, hasBackdoor: true));
+        network.Connect(homeId, adjacentId);
+        network.Connect(adjacentId, farId);
+        network.Connect(farId, farBackdoorId);
+
+        var player = new Player(25, homeId);
+        player.DiscoverServer(adjacentId);
+        player.DiscoverServer(farId);
+        player.DiscoverServer(farBackdoorId);
+
+        var queryHandlers = new GameQueryHandlerRegistry();
+        queryHandlers.Register(new GetNetworkOverviewQueryHandler());
+        await using var game = new Game(
+            new GameState(player, network, DateTimeOffset.UtcNow, new VirtualFileSystem(), new Botnet()),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            queryHandlers: queryHandlers, activityCatalog: ActivityCatalog.Empty);
+
+        var overview = await game.QueryAsync(new GetNetworkOverviewQuery(), cancellationToken);
+
+        var byHostname = overview.DiscoveredServers.ToDictionary(server => server.Hostname);
+        Assert.False(byHostname["home"].CanConnect);          // current server
+        Assert.True(byHostname["adjacent"].CanConnect);       // directly linked
+        Assert.False(byHostname["far"].CanConnect);           // not adjacent, no backdoor
+        Assert.True(byHostname["far-backdoor"].CanConnect);   // backdoor works from anywhere
+    }
+
     private sealed class CallbackObserver<T>(Action<T> onNext) : IObserver<T>
     {
         public void OnNext(T value) => onNext(value);
