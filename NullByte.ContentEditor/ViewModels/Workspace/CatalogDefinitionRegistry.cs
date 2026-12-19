@@ -55,7 +55,6 @@ public static class CatalogDefinitionRegistry
                 new("HACKING LEVEL", nameof(CatalogRow.Level), 0.9),
                 new("RAM", nameof(CatalogRow.Ram), 0.7),
                 new("PORTS", nameof(CatalogRow.Ports), 1.2),
-                new("CONNECTIONS", nameof(CatalogRow.Connections), 1.2),
                 new("STATE", nameof(CatalogRow.State), 0.9),
                 new("VALIDATION", nameof(CatalogRow.Validation), 1.4)
             ],
@@ -91,7 +90,6 @@ public static class CatalogDefinitionRegistry
             [
                 new("FROM", nameof(CatalogRow.Primary), 1.2),
                 new("TO", nameof(CatalogRow.Secondary), 1.2),
-                new("CONNECTION", nameof(CatalogRow.Connections), 1.4),
                 new("STATE", nameof(CatalogRow.State), 0.9),
                 new("VALIDATION", nameof(CatalogRow.Validation), 1.4)
             ],
