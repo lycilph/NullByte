@@ -95,6 +95,7 @@ public partial class WorkspaceViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectedRowSubtitle));
         Detail.Select(value);
+        ProgressionDetail.Select(value);
         selectedProblemPath = null;
         OnPropertyChanged(nameof(SelectedProblems));
         OnPropertyChanged(nameof(SelectedProblemPath));
