@@ -102,12 +102,12 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
                 Description = programDefinition.Description;
                 Price = programDefinition.Price.ToString(CultureInfo.InvariantCulture);
                 AddCondition(programDefinition.PurchaseCondition);
-                foreach (var capability in progression.Capabilities ?? [])
-                    if (capability is not null)
+                foreach (var grantedCapability in progression.Capabilities ?? [])
+                    if (grantedCapability is not null)
                         CapabilityGrants.Add(new CapabilityGrantOptionViewModel(
-                            capability.Id,
-                            capability.Name,
-                            programDefinition.GrantedCapabilityIds?.Contains(capability.Id, StringComparer.OrdinalIgnoreCase) == true,
+                            grantedCapability.Id,
+                            grantedCapability.Name,
+                            programDefinition.GrantedCapabilityIds?.Contains(grantedCapability.Id, StringComparer.OrdinalIgnoreCase) == true,
                             Update));
                 foreach (var capabilityId in programDefinition.GrantedCapabilityIds ?? [])
                     if (!string.IsNullOrWhiteSpace(capabilityId))
