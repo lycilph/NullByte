@@ -542,3 +542,11 @@ The guarantee is persisted with progression state. Saves that do not contain the
 **Rationale:** External integrations must not provide a way to execute scripts on remote servers that the player has discovered but has not connected to. This mirrors the in-game connection requirement and keeps the rule enforced by authoritative game state rather than relying on extension-side checks.
 
 **Consequences:** A request targeting a discovered but non-current server is rejected with script-run-not-connected and no process is launched. The integration may still browse and edit files on discovered servers as before. IntegrationRestrictedActorPolicy remains focused on actor-level command authorization; connection state is validated by the script-run command handler.
+
+## 61. Expose stable view and event streams on the game session
+
+**Decision:** `IGameSession` exposes `Views` and `Events`, which follow whichever game is active. A subscriber attaches to the current game's stream and is moved to the replacement game's stream when the session replaces its game; when it moves, `Views` first emits the new game's current view. Nothing is replayed on the initial subscription, and completion of one game's stream is not forwarded. The implementation lives in Core and uses only BCL types (decision 19). Workspace pages share `GamePageViewModelBase`, which subscribes to these streams once per activation and calls `OnGameBound` when the page activates or the game is replaced; `ActivityPageViewModelBase` derives from it.
+
+**Rationale:** About seventeen consumers repeated the same resubscribe-on-`Changed`, dispose and stale-game checks. Each copy was a place where a replacement could leave a page attached to a disposed game.
+
+**Consequences:** Pages no longer subscribe to `IGame.Views` directly or handle `Changed` themselves; they override `OnGameBound` only to load or reset state tied to one game. `Changed` remains for state that belongs to a specific runtime. `BotnetPageViewModel` is migrated; the remaining pages and the Core-side consumers (`RoutineDispatcher`, `TerminalSession`, `ScriptService`, `ExternalIntegrationApplication`) still use their own subscription handling and migrate one at a time.

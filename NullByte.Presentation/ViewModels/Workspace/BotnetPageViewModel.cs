@@ -2,42 +2,29 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Views;
 using System.Collections.ObjectModel;
-using System.Reactive.Linq;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 
 /// <summary>Presentation model for the independent botnet management page.</summary>
-public sealed partial class BotnetPageViewModel : ObservableObject, IDisposable
+public sealed partial class BotnetPageViewModel : GamePageViewModelBase
 {
-    private readonly IGameSession session;
-    private readonly Dispatcher dispatcher;
-    private IDisposable? gameSubscription;
     private BotnetConfigurationView? configuration;
     private BotnetStateView? botnetState;
-    private IGame? subscribedGame;
     private IGame? configurationGame;
-    private bool isActive;
-    private int disposed;
 
-    public BotnetPageViewModel(IGameSession session)
+    public BotnetPageViewModel(IGameSession session) : base(session)
     {
-        this.session = session ?? throw new ArgumentNullException(nameof(session));
-        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-        session.Changed += OnSessionChanged;
+        Status = "Botnet ready.";
     }
 
     [ObservableProperty] public partial int NodeCount { get; set; }
     [ObservableProperty] public partial double TotalEarned { get; set; }
     [ObservableProperty] public partial double ProductionPerSecond { get; set; }
     [ObservableProperty] public partial decimal NextNodeCost { get; set; }
-    [ObservableProperty] public partial decimal PlayerMoney { get; set; }
     [ObservableProperty] public partial bool CanPurchaseNode { get; set; }
-    [ObservableProperty] public partial string Status { get; set; } = "Botnet ready.";
 
     /// <summary>
     /// The collection and its item instances remain stable between simulation ticks.
@@ -45,32 +32,21 @@ public sealed partial class BotnetPageViewModel : ObservableObject, IDisposable
     /// </summary>
     public ObservableCollection<BotnetNodeViewModel> Nodes { get; } = [];
 
-
     [RelayCommand]
     private async Task PurchaseNodeAsync()
     {
-        var game = session.Current;
-        try
-        {
-            var result = await game.SubmitAsync(
-                new PurchaseBotnetNodeCommand(),
-                new Actor(ActorKind.Ui, string.Empty));
-            if (!ReferenceEquals(game, session.Current))
-            {
-                Status = "The active game changed before the purchase completed.";
-                return;
-            }
-            Status = result.IsSuccess
-                ? $"Node {result.Value!.NodeIndex + 1} purchased for ${result.Value.Cost:N2}."
-                : result.Message ?? "Node purchase was rejected.";
+        var game = Session.Current;
+        var result = await SubmitUiAsync(
+            new PurchaseBotnetNodeCommand(),
+            "The active game changed before the purchase completed.");
+        if (result is null) return;
 
-            if (result.IsSuccess)
-                await RefreshBotnetStateAsync(game);
-        }
-        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
-        {
-            Status = exception.Message;
-        }
+        Status = result.IsSuccess
+            ? $"Node {result.Value!.NodeIndex + 1} purchased for ${result.Value.Cost:N2}."
+            : result.Message ?? "Node purchase was rejected.";
+
+        if (result.IsSuccess)
+            await RefreshBotnetStateAsync(game);
     }
 
     [RelayCommand]
@@ -84,110 +60,50 @@ public sealed partial class BotnetPageViewModel : ObservableObject, IDisposable
 
     private async Task UpgradeAsync(int nodeIndex, BotnetUpgradeType kind)
     {
-        var game = session.Current;
-        try
-        {
-            var result = await game.SubmitAsync(
-                new UpgradeBotnetNodeCommand(nodeIndex, kind),
-                new Actor(ActorKind.Ui, string.Empty));
-            if (!ReferenceEquals(game, session.Current))
-            {
-                Status = "The active game changed before the upgrade completed.";
-                return;
-            }
-            Status = result.IsSuccess
-                ? $"Node {nodeIndex + 1}: {kind} upgraded for ${result.Value!.Cost:N2}."
-                : result.Message ?? "Upgrade was rejected.";
+        var game = Session.Current;
+        var result = await SubmitUiAsync(
+            new UpgradeBotnetNodeCommand(nodeIndex, kind),
+            "The active game changed before the upgrade completed.");
+        if (result is null) return;
 
-            if (result.IsSuccess)
-                await RefreshBotnetStateAsync(game);
-        }
-        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
-        {
-            Status = exception.Message;
-        }
+        Status = result.IsSuccess
+            ? $"Node {nodeIndex + 1}: {kind} upgraded for ${result.Value!.Cost:N2}."
+            : result.Message ?? "Upgrade was rejected.";
+
+        if (result.IsSuccess)
+            await RefreshBotnetStateAsync(game);
     }
 
-    public void Dispose()
+    protected override void OnGameBound(IGame game)
     {
-        if (Interlocked.Exchange(ref disposed, 1) != 0) return;
-        session.Changed -= OnSessionChanged;
-        isActive = false;
-        gameSubscription?.Dispose();
-        gameSubscription = null;
-    }
-
-    public void Activate()
-    {
-        if (Volatile.Read(ref disposed) != 0 || isActive) return;
-        isActive = true;
-        SubscribeToGame(session.Current);
-    }
-
-    public void Deactivate()
-    {
-        if (!isActive) return;
-        isActive = false;
-        gameSubscription?.Dispose();
-        gameSubscription = null;
-    }
-
-    private void OnSessionChanged(IGame game)
-    {
-        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
-        if (dispatcher.CheckAccess())
-            SubscribeToGame(game);
-        else
-            _ = dispatcher.BeginInvoke(() =>
-            {
-                if (ReferenceEquals(session.Current, game))
-                    SubscribeToGame(game);
-            });
-    }
-
-    private void SubscribeToGame(IGame game)
-    {
-        if (!isActive || !ReferenceEquals(session.Current, game))
-            return;
-
-        if (game is not IGameQueries queries)
-        {
-            System.Diagnostics.Trace.TraceError("The active game does not provide typed queries.");
-            return;
-        }
-
-        if (ReferenceEquals(subscribedGame, game) && gameSubscription is not null)
-            return;
-
-        gameSubscription?.Dispose();
-        subscribedGame = game;
         var loadConfiguration = !ReferenceEquals(configurationGame, game);
         if (loadConfiguration)
             configuration = null;
         botnetState = null;
-        gameSubscription = game.Views
-            .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
-            .Subscribe(_ => Refresh(), error => System.Diagnostics.Trace.TraceError("Botnet view stream failed: {0}", error));
+
         Refresh();
         if (loadConfiguration)
-            _ = LoadConfigurationAsync(game, queries);
-        _ = RefreshBotnetStateAsync(game, queries);
+            _ = LoadConfigurationAsync(game);
+        _ = RefreshBotnetStateAsync(game);
     }
 
-    private async Task LoadConfigurationAsync(IGame game, IGameQueries queries)
+    protected override void OnViewChanged(GameDynamicView view)
     {
+        base.OnViewChanged(view);
+        TotalEarned = view.BotnetTotalEarned;
+        CanPurchaseNode = botnetState is not null && PlayerMoney >= botnetState.NextNodeCost;
 
+        foreach (var node in Nodes)
+            node.UpdateAffordability(PlayerMoney);
+    }
+
+    private async Task LoadConfigurationAsync(IGame game)
+    {
         try
         {
-            var result = await queries.QueryAsync(new GetBotnetConfigurationQuery()).ConfigureAwait(false);
-            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
-                return;
-
-            _ = dispatcher.BeginInvoke(() =>
+            var result = await Session.Queries.QueryAsync(new GetBotnetConfigurationQuery()).ConfigureAwait(false);
+            await ApplyAsync(game, () =>
             {
-                if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
-                    return;
-
                 configuration = result;
                 configurationGame = game;
                 RefreshNodes();
@@ -199,40 +115,13 @@ public sealed partial class BotnetPageViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void Refresh()
-    {
-        if (Volatile.Read(ref disposed) != 0) return;
-
-        var view = session.Current.Current;
-        TotalEarned = view.BotnetTotalEarned;
-        PlayerMoney = view.PlayerMoney;
-        CanPurchaseNode = botnetState is not null && PlayerMoney >= botnetState.NextNodeCost;
-
-        foreach (var node in Nodes)
-            node.UpdateAffordability(PlayerMoney);
-    }
-
     private async Task RefreshBotnetStateAsync(IGame game)
-    {
-        if (game is not IGameQueries queries)
-            return;
-
-        await RefreshBotnetStateAsync(game, queries).ConfigureAwait(false);
-    }
-
-    private async Task RefreshBotnetStateAsync(IGame game, IGameQueries queries)
     {
         try
         {
-            var result = await queries.QueryAsync(new GetBotnetStateQuery()).ConfigureAwait(false);
-            if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current))
-                return;
-
-            await dispatcher.InvokeAsync(() =>
+            var result = await Session.Queries.QueryAsync(new GetBotnetStateQuery()).ConfigureAwait(false);
+            await ApplyAsync(game, () =>
             {
-                if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current))
-                    return;
-
                 botnetState = result;
                 NodeCount = result.NodeCount;
                 ProductionPerSecond = result.ProductionPerSecond;
@@ -246,6 +135,8 @@ public sealed partial class BotnetPageViewModel : ObservableObject, IDisposable
             System.Diagnostics.Trace.TraceError("Could not refresh botnet state: {0}", exception);
         }
     }
+
+    private void Refresh() => OnViewChanged(Session.Current.Current);
 
     private void RefreshNodes()
     {

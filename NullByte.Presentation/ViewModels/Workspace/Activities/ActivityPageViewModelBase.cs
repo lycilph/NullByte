@@ -1,13 +1,8 @@
-using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.GameRuntime.Views;
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace.Activities;
 
@@ -16,41 +11,16 @@ namespace NullByte.ViewModels.Workspace.Activities;
 /// published game view for values that change every tick and reloads its configuration when the game
 /// publishes <see cref="ActivityConfigurationChangedEvent"/> (skill level, employment or rank changes).
 /// </summary>
-public abstract partial class ActivityPageViewModelBase : ObservableObject, IDisposable
+public abstract class ActivityPageViewModelBase : GamePageViewModelBase
 {
-    private IDisposable? subscription;
-    private volatile bool isActive;
     private int refreshRunning;
     private int refreshRequested;
-    private int disposed;
 
-    protected ActivityPageViewModelBase(IGameSession session)
+    protected ActivityPageViewModelBase(IGameSession session) : base(session)
     {
-        Session = session ?? throw new ArgumentNullException(nameof(session));
-        Dispatcher = Application.Current?.Dispatcher ?? System.Windows.Threading.Dispatcher.CurrentDispatcher;
-        session.Changed += OnSessionChanged;
     }
 
-    [ObservableProperty] public partial string Status { get; set; } = "";
-    [ObservableProperty] public partial decimal PlayerMoney { get; set; }
-
-    protected IGameSession Session { get; }
-    protected Dispatcher Dispatcher { get; }
-
-    public void Activate()
-    {
-        if (Volatile.Read(ref disposed) != 0 || isActive) return;
-        isActive = true;
-        Subscribe(Session.Current);
-    }
-
-    public void Deactivate()
-    {
-        if (!isActive) return;
-        isActive = false;
-        subscription?.Dispose();
-        subscription = null;
-    }
+    protected override bool ObservesEvents => true;
 
     /// <summary>
     /// Reloads the page's data. Requests made while a load is running are coalesced into one more load
@@ -67,7 +37,7 @@ public abstract partial class ActivityPageViewModelBase : ObservableObject, IDis
             {
                 while (Interlocked.Exchange(ref refreshRequested, 0) == 1)
                 {
-                    if (Volatile.Read(ref disposed) != 0 || !isActive) break;
+                    if (!IsActive) break;
 
                     try
                     {
@@ -86,77 +56,24 @@ public abstract partial class ActivityPageViewModelBase : ObservableObject, IDis
         }
     }
 
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref disposed, 1) != 0) return;
-        Session.Changed -= OnSessionChanged;
-        isActive = false;
-        subscription?.Dispose();
-        subscription = null;
-    }
-
-    /// <summary>Queries what the page needs and hands the result to <see cref="ApplyAsync"/>.</summary>
+    /// <summary>Queries what the page needs and hands the result to <see cref="GamePageViewModelBase.ApplyAsync"/>.</summary>
     protected abstract Task LoadAsync(IGame game, IGameQueries queries);
 
-    protected virtual void OnViewChanged(GameDynamicView view) => PlayerMoney = view.PlayerMoney;
+    protected override void OnGameBound(IGame game) => RequestRefresh();
 
-    /// <summary>Runs <paramref name="apply"/> on the UI thread unless the page was deactivated or the game was replaced.</summary>
-    protected async Task ApplyAsync(IGame game, Action apply)
+    protected override void OnGameEvent(GameEvent gameEvent)
     {
-        if (!CanApply(game)) return;
-        await Dispatcher.InvokeAsync(() =>
-        {
-            if (CanApply(game)) apply();
-        });
+        if (gameEvent is ActivityConfigurationChangedEvent)
+            RequestRefresh();
     }
 
     protected async Task SubmitAsync(ICommand<string> command, string fallbackMessage)
     {
-        var game = Session.Current;
-        try
-        {
-            var result = await game.SubmitAsync(command, new Actor(ActorKind.Ui, string.Empty));
-            if (!ReferenceEquals(game, Session.Current))
-            {
-                Status = "The active game changed before the request completed.";
-                return;
-            }
+        var result = await SubmitUiAsync(command, "The active game changed before the request completed.");
+        if (result is null) return;
 
-            Status = result.IsSuccess ? result.Value! : result.Message ?? fallbackMessage;
-        }
-        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
-        {
-            Status = exception.Message;
-        }
+        Status = result.IsSuccess ? result.Value! : result.Message ?? fallbackMessage;
     }
-
-    private bool CanApply(IGame game) =>
-        Volatile.Read(ref disposed) == 0 && isActive && ReferenceEquals(game, Session.Current);
 
     private void RequestRefresh() => _ = RefreshAsync();
-
-    private void OnSessionChanged(IGame game)
-    {
-        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
-        if (Dispatcher.CheckAccess()) Subscribe(game);
-        else _ = Dispatcher.BeginInvoke(() => Subscribe(game));
-    }
-
-    private void Subscribe(IGame game)
-    {
-        if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, Session.Current)) return;
-
-        subscription?.Dispose();
-        var context = new DispatcherSynchronizationContext(Dispatcher);
-        subscription = new CompositeDisposable(
-            game.Views
-                .ObserveOn(context)
-                .Subscribe(OnViewChanged, error => System.Diagnostics.Trace.TraceError("Activity view stream failed: {0}", error)),
-            game.Events
-                .OfType<ActivityConfigurationChangedEvent>()
-                .ObserveOn(context)
-                .Subscribe(_ => RequestRefresh(), error => System.Diagnostics.Trace.TraceError("Activity event stream failed: {0}", error)));
-        OnViewChanged(game.Current);
-        RequestRefresh();
-    }
 }

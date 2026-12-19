@@ -1,3 +1,5 @@
+using NullByte.Core.GameRuntime.Events;
+using NullByte.Core.GameRuntime.Views;
 using System.Diagnostics;
 
 namespace NullByte.Core.GameRuntime.Sessions;
@@ -16,12 +18,18 @@ public sealed class GameSession : IGameSession
     {
         ArgumentNullException.ThrowIfNull(initialGame);
         current = initialGame;
+        Views = new GameSessionStream<GameDynamicView>(this, game => game.Views, game => game.Current);
+        Events = new GameSessionStream<GameEvent>(this, game => game.Events);
     }
 
     public IGame Current => Volatile.Read(ref current);
 
     public IGameQueries Queries => Current as IGameQueries
         ?? throw new InvalidOperationException("The active game runtime does not provide typed queries.");
+
+    public IObservable<GameDynamicView> Views { get; }
+
+    public IObservable<GameEvent> Events { get; }
 
     public event Action<IGame>? Changed;
 
