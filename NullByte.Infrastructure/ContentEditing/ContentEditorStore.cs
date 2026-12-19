@@ -5,6 +5,8 @@ using NullByte.Content.Narrative;
 using NullByte.Content.Network;
 using NullByte.Content.Progression;
 using NullByte.Infrastructure.Content;
+using NullByte.Core.Gameplay;
+using System.Reflection;
 
 namespace NullByte.Infrastructure.ContentEditing;
 
@@ -49,6 +51,20 @@ public sealed class ContentEditorStore
             LoadFile<ImageCatalogContentDefinition>("images")
         ];
         return new ContentEditorLoadResult(root, files);
+    }
+
+    /// <summary>Returns the authoritative code-owned gameplay fact ids and payload fields.</summary>
+    public static IReadOnlyList<ContentFactVocabularyEntry> GetFactVocabulary()
+    {
+        var vocabulary = new GameFactVocabulary();
+        return typeof(NullByte.Domain.Facts.GameFactIds)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+            .Select(field => field.GetRawConstantValue() as string)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => new ContentFactVocabularyEntry(id!, vocabulary.GetPayloadFields(id!)))
+            .OrderBy(item => item.Id, StringComparer.Ordinal)
+            .ToArray();
     }
 
     /// <summary>Runs the canonical network validator for the editor's current in-memory definition.</summary>
