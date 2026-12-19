@@ -6,7 +6,16 @@ public partial class WorkspaceViewModel
 
     private void InitializeDetail()
     {
-        Detail = new NetworkDetailViewModel(contentSession, RefreshRows);
+        Detail = new NetworkDetailViewModel(contentSession, RefreshRows, NavigateToCatalogItem);
+    }
+
+    private void NavigateToCatalogItem(string category, string itemId)
+    {
+        SelectCategoryCommand.Execute(category);
+        var row = FilteredRows.FirstOrDefault(item =>
+            item.Id.Equals(itemId, StringComparison.OrdinalIgnoreCase));
+        if (row is not null)
+            SelectedRow = row;
     }
 
     public void RefreshFromWorkingCopy() => RefreshRows();
