@@ -242,11 +242,13 @@ public partial class WorkspaceViewModel : ObservableObject
 
     private IReadOnlyList<CatalogRow> GetCurrentRows()
     {
-        if (contentSession is not null
-            && SelectedCategory is "Capabilities" or "Programs" or "Systems" or "Milestones"
-            && contentSession.WorkingCopy.Files.TryGetValue("progression", out var progressionDraft)
-            && progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
-            return GetProgressionRows(progression);
+        if (contentSession is not null && SelectedCategory is "Capabilities" or "Programs" or "Systems" or "Milestones")
+        {
+            if (contentSession.WorkingCopy.Files.TryGetValue("progression", out var progressionDraft)
+                && progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
+                return GetProgressionRows(progression);
+            return [];
+        }
 
         if (contentSession is null || !IsNetworkCatalog)
             return catalogs.TryGetValue(SelectedCategory, out var sampleRows) ? sampleRows : [];
