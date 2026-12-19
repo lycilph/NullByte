@@ -41,6 +41,10 @@ public sealed class ProgressionCatalogDetailViewModelTests
         detail.FactId = "server.hack-completed";
         detail.AddFilterCommand.Execute(null);
         detail.Filters[0].Field = "succeeded";
+        Assert.Equal(new[] { "equals", "notEquals" }, detail.Filters[0].Operators);
+        detail.Filters[0].Field = "moneyTransferred";
+        Assert.Contains("greaterThan", detail.Filters[0].Operators);
+        detail.Filters[0].Field = "succeeded";
         detail.Filters[0].FilterOperator = "equals";
         detail.Filters[0].ValueText = "true";
         detail.CapabilityOptions.Single(option => option.Id == "cap.inspect").IsSelected = true;
