@@ -25,9 +25,10 @@ public sealed record ScriptRunResult(
 }
 
 /// <summary>
-/// Compiles and executes player C# scripts off the game loop. Script gameplay calls go only
-/// through <see cref="IGame"/> as <c>Actor.Script(scriptId)</c>; stopping a script submits
-/// <see cref="CancelOwnedOperationsCommand"/> for that actor.
+/// Compiles and executes player C# scripts off the game loop and off the caller's
+/// synchronization context, so a UI thread never compiles or runs script code. Script
+/// gameplay calls go only through <see cref="IGame"/> as <c>Actor.Script(scriptId)</c>;
+/// stopping a script submits <see cref="CancelOwnedOperationsCommand"/> for that actor.
 /// </summary>
 public sealed class ScriptHost
 {
@@ -49,6 +50,23 @@ public sealed class ScriptHost
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(output);
 
+        if (cancellationToken.IsCancellationRequested)
+            return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
+
+        // Compilation and script code are CPU-bound and the script's own awaits would otherwise
+        // resume on the caller's context (the WPF dispatcher for terminal runs). Start the whole
+        // run on the thread pool so neither compilation nor execution ever touches the UI thread.
+        return await Task.Run(
+            () => RunCoreAsync(scriptId, source, output, cancellationToken),
+            CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private async Task<ScriptRunResult> RunCoreAsync(
+        string scriptId,
+        string source,
+        Action<string> output,
+        CancellationToken cancellationToken)
+    {
         if (cancellationToken.IsCancellationRequested)
             return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
 

@@ -4,6 +4,7 @@ using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Views;
 using NullByte.Scripting.Tests.Infrastructure;
+using System.Globalization;
 
 namespace NullByte.Scripting.Tests;
 
@@ -106,6 +107,37 @@ public sealed class ScriptHostTests
 
         Assert.Equal(ScriptRunStatus.Failed, result.Status);
         Assert.Contains("boom", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_CalledOnSynchronizationContext_RunsScriptOffCallerThread()
+    {
+        using var runtime = TestRuntime.Create(new FakeTimeProvider());
+        var host = new ScriptHost(runtime);
+        var output = new List<string>();
+        var callerThreadId = Environment.CurrentManagedThreadId;
+        const string source = """
+            nb.Print($"{Environment.CurrentManagedThreadId}:{SynchronizationContext.Current is null}");
+            """;
+
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
+        Task<ScriptRunResult> run;
+        try
+        {
+            run = host.RunAsync("script-thread", source, output.Add, TestCancellation);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        var result = await run.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+
+        Assert.True(result.Succeeded);
+        var parts = Assert.Single(output).Split(':');
+        Assert.NotEqual(callerThreadId, int.Parse(parts[0], CultureInfo.InvariantCulture));
+        Assert.Equal("True", parts[1]);
     }
 
     [Fact]
