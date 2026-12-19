@@ -157,7 +157,8 @@ public sealed record GameSetup
             [
                 new InitialFile("home", "readme.txt", readme),
                 new InitialFile("home", "notes/boot.txt", bootNote),
-                new InitialFile("home", "scripts/hello.cs", helloScript)
+                new InitialFile("home", "scripts/hello.cs", helloScript),
+                new InitialFile("n00dles", "hello.cs", helloScript)
             ],
             RandomSeed = 0
         };

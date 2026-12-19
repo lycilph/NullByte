@@ -72,7 +72,7 @@ Stage 2 implements the first playable slice:
 - Simulation commands: `SetSimulationSpeedCommand`, `SetPausedCommand`. Speed is valid from 0.1 to 100; pause freezes accumulation and timed operations.
 - `GameView` now contains `PlayerView` (money, current/home server, directory, hacking level/experience) and `OperationsView` (active timed operation progress). Larger or on-demand data stays behind typed queries.
 
-The WPF terminal adapter (`NullByte.Presentation/Terminal/CommandTerminal.cs`) parses terminal input and dispatches these commands/queries through `IGame`, formatting immediate results and asynchronous event notifications such as hack completion without reading mutable Core state. Its `run <path>` command loads a script from the current server's virtual filesystem and runs it through `ScriptHost`.
+The WPF terminal adapter (`NullByte.Presentation/Terminal/CommandTerminal.cs`) parses terminal input and dispatches these commands/queries through `IGame`, formatting immediate results and asynchronous notifications such as skill level-ups without reading mutable Core state. `hack` blocks the terminal until its timed operation completes or is canceled. Its `run <path>` command loads a script from the current server's virtual filesystem, starts it in the background through `ScriptHost`, and publishes script output, diagnostics and failures through the terminal's `Notifications` stream so the terminal stays responsive.
 
 ### Scripting validation slice (implemented)
 

@@ -5,10 +5,10 @@ The WPF shell was scaffolded in stage 1, gained the first playable terminal UI i
 ## Implemented shell (stage 2 + scripting slice)
 
 - `App.xaml.cs` is the composition root: creates `GameRuntime`, constructs `ScriptHost`, `CommandTerminal` and `MainWindowViewModel`, shows `MainWindow`, and disposes subscriptions and the runtime on exit.
-- `Terminal/CommandTerminal.cs` is WPF-free. It parses terminal input, dispatches typed Core commands/queries via `IGame` with `Actor.Terminal`, formats immediate results, and exposes an Rx `Notifications` stream for asynchronous event messages such as hack completion and skill level-ups. `run <path>` reads a script from the current server's filesystem, executes it through `ScriptHost`, and formats script output and diagnostics.
+- `Terminal/CommandTerminal.cs` is WPF-free. It parses terminal input, dispatches typed Core commands/queries via `IGame` with `Actor.Terminal`, formats immediate results, and exposes an Rx `Notifications` stream for asynchronous messages such as skill level-ups and background script output. `hack` blocks the terminal until its timed operation completes or is canceled and returns the formatted result. `run <path>` reads a script from the current server's filesystem, starts it in the background through `ScriptHost`, and returns immediately; script output and diagnostics arrive through the same notifications stream.
 - `ViewModels/MainWindowViewModel.cs` owns observable terminal history, input text, player/clock status and active-operation text. It subscribes to `IGame.Views` and terminal notifications and marshals updates onto the UI synchronization context.
 - `MainWindow.xaml` displays player/clock status, active operations, terminal output history and an input box with Enter-to-submit; code-behind only handles focus and auto-scrolling.
-- `NullByte.Presentation.Tests` covers the terminal adapter against a real runtime with a fake clock, including script output, diagnostics and waiting for a scripted hack to complete.
+- `NullByte.Presentation.Tests` covers the terminal adapter against a real runtime with a fake clock, including blocking manual hacks, non-blocking script execution, background output/diagnostics and waiting inside a script for a timed hack to complete.
 
 ## Rules
 

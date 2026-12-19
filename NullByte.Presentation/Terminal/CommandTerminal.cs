@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using System.Text;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
@@ -6,7 +8,6 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Scripting;
-using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Terminal;
 
@@ -18,6 +19,7 @@ public sealed class CommandTerminal
 {
     private readonly IGame game;
     private readonly ScriptHost scripts;
+    private readonly Subject<TerminalEntry> scriptNotifications = new();
     private long nextScriptId;
 
     public CommandTerminal(IGame game, ScriptHost scripts)
@@ -31,7 +33,8 @@ public sealed class CommandTerminal
     public IObservable<TerminalEntry> Notifications => game.Events
         .Select(CreateNotification)
         .Where(entry => entry is not null)
-        .Select(entry => entry!);
+        .Select(entry => entry!)
+        .Merge(scriptNotifications);
 
     public async Task<IReadOnlyList<TerminalEntry>> ExecuteAsync(
         string input,
@@ -81,20 +84,29 @@ public sealed class CommandTerminal
 
     private static TerminalEntry? CreateNotification(GameEvent gameEvent) => gameEvent switch
     {
-        HackCompleted hack when hack.Succeeded => new TerminalEntry(
-            $"Hack complete on {hack.TargetHostname}: stole ${hack.MoneyStolen.ToString("N2", CultureInfo.InvariantCulture)}, " +
-            $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
-            $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
-            TerminalEntryKind.Output),
-        HackCompleted hack => new TerminalEntry(
-            $"Hack failed on {hack.TargetHostname}: " +
-            $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
-            $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
-            TerminalEntryKind.System),
         SkillLevelGained skill => new TerminalEntry(
             $"Hacking level increased to {skill.NewLevel}.",
             TerminalEntryKind.System),
         _ => null
+    };
+
+    private static TerminalEntry FormatHackCompletion(HackCompleted hack) => hack.Succeeded
+        ? new TerminalEntry(
+            $"Hack complete on {hack.TargetHostname}: stole ${hack.MoneyStolen.ToString("N2", CultureInfo.InvariantCulture)}, " +
+            $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
+            $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
+            TerminalEntryKind.Output)
+        : new TerminalEntry(
+            $"Hack failed on {hack.TargetHostname}: " +
+            $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
+            $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
+            TerminalEntryKind.System);
+
+    private static bool IsOperationEvent(GameEvent gameEvent, long operationId) => gameEvent switch
+    {
+        HackCompleted hack => hack.OperationId == operationId,
+        OperationCanceled canceled => canceled.OperationId == operationId,
+        _ => false
     };
 
     private static List<string> Tokenize(string input)
@@ -235,18 +247,55 @@ public sealed class CommandTerminal
             return [Error("Threads must be an integer.")];
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Subscribe before dispatching so a completion or cancellation cannot be missed.
+        var gate = new object();
+        var bufferedEvents = new List<GameEvent>();
+        long? operationId = null;
+        var resolution = new TaskCompletionSource<GameEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        using var subscription = game.Events.Subscribe(gameEvent =>
+        {
+            if (gameEvent is not (HackCompleted or OperationCanceled))
+                return;
+
+            lock (gate)
+            {
+                if (operationId is null)
+                    bufferedEvents.Add(gameEvent);
+                else if (IsOperationEvent(gameEvent, operationId.Value))
+                    resolution.TrySetResult(gameEvent);
+            }
+        });
+
         var result = await game.SendAsync(new HackCommand(threads), Actor.Terminal, cancellationToken);
         if (!result.IsSuccess)
             return [Error(result.Message ?? "Hack failed to start.")];
 
-        var hack = result.Value!;
-        return
-        [
-            new(
-                $"Operation #{hack.OperationId} started: hack {hack.TargetHostname} " +
-                $"({hack.Duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)}s).",
-                TerminalEntryKind.Output)
-        ];
+        var started = result.Value!;
+        lock (gate)
+        {
+            operationId = started.OperationId;
+            foreach (var gameEvent in bufferedEvents)
+            {
+                if (IsOperationEvent(gameEvent, started.OperationId))
+                {
+                    resolution.TrySetResult(gameEvent);
+                    break;
+                }
+            }
+
+            bufferedEvents.Clear();
+        }
+
+        var resolved = await resolution.Task.WaitAsync(cancellationToken);
+        return resolved switch
+        {
+            HackCompleted completed => [FormatHackCompletion(completed)],
+            OperationCanceled canceled => [new($"Hack on {canceled.TargetHostname} canceled.", TerminalEntryKind.System)],
+            _ => []
+        };
     }
 
     private async Task<IReadOnlyList<TerminalEntry>> CancelAsync(List<string> arguments, CancellationToken cancellationToken)
@@ -403,34 +452,59 @@ public sealed class CommandTerminal
             return [Error($"File '{FormatPath(path)}' does not exist.")];
 
         var scriptId = $"script-{Interlocked.Increment(ref nextScriptId)}";
-        var output = new List<string>();
-        var result = await scripts.RunAsync(
-            scriptId,
-            file.Content,
-            line =>
-            {
-                lock (output)
-                    output.Add(line);
-            },
-            cancellationToken);
 
-        TerminalEntry[] outputEntries;
-        lock (output)
-            outputEntries = output.Select(line => new TerminalEntry(line, TerminalEntryKind.Output)).ToArray();
+        // Scripts run in the background so the terminal stays responsive; output and diagnostics
+        // arrive through Notifications. The start entry is published first to preserve ordering.
+        scriptNotifications.OnNext(new TerminalEntry(
+            $"Started {scriptId} from {FormatPath(path)}.",
+            TerminalEntryKind.System));
+        _ = RunScriptInBackgroundAsync(scriptId, file.Content, cancellationToken);
+        return [];
+    }
 
-        var diagnostics = result.Diagnostics
-            .Select(diagnostic => Error($"{diagnostic.Id} at line {diagnostic.Line}, column {diagnostic.Column}: {diagnostic.Message}"))
-            .ToArray();
-
-        return result.Status switch
+    private async Task RunScriptInBackgroundAsync(string scriptId, string source, CancellationToken cancellationToken)
+    {
+        try
         {
-            ScriptRunStatus.Succeeded when outputEntries.Length > 0 => outputEntries,
-            ScriptRunStatus.Succeeded => [new("Script finished with no output.", TerminalEntryKind.System)],
-            ScriptRunStatus.CompilationFailed when diagnostics.Length > 0 => diagnostics,
-            ScriptRunStatus.CompilationFailed => [Error(result.Error ?? "Script compilation failed.")],
-            ScriptRunStatus.Canceled => [.. outputEntries, new("Script canceled.", TerminalEntryKind.System)],
-            _ => [.. outputEntries, .. diagnostics, Error(result.Error ?? "Script failed.")]
-        };
+            var result = await scripts.RunAsync(
+                scriptId,
+                source,
+                line => scriptNotifications.OnNext(new TerminalEntry(line, TerminalEntryKind.Output)),
+                cancellationToken).ConfigureAwait(false);
+
+            PublishScriptResult(scriptId, result);
+        }
+        catch (Exception exception)
+        {
+            scriptNotifications.OnNext(Error($"{scriptId}: {exception.Message}"));
+        }
+    }
+
+    private void PublishScriptResult(string scriptId, ScriptRunResult result)
+    {
+        if (result.Diagnostics.Count > 0)
+        {
+            foreach (var diagnostic in result.Diagnostics)
+            {
+                scriptNotifications.OnNext(Error(
+                    $"{scriptId}: {diagnostic.Id} at line {diagnostic.Line}, column {diagnostic.Column}: {diagnostic.Message}"));
+            }
+
+            return;
+        }
+
+        switch (result.Status)
+        {
+            case ScriptRunStatus.Canceled:
+                scriptNotifications.OnNext(new TerminalEntry($"Script {scriptId} canceled.", TerminalEntryKind.System));
+                break;
+            case ScriptRunStatus.Failed:
+                scriptNotifications.OnNext(Error($"Script {scriptId} failed: {result.Error ?? "unknown error"}"));
+                break;
+            case ScriptRunStatus.CompilationFailed:
+                scriptNotifications.OnNext(Error($"{scriptId}: {result.Error ?? "Script compilation failed."}"));
+                break;
+        }
     }
 
     private async Task<IReadOnlyList<TerminalEntry>> SetSpeedAsync(List<string> arguments, CancellationToken cancellationToken)

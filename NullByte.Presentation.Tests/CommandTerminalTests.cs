@@ -148,14 +148,18 @@ public sealed class CommandTerminalTests
         await terminal.ExecuteAsync("scan", TestCancellation);
         await terminal.ExecuteAsync("connect n00dles", TestCancellation);
 
-        var hack = await terminal.ExecuteAsync("hack 2", TestCancellation);
-        Assert.Contains(hack, entry => entry.Text.Contains("Operation #1 started: hack n00dles", StringComparison.Ordinal));
+        var hack = terminal.ExecuteAsync("hack 2", TestCancellation);
+        await WaitForActiveOperationDurationAsync(runtime, TestCancellation);
+        Assert.False(hack.IsCompleted);
 
         var ops = await terminal.ExecuteAsync("ops", TestCancellation);
         Assert.Contains(ops, entry => entry.Text.Contains("#1 hack n00dles", StringComparison.Ordinal));
 
         var cancel = await terminal.ExecuteAsync("cancel 1", TestCancellation);
         Assert.Contains(cancel, entry => entry.Text == "Operation #1 canceled.");
+
+        var canceledHack = await hack.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        Assert.Contains(canceledHack, entry => entry.Kind == TerminalEntryKind.System && entry.Text == "Hack on n00dles canceled.");
 
         var cancelAgain = await terminal.ExecuteAsync("cancel 1", TestCancellation);
         Assert.Contains(cancelAgain, entry => entry.Kind == TerminalEntryKind.Error);
@@ -174,18 +178,33 @@ public sealed class CommandTerminalTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_RunScript_PrintsOutputAndFormatsRejection()
+    public async Task ExecuteAsync_RunScript_StartsInBackgroundAndPublishesOutput()
     {
         using var runtime = CreateRuntime();
         var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+        var started = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var hello = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var skipped = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = terminal.Notifications.Subscribe(entry =>
+        {
+            if (entry.Text.StartsWith("Started script-", StringComparison.Ordinal))
+                started.TrySetResult(entry);
+            else if (entry.Text.StartsWith("Hello from home:", StringComparison.Ordinal))
+                hello.TrySetResult(entry);
+            else if (entry.Text.StartsWith("Hack skipped:", StringComparison.Ordinal))
+                skipped.TrySetResult(entry);
+        });
 
         var listing = await terminal.ExecuteAsync("ls scripts", TestCancellation);
         Assert.Contains(listing, entry => entry.Text.Contains("hello.cs", StringComparison.Ordinal));
 
         var entries = await terminal.ExecuteAsync("run scripts/hello.cs", TestCancellation);
 
-        Assert.Contains(entries, entry => entry.Text == "Hello from home: $0, hacking level 1.");
-        Assert.Contains(entries, entry => entry.Text.StartsWith("Hack skipped:", StringComparison.Ordinal));
+        Assert.Empty(entries);
+        var startedEntry = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        Assert.Equal(TerminalEntryKind.System, startedEntry.Kind);
+        Assert.Equal("Hello from home: $0, hacking level 1.", (await hello.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation)).Text);
+        Assert.Contains("Hack skipped:", (await skipped.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation)).Text, StringComparison.Ordinal);
 
         var missing = await terminal.ExecuteAsync("run scripts/missing.cs", TestCancellation);
         Assert.Contains(missing, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("does not exist", StringComparison.Ordinal));
@@ -195,7 +214,29 @@ public sealed class CommandTerminalTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_RunScriptHack_WaitsForTimedCompletion()
+    public async Task ExecuteAsync_RunInvalidScript_PublishesDiagnosticError()
+    {
+        using var runtime = CreateRuntime();
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+        var failed = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = terminal.Notifications.Subscribe(entry =>
+        {
+            if (entry.Kind == TerminalEntryKind.Error)
+                failed.TrySetResult(entry);
+        });
+
+        var write = await terminal.ExecuteAsync("write bad.cs this is not valid C#;", TestCancellation);
+        Assert.Contains(write, entry => entry.Text == "Wrote /bad.cs.");
+        var run = await terminal.ExecuteAsync("run bad.cs", TestCancellation);
+        Assert.Empty(run);
+
+        var error = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        Assert.Contains("script-", error.Text, StringComparison.Ordinal);
+        Assert.Contains("CS", error.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_RunScriptHack_LeavesTerminalResponsiveWhileOperationWaits()
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
@@ -226,6 +267,15 @@ public sealed class CommandTerminalTests
             TestCancellation);
         Assert.True(write.IsSuccess);
 
+        var hello = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var hacked = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var notifications = terminal.Notifications.Subscribe(entry =>
+        {
+            if (entry.Text == "Hello from n00dles: $0.")
+                hello.TrySetResult(entry);
+            else if (entry.Text.StartsWith("Hacked n00dles for $", StringComparison.Ordinal))
+                hacked.TrySetResult(entry);
+        });
         var startedOperation = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Views.Subscribe(view =>
         {
@@ -233,19 +283,40 @@ public sealed class CommandTerminalTests
                 startedOperation.TrySetResult(view.Operations.Active[0].Duration);
         });
 
-        var scriptRun = terminal.ExecuteAsync("run hack.cs", TestCancellation);
+        var run = await terminal.ExecuteAsync("run hack.cs", TestCancellation);
+        Assert.Empty(run);
+
+        // The script is still waiting for its timed hack, so the terminal remains usable.
+        var status = await terminal.ExecuteAsync("status", TestCancellation);
+        Assert.Contains(status, entry => entry.Text == "Location: n00dles:/");
+        Assert.Equal("Hello from n00dles: $0.", (await hello.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation)).Text);
+
         var duration = await startedOperation.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         fakeTime.Advance(duration + TimeSpan.FromMilliseconds(50));
         await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
 
-        var entries = await scriptRun.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
-        Assert.Contains(entries, entry => entry.Text == "Hello from n00dles: $0.");
-        Assert.Contains(entries, entry => entry.Text.StartsWith("Hacked n00dles for $", StringComparison.Ordinal));
+        await hacked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         Assert.Empty(runtime.Current.Operations.Active);
     }
 
     [Fact]
-    public async Task Notifications_WhenHackCompletes_FormatsCompletionMessage()
+    public async Task ExecuteAsync_Hack_WhenRejectedOrMalformed_ReturnsError()
+    {
+        using var runtime = CreateRuntime();
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+
+        var invalid = await terminal.ExecuteAsync("hack many", TestCancellation);
+        Assert.Contains(invalid, entry => entry.Kind == TerminalEntryKind.Error && entry.Text == "Threads must be an integer.");
+
+        var usage = await terminal.ExecuteAsync("hack 1 2", TestCancellation);
+        Assert.Contains(usage, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("Usage", StringComparison.Ordinal));
+
+        var rejected = await terminal.ExecuteAsync("hack", TestCancellation);
+        Assert.Contains(rejected, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("cannot be hacked", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Hack_WaitsForTimedCompletionAndReturnsFormattedResult()
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
@@ -259,21 +330,36 @@ public sealed class CommandTerminalTests
             fakeTime,
             TaskPoolScheduler.Default);
         var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
-        var notification = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = terminal.Notifications.Subscribe(entry => notification.TrySetResult(entry));
-
         await terminal.ExecuteAsync("scan", TestCancellation);
         await terminal.ExecuteAsync("connect n00dles", TestCancellation);
-        var started = await terminal.ExecuteAsync("hack", TestCancellation);
-        Assert.Contains(started, entry => entry.Text.Contains("Operation #1 started", StringComparison.Ordinal));
 
-        fakeTime.Advance(TimeSpan.FromSeconds(10));
+        var hack = terminal.ExecuteAsync("hack", TestCancellation);
+        var duration = await WaitForActiveOperationDurationAsync(runtime, TestCancellation);
+        Assert.False(hack.IsCompleted);
+
+        fakeTime.Advance(duration + TimeSpan.FromMilliseconds(50));
         await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
 
-        var entry = await notification.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var entries = await hack.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var entry = Assert.Single(entries);
         Assert.Equal(TerminalEntryKind.Output, entry.Kind);
         Assert.Contains("Hack complete on n00dles: stole $", entry.Text, StringComparison.Ordinal);
         Assert.Contains("XP", entry.Text, StringComparison.Ordinal);
         Assert.Empty(runtime.Current.Operations.Active);
+    }
+
+    private static async Task<TimeSpan> WaitForActiveOperationDurationAsync(IGame game, CancellationToken cancellationToken)
+    {
+        var activeOperation = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = game.Views.Subscribe(view =>
+        {
+            if (!view.Operations.Active.IsDefaultOrEmpty)
+                activeOperation.TrySetResult(view.Operations.Active[0].Duration);
+        });
+        var current = game.Current;
+        if (!current.Operations.Active.IsDefaultOrEmpty)
+            activeOperation.TrySetResult(current.Operations.Active[0].Duration);
+
+        return await activeOperation.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
     }
 }
