@@ -1,13 +1,13 @@
-using System.Globalization;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
-using System.Text;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Scripting;
+using System.Globalization;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
+using System.Text;
 
 namespace NullByte.Presentation.Terminal;
 

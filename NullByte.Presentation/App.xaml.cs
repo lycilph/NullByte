@@ -1,9 +1,9 @@
-using System.Windows;
-using System.Windows.Threading;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace NullByte.Presentation;
 

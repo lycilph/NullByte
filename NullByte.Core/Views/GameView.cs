@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using NullByte.Core.Contracts;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Views;
 

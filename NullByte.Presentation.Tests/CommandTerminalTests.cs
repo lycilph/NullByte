@@ -1,4 +1,3 @@
-using System.Reactive.Concurrency;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
@@ -7,6 +6,7 @@ using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Scripting;
+using System.Reactive.Concurrency;
 
 namespace NullByte.Presentation.Tests;
 

@@ -1,6 +1,6 @@
-using System.Collections.Immutable;
 using NullByte.Core.Contracts;
 using NullByte.Core.Views;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;
 

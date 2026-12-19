@@ -1,12 +1,12 @@
-using System.Collections.Immutable;
-using System.Reflection;
-using System.Runtime.Loader;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 using NullByte.ScriptApi;
+using System.Collections.Immutable;
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Text;
 
 namespace NullByte.Scripting.Compilation;
 

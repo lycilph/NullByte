@@ -1,6 +1,5 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
-using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Views;
 

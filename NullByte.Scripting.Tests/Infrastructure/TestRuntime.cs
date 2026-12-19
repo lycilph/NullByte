@@ -1,6 +1,6 @@
-using System.Reactive.Concurrency;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Runtime;
+using System.Reactive.Concurrency;
 
 namespace NullByte.Scripting.Tests.Infrastructure;
 
