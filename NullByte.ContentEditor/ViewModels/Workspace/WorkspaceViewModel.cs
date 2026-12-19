@@ -96,6 +96,7 @@ public partial class WorkspaceViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedRowSubtitle));
         Detail.Select(value);
         ProgressionDetail.Select(value);
+        ProgressionCatalogDetail.Select(value);
         selectedProblemPath = null;
         OnPropertyChanged(nameof(SelectedProblems));
         OnPropertyChanged(nameof(SelectedProblemPath));
@@ -138,7 +139,9 @@ public partial class WorkspaceViewModel : ObservableObject
             "Servers" or "Connections" => contentSession is null
                 ? "network.json · presentation-only sample"
                 : "network.json · active content package",
-            "Milestones" or "Capabilities" or "Programs" or "Systems" => "Presentation-only sample · progression.json",
+            "Milestones" or "Capabilities" or "Programs" or "Systems" => contentSession is null
+                ? "progression.json · presentation-only sample"
+                : "progression.json · active content package",
             "Facilities" or "Courses" or "Companies" or "Crimes" => "Presentation-only sample · activities.json",
             "Balance settings" => "Presentation-only sample · balance.json",
             "Factions" => "Presentation-only sample · factions.json",
@@ -240,7 +243,7 @@ public partial class WorkspaceViewModel : ObservableObject
     private IReadOnlyList<CatalogRow> GetCurrentRows()
     {
         if (contentSession is not null
-            && SelectedCategory is "Capabilities" or "Programs"
+            && SelectedCategory is "Capabilities" or "Programs" or "Systems" or "Milestones"
             && contentSession.WorkingCopy.Files.TryGetValue("progression", out var progressionDraft)
             && progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
             return GetProgressionRows(progression);
@@ -348,52 +351,74 @@ public partial class WorkspaceViewModel : ObservableObject
         {
             return (progression.Capabilities ?? []).Select((capability, index) =>
             {
-                if (capability is null)
-                    return null;
+                if (capability is null) return null;
                 var prefix = "capabilities[" + index + "]";
                 var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
                 var grants = (progression.Programs ?? []).Count(program => program?.GrantedCapabilityIds?.Contains(capability.Id) == true)
                     + (progression.Milestones ?? []).Count(milestone => milestone?.GrantedCapabilityIds?.Contains(capability.Id) == true)
                     + (progression.Systems ?? []).Count(system => system?.CapabilityIds?.Contains(capability.Id) == true);
                 var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(capability.Id));
-                var state = isDraft
-                    ? "● Draft"
-                    : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
-                return new CatalogRow(
-                    capability.Id,
-                    capability.Name,
-                    capability.Description,
-                    state,
-                    "Capability",
-                    "—",
-                    "—",
-                    "—",
-                    "—",
-                    "—",
-                    "—",
-                    grants + " grant/reference(s)",
-                    FormatValidation(itemErrors),
-                    "{ }")
-                {
-                    IsDraft = isDraft
-                };
+                var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+                return new CatalogRow(capability.Id, capability.Name, capability.Description, state, "Capability",
+                    "—", "—", "—", "—", "—", "—", grants + " grant/reference(s)",
+                    FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
             }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
 
-        return (progression.Programs ?? []).Select((program, index) =>
+        if (SelectedCategory == "Programs")
         {
-            if (program is null)
-                return null;
-            var prefix = "programs[" + index + "]";
+            return (progression.Programs ?? []).Select((program, index) =>
+            {
+                if (program is null) return null;
+                var prefix = "programs[" + index + "]";
+                var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                var grants = (program.GrantedCapabilityIds ?? []).Count;
+                var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(program.Id));
+                var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+                var price = "$" + program.Price.ToString("N0");
+                return new CatalogRow(program.Id, program.Name, price, state, "Program", price,
+                    "—", "—", "—", "—", "—", grants + " capability grant(s)",
+                    FormatValidation(itemErrors), "{ }") { IsDraft = isDraft, SortValue = (double)program.Price };
+            }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
+        }
+
+        if (SelectedCategory == "Systems")
+        {
+            return (progression.Systems ?? []).Select((system, index) =>
+            {
+                if (system is null) return null;
+                var prefix = "systems[" + index + "]";
+                var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                var capabilityIds = (system.CapabilityIds ?? []).Where(id => id is not null)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var capabilities = capabilityIds.Count;
+                var programs = (progression.Programs ?? []).Count(program =>
+                    program?.GrantedCapabilityIds?.Any(id => id is not null && capabilityIds.Contains(id)) == true);
+                var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(system.Id));
+                var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+                return new CatalogRow(system.Id, system.Name, programs + " related program(s)", state, "System",
+                    "—", "—", "—", "—", "—", "—", capabilities + " capability(ies)",
+                    FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
+            }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
+        }
+
+        return (progression.Milestones ?? []).Select((milestone, index) =>
+        {
+            if (milestone is null) return null;
+            var prefix = "milestones[" + index + "]";
             var itemErrors = errors.Where(problem => problem.Path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
-            var grants = (program.GrantedCapabilityIds ?? []).Count;
-            var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(program.Id));
+            var filterSummary = string.Join(" · ", (milestone.Filters ?? [])
+                .Where(filter => filter is not null)
+                .Select(filter => filter!.Field + " " + filter.Operator + " " + filter.Value.ToString()));
+            var grants = (milestone.GrantedCapabilityIds ?? []).Count;
+            var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(milestone.Id));
             var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
-            var price = "$" + program.Price.ToString("N0");
-            return new CatalogRow(program.Id, program.Name, price,
-                state, "Program", price, "—", "—", "—", "—", "—",
-                grants + " capability grant(s)", FormatValidation(itemErrors), "{ }")
-            { IsDraft = isDraft, SortValue = (double)program.Price };
+            var references = grants + " capability grant(s)" +
+                (string.IsNullOrWhiteSpace(milestone.NarrativeEventId) ? string.Empty : " · " + milestone.NarrativeEventId);
+            return new CatalogRow(milestone.Id, milestone.FactId,
+                filterSummary.Length == 0 ? "No payload filters" : filterSummary,
+                state, "Milestone", "—", "—", "—", "—", "—", "—", references,
+                FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
         }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
     }
 
