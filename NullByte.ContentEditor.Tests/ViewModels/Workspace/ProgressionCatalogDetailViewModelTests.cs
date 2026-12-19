@@ -101,6 +101,34 @@ public sealed class ProgressionCatalogDetailViewModelTests
     }
 
     [Fact]
+    public void ValidateProgression_ReportsDanglingMilestoneNarrativeEventReference()
+    {
+        var progression = new ProgressionContentDefinition
+        {
+            Milestones =
+            [
+                new MilestoneDefinition
+                {
+                    Id = "milestone.first-hack",
+                    Name = "First hack",
+                    FactId = "server.hack-completed",
+                    Filters = [],
+                    GrantedCapabilityIds = [],
+                    NarrativeEventId = "event.missing"
+                }
+            ]
+        };
+
+        var errors = ContentEditorStore.ValidateProgression(progression, new NarrativeEventContentDefinition
+        {
+            Events = []
+        });
+
+        var error = Assert.Single(errors, item => item.Code == "progression.milestone.narrativeEvent.unknown");
+        Assert.Equal("milestones[0].narrativeEventId", error.Path);
+    }
+
+    [Fact]
     public void ConditionNode_AddChild_IsAvailableOnlyForCompositeNodes()
     {
         var leaf = new ConditionNodeViewModel(
