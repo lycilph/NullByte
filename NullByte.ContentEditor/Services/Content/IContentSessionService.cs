@@ -12,6 +12,7 @@ public interface IContentSessionService
         add { }
         remove { }
     }
+    IReadOnlyList<ContentFactVocabularyEntry> FactVocabulary => [];
     ContentEditorLoadResult LoadResult { get; }
     ContentWorkingCopy WorkingCopy { get; }
     bool HasChanges { get; }
