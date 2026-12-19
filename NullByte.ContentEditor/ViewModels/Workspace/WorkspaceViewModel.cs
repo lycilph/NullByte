@@ -363,7 +363,8 @@ public partial class WorkspaceViewModel : ObservableObject
                 var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
                 return new CatalogRow(capability.Id, capability.Name, capability.Description, state, "Capability",
                     "—", "—", "—", "—", "—", "—", grants + " grant/reference(s)",
-                    FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
+                    FormatValidation(itemErrors), "{ }")
+                    { IsDraft = isDraft };
             })
                 .Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
@@ -381,7 +382,8 @@ public partial class WorkspaceViewModel : ObservableObject
                 var price = "$" + program.Price.ToString("N0");
                 return new CatalogRow(program.Id, program.Name, price, state, "Program", price,
                     "—", "—", "—", "—", "—", grants + " capability grant(s)",
-                    FormatValidation(itemErrors), "{ }") { IsDraft = isDraft, SortValue = (double)program.Price };
+                    FormatValidation(itemErrors), "{ }")
+                    { IsDraft = isDraft, SortValue = (double)program.Price };
             })
             .Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
