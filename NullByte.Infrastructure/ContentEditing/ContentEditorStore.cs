@@ -62,7 +62,9 @@ public sealed class ContentEditorStore
     }
 
     /// <summary>Runs progression validation, including the code-owned fact and payload-field vocabulary.</summary>
-    public static IReadOnlyList<ProgressionContentValidationError> ValidateProgression(ProgressionContentDefinition progression)
+    public static IReadOnlyList<ProgressionContentValidationError> ValidateProgression(
+        ProgressionContentDefinition progression,
+        NarrativeEventContentDefinition? narrativeEvents = null)
     {
         ArgumentNullException.ThrowIfNull(progression);
         var errors = new ProgressionContentValidator().Validate(progression).ToList();
@@ -87,6 +89,17 @@ public sealed class ContentEditorStore
                 vocabulary,
                 "progression.fact").Select(error =>
                     new ProgressionContentValidationError(error.Code, error.Path, error.Message)));
+
+            if (!string.IsNullOrWhiteSpace(milestone.NarrativeEventId)
+                && narrativeEvents is not null
+                && !(narrativeEvents.Events ?? []).Any(item =>
+                    item?.Id.Equals(milestone.NarrativeEventId, StringComparison.Ordinal) == true))
+            {
+                errors.Add(new ProgressionContentValidationError(
+                    "progression.milestone.narrativeEvent.unknown",
+                    $"milestones[{index}].narrativeEventId",
+                    $"Narrative event '{milestone.NarrativeEventId}' does not exist."));
+            }
         }
 
         return errors;
