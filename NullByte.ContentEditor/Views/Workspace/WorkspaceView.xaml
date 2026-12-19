@@ -304,6 +304,13 @@
                                 <TreeView ItemsSource="{Binding ProgressionDetail.Conditions}" BorderThickness="0" Background="Transparent" Margin="0,4" />
                                 <Button Content="+ Add condition" Command="{Binding ProgressionDetail.AddConditionCommand}" HorizontalAlignment="Left" />
                                 <TextBlock Text="GRANTED CAPABILITIES" Style="{StaticResource SmallLabel}" Margin="0,12,0,4" />
+                                <ItemsControl ItemsSource="{Binding ProgressionDetail.CapabilityGrants}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2,12,4"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
                                 <ItemsControl ItemsSource="{Binding ProgressionDetail.RelatedItems}">
                                     <ItemsControl.ItemTemplate><DataTemplate>
                                         <Button Command="{Binding NavigateCommand}" Content="{Binding Label}" HorizontalContentAlignment="Left"
