@@ -1,4 +1,4 @@
-namespace NullByte.Core.Gameplay;
+namespace NullByte.Core.Gameplay.Files;
 
 /// <summary>Normalized slash-separated paths inside a server's virtual file system.</summary>
 public static class VirtualPath
