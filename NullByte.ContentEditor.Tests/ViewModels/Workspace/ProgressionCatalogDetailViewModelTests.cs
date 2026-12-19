@@ -105,6 +105,38 @@ public sealed class ProgressionCatalogDetailViewModelTests
     }
 
     [Fact]
+    public void ConditionNode_RoundTripsNestedAllAnyAndNotDefinitions()
+    {
+        var definition = new AllOfConditionDefinition
+        {
+            Conditions =
+            [
+                new AnyOfConditionDefinition
+                {
+                    Conditions =
+                    [
+                        new MilestoneCompletedConditionDefinition { MilestoneId = "milestone.first-hack" },
+                        new ProgramOwnedConditionDefinition { ProgramId = "tool.scan" }
+                    ]
+                },
+                new NotConditionDefinition
+                {
+                    Condition = new ProgramOwnedConditionDefinition { ProgramId = "tool.backdoor" }
+                }
+            ]
+        };
+
+        var node = new ConditionNodeViewModel(definition, () => { });
+
+        var rebuilt = Assert.IsType<AllOfConditionDefinition>(node.Build());
+        var any = Assert.IsType<AnyOfConditionDefinition>(rebuilt.Conditions![0]);
+        Assert.IsType<MilestoneCompletedConditionDefinition>(any.Conditions![0]);
+        Assert.IsType<ProgramOwnedConditionDefinition>(any.Conditions[1]);
+        var not = Assert.IsType<NotConditionDefinition>(rebuilt.Conditions[1]);
+        Assert.IsType<ProgramOwnedConditionDefinition>(not.Condition);
+    }
+
+    [Fact]
     public void ValidateProgression_ReportsDanglingMilestoneNarrativeEventReference()
     {
         var progression = new ProgressionContentDefinition
