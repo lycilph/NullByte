@@ -342,7 +342,22 @@ public sealed partial class FactPayloadFilterViewModel : ObservableObject
     [ObservableProperty] private string valueText = string.Empty;
 
     public ObservableCollection<string> AvailableFields { get; } = [];
-    public IReadOnlyList<string> Operators { get; } = ["equals", "notEquals", "greaterThan", "lessThan", "contains"];
+    public IReadOnlyList<string> Operators
+    {
+        get
+        {
+            IReadOnlyList<string> allowed = payloadFields.GetValueOrDefault(Field) switch
+            {
+                "stringArray" => ["contains"],
+                "integer" or "decimal" or "number" => ["equals", "notEquals", "greaterThan", "lessThan"],
+                "string" or "nullableString" or "guid" or "boolean" => ["equals", "notEquals"],
+                _ => []
+            };
+            return string.IsNullOrWhiteSpace(FilterOperator) || allowed.Contains(FilterOperator, StringComparer.OrdinalIgnoreCase)
+                ? allowed
+                : [.. allowed, FilterOperator];
+        }
+    }
     public IRelayCommand RemoveCommand { get; }
 
     public FactPayloadFilterViewModel(
@@ -366,7 +381,11 @@ public sealed partial class FactPayloadFilterViewModel : ObservableObject
         };
     }
 
-    partial void OnFieldChanged(string value) => changed();
+    partial void OnFieldChanged(string value)
+    {
+        OnPropertyChanged(nameof(Operators));
+        changed();
+    }
     partial void OnFilterOperatorChanged(string value) => changed();
     partial void OnValueTextChanged(string value) => changed();
 
