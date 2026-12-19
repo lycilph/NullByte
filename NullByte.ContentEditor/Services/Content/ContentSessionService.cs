@@ -239,7 +239,7 @@ public sealed class ContentSessionService : IContentSessionService
         {
             if (progressionDraft.CurrentDefinition is ProgressionContentDefinition progression)
             {
-                var progressionErrors = new ProgressionContentValidator().Validate(progression);
+                var progressionErrors = ContentEditorStore.ValidateProgression(progression);
                 currentProblems.AddRange(progressionErrors.Select(error => new ContentProblem(
                     ContentProblemSeverity.Error, error.Code, progressionDraft.Key, progressionDraft.SourcePath,
                     ResolveProgressionItemId(progression, error.Path), error.Path, error.Message)));
