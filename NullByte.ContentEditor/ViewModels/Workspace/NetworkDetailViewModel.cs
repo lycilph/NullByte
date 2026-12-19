@@ -78,6 +78,7 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             {
                 selectedId = serverDefinition.Hostname;
                 IsServerSelected = true;
+                OnPropertyChanged(nameof(RelationshipHeading));
                 Hostname = serverDefinition.Hostname;
                 MaximumMoney = Format(serverDefinition.MaximumMoney);
                 StartingMoney = Format(serverDefinition.StartingMoney);
@@ -111,6 +112,7 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             {
                 selectedId = row.Id;
                 IsConnectionSelected = true;
+                OnPropertyChanged(nameof(RelationshipHeading));
                 ConnectionFrom = connection.From;
                 ConnectionTo = connection.To;
                 IdentityMessage = $"Connection: {connection.From} → {connection.To}";
