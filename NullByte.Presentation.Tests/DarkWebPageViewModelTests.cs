@@ -74,18 +74,28 @@ public sealed class DarkWebPageViewModelTests
         var dispatcher = Dispatcher.CurrentDispatcher;
         using var viewModel = new DarkWebPageViewModel(session);
         viewModel.Activate();
-        PumpDispatcher(dispatcher);
+        PumpDispatcherUntil(dispatcher, () =>
+            original.CatalogQueryCount == 1 && viewModel.Programs.Count == 1 && viewModel.PlayerMoney == 100m);
 
         await session.ReplaceAsync(replacement);
-        PumpDispatcher(dispatcher);
-
-        Assert.Equal(1, replacement.CatalogQueryCount);
-        Assert.Equal(500m, viewModel.PlayerMoney);
+        PumpDispatcherUntil(dispatcher, () =>
+            replacement.CatalogQueryCount == 1 && viewModel.PlayerMoney == 500m);
 
         replacement.SetPlayerMoney(750m);
         replacement.PublishView();
-        PumpDispatcher(dispatcher);
-        Assert.Equal(750m, viewModel.PlayerMoney);
+        PumpDispatcherUntil(dispatcher, () => viewModel.PlayerMoney == 750m);
+    }
+
+    private static void PumpDispatcherUntil(Dispatcher dispatcher, Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!condition())
+        {
+            if (timeout.IsCancellationRequested)
+                throw new TimeoutException("Timed out waiting for the dispatcher condition.");
+            PumpDispatcher(dispatcher);
+            Thread.Sleep(1);
+        }
     }
 
     private static void PumpDispatcher(Dispatcher dispatcher)
