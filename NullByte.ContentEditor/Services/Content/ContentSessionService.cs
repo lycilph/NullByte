@@ -38,6 +38,7 @@ public sealed class ContentSessionService : IContentSessionService
     public ContentWorkingCopy WorkingCopy { get; private set; }
     public bool HasChanges => WorkingCopy.HasChanges;
     public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors => networkValidationErrors;
+    public IReadOnlyList<ContentFactVocabularyEntry> FactVocabulary => ContentEditorStore.GetFactVocabulary();
     public IReadOnlyList<ContentProblem> Problems => problems;
     public IReadOnlyList<ContentOutputEntry> OutputEntries => outputEntries;
     public int ValidationRevision => validationRevision;
