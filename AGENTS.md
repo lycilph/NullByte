@@ -30,6 +30,21 @@ Compact operating rules for AI coding agents. Load only the docs relevant to the
 | Gameplay/story/content writing | `Docs/DESIGN.md` |
 | WPF views and view models | `Docs/WPF.md` |
 
+## OpenCode skills
+
+Use the focused skill for the current activity; skills supplement this guide and must not override its invariants or approval boundaries.
+
+| Activity | Skill |
+|---|---|
+| Challenge assumptions and clarify an idea | `.opencode/skills/grill-me/SKILL.md` |
+| Turn agreed requirements into a specification | `.opencode/skills/to-spec/SKILL.md` |
+| Break an approved specification into tasks | `.opencode/skills/to-tickets/SKILL.md` |
+| Implement approved work on a feature branch | `.opencode/skills/implement/SKILL.md` |
+| Apply red-green-refactor during code changes | `.opencode/skills/tdd/SKILL.md` |
+| Independently review a diff or pull request | `.opencode/skills/code-review/SKILL.md` |
+
+Use `grill-me` and `to-spec` before substantial new work when requirements are unclear. `to-tickets` is optional for larger efforts. `implement` requires an agreed scope and approach; `tdd` and `code-review` support implementation and review respectively. These skills do not authorize pushing, opening a PR, or merging.
+
 ## Build and verify
 
 Run from the repository root in PowerShell:
