@@ -6,7 +6,6 @@ using NullByte.Content.Network;
 using NullByte.Content.Progression;
 using NullByte.Infrastructure.Content;
 using NullByte.Core.Gameplay;
-using System.Reflection;
 
 namespace NullByte.Infrastructure.ContentEditing;
 
@@ -57,13 +56,8 @@ public sealed class ContentEditorStore
     public static IReadOnlyList<ContentFactVocabularyEntry> GetFactVocabulary()
     {
         var vocabulary = new GameFactVocabulary();
-        return typeof(NullByte.Domain.Facts.GameFactIds)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
-            .Select(field => field.GetRawConstantValue() as string)
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => new ContentFactVocabularyEntry(id!, vocabulary.GetPayloadFields(id!)))
-            .OrderBy(item => item.Id, StringComparer.Ordinal)
+        return GameFactVocabulary.KnownFactIds
+            .Select(id => new ContentFactVocabularyEntry(id, vocabulary.GetPayloadFields(id)))
             .ToArray();
     }
 
