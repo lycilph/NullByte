@@ -67,6 +67,37 @@ public sealed class ContentEditorStore
             .ToArray();
     }
 
+    /// <summary>Runs progression validation, including the code-owned fact and payload-field vocabulary.</summary>
+    public static IReadOnlyList<ProgressionContentValidationError> ValidateProgression(ProgressionContentDefinition progression)
+    {
+        ArgumentNullException.ThrowIfNull(progression);
+        var errors = new ProgressionContentValidator().Validate(progression).ToList();
+        var vocabulary = new GameFactVocabulary();
+        foreach (var (milestone, index) in (progression.Milestones ?? []).Select((item, index) => (item, index)))
+        {
+            if (milestone is null || string.IsNullOrWhiteSpace(milestone.FactId))
+                continue;
+            if (!vocabulary.IsKnown(milestone.FactId))
+            {
+                errors.Add(new ProgressionContentValidationError(
+                    "progression.fact.unknown",
+                    $"milestones[{index}].factId",
+                    $"Gameplay fact '{milestone.FactId}' is not registered in the code-owned fact vocabulary."));
+                continue;
+            }
+
+            errors.AddRange(FactPayloadFilterValidator.Validate(
+                milestone.FactId,
+                milestone.Filters,
+                $"milestones[{index}].filters",
+                vocabulary,
+                "progression.fact").Select(error =>
+                    new ProgressionContentValidationError(error.Code, error.Path, error.Message)));
+        }
+
+        return errors;
+    }
+
     /// <summary>Runs the canonical network validator for the editor's current in-memory definition.</summary>
     public static IReadOnlyList<NetworkContentValidationError> ValidateNetwork(NetworkContentDefinition network)
     {
