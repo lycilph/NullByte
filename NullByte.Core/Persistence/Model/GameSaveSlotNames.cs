@@ -6,4 +6,5 @@ namespace NullByte.Core.Persistence.Model;
 public static class GameSaveSlotNames
 {
     public const string Autosave = "autosave";
+    public const string QuickSave = "quick-save";
 }

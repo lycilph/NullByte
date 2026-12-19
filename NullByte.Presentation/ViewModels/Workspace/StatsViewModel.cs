@@ -6,6 +6,8 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
+using NullByte.Core.Persistence.Contracts;
+using NullByte.Core.Persistence.Model;
 using NullByte.Core.Terminal;
 using NullByte.ViewModels.Workspace.Activities;
 using System.Collections.ObjectModel;
@@ -23,6 +25,7 @@ namespace NullByte.ViewModels.Workspace;
 public sealed partial class StatsViewModel : ObservableObject, IDisposable
 {
     private readonly IGameSession session;
+    private readonly IGameSaveCoordinator saveCoordinator;
     private IDisposable? gameSubscription;
     private readonly CompositeDisposable subscriptions = [];
     private readonly Dispatcher dispatcher;
@@ -37,17 +40,19 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         "Hacking", "Strength", "Defense", "Dexterity", "Agility", "Charisma"
     ];
 
-    public StatsViewModel(IGame game, ITerminalSession terminalSession)
-        : this(new GameSession(game), terminalSession)
+    public StatsViewModel(IGame game, ITerminalSession terminalSession, IGameSaveCoordinator saveCoordinator)
+        : this(new GameSession(game), terminalSession, saveCoordinator)
     {
     }
 
-    public StatsViewModel(IGameSession session, ITerminalSession terminalSession)
+    public StatsViewModel(IGameSession session, ITerminalSession terminalSession, IGameSaveCoordinator saveCoordinator)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(terminalSession);
+        ArgumentNullException.ThrowIfNull(saveCoordinator);
 
         this.session = session;
+        this.saveCoordinator = saveCoordinator;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         Skills = new ObservableCollection<SkillStatViewModel>(
             SkillNames.Select(name => new SkillStatViewModel(name)));
@@ -83,6 +88,20 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     /// <summary>Live activity details shown only as a tooltip on the stats heading.</summary>
     [ObservableProperty]
     public partial string BackgroundActivityTooltip { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsQuickSaving { get; set; }
+
+    [ObservableProperty]
+    public partial string QuickSaveStatus { get; set; } = "";
+
+    public bool CanQuickSave => !IsQuickSaving;
+
+    partial void OnIsQuickSavingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanQuickSave));
+        QuickSaveCommand.NotifyCanExecuteChanged();
+    }
 
     public void Dispose()
     {
@@ -193,6 +212,31 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
             System.Diagnostics.Trace.TraceError("Could not focus the background activity: {0}", exception);
+        }
+    }
+
+    /// <summary>
+    /// Saves the current game to the dedicated quick-save slot. This bypasses the
+    /// manual save-slot name prompt and overwrites any previous quick save.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanQuickSave))]
+    private async Task QuickSaveAsync()
+    {
+        IsQuickSaving = true;
+        QuickSaveStatus = "";
+        try
+        {
+            await saveCoordinator.SaveAsync(GameSaveSlotNames.QuickSave);
+            QuickSaveStatus = "Quick saved.";
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("Quick save failed: {0}", exception);
+            QuickSaveStatus = $"Quick save failed: {exception.Message}";
+        }
+        finally
+        {
+            IsQuickSaving = false;
         }
     }
 

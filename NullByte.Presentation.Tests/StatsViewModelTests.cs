@@ -5,7 +5,10 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
+using NullByte.Core.Persistence.Contracts;
+using NullByte.Core.Persistence.Model;
 using NullByte.Core.Terminal;
+using System.IO;
 using System.Reactive.Subjects;
 using System.Windows.Threading;
 using NullByte.Domain;
@@ -48,7 +51,7 @@ public sealed class StatsViewModelTests
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
             skillFormulas: formulas, activityCatalog: ActivityCatalog.Empty);
-        using var viewModel = new StatsViewModel(game, new TerminalSession(new StubDispatcher()));
+        using var viewModel = new StatsViewModel(game, new TerminalSession(new StubDispatcher()), new RecordingSaveCoordinator());
 
         Assert.Equal(6, viewModel.Skills.Count);
         Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), viewModel.Skills.Single(skill => skill.Name == "Hacking").Level);
@@ -65,7 +68,7 @@ public sealed class StatsViewModelTests
             "Study", "algorithms", "Background", TimeSpan.FromSeconds(65), 0, 12.5, 3.25, 0, 0, true);
         var game = new FakeGame(CreateView(activity));
         await using var session = new GameSession(game);
-        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()), new RecordingSaveCoordinator());
 
         PumpDispatcher(Dispatcher.CurrentDispatcher);
 
@@ -86,7 +89,7 @@ public sealed class StatsViewModelTests
             "Study", "algorithms", mode, TimeSpan.FromSeconds(65), 0, 0, 0, 0, 0, true, lifecycle);
         var game = new FakeGame(CreateView(activity));
         await using var session = new GameSession(game);
-        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()), new RecordingSaveCoordinator());
 
         Assert.Equal(expectedVisible, viewModel.IsBackgroundActivityVisible);
     }
@@ -96,7 +99,7 @@ public sealed class StatsViewModelTests
     {
         var game = new FakeGame(CreateView(null));
         await using var session = new GameSession(game);
-        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()), new RecordingSaveCoordinator());
 
         Assert.False(viewModel.IsBackgroundActivityVisible);
     }
@@ -108,13 +111,69 @@ public sealed class StatsViewModelTests
             "Study", "algorithms", "Background", TimeSpan.FromSeconds(65), 0, 0, 0, 0, 0, true);
         var game = new FakeGame(CreateView(activity));
         await using var session = new GameSession(game);
-        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()), new RecordingSaveCoordinator());
 
         await ((IAsyncRelayCommand)viewModel.FocusActivityCommand).ExecuteAsync(null);
 
         var command = Assert.Single(game.SubmittedCommands);
         Assert.IsType<SetActivityModeCommand>(command);
         Assert.Equal(ActivityAttentionMode.Focused, ((SetActivityModeCommand)command).Mode);
+    }
+
+    [Fact]
+    public async Task QuickSaveCommand_Executed_SavesToQuickSaveSlot()
+    {
+        var coordinator = new RecordingSaveCoordinator();
+        var game = new FakeGame(CreateView(null));
+        using var viewModel = new StatsViewModel(game, new TerminalSession(new StubDispatcher()), coordinator);
+
+        await ((IAsyncRelayCommand)viewModel.QuickSaveCommand).ExecuteAsync(null);
+
+        Assert.Equal(["quick-save"], coordinator.SavedSlots);
+        Assert.Equal("Quick saved.", viewModel.QuickSaveStatus);
+        Assert.True(viewModel.QuickSaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task QuickSaveCommand_SaveFails_ReportsFailureAndAllowsRetry()
+    {
+        var coordinator = new RecordingSaveCoordinator
+        {
+            OnSave = _ => Task.FromException(new IOException("disk full"))
+        };
+        var game = new FakeGame(CreateView(null));
+        using var viewModel = new StatsViewModel(game, new TerminalSession(new StubDispatcher()), coordinator);
+
+        await ((IAsyncRelayCommand)viewModel.QuickSaveCommand).ExecuteAsync(null);
+
+        Assert.Contains("disk full", viewModel.QuickSaveStatus);
+        Assert.True(viewModel.QuickSaveCommand.CanExecute(null));
+
+        coordinator.OnSave = null;
+        await ((IAsyncRelayCommand)viewModel.QuickSaveCommand).ExecuteAsync(null);
+
+        Assert.Equal("Quick saved.", viewModel.QuickSaveStatus);
+        Assert.Equal(["quick-save", "quick-save"], coordinator.SavedSlots);
+    }
+
+    [Fact]
+    public async Task QuickSaveCommand_SaveInProgress_DisablesCommand()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var coordinator = new RecordingSaveCoordinator { OnSave = _ => gate.Task };
+        var game = new FakeGame(CreateView(null));
+        using var viewModel = new StatsViewModel(game, new TerminalSession(new StubDispatcher()), coordinator);
+
+        var execution = ((IAsyncRelayCommand)viewModel.QuickSaveCommand).ExecuteAsync(null);
+
+        Assert.True(viewModel.IsQuickSaving);
+        Assert.False(viewModel.QuickSaveCommand.CanExecute(null));
+
+        gate.SetResult();
+        await execution;
+
+        Assert.False(viewModel.IsQuickSaving);
+        Assert.True(viewModel.QuickSaveCommand.CanExecute(null));
     }
 
     private static GameDynamicView CreateView(ActivityProgressView? activity) => new(
@@ -169,6 +228,32 @@ public sealed class StatsViewModelTests
             views.Dispose();
             return ValueTask.CompletedTask;
         }
+    }
+
+    private sealed class RecordingSaveCoordinator : IGameSaveCoordinator
+    {
+        public List<string> SavedSlots { get; } = [];
+
+        public Func<string, Task>? OnSave { get; set; }
+
+        public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            SavedSlots.Add(slotName);
+            return OnSave?.Invoke(slotName) ?? Task.CompletedTask;
+        }
+
+        public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task StartNewGameAsync(NewGameMode mode, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task PrestigeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task LoadAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<GameSaveSlotInfo>>([]);
+
+        public Task DeleteAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class StubDispatcher : IRoutineDispatcher
