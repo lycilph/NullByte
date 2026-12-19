@@ -288,59 +288,66 @@
                                        Margin="0,6,0,10" />
 
                             <StackPanel Visibility="{Binding Detail.IsServerSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Expander Header="IDENTITY" IsExpanded="True" Margin="0,0,0,6">
-                                    <StackPanel Margin="8,6,4,8">
-                                        <TextBlock Text="Hostname" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailHostnameField" Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <CheckBox Content="Home server" IsChecked="{Binding Detail.IsHomeServer}" Margin="0,2,0,4" />
-                                    </StackPanel>
-                                </Expander>
-                                <Expander Header="ECONOMY" IsExpanded="True" Margin="0,0,0,6">
-                                    <StackPanel Margin="8,6,4,8">
-                                        <TextBlock Text="Maximum money" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailMaximumMoneyField" Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <TextBlock Text="Starting money" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailStartingMoneyField" Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <TextBlock Text="Growth parameter" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailGrowthParameterField" Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0" />
-                                    </StackPanel>
-                                </Expander>
-                                <Expander Header="SECURITY" IsExpanded="True" Margin="0,0,0,6">
-                                    <StackPanel Margin="8,6,4,8">
-                                        <TextBlock Text="Base difficulty" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailBaseDifficultyField" Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <TextBlock Text="Minimum security" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailMinimumSecurityField" Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <TextBlock Text="Starting security" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailStartingSecurityField" Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <TextBlock Text="Required hacking level" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailRequiredHackingLevelField" Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0" />
-                                    </StackPanel>
-                                </Expander>
-                                <Expander Header="NETWORK AND RESOURCES" IsExpanded="True" Margin="0,0,0,6">
-                                    <StackPanel Margin="8,6,4,8">
-                                        <TextBlock Text="Maximum RAM" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailMaximumRamField" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <TextBlock Text="Ports (comma-separated)" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailPortsField" Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <TextBlock Text="Required ports" Style="{StaticResource SmallLabel}" />
-                                        <TextBox x:Name="DetailRequiredPortsField" Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
-                                        <CheckBox Content="Has root access" IsChecked="{Binding Detail.HasRootAccess}" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </Expander>
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="112" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Hostname" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailHostnameField" Grid.Column="1" Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="Home server" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Detail.IsHomeServer}" VerticalAlignment="Center" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="2" Text="Maximum money" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailMaximumMoneyField" Grid.Row="2" Grid.Column="1" Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="3" Text="Starting money" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailStartingMoneyField" Grid.Row="3" Grid.Column="1" Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="4" Text="Base difficulty" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailBaseDifficultyField" Grid.Row="4" Grid.Column="1" Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="5" Text="Minimum security" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailMinimumSecurityField" Grid.Row="5" Grid.Column="1" Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="6" Text="Starting security" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailStartingSecurityField" Grid.Row="6" Grid.Column="1" Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="7" Text="Required hacking level" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailRequiredHackingLevelField" Grid.Row="7" Grid.Column="1" Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="8" Text="Growth parameter" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailGrowthParameterField" Grid.Row="8" Grid.Column="1" Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="9" Text="Maximum RAM" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailMaximumRamField" Grid.Row="9" Grid.Column="1" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="10" Text="Ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailPortsField" Grid.Row="10" Grid.Column="1" Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="11" Text="Required ports" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <TextBox x:Name="DetailRequiredPortsField" Grid.Row="11" Grid.Column="1" Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="12" Text="Has root access" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <CheckBox Grid.Row="12" Grid.Column="1" IsChecked="{Binding Detail.HasRootAccess}" VerticalAlignment="Center" />
+                                </Grid>
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding Detail.IsConnectionSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Expander Header="ENDPOINTS" IsExpanded="True" Margin="0,0,0,6">
-                                    <StackPanel Margin="8,6,4,8">
-                                        <TextBlock Text="From server" Style="{StaticResource SmallLabel}" />
-                                        <ComboBox x:Name="DetailConnectionFromField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionFrom}"
-                                                  Margin="0,3,0,8" />
-                                        <TextBlock Text="To server" Style="{StaticResource SmallLabel}" />
-                                        <ComboBox x:Name="DetailConnectionToField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionTo}"
-                                                  Margin="0,3,0,0" />
-                                    </StackPanel>
-                                </Expander>
+                                <Grid Margin="0,6,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="112" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="From server" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                                    <ComboBox x:Name="DetailConnectionFromField" Grid.Column="1" ItemsSource="{Binding Detail.AvailableServers}"
+                                              SelectedItem="{Binding Detail.ConnectionFrom}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Text="To server" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox x:Name="DetailConnectionToField" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Detail.AvailableServers}"
+                                              SelectedItem="{Binding Detail.ConnectionTo}" />
+                                </Grid>
                             </StackPanel>
 
                             <Expander Header="{Binding Detail.RelationshipHeading}" IsExpanded="True" Margin="0,0,0,6"
