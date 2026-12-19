@@ -22,6 +22,8 @@ public sealed class ProgressionDetailViewModelTests
         detail.Conditions[0].AddChildCommand.Execute(null);
         detail.Conditions[0].Children[0].Type = "programOwned";
         detail.Conditions[0].Children[0].Operand = "tool.scan";
+        Assert.Contains("tool.scan", detail.Conditions[0].Children[0].OperandOptions);
+        Assert.DoesNotContain("capabilityAvailable", detail.Conditions[0].Types);
 
         var capability = Assert.Single(Current(session).Capabilities!, item => item?.Id == "cap.inspect");
         Assert.Equal("Advanced inspection", capability!.Name);
