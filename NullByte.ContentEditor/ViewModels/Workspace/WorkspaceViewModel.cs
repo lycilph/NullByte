@@ -355,10 +355,27 @@ public partial class WorkspaceViewModel : ObservableObject
                     + (progression.Milestones ?? []).Count(milestone => milestone?.GrantedCapabilityIds?.Contains(capability.Id) == true)
                     + (progression.Systems ?? []).Count(system => system?.CapabilityIds?.Contains(capability.Id) == true);
                 var isDraft = draft.IsDirty && (draft.DirtyItemIds.Count == 0 || draft.DirtyItemIds.Contains(capability.Id));
-                var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
-                return new CatalogRow(capability.Id, capability.Name, capability.Description, state, "Capability",
-                    "—", "—", "—", "—", "—", "—", grants + " grant/reference(s)",
-                    FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
+                var state = isDraft
+                    ? "● Draft"
+                    : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
+                return new CatalogRow(
+                    capability.Id,
+                    capability.Name,
+                    capability.Description,
+                    state,
+                    "Capability",
+                    "—",
+                    "—",
+                    "—",
+                    "—",
+                    "—",
+                    "—",
+                    grants + " grant/reference(s)",
+                    FormatValidation(itemErrors),
+                    "{ }")
+                {
+                    IsDraft = isDraft
+                };
             }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
 
