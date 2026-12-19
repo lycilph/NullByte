@@ -240,50 +240,7 @@
                                        FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,6,0,2" />
                             <TextBlock x:Name="DetailSubtitle" Text="{Binding SelectedRowSubtitle, TargetNullValue=''}" Style="{StaticResource SecondaryTextStyle}" />
                             <Separator Margin="0,14" Background="{DynamicResource PanelBorderBrush}" />
-                            <TextBlock Text="PROPERTIES" Style="{StaticResource SmallLabel}" />
-                            <Grid Margin="0,10,0,12">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="105" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Max money" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailMoney" Grid.Column="1" Text="{Binding SelectedRow.Money, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="1" Text="Difficulty" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailDifficulty" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedRow.Difficulty, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="2" Text="Required level" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailLevel" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedRow.Level, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="3" Text="RAM" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailRam" Grid.Row="3" Grid.Column="1" Text="{Binding SelectedRow.Ram, TargetNullValue=''}" FontFamily="Consolas" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="4" Text="Ports" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailPorts" Grid.Row="4" Grid.Column="1" Text="{Binding SelectedRow.Ports, TargetNullValue=''}" FontFamily="Consolas" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                <TextBlock Grid.Row="5" Text="Connections" Style="{StaticResource SmallLabel}" />
-                                <TextBlock x:Name="DetailConnections" Grid.Row="5" Grid.Column="1" Text="{Binding SelectedRow.Connections, TargetNullValue=''}" FontFamily="Consolas" TextWrapping="Wrap" />
-                            </Grid>
-                            <Separator Margin="0,4,0,12" Background="{DynamicResource PanelBorderBrush}" />
-                            <TextBlock Text="REFERENCED BY" Style="{StaticResource SmallLabel}" />
-                            <TextBlock x:Name="DetailReferences" Text="{Binding SelectedRow.References, TargetNullValue=''}"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,8,0,12" />
-                            <TextBlock Text="VALIDATION" Style="{StaticResource SmallLabel}" />
-                            <TextBlock x:Name="DetailValidation" Text="{Binding SelectedRow.Validation, TargetNullValue=''}"
-                                       Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
-                            <ItemsControl ItemsSource="{Binding SelectedProblems}" Margin="0,6,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
-                                                CornerRadius="3" Padding="6" Margin="0,2">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
-                                                           Foreground="{DynamicResource AccentBrush}" />
-                                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource DangerBrush}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Separator Margin="0,14" Background="{DynamicResource PanelBorderBrush}" />
-                            <TextBlock Text="NETWORK DETAILS" Style="{StaticResource SmallLabel}" />
+                            <TextBlock Text="DETAILS" Style="{StaticResource SmallLabel}" />
                             <TextBlock Text="{Binding Detail.IdentityMessage}" Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,6,0,10" />
 
