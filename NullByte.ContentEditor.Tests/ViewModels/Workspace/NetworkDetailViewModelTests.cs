@@ -23,6 +23,24 @@ public sealed class NetworkDetailViewModelTests
     }
 
     [Fact]
+    public void ServerPortOptions_ExposeSupportedPortsAndUpdateWorkingCopy()
+    {
+        var session = CreateSession();
+        var detail = new NetworkDetailViewModel(session, () => { });
+        detail.Select(ServerRow("edge-kiosk"));
+
+        Assert.Equal(new[] { "ssh", "ftp", "smtp", "http", "sql" }, detail.PortOptions.Select(option => option.Name));
+        Assert.True(detail.PortOptions.Single(option => option.Name == "ssh").IsSelected);
+        Assert.All(detail.PortOptions.Where(option => option.Name != "ssh"), option => Assert.False(option.IsSelected));
+
+        detail.PortOptions.Single(option => option.Name == "smtp").IsSelected = true;
+        detail.PortOptions.Single(option => option.Name == "ssh").IsSelected = false;
+
+        Assert.Equal(new[] { "smtp" }, Assert.Single(CurrentNetwork(session).Servers,
+            server => server.Hostname == "edge-kiosk").Ports);
+    }
+
+    [Fact]
     public void ConnectionEndpointChanged_UsesTypedServerChoicesAndUpdatesWorkingCopy()
     {
         var session = CreateSession();
