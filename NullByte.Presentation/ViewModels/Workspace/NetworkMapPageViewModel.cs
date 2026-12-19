@@ -435,7 +435,7 @@ public partial class NetworkMapPageViewModel : GamePageViewModelBase
 
     private void UpdateSearchNoMatch()
     {
-        var filter = CurrentFilter;
+        var filter = CreateFilter();
         // In the list the zero-match overlay already explains the state.
         SearchNoMatch = filter.HasSearch && !IsListView
             && !AllServers.Any(node => filter.MatchesSearch(node.Hostname));
@@ -631,13 +631,13 @@ public partial class NetworkMapPageViewModel : GamePageViewModelBase
         Status = $"{map.DiscoveredServerCount} discovered servers. Current location is highlighted.";
     }
 
-    private NetworkMapFilter CurrentFilter => new(
+    private NetworkMapFilter CreateFilter() => new(
         SearchText, FilterReachable, FilterRoot, FilterBackdoor, FilterPortsReady, SortMode);
 
     private void RebuildVisibleServers()
     {
         VisibleServers.Clear();
-        foreach (var node in CurrentFilter.Apply(AllServers)) VisibleServers.Add(node);
+        foreach (var node in CreateFilter().Apply(AllServers)) VisibleServers.Add(node);
 
         HasVisibleServers = VisibleServers.Count > 0;
         ShowZeroMatchState = HasServers && !HasVisibleServers;
@@ -724,7 +724,7 @@ public partial class NetworkMapPageViewModel : GamePageViewModelBase
 
     private void UpdateDimming()
     {
-        var filter = CurrentFilter;
+        var filter = CreateFilter();
         HashSet<Guid>? pathIds = SelectedServer?.PathFromCurrent is { Count: > 0 } path
             ? path.Select(node => node.Id).ToHashSet()
             : null;
