@@ -326,15 +326,15 @@ pushes the control's current text back into the outgoing view model.
 ### 7.5 External changes and conflicts
 
 The VFS lives on the game owner thread; terminal commands (`rm`, `mv`, `cat >` via
-scripts, `scp`…) can change a file while it is open. MVP semantics (today's, per tab):
+scripts, `scp`…) can change a file while it is open. Current per-tab semantics:
 
 - Save is rejected by Core if the file changed or was deleted since open
   (`file-changed`), or the server/session changed (`server-changed`). The document
   keeps its buffer; the error is shown (dialog, as today) and recorded in Output.
-- Recovery offered from the error state: **Reopen** (discard buffer, reload from VFS)
-  or **Save-as** (§7.4). No auto-merge, no overwrite-without-reload in MVP.
-- Publishing a `GameEvent` for VFS changes so the Explorer can auto-refresh and tabs
-  can show a "changed on disk" badge is a **future Core follow-on** (§11), not MVP.
+- When the changed file is clean in the editor, the tab reloads the new on-disk
+  content. When it is dirty, the editor asks whether to overwrite the unsaved buffer
+  with the new content; declining keeps the edits and the "changed on disk" badge.
+  Externally deleted files keep the badge and are not reloaded. There is no auto-merge.
 
 ### 7.6 Empty state
 
@@ -585,13 +585,16 @@ MVP statement above remains historical):
    the terminal text format.
 2. **VFS change events — implemented.** `FileChangedEvent` is published from the Domain
    VFS `Changed` notifications, coalesced per path per tick. The editor auto-refreshes
-   the Explorer for the browsed server and badges affected tabs "changed on disk"
-   (`IsChangedExternally`, cleared on reopen/save; the tab tooltip explains the badge).
-   Because the editor's own saves (and create-on-open) publish the same notification,
-   a created/changed event is only badged when the on-disk content has actually
-   diverged from the tab's last opened/saved snapshot — the editor re-reads the file
-   and adopts its timestamp when the content matches, instead of trusting the event
-   alone. Deletions badge immediately.
+   the Explorer for the browsed server. Because the editor's own saves (and
+   create-on-open) publish the same notification, a created/changed event is only
+   treated as an external change when the on-disk content has actually diverged from
+   the tab's last opened/saved snapshot — the editor re-reads the file and adopts its
+   timestamp when the content matches instead of trusting the event alone. When the
+   content diverged, a clean tab reloads the new content immediately; a dirty tab asks
+   whether to overwrite the unsaved buffer with the new content, and declining keeps
+   the edits and badges the tab "changed on disk" (`IsChangedExternally`, cleared on
+   reload/save; the tab tooltip explains the badge). Deletions badge immediately and
+   are not reloaded; saves remain guarded by the Core timestamp check.
 3. **Origin-server document references — implemented (revised model).** The Explorer
    only ever shows the connected server — there is no server picker. Every open
    document instead keeps a reference to the server it belongs to (its origin):

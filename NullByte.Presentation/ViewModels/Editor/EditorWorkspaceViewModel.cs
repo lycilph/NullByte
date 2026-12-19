@@ -1081,7 +1081,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
             return;
         }
 
-        document.NoteFileChangedOnDisk(current);
+        await document.NoteFileChangedOnDiskAsync(current);
     }
 
     private async Task RefreshServerInfoAsync()
