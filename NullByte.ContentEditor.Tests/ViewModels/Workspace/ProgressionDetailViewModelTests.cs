@@ -17,13 +17,14 @@ public sealed class ProgressionDetailViewModelTests
         detail.Select(CapabilityRow());
 
         detail.Name = "Advanced inspection";
+        detail.AddConditionCommand.Execute(null);
         detail.Conditions[0].Type = "allOf";
         detail.Conditions[0].AddChildCommand.Execute(null);
         detail.Conditions[0].Children[0].Type = "programOwned";
         detail.Conditions[0].Children[0].Operand = "tool.scan";
 
         var capability = Assert.Single(Current(session).Capabilities!, item => item?.Id == "cap.inspect");
-        Assert.Equal("Advanced inspection", capability.Name);
+        Assert.Equal("Advanced inspection", capability!.Name);
         var all = Assert.IsType<AllOfConditionDefinition>(capability.UnlockCondition);
         Assert.IsType<ProgramOwnedConditionDefinition>(Assert.Single(all.Conditions!));
         Assert.True(session.WorkingCopy.GetFile("progression").IsDirty);
@@ -41,7 +42,7 @@ public sealed class ProgressionDetailViewModelTests
         detail.CapabilityGrants.Single(option => option.Id == "cap.scan").IsSelected = true;
 
         var program = Assert.Single(Current(session).Programs!);
-        Assert.Equal(2500m, program.Price);
+        Assert.Equal(2500m, program!.Price);
         Assert.Equal(new[] { "cap.scan" }, program.GrantedCapabilityIds);
     }
 
