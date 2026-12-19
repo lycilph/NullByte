@@ -336,6 +336,16 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
     {
         if (!loading)
         {
+            if (value == "not")
+            {
+                while (Children.Count > 1)
+                    Children.RemoveAt(Children.Count - 1);
+            }
+            else if (value is not "allOf" and not "anyOf")
+            {
+                Children.Clear();
+            }
+
             OnPropertyChanged(nameof(CanAddChild));
             OnPropertyChanged(nameof(UsesReferencePicker));
             OnPropertyChanged(nameof(RequiresOperand));
