@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly IGame game;
     private readonly CommandTerminal terminal;
     private readonly SynchronizationContext? synchronizationContext;
-    private readonly CompositeDisposable subscriptions = new();
+    private readonly CompositeDisposable subscriptions = [];
 
     [ObservableProperty]
     private string input = string.Empty;
