@@ -299,18 +299,32 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
     }
     partial void OnOperandChanged(string value) { if (!loading) changed(); }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanAddChild))]
     private void AddChild()
     {
-        Children.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), changed,
-            node => { Children.Remove(node); changed(); }));
+        if (!CanAddChild)
+            return;
+        Children.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), changed, RemoveNestedChild));
+        OnPropertyChanged(nameof(CanAddChild));
+        AddChildCommand.NotifyCanExecuteChanged();
+        changed();
+    }
+
+    private void RemoveNestedChild(ConditionNodeViewModel child)
+    {
+        Children.Remove(child);
+        OnPropertyChanged(nameof(CanAddChild));
+        AddChildCommand.NotifyCanExecuteChanged();
         changed();
     }
 
     [RelayCommand]
     private void RemoveChild(ConditionNodeViewModel? child)
     {
-        if (child is not null) Children.Remove(child);
+        if (child is not null)
+            Children.Remove(child);
+        OnPropertyChanged(nameof(CanAddChild));
+        AddChildCommand.NotifyCanExecuteChanged();
         changed();
     }
 
