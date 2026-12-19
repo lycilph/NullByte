@@ -156,7 +156,7 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
     [RelayCommand]
     private void AddCondition()
     {
-        Conditions.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), Update,
+        Conditions.Add(CreateConditionNode(new AllOfConditionDefinition(),
             node => { Conditions.Remove(node); Update(); }));
         Update();
     }
@@ -164,9 +164,21 @@ public sealed partial class ProgressionDetailViewModel : ObservableObject
     private void AddCondition(ConditionDefinition? condition)
     {
         if (condition is not null)
-            Conditions.Add(new ConditionNodeViewModel(condition, Update,
+            Conditions.Add(CreateConditionNode(condition,
                 node => { Conditions.Remove(node); Update(); }));
     }
+
+    private ConditionNodeViewModel CreateConditionNode(
+        ConditionDefinition condition,
+        Action<ConditionNodeViewModel>? remove = null) =>
+        new(
+            condition,
+            Update,
+            remove,
+            allowCapabilityConditions: IsProgramSelected,
+            availableCapabilities: AvailableCapabilities.ToArray(),
+            availableMilestones: AvailableMilestones.ToArray(),
+            availablePrograms: AvailablePrograms.ToArray());
 
     private void Update()
     {
@@ -250,20 +262,43 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
 {
     private readonly Action changed;
     private readonly Action<ConditionNodeViewModel>? remove;
+    private readonly bool allowCapabilityConditions;
+    private readonly IReadOnlyList<string> availableCapabilities;
+    private readonly IReadOnlyList<string> availableMilestones;
+    private readonly IReadOnlyList<string> availablePrograms;
     private bool loading;
     [ObservableProperty] private string type;
     [ObservableProperty] private string operand = string.Empty;
+
     public ObservableCollection<ConditionNodeViewModel> Children { get; } = [];
-    public IReadOnlyList<string> Types { get; } =
-        ["allOf", "anyOf", "not", "capabilityAvailable", "milestoneCompleted", "programOwned",
-         "discoveryRead", "dialogueEntryCompleted", "dialogueChoiceRecorded"];
+    public IReadOnlyList<string> Types { get; }
     public IRelayCommand RemoveCommand { get; }
     public bool CanAddChild => Type is "allOf" or "anyOf" || Type == "not" && Children.Count == 0;
+    public bool UsesReferencePicker => Type is "capabilityAvailable" or "milestoneCompleted" or "programOwned";
+    public bool RequiresOperand => UsesReferencePicker || Type is "discoveryRead" or "dialogueEntryCompleted" or "dialogueChoiceRecorded";
+    public IReadOnlyList<string> OperandOptions => Type switch
+    {
+        "capabilityAvailable" => availableCapabilities,
+        "milestoneCompleted" => availableMilestones,
+        "programOwned" => availablePrograms,
+        _ => []
+    };
 
-    public ConditionNodeViewModel(ConditionDefinition definition, Action changed, Action<ConditionNodeViewModel>? remove = null)
+    public ConditionNodeViewModel(
+        ConditionDefinition definition,
+        Action changed,
+        Action<ConditionNodeViewModel>? remove = null,
+        bool allowCapabilityConditions = true,
+        IReadOnlyList<string>? availableCapabilities = null,
+        IReadOnlyList<string>? availableMilestones = null,
+        IReadOnlyList<string>? availablePrograms = null)
     {
         this.changed = changed;
         this.remove = remove;
+        this.allowCapabilityConditions = allowCapabilityConditions;
+        this.availableCapabilities = availableCapabilities ?? [];
+        this.availableMilestones = availableMilestones ?? [];
+        this.availablePrograms = availablePrograms ?? [];
         RemoveCommand = new RelayCommand(() => this.remove?.Invoke(this));
         (type, operand) = definition switch
         {
@@ -278,13 +313,22 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
             DialogueChoiceRecordedConditionDefinition x => ("dialogueChoiceRecorded", x.EntryId + "|" + x.ReplyId),
             _ => ("allOf", "")
         };
+        var allowedTypes = allowCapabilityConditions
+            ? new[] { "allOf", "anyOf", "not", "capabilityAvailable", "milestoneCompleted", "programOwned" }
+            : new[] { "allOf", "anyOf", "not", "milestoneCompleted", "programOwned" };
+        Types = allowedTypes.Contains(type, StringComparer.Ordinal)
+            ? allowedTypes
+            : [.. allowedTypes, type];
+
         loading = true;
         if (definition is AllOfConditionDefinition all)
-            foreach (var child in all.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed, RemoveNestedChild));
+            foreach (var child in all.Conditions ?? [])
+                if (child is not null) Children.Add(CreateChild(child));
         if (definition is AnyOfConditionDefinition any)
-            foreach (var child in any.Conditions ?? []) if (child is not null) Children.Add(new ConditionNodeViewModel(child, changed, RemoveNestedChild));
+            foreach (var child in any.Conditions ?? [])
+                if (child is not null) Children.Add(CreateChild(child));
         if (definition is NotConditionDefinition not && not.Condition is not null)
-            Children.Add(new ConditionNodeViewModel(not.Condition, changed, RemoveNestedChild));
+            Children.Add(CreateChild(not.Condition));
         loading = false;
     }
 
@@ -293,18 +337,30 @@ public sealed partial class ConditionNodeViewModel : ObservableObject
         if (!loading)
         {
             OnPropertyChanged(nameof(CanAddChild));
+            OnPropertyChanged(nameof(UsesReferencePicker));
+            OnPropertyChanged(nameof(RequiresOperand));
+            OnPropertyChanged(nameof(OperandOptions));
             AddChildCommand.NotifyCanExecuteChanged();
             changed();
         }
     }
-    partial void OnOperandChanged(string value) { if (!loading) changed(); }
+
+    partial void OnOperandChanged(string value)
+    {
+        if (!loading)
+            changed();
+    }
+
+    private ConditionNodeViewModel CreateChild(ConditionDefinition child) =>
+        new(child, changed, RemoveNestedChild, allowCapabilityConditions,
+            availableCapabilities, availableMilestones, availablePrograms);
 
     [RelayCommand(CanExecute = nameof(CanAddChild))]
     private void AddChild()
     {
         if (!CanAddChild)
             return;
-        Children.Add(new ConditionNodeViewModel(new AllOfConditionDefinition(), changed, RemoveNestedChild));
+        Children.Add(CreateChild(new AllOfConditionDefinition()));
         OnPropertyChanged(nameof(CanAddChild));
         AddChildCommand.NotifyCanExecuteChanged();
         changed();
