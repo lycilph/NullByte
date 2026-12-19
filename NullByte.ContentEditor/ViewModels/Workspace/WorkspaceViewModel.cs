@@ -364,7 +364,7 @@ public partial class WorkspaceViewModel : ObservableObject
                 return new CatalogRow(capability.Id, capability.Name, capability.Description, state, "Capability",
                     "—", "—", "—", "—", "—", "—", grants + " grant/reference(s)",
                     FormatValidation(itemErrors), "{ }")
-                    { IsDraft = isDraft };
+                { IsDraft = isDraft };
             })
                 .Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
@@ -383,7 +383,7 @@ public partial class WorkspaceViewModel : ObservableObject
                 return new CatalogRow(program.Id, program.Name, price, state, "Program", price,
                     "—", "—", "—", "—", "—", grants + " capability grant(s)",
                     FormatValidation(itemErrors), "{ }")
-                    { IsDraft = isDraft, SortValue = (double)program.Price };
+                { IsDraft = isDraft, SortValue = (double)program.Price };
             })
             .Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
@@ -404,7 +404,8 @@ public partial class WorkspaceViewModel : ObservableObject
                 var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : "✕ " + itemErrors.Length + " errors";
                 return new CatalogRow(system.Id, system.Name, programs + " related program(s)", state, "System",
                     "—", "—", "—", "—", "—", "—", capabilities + " capability(ies)",
-                    FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
+                    FormatValidation(itemErrors), "{ }")
+                { IsDraft = isDraft };
             }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
         }
 
@@ -424,7 +425,8 @@ public partial class WorkspaceViewModel : ObservableObject
             return new CatalogRow(milestone.Id, milestone.FactId,
                 filterSummary.Length == 0 ? "No payload filters" : filterSummary,
                 state, "Milestone", "—", "—", "—", "—", "—", "—", references,
-                FormatValidation(itemErrors), "{ }") { IsDraft = isDraft };
+                FormatValidation(itemErrors), "{ }")
+            { IsDraft = isDraft };
         }).Where(row => row is not null).Cast<CatalogRow>().ToArray();
     }
 
