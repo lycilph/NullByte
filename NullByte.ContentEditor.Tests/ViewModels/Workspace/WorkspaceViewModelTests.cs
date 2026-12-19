@@ -1,4 +1,5 @@
 using NullByte.Content.Network;
+using NullByte.Content.Progression;
 using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.Infrastructure.ContentEditing;
@@ -204,6 +205,51 @@ public sealed class WorkspaceViewModelTests
         session.NotifySessionChanged();
 
         Assert.Contains(viewModel.FilteredRows, row => row.Id == "new-node");
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_CapabilitiesAndPrograms_ProjectsLoadedProgressionDefinitions()
+    {
+        var network = CreateNetwork();
+        var progression = new ProgressionContentDefinition
+        {
+            Capabilities =
+            [
+                new CapabilityDefinition { Id = "cap.inspect", Name = "Inspect", Description = "Inspect data." }
+            ],
+            Programs =
+            [
+                new ProgramDefinition
+                {
+                    Id = "tool.inspect",
+                    Name = "Inspection tool",
+                    Price = 1250,
+                    GrantedCapabilityIds = ["cap.inspect"]
+                }
+            ]
+        };
+        var loadResult = new ContentEditorLoadResult(
+            new ContentEditorRoot("C:/Content", "sample.progression", "1.0.0"),
+            [
+                new ContentFileSnapshot("network", "C:/Content/network.json", network, null),
+                new ContentFileSnapshot("progression", "C:/Content/progression.json", progression, null)
+            ]);
+        var viewModel = new WorkspaceViewModel(new TestContentSession(loadResult));
+
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        var capability = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("cap.inspect", capability.Id);
+        Assert.Equal("Inspect", capability.Primary);
+        Assert.Equal("1 grant/reference(s)", capability.References);
+
+        viewModel.SelectCategoryCommand.Execute("Programs");
+
+        var program = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("tool.inspect", program.Id);
+        Assert.Equal("Inspection tool", program.Primary);
+        Assert.Equal("$1,250", program.Secondary);
+        Assert.Equal("1 capability grant(s)", program.References);
     }
 
     [Fact]
