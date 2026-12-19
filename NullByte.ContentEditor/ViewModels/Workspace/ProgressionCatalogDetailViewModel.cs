@@ -112,6 +112,9 @@ public sealed partial class ProgressionCatalogDetailViewModel : ObservableObject
                 Description = milestone.Description;
                 FactId = milestone.FactId;
                 NarrativeEventId = milestone.NarrativeEventId ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(NarrativeEventId)
+                    && !AvailableNarrativeEvents.Contains(NarrativeEventId, StringComparer.Ordinal))
+                    AvailableNarrativeEvents.Add(NarrativeEventId);
                 RefreshFactFields();
                 var fields = GetSelectedFactFields();
                 foreach (var filter in milestone.Filters ?? [])
