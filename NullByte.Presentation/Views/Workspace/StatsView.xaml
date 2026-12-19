@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Workspace"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              d:DataContext="{d:DesignInstance Type=viewmodels:StatsViewModel}"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
@@ -11,7 +12,42 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="OVERVIEW" Style="{StaticResource TitleTextStyle}" Margin="0,0,0,24" />
+        <StackPanel Margin="0,0,0,24">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="OVERVIEW" Style="{StaticResource TitleTextStyle}" VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Command="{Binding QuickSaveCommand}"
+                        ToolTip="Quick save"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        FocusVisualStyle="{x:Null}"
+                        VerticalAlignment="Center">
+                    <iconPacks:PackIconLucide Kind="Save"
+                                              Width="17"
+                                              Height="17"
+                                              Foreground="{DynamicResource AccentBrush}" />
+                </Button>
+            </Grid>
+            <TextBlock Text="{Binding QuickSaveStatus}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Margin="0,4,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding QuickSaveStatus}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
 
         <StackPanel Margin="0,0,0,20">
             <TextBlock Text="MONEY" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
