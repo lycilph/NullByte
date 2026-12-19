@@ -264,7 +264,7 @@ public sealed partial class ProgressionCatalogDetailViewModel : ObservableObject
 
     private void AddSystemReferences(ProgressionContentDefinition progression, SystemDefinition system)
     {
-        var capabilityIds = (system.CapabilityIds ?? []).Where(id => id is not null)
+        var capabilityIds = (system.CapabilityIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id!)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var capabilityId in capabilityIds)
         {
@@ -294,7 +294,7 @@ public sealed partial class ProgressionCatalogDetailViewModel : ObservableObject
             RelatedItems.Add(new CatalogReferenceViewModel(
                 "Events", milestone.NarrativeEventId, milestone.NarrativeEventId, "Narrative event", navigate));
 
-        var granted = (milestone.GrantedCapabilityIds ?? []).Where(id => id is not null)
+        var granted = (milestone.GrantedCapabilityIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id!)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var system in progression.Systems ?? [])
             if (system?.CapabilityIds?.Any(id => id is not null && granted.Contains(id)) == true)
