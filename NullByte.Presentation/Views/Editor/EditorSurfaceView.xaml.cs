@@ -275,13 +275,46 @@ public partial class EditorSurfaceView : UserControl
 
     private void OnCurrentDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is EditorDocumentViewModel document
-            && ReferenceEquals(document, currentDocument)
-            && (e.PropertyName == nameof(EditorDocumentViewModel.LanguageName)
-                || e.PropertyName == nameof(EditorDocumentViewModel.IsScript)))
+        if (sender is not EditorDocumentViewModel document
+            || !ReferenceEquals(document, currentDocument))
         {
-            ApplySyntax(document);
+            return;
         }
+
+        if (e.PropertyName == nameof(EditorDocumentViewModel.Text))
+            SyncActiveDocumentTextFromViewModel(document);
+        else if (e.PropertyName == nameof(EditorDocumentViewModel.LanguageName)
+            || e.PropertyName == nameof(EditorDocumentViewModel.IsScript))
+            ApplySyntax(document);
+    }
+
+    private void SyncActiveDocumentTextFromViewModel(EditorDocumentViewModel document)
+    {
+        var editorDocument = Editor.Document;
+        if (editorDocument is null
+            || string.Equals(editorDocument.Text, document.Text, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        CancelCompletionRequest();
+        CloseCompletionWindow();
+        CancelLanguageIntelligenceRequest();
+        isSwitchingDocument = true;
+        try
+        {
+            // An external change reloads the active tab's buffer without a tab switch.
+            editorDocument.Text = document.Text;
+            editorDocument.UndoStack.ClearAll();
+        }
+        finally
+        {
+            isSwitchingDocument = false;
+        }
+
+        Editor.CaretOffset = Math.Clamp(Editor.CaretOffset, 0, editorDocument.TextLength);
+        UpdateUndoState();
+        UpdateCaret(document);
     }
 
     private void ApplySyntax(EditorDocumentViewModel document)

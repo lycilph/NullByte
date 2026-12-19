@@ -131,26 +131,52 @@ public partial class EditorDocumentViewModel : ObservableObject
     /// <summary>
     /// Reconciles a file-change notification for this document with the file's current
     /// on-disk state. The editor's own saves (and the create-on-open of a new file) raise
-    /// the same notification as genuine external changes, so the badge is only set when
-    /// the disk content has actually diverged from the snapshot this tab last
-    /// opened/saved. A null <paramref name="currentOnDisk"/> means the file no longer
-    /// exists (deleted, or its server is no longer readable). Returns true when the
-    /// badge is now set.
+    /// the same notification as genuine external changes, so disk content matching the
+    /// last opened/saved snapshot only adopts its timestamp. Otherwise a clean document
+    /// reloads the new content, while a dirty document asks before replacing the unsaved
+    /// buffer; declining keeps the edits and shows the changed-externally badge. A null
+    /// <paramref name="currentOnDisk"/> means the file no longer exists (deleted, or its
+    /// server is no longer readable) and keeps the badge. Returns true when the badge is
+    /// now set.
     /// </summary>
-    public bool NoteFileChangedOnDisk(FileContentView? currentOnDisk)
+    public async Task<bool> NoteFileChangedOnDiskAsync(FileContentView? currentOnDisk)
     {
-        if (currentOnDisk is null
-            || !string.Equals(currentOnDisk.Content, savedText, StringComparison.Ordinal))
+        if (currentOnDisk is null)
         {
             MarkChangedExternally();
             return true;
         }
 
-        // Disk matches the last opened/saved snapshot (our own save, or an external
-        // rewrite with identical content): adopt its timestamp so the next save's
-        // expected-modified guard passes instead of failing spuriously.
+        if (string.Equals(currentOnDisk.Content, savedText, StringComparison.Ordinal))
+        {
+            // Disk matches the last opened/saved snapshot (our own save, or an external
+            // rewrite with identical content): adopt its timestamp so the next save's
+            // expected-modified guard passes instead of failing spuriously.
+            OpenedModifiedAt = currentOnDisk.Modified;
+            IsChangedExternally = false;
+            return false;
+        }
+
+        if (IsDirty)
+        {
+            var overwrite = await dialogs.ConfirmAsync(
+                "File changed externally",
+                $"'{FileName}' changed on disk while you have unsaved changes.\n\n" +
+                "Overwrite your unsaved changes with the new file content?\n" +
+                "Choosing No keeps your edits and the changed-on-disk warning.");
+            if (!overwrite)
+            {
+                MarkChangedExternally();
+                return true;
+            }
+        }
+
+        savedText = currentOnDisk.Content;
+        Text = currentOnDisk.Content;
         OpenedModifiedAt = currentOnDisk.Modified;
         IsChangedExternally = false;
+        RefreshDirtyState();
+        FileStatus = $"Reloaded {Path} on {Hostname} after an external change.";
         return false;
     }
 

@@ -413,21 +413,71 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
-    public async Task FileChangedEvent_ForOpenDocument_MarksTabChangedExternally()
+    public async Task FileChangedEvent_ForCleanOpenDocument_ReloadsNewContentWithoutPrompt()
     {
         await using var harness = await CreateHarnessAsync();
         Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
         var document = harness.ViewModel.ActiveDocument!;
+        var openedModifiedAt = document.OpenedModifiedAt;
         await harness.ViewModel.ActivateAsync();
 
         // A genuine external write: the on-disk content actually diverged.
         harness.Game.AddFile("notes.txt", "changed externally");
         harness.Game.EmitFileChanged("notes.txt");
+        for (var i = 0; i < 200 && document.Text != "changed externally"; i++)
+            await Task.Yield();
+
+        Assert.Equal("changed externally", document.Text);
+        Assert.False(document.IsDirty);
+        Assert.False(document.IsChangedExternally);
+        Assert.Null(document.ChangedExternallyToolTip);
+        Assert.NotEqual(openedModifiedAt, document.OpenedModifiedAt);
+        Assert.Equal(0, harness.Dialogs.ConfirmCount);
+    }
+
+    [Fact]
+    public async Task FileChangedEvent_ForDirtyDocumentAndOverwriteAccepted_ReloadsNewContent()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
+        var document = harness.ViewModel.ActiveDocument!;
+        var openedModifiedAt = document.OpenedModifiedAt;
+        document.Text = "unsaved edits";
+        harness.Dialogs.ConfirmResult = true;
+
+        harness.Game.AddFile("notes.txt", "changed externally");
+        harness.Game.EmitFileChanged("notes.txt");
+        for (var i = 0; i < 200 && document.Text != "changed externally"; i++)
+            await Task.Yield();
+
+        Assert.Equal(1, harness.Dialogs.ConfirmCount);
+        Assert.Equal("changed externally", document.Text);
+        Assert.False(document.IsDirty);
+        Assert.False(document.IsChangedExternally);
+        Assert.NotEqual(openedModifiedAt, document.OpenedModifiedAt);
+    }
+
+    [Fact]
+    public async Task FileChangedEvent_ForDirtyDocumentAndOverwriteDeclined_KeepsEditsAndWarning()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
+        var document = harness.ViewModel.ActiveDocument!;
+        var openedModifiedAt = document.OpenedModifiedAt;
+        document.Text = "unsaved edits";
+        harness.Dialogs.ConfirmResult = false;
+
+        harness.Game.AddFile("notes.txt", "changed externally");
+        harness.Game.EmitFileChanged("notes.txt");
         for (var i = 0; i < 200 && !document.IsChangedExternally; i++)
             await Task.Yield();
 
+        Assert.Equal(1, harness.Dialogs.ConfirmCount);
+        Assert.Equal("unsaved edits", document.Text);
+        Assert.True(document.IsDirty);
         Assert.True(document.IsChangedExternally);
         Assert.NotNull(document.ChangedExternallyToolTip);
+        Assert.Equal(openedModifiedAt, document.OpenedModifiedAt);
     }
 
     [Fact]
