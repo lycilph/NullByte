@@ -13,10 +13,14 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
 {
     private readonly IContentSessionService? session;
     private readonly Action refreshCatalog;
+    private readonly Action<string, string> navigate;
     private bool loading;
     private string selectedId = string.Empty;
 
     public ObservableCollection<string> AvailableServers { get; } = [];
+    public ObservableCollection<CatalogReferenceViewModel> RelatedItems { get; } = [];
+    public string RelationshipHeading => IsServerSelected ? "NETWORK CONNECTIONS" : "ENDPOINT SERVERS";
+    public bool HasRelatedItems => RelatedItems.Count > 0;
     public string SelectedItemId => selectedId;
     [ObservableProperty] private bool isServerSelected;
     [ObservableProperty] private bool isConnectionSelected;
@@ -41,10 +45,11 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
     public bool CanClone => IsServerSelected || IsConnectionSelected;
     public string CloneButtonText => IsConnectionSelected ? "Clone connection" : "Clone server";
 
-    public NetworkDetailViewModel(IContentSessionService? session, Action refreshCatalog)
+    public NetworkDetailViewModel(IContentSessionService? session, Action refreshCatalog, Action<string, string>? navigate = null)
     {
         this.session = session;
         this.refreshCatalog = refreshCatalog;
+        this.navigate = navigate ?? ((_, _) => { });
     }
 
     public void Select(CatalogRow? row)
@@ -55,6 +60,9 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             IsServerSelected = false;
             IsConnectionSelected = false;
             AvailableServers.Clear();
+            RelatedItems.Clear();
+            OnPropertyChanged(nameof(HasRelatedItems));
+            OnPropertyChanged(nameof(RelationshipHeading));
             if (session?.WorkingCopy.GetFile("network").CurrentDefinition is not NetworkContentDefinition network || row is null)
             {
                 ClearFields();
@@ -85,6 +93,15 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
                 IsHomeServer = serverDefinition.IsHomeServer;
                 IdentityMessage = $"ID: {serverDefinition.Hostname}";
                 ValidationMessage = string.Empty;
+                foreach (var edge in network.Connections.Where(edge =>
+                    edge.From.Equals(serverDefinition.Hostname, StringComparison.OrdinalIgnoreCase)
+                    || edge.To.Equals(serverDefinition.Hostname, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var direction = edge.From.Equals(serverDefinition.Hostname, StringComparison.OrdinalIgnoreCase) ? "Outbound" : "Inbound";
+                    var id = $"{edge.From} → {edge.To}";
+                    RelatedItems.Add(new CatalogReferenceViewModel("Connections", id, id, $"{direction} connection", navigate));
+                }
+                OnPropertyChanged(nameof(HasRelatedItems));
                 return;
             }
 
@@ -98,6 +115,9 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
                 ConnectionTo = connection.To;
                 IdentityMessage = $"Connection: {connection.From} → {connection.To}";
                 ValidationMessage = string.Empty;
+                RelatedItems.Add(new CatalogReferenceViewModel("Servers", connection.From, connection.From, "Source endpoint", navigate));
+                RelatedItems.Add(new CatalogReferenceViewModel("Servers", connection.To, connection.To, "Destination endpoint", navigate));
+                OnPropertyChanged(nameof(HasRelatedItems));
                 return;
             }
 
@@ -290,6 +310,9 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
         MinimumSecurity = StartingSecurity = "1";
         RequiredHackingLevel = RequiredPorts = "0";
         ConnectionFrom = ConnectionTo = ValidationMessage = IdentityMessage = string.Empty;
+        RelatedItems.Clear();
+        OnPropertyChanged(nameof(HasRelatedItems));
+        OnPropertyChanged(nameof(RelationshipHeading));
     }
 
     private static int IndexOfServer(NetworkContentDefinition network, string id) =>
