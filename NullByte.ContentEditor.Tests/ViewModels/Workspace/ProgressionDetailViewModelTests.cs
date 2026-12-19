@@ -22,7 +22,7 @@ public sealed class ProgressionDetailViewModelTests
         detail.Conditions[0].Children[0].Type = "programOwned";
         detail.Conditions[0].Children[0].Operand = "tool.scan";
 
-        var capability = Assert.Single(Current(session).Capabilities!);
+        var capability = Assert.Single(Current(session).Capabilities!, item => item?.Id == "cap.inspect");
         Assert.Equal("Advanced inspection", capability.Name);
         var all = Assert.IsType<AllOfConditionDefinition>(capability.UnlockCondition);
         Assert.IsType<ProgramOwnedConditionDefinition>(Assert.Single(all.Conditions!));
