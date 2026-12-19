@@ -253,6 +253,57 @@ public sealed class WorkspaceViewModelTests
     }
 
     [Fact]
+    public void SelectCategoryCommand_SystemsAndMilestones_ProjectsLoadedProgressionDefinitions()
+    {
+        var progression = new ProgressionContentDefinition
+        {
+            Capabilities = [new CapabilityDefinition { Id = "cap.scan", Name = "Network scan" }],
+            Systems = [new SystemDefinition { Id = "system.network", Name = "Network", CapabilityIds = ["cap.scan"] }],
+            Milestones =
+            [
+                new MilestoneDefinition
+                {
+                    Id = "milestone.first-scan",
+                    Name = "First scan",
+                    FactId = "network.servers-discovered",
+                    GrantedCapabilityIds = ["cap.scan"]
+                }
+            ]
+        };
+        var loadResult = new ContentEditorLoadResult(
+            new ContentEditorRoot("C:/Content", "sample.progression", "1.0.0"),
+            [
+                new ContentFileSnapshot("network", "C:/Content/network.json", CreateNetwork(), null),
+                new ContentFileSnapshot("progression", "C:/Content/progression.json", progression, null)
+            ]);
+        var viewModel = new WorkspaceViewModel(new TestContentSession(loadResult));
+
+        viewModel.SelectCategoryCommand.Execute("Systems");
+
+        var system = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("system.network", system.Id);
+        Assert.Equal("Network", system.Primary);
+        Assert.Equal("1 capability(ies)", system.References);
+
+        viewModel.SelectCategoryCommand.Execute("Milestones");
+
+        var milestone = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("milestone.first-scan", milestone.Id);
+        Assert.Equal("network.servers-discovered", milestone.Primary);
+        Assert.Equal("1 capability grant(s)", milestone.References);
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_Milestones_DoesNotFallBackToSampleRowsWhenProgressionIsUnavailable()
+    {
+        var viewModel = new WorkspaceViewModel(CreateSession());
+
+        viewModel.SelectCategoryCommand.Execute("Milestones");
+
+        Assert.Empty(viewModel.FilteredRows);
+    }
+
+    [Fact]
     public void SelectCategoryCommand_ResolvesTypeSpecificCatalogPresentation()
     {
         var viewModel = new WorkspaceViewModel();
