@@ -115,27 +115,39 @@ public sealed class ScriptHostTests
         using var runtime = TestRuntime.Create(new FakeTimeProvider());
         var host = new ScriptHost(runtime);
         var output = new List<string>();
-        var callerThreadId = Environment.CurrentManagedThreadId;
         const string source = """
             nb.Print($"{Environment.CurrentManagedThreadId}:{SynchronizationContext.Current is null}");
             """;
+        var execution = new TaskCompletionSource<(int CallerThreadId, ScriptRunResult Result, string[] Output)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var previous = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
-        Task<ScriptRunResult> run;
-        try
+        var callerThread = new Thread(() =>
         {
-            run = host.RunAsync("script-thread", source, output.Add, TestCancellation);
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(previous);
-        }
+            var callerThreadId = Environment.CurrentManagedThreadId;
+            SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
 
-        var result = await run.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+            try
+            {
+                var result = host.RunAsync("script-thread", source, output.Add, TestCancellation)
+                    .GetAwaiter()
+                    .GetResult();
+                execution.TrySetResult((callerThreadId, result, [.. output]));
+            }
+            catch (Exception exception)
+            {
+                execution.TrySetException(exception);
+            }
+        })
+        {
+            IsBackground = true
+        };
+
+        callerThread.Start();
+        var (callerThreadId, result, scriptOutput) =
+            await execution.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 
         Assert.True(result.Succeeded);
-        var parts = Assert.Single(output).Split(':');
+        var parts = Assert.Single(scriptOutput).Split(':');
         Assert.NotEqual(callerThreadId, int.Parse(parts[0], CultureInfo.InvariantCulture));
         Assert.Equal("True", parts[1]);
     }
