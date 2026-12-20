@@ -134,8 +134,7 @@ public sealed class GameRuntime : IGame, IDisposable
 
     private void Enqueue(IQueuedWork work)
     {
-        if (stopping || Volatile.Read(ref disposed) != 0)
-            throw new ObjectDisposedException(nameof(GameRuntime));
+        ObjectDisposedException.ThrowIf(stopping || Volatile.Read(ref disposed) != 0, nameof(GameRuntime));
 
         queue.Enqueue(work);
         wakeSignal.Set();
@@ -227,19 +226,13 @@ public sealed class GameRuntime : IGame, IDisposable
         void Fail(Exception exception);
     }
 
-    private sealed class QueuedCommand<TResult> : IQueuedWork
+    private sealed class QueuedCommand<TResult>(ICommand<TResult> command, Actor actor) : IQueuedWork
     {
-        private readonly ICommand<TResult> command;
-        private readonly Actor actor;
+        private readonly ICommand<TResult> command = command;
+        private readonly Actor actor = actor;
         private readonly TaskCompletionSource<CommandResult<TResult>> completion =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
         private CommandResult<TResult>? result;
-
-        public QueuedCommand(ICommand<TResult> command, Actor actor)
-        {
-            this.command = command;
-            this.actor = actor;
-        }
 
         public Task<CommandResult<TResult>> Task => completion.Task;
 
@@ -254,18 +247,13 @@ public sealed class GameRuntime : IGame, IDisposable
         public void Fail(Exception exception) => completion.TrySetException(exception);
     }
 
-    private sealed class QueuedQuery<TResult> : IQueuedWork
+    private sealed class QueuedQuery<TResult>(IQuery<TResult> query) : IQueuedWork
     {
-        private readonly IQuery<TResult> query;
+        private readonly IQuery<TResult> query = query;
         private readonly TaskCompletionSource<TResult> completion =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
         private TResult? result;
         private bool hasResult;
-
-        public QueuedQuery(IQuery<TResult> query)
-        {
-            this.query = query;
-        }
 
         public Task<TResult> Task => completion.Task;
 

@@ -18,38 +18,3 @@ public interface IScriptApi
     /// </summary>
     Task<ScriptHackResult> HackAsync(int threads = 1);
 }
-
-public sealed record ScriptPlayerProfile(
-    decimal Money,
-    string HomeServer,
-    string CurrentServer,
-    string CurrentDirectory,
-    int HackingLevel,
-    double HackingExperience,
-    IReadOnlyList<string> DiscoveredServers);
-
-public sealed record ScriptHackResult(
-    long OperationId,
-    string TargetHostname,
-    TimeSpan Duration,
-    bool Succeeded,
-    decimal MoneyStolen,
-    double SecurityAfter,
-    double ExperienceGained);
-
-public sealed class ScriptApiException : Exception
-{
-    public ScriptApiException(string code, string message)
-        : base(message)
-    {
-        Code = code;
-    }
-
-    public ScriptApiException(string code, string message, Exception innerException)
-        : base(message, innerException)
-    {
-        Code = code;
-    }
-
-    public string Code { get; }
-}

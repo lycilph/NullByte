@@ -6,7 +6,7 @@ namespace NullByte.Core.Runtime;
 
 internal sealed partial class GameEngine
 {
-    private PlayerProfileView Handle(GetPlayerProfileQuery query) => new(
+    private PlayerProfileView Handle(GetPlayerProfileQuery _) => new(
         state.Player.Money,
         state.Player.HomeServer,
         state.Player.CurrentServer,

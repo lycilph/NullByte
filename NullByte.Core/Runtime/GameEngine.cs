@@ -39,7 +39,7 @@ internal sealed partial class GameEngine
         this.options = options;
         maxAccumulatedTime = TimeSpan.FromTicks(options.FixedStep.Ticks * options.MaxStepsPerIteration);
         state = new GameState(setup);
-        Current = CreateView();
+        Current = CreateView(state);
     }
 
     public GameView Current { get; private set; }
@@ -141,7 +141,7 @@ internal sealed partial class GameEngine
         }
 
         pendingEvents.Clear();
-        Current = CreateView();
+        Current = CreateView(state);
         return new GamePublication(Current, events.MoveToImmutable());
     }
 
@@ -182,8 +182,6 @@ internal sealed partial class GameEngine
         OperationType.Hack => "hack",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown operation type.")
     };
-
-    private GameView CreateView() => CreateView(state);
 
     private static CommandResult<TResult> UnsafeTypeCast<TResult>(object result) =>
         (CommandResult<TResult>)result;

@@ -16,8 +16,6 @@ internal sealed class FileSystemState
         public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
 
         public HashSet<string> Directories { get; } = new(StringComparer.Ordinal);
-
-        public HashSet<string> FileAncestors { get; } = new(StringComparer.Ordinal);
     }
 
     private readonly Dictionary<string, ServerFiles> servers = new(StringComparer.OrdinalIgnoreCase);
