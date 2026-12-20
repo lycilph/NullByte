@@ -120,6 +120,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="InputBox"
                          Grid.Column="0"
+                         IsEnabled="{Binding Terminal.IsInputEnabled}"
                          Text="{Binding Terminal.Input, UpdateSourceTrigger=PropertyChanged}"
                          Background="#161B22"
                          Foreground="#E6EDF3"

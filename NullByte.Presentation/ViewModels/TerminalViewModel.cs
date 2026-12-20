@@ -14,6 +14,12 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string Input { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInputEnabled))]
+    public partial bool IsSubmitting { get; set; }
+
+    public bool IsInputEnabled => !IsSubmitting;
+
     public TerminalViewModel(ITerminal terminal, IDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(terminal);
@@ -35,10 +41,11 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(text))
             return;
 
-        Input = string.Empty;
-        Lines.Add(new TerminalEntry($"> {text}", TerminalEntryKind.Input));
+        IsSubmitting = true;
         try
         {
+            Input = string.Empty;
+            Lines.Add(new TerminalEntry($"> {text}", TerminalEntryKind.Input));
             var entries = await terminal.ExecuteAsync(text);
             foreach (var entry in entries)
                 Lines.Add(entry);
@@ -46,6 +53,10 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         catch (Exception exception)
         {
             Lines.Add(new TerminalEntry(exception.Message, TerminalEntryKind.Error));
+        }
+        finally
+        {
+            IsSubmitting = false;
         }
     }
 }
