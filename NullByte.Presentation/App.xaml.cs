@@ -57,7 +57,11 @@ public partial class App : Application
         var saves = new SaveGameService(
             saveDirectory,
             snapshot => new GameRuntime(GameSetup.Starter, GameLoopOptions.Default, snapshot));
-        terminal = new CommandTerminal(session, scripts, saves);
+        terminal = new CommandTerminal(
+            session,
+            scripts,
+            saves,
+            () => Dispatcher.BeginInvoke(new Action(Shutdown)));
         viewModel?.AttachGame(session, terminal);
     }
 }

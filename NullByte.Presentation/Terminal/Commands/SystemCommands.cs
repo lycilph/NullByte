@@ -20,6 +20,7 @@ public sealed class SystemCommands
         {
             new("Available commands:", TerminalEntryKind.System),
             new("  help                 Show this help", TerminalEntryKind.Output),
+            new("  exit                 Close the game gracefully", TerminalEntryKind.Output),
             new("  status               Show player, location and operation summary", TerminalEntryKind.Output),
             new("  scan                 Discover servers connected to the current server", TerminalEntryKind.Output)
         };

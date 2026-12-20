@@ -15,13 +15,21 @@ public sealed class TerminalCommandDispatcher
     private readonly NarrativeCommands narrative;
     private readonly SimulationCommands simulation;
     private readonly ScriptCommands script;
+    private readonly ScriptRunner scripts;
+    private readonly Action? exitApplication;
     private readonly SaveCommands? saves;
 
-    public TerminalCommandDispatcher(IGame game, ScriptRunner scripts, ISaveGameService? saveService = null)
+    public TerminalCommandDispatcher(
+        IGame game,
+        ScriptRunner scripts,
+        ISaveGameService? saveService = null,
+        Action? exitApplication = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
         this.game = game;
+        this.scripts = scripts;
+        this.exitApplication = exitApplication;
         system = new(game);
         network = new(game);
         hacking = new(game);
@@ -40,6 +48,7 @@ public sealed class TerminalCommandDispatcher
         return command switch
         {
             "help" => Result(SystemCommands.Help(IsUnlocked(UnlockIds.RemoteConnect))),
+            "exit" => ExitAsync(arguments),
             "status" => system.StatusAsync(cancellationToken),
             "scan" => network.ScanAsync(cancellationToken),
             "connect" when IsUnlocked(UnlockIds.RemoteConnect) => network.ConnectAsync(arguments, cancellationToken),
@@ -68,6 +77,16 @@ public sealed class TerminalCommandDispatcher
 
     private bool IsUnlocked(string unlockId) =>
         game.Current.Progression.Unlocked.Any(id => string.Equals(id, unlockId, StringComparison.Ordinal));
+
+    private async Task<IReadOnlyList<TerminalEntry>> ExitAsync(IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count != 1)
+            return [TerminalFormat.Error("Usage: exit")];
+
+        await scripts.CancelAllAsync().ConfigureAwait(false);
+        exitApplication?.Invoke();
+        return [new("Shutting down.", TerminalEntryKind.System)];
+    }
 
     private static Task<IReadOnlyList<TerminalEntry>> Result(IReadOnlyList<TerminalEntry> entries) =>
         Task.FromResult(entries);

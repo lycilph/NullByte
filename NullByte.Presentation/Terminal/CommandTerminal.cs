@@ -14,12 +14,16 @@ public sealed class CommandTerminal : ITerminal, IDisposable
     private readonly TerminalCommandDispatcher dispatcher;
     private readonly ScriptRunner scriptRunner;
 
-    public CommandTerminal(IGame game, ScriptHost scriptRunner, ISaveGameService? saveService = null)
+    public CommandTerminal(
+        IGame game,
+        ScriptHost scriptRunner,
+        ISaveGameService? saveService = null,
+        Action? exitApplication = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scriptRunner);
         this.scriptRunner = new ScriptRunner(scriptRunner);
-        dispatcher = new TerminalCommandDispatcher(game, this.scriptRunner, saveService);
+        dispatcher = new TerminalCommandDispatcher(game, this.scriptRunner, saveService, exitApplication);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)
             .Where(entry => entry is not null)
