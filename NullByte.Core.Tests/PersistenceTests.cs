@@ -64,13 +64,27 @@ public sealed class PersistenceTests
         Assert.Contains(
             snapshot.Directories,
             directory => directory.Hostname == "n00dles" && directory.Path == "notes");
-        var entry = Assert.Single(snapshot.Progression.Entries);
-        Assert.Equal(1, entry.Id);
-        Assert.Equal(GameContent.FirstHackEntryId, entry.DefinitionId);
-        Assert.Equal("First successful breach on n00dles. Something is listening back.", entry.Text);
-        Assert.Equal(ProgressionScope.Permanent, entry.Scope);
-        Assert.True(entry.Seen);
-        Assert.Equal(2, snapshot.Progression.NextEntryId);
+        Assert.Collection(
+            snapshot.Progression.Entries,
+            entry =>
+            {
+                Assert.Equal(1, entry.Id);
+                Assert.Equal(GameContent.FirstScanEntryId, entry.DefinitionId);
+                Assert.Equal(
+                    "You have opened the door to a wider world, you can now <connect> to other servers.",
+                    entry.Text);
+                Assert.Equal(ProgressionScope.Permanent, entry.Scope);
+                Assert.True(entry.Seen);
+            },
+            entry =>
+            {
+                Assert.Equal(2, entry.Id);
+                Assert.Equal(GameContent.FirstHackEntryId, entry.DefinitionId);
+                Assert.Equal("First successful breach on n00dles. Something is listening back.", entry.Text);
+                Assert.Equal(ProgressionScope.Permanent, entry.Scope);
+                Assert.False(entry.Seen);
+            });
+        Assert.Equal(3, snapshot.Progression.NextEntryId);
         Assert.Contains(ProgressionRules.FirstSuccessfulHackId, snapshot.Progression.PermanentCompletedRules);
         Assert.Empty(snapshot.Progression.RunCompletedRules);
         Assert.Equal([UnlockIds.RemoteConnect], snapshot.Progression.PermanentUnlocks);

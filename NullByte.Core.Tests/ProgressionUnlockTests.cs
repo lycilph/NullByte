@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
@@ -45,6 +46,16 @@ public sealed class ProgressionUnlockTests
                 var granted = Assert.IsType<UnlockGranted>(gameEvent);
                 Assert.Equal(UnlockIds.RemoteConnect, granted.UnlockId);
                 Assert.Equal(ProgressionScope.Permanent, granted.Scope);
+            },
+            gameEvent =>
+            {
+                var added = Assert.IsType<NarrativeEntryAdded>(gameEvent);
+                Assert.Equal(1, added.EntryId);
+                Assert.Equal(GameContent.FirstScanEntryId, added.DefinitionId);
+                Assert.Equal(
+                    "You have opened the door to a wider world, you can now <connect> to other servers.",
+                    added.Text);
+                Assert.Equal(ProgressionScope.Permanent, added.Scope);
             });
     }
 
@@ -81,8 +92,20 @@ public sealed class ProgressionUnlockTests
         Assert.True(result.IsSuccess);
         Assert.True(result.Value);
         var publication = engine.Commit();
-        var applied = Assert.IsType<RuleApplied>(Assert.Single(publication.Events));
-        Assert.Equal(ProgressionRules.FirstScanId, applied.RuleId);
+        Assert.Collection(
+            publication.Events,
+            gameEvent =>
+            {
+                var applied = Assert.IsType<RuleApplied>(gameEvent);
+                Assert.Equal(ProgressionRules.FirstScanId, applied.RuleId);
+                Assert.Equal(ProgressionScope.Permanent, applied.Scope);
+            },
+            gameEvent =>
+            {
+                var added = Assert.IsType<NarrativeEntryAdded>(gameEvent);
+                Assert.Equal(GameContent.FirstScanEntryId, added.DefinitionId);
+                Assert.Equal(ProgressionScope.Permanent, added.Scope);
+            });
         Assert.Equal([UnlockIds.RemoteConnect], publication.View.Progression.Unlocked);
     }
 
