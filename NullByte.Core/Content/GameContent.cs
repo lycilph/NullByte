@@ -5,6 +5,7 @@ namespace NullByte.Core.Content;
 public sealed record GameContent
 {
     public const string FirstHackEntryId = "entries.first-hack";
+    public const string FirstScanEntryId = "entries.first-scan";
 
     public static GameContent Starter { get; } = new()
     {
@@ -12,7 +13,10 @@ public sealed record GameContent
         [
             new NarrativeEntryDefinition(
                 FirstHackEntryId,
-                "First successful breach on {TargetHostname}. Something is listening back.")
+                "First successful breach on {TargetHostname}. Something is listening back."),
+            new NarrativeEntryDefinition(
+                FirstScanEntryId,
+                "You have opened the door to a wider world, you can now <connect> to other servers.")
         ]
     };
 

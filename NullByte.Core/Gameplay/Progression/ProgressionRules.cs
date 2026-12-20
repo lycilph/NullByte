@@ -23,7 +23,8 @@ internal static class ProgressionRules
             ProgressionScope.Permanent,
             static gameEvent => gameEvent is ServersDiscovered,
             null,
-            [new GrantUnlockEffect(UnlockIds.RemoteConnect)])
+            [new GrantUnlockEffect(UnlockIds.RemoteConnect),
+             new LogEntryEffect(GameContent.FirstScanEntryId)])
     ];
 
     public static ProgressionRule? Find(string ruleId) =>

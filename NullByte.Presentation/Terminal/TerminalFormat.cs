@@ -21,9 +21,6 @@ public static class TerminalFormat
         NarrativeEntryAdded narrative => new TerminalEntry(
             $"Narrative: {narrative.Text}",
             TerminalEntryKind.System),
-        UnlockGranted unlock => new TerminalEntry(
-            $"Unlocked: {unlock.UnlockId}",
-            TerminalEntryKind.System),
         _ => null
     };
 
