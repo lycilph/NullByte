@@ -10,6 +10,12 @@ internal sealed class DeterministicRandom
         state = seed;
     }
 
+    public ulong State
+    {
+        get => state;
+        set => state = value;
+    }
+
     public double NextDouble()
     {
         state = unchecked(state * 6364136223846793005UL + 1442695040888963407UL);

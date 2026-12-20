@@ -34,6 +34,8 @@ public sealed class SystemCommands
         new("  write <path> [text]  Create or replace a file", TerminalEntryKind.Output),
         new("  run <path>           Run a C# script from the current server", TerminalEntryKind.Output),
         new("  journal              Show narrative entries and mark them seen", TerminalEntryKind.Output),
+        new("  save [slot]          Save the game to a slot (default: default)", TerminalEntryKind.Output),
+        new("  load [slot]          Load the game from a slot (default: default)", TerminalEntryKind.Output),
         new("  speed <multiplier>   Set simulation speed (0.1 to 100)", TerminalEntryKind.Output),
         new("  pause / resume       Pause or resume the simulation", TerminalEntryKind.Output)
     ];

@@ -1,0 +1,232 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
+using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Tests.Infrastructure;
+using System.IO;
+using System.Reactive.Concurrency;
+using System.Text.Json;
+
+namespace NullByte.Presentation.Tests.Persistence;
+
+public sealed class SaveGameServiceTests
+{
+    private static readonly GameLoopOptions LoopOptions = new()
+    {
+        FixedStep = TimeSpan.FromHours(1),
+        MaxStepsPerIteration = 1,
+        MaxBatchSize = 32
+    };
+
+    private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task SaveGameService_SaveThenLoad_RoundTripsStateAndSnapshot()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        await original.SendAsync(new EarnMoneyCommand(42m), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new MakeDirectoryCommand("notes"), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new ChangeDirectoryCommand("notes"), Actor.Terminal, TestCancellation);
+        await original.SendAsync(
+            new ApplyRuleCommand(
+                ProgressionRules.FirstSuccessfulHackId,
+                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+            Actor.System,
+            TestCancellation);
+        await original.SendAsync(new MarkNarrativeSeenCommand(1), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new SetSimulationSpeedCommand(2), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new SetPausedCommand(true), Actor.Terminal, TestCancellation);
+
+        var savedSnapshot = await original.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+        await service.SaveAsync(original, "slot-1", TestCancellation);
+
+        var path = Path.Combine(directory.Path, "slot-1.json");
+        Assert.True(File.Exists(path));
+        var json = await File.ReadAllTextAsync(path, TestCancellation);
+        Assert.Contains("\"version\": 1", json, StringComparison.Ordinal);
+        Assert.Contains("\"hackingExperience\"", json, StringComparison.Ordinal);
+
+        await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
+        Assert.Equal(141m, original.Current.Player.Money);
+
+        var loadedGame = await service.LoadAsync("slot-1", TestCancellation);
+        try
+        {
+            var loaded = Assert.IsType<GameRuntime>(loadedGame);
+            Assert.NotSame(original, loaded);
+            Assert.Equal(42m, original.Current.Player.Money - 99m);
+            Assert.Equal(42m, loaded.Current.Player.Money);
+            Assert.Equal("n00dles", loaded.Current.Player.CurrentServer);
+            Assert.Equal("notes", loaded.Current.Player.CurrentDirectory);
+            Assert.True(loaded.Clock.IsPaused);
+            Assert.Equal(2d, loaded.Clock.Speed);
+
+            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+            AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
+            var file = await loaded.QueryAsync(
+                new GetFileContentQuery("n00dles", "notes/a.txt"),
+                TestCancellation);
+            Assert.NotNull(file);
+            Assert.Equal("alpha", file.Content);
+        }
+        finally
+        {
+            (loadedGame as IDisposable)?.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task SaveGameService_SaveAsync_OverwritesSlotAndLeavesNoTemporaryFiles()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var game = CreateRuntime(time);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        await game.SendAsync(new EarnMoneyCommand(10m), Actor.Terminal, TestCancellation);
+        await service.SaveAsync(game, "slot", TestCancellation);
+        await game.SendAsync(new EarnMoneyCommand(5m), Actor.Terminal, TestCancellation);
+        await service.SaveAsync(game, "slot", TestCancellation);
+
+        var files = Directory.GetFiles(directory.Path).Select(Path.GetFileName).ToArray();
+        Assert.Equal(["slot.json"], files);
+        var loaded = await service.LoadAsync("slot", TestCancellation);
+        try
+        {
+            Assert.Equal(15m, ((GameRuntime)loaded).Current.Player.Money);
+        }
+        finally
+        {
+            (loaded as IDisposable)?.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithMissingSlot_ThrowsFileNotFoundException()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        var exception = await Assert.ThrowsAsync<FileNotFoundException>(
+            () => service.LoadAsync("missing", TestCancellation));
+
+        Assert.Contains("missing", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithMalformedJson_ThrowsJsonException()
+    {
+        using var directory = new TemporaryDirectory();
+        await File.WriteAllTextAsync(
+            Path.Combine(directory.Path, "bad.json"),
+            "not json",
+            TestCancellation);
+        var time = new FakeTimeProvider();
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        await Assert.ThrowsAsync<JsonException>(() => service.LoadAsync("bad", TestCancellation));
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithUnsupportedVersion_ThrowsNotSupportedException()
+    {
+        using var directory = new TemporaryDirectory();
+        await File.WriteAllTextAsync(
+            Path.Combine(directory.Path, "old.json"),
+            """{"version":2}""",
+            TestCancellation);
+        var time = new FakeTimeProvider();
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(
+            () => service.LoadAsync("old", TestCancellation));
+
+        Assert.Contains("2", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithMissingVersion_ThrowsNotSupportedException()
+    {
+        using var directory = new TemporaryDirectory();
+        await File.WriteAllTextAsync(
+            Path.Combine(directory.Path, "noversion.json"),
+            "{}",
+            TestCancellation);
+        var time = new FakeTimeProvider();
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(
+            () => service.LoadAsync("noversion", TestCancellation));
+
+        Assert.Contains("0", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveGameService_InvalidSlotName_IsRejectedWithoutIo()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var game = CreateRuntime(time);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        Assert.False(SaveGameService.IsValidSlotName("../escape"));
+        Assert.False(SaveGameService.IsValidSlotName(new string('a', 33)));
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.SaveAsync(game, "../escape", TestCancellation));
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.LoadAsync("", TestCancellation));
+        Assert.Empty(Directory.GetFileSystemEntries(directory.Path));
+    }
+
+    private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
+        GameSetup.Starter with { RandomSeed = 0 },
+        LoopOptions,
+        time,
+        TaskPoolScheduler.Default);
+
+    private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
+        GameSetup.Starter with { RandomSeed = 0 },
+        LoopOptions,
+        snapshot,
+        time,
+        TaskPoolScheduler.Default);
+
+    private static void AssertSnapshotsEqual(GameSnapshot expected, GameSnapshot actual)
+    {
+        Assert.Equal(expected.Version, actual.Version);
+        Assert.Equal(expected.Clock, actual.Clock);
+        Assert.Equal(expected.RandomState, actual.RandomState);
+        Assert.Equal(expected.Player.Money, actual.Player.Money);
+        Assert.Equal(expected.Player.HackingExperience, actual.Player.HackingExperience);
+        Assert.Equal(expected.Player.HomeServer, actual.Player.HomeServer);
+        Assert.Equal(expected.Player.CurrentServer, actual.Player.CurrentServer);
+        Assert.Equal(expected.Player.CurrentDirectory, actual.Player.CurrentDirectory);
+        Assert.Equal(
+            expected.Player.DiscoveredServers.ToArray(),
+            actual.Player.DiscoveredServers.ToArray());
+        Assert.Equal(expected.Servers.ToArray(), actual.Servers.ToArray());
+        Assert.Equal(expected.Files.ToArray(), actual.Files.ToArray());
+        Assert.Equal(expected.Directories.ToArray(), actual.Directories.ToArray());
+        Assert.Equal(
+            expected.Progression.PermanentCompletedRules.ToArray(),
+            actual.Progression.PermanentCompletedRules.ToArray());
+        Assert.Equal(
+            expected.Progression.RunCompletedRules.ToArray(),
+            actual.Progression.RunCompletedRules.ToArray());
+        Assert.Equal(expected.Progression.NextEntryId, actual.Progression.NextEntryId);
+        Assert.Equal(expected.Progression.Entries.ToArray(), actual.Progression.Entries.ToArray());
+    }
+}

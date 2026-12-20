@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Persistence;
 using NullByte.Core.Views;
 using System.Collections.Concurrent;
 using System.Reactive.Concurrency;
@@ -49,12 +50,38 @@ public sealed class GameRuntime : IGame, IDisposable
     {
     }
 
+    public GameRuntime(GameSetup setup, GameLoopOptions options, GameSnapshot snapshot)
+        : this(setup, options, snapshot, TimeProvider.System, TaskPoolScheduler.Default)
+    {
+    }
+
     internal GameRuntime(GameLoopOptions options, TimeProvider timeProvider, IScheduler scheduler)
-        : this(GameSetup.Starter, options, timeProvider, scheduler)
+        : this(GameSetup.Starter, options, null, false, timeProvider, scheduler)
     {
     }
 
     internal GameRuntime(GameSetup setup, GameLoopOptions options, TimeProvider timeProvider, IScheduler scheduler)
+        : this(setup, options, null, false, timeProvider, scheduler)
+    {
+    }
+
+    internal GameRuntime(
+        GameSetup setup,
+        GameLoopOptions options,
+        GameSnapshot snapshot,
+        TimeProvider timeProvider,
+        IScheduler scheduler)
+        : this(setup, options, snapshot, true, timeProvider, scheduler)
+    {
+    }
+
+    private GameRuntime(
+        GameSetup setup,
+        GameLoopOptions options,
+        GameSnapshot? snapshot,
+        bool restore,
+        TimeProvider timeProvider,
+        IScheduler scheduler)
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(options);
@@ -63,7 +90,9 @@ public sealed class GameRuntime : IGame, IDisposable
 
         this.options = options;
         this.timeProvider = timeProvider;
-        engine = new GameEngine(options, setup);
+        engine = restore
+            ? new GameEngine(options, setup, snapshot ?? throw new ArgumentNullException(nameof(snapshot)))
+            : new GameEngine(options, setup);
         views = viewSubject.ObserveOn(scheduler);
         events = eventSubject.ObserveOn(scheduler);
         currentView = engine.Current;

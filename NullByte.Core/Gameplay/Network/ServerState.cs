@@ -37,6 +37,12 @@ internal sealed class ServerState
 
     public HashSet<string> Connections { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    internal void Restore(decimal money, double security)
+    {
+        Money = money;
+        Security = security;
+    }
+
     public decimal RemoveMoney(decimal amount)
     {
         if (amount < 0)

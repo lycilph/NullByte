@@ -49,6 +49,12 @@ public interface IGame
     Task<TResult> QueryAsync<TResult>(
         IQuery<TResult> query, CancellationToken cancellationToken = default);
 }
+
+public interface IGameSession : IGame
+{
+    IGame Active { get; }
+    void Replace(IGame game);
+}
 ```
 
 ### Commands and queries
@@ -85,7 +91,7 @@ The terminal adapter (`NullByte.Presentation/Terminal/`) parses terminal input a
 
 - Core content records live in `NullByte.Core/Content`. `GameSetup.Content` carries a `GameContent` catalog; the starter catalog defines the narrative entry `entries.first-hack` with the template `"First successful breach on {TargetHostname}. Something is listening back."`. There is no JSON content loader or I/O yet.
 - One C# progression rule, `rules.first-successful-hack` with `Permanent` scope, matches successful `HackCompleted` events using only the event payload. `ApplyRuleCommand` runs on the loop, checks scope-specific completion, validates referenced content before mutating, renders the template from the triggering event, appends an unseen log entry and emits `RuleApplied` then `NarrativeEntryAdded`. Completion is idempotent per rule ID and scope; unknown rules are rejected with `rule-not-found` and missing content with `narrative-entry-not-found`.
-- `ProgressionRuleService` is a disposable Core component that subscribes to `IGame.Events` off-thread, matches event-only triggers and submits `ApplyRuleCommand` as `Actor.System`. It never reads views, queries or clock state. The Presentation composition root creates it alongside the runtime and disposes it before the runtime.
+- `ProgressionRuleService` is a disposable Core component that subscribes to `IGame.Events` off-thread, matches event-only triggers and submits `ApplyRuleCommand` as `Actor.System`. It never reads views, queries or clock state. The Presentation composition root attaches it to `GameSession` and disposes it before the session.
 - `GameView.Narrative` exposes the ordered narrative log as immutable entries with entry ID, definition ID, rendered text, `Run`/`Permanent` scope and `Seen` flag. `MarkNarrativeSeenCommand` marks an entry seen and rejects missing entries with `narrative-entry-not-found`.
 - The terminal maps `NarrativeEntryAdded` to a `Narrative: <text>` system notification and provides `journal`, which lists entries in order (`[new]` prefix for unseen entries) and marks listed unseen entries seen as `Actor.Terminal`.
 
@@ -121,8 +127,8 @@ loop:
 - `GameView` is an immutable record composed of immutable section records. Stage 2 implements `PlayerView` and `OperationsView`; the narrative slice implements `NarrativeView`; planned sections include activity and progression.
 - `Current` returns the latest published `GameView` from any thread.
 - `Views` and `Events` deliver off the loop through an Rx scheduler. Slow consumers may lag or coalesce; there is no replay-for-first-subscriber or custom broadcast machinery.
-- Stable/larger data (network overview, server details, player profile, directory listings, file contents, and later botnet state and save snapshots) is read through typed queries sharing the mailbox. Queries never expose mutable state.
-- A save request (planned) is a query returning an immutable snapshot DTO; serialization and file I/O happen in Presentation adapters off-loop. Loading builds and validates a replacement runtime before swapping it into the session.
+- Stable/larger data (network overview, server details, player profile, directory listings, file contents, save snapshots, and later botnet state) is read through typed queries sharing the mailbox. Queries never expose mutable state.
+- `GetSaveSnapshotQuery` returns an immutable, versioned `GameSnapshot` captured on the loop; serialization and file I/O stay in Presentation adapters off-loop. Loading validates and constructs a replacement runtime before swapping it into `GameSession`.
 
 ## Commands, events, narrative and progression
 
@@ -130,10 +136,14 @@ There is one immutable past-tense event vocabulary (for example `MoneyEarned`, `
 
 The narrative rule service (implemented for the narrow narrative slice above) subscribes to `Events` off-thread, matches event-only triggers and submits typed commands back via `IGame.SendAsync` with `Actor.System`. Consequences apply on a later loop iteration. The remaining rule effects, dialogue, discoveries and progression systems are planned; see `GAMEPLAY.md` and `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` for the rule and state model.
 
-## Persistence boundary (planned)
+## Persistence boundary (implemented validation slice)
 
-One versioned JSON save model covers permanent and run state (player, network, filesystem, botnet, activities, progression, narrative log/dialogue, random state, clock). There is no migration/restoration pipeline or deep validation layer initially. Presentation adapters own JSON I/O, named slots and autosave.
+- Core defines versioned immutable `GameSnapshot` records (version `1`) covering clock elapsed/speed/paused, random generator state, player money/XP/location/discovered servers, per-server money/security, virtual files/directories, narrative entries with seen flags, completed rules for permanent and run scopes and the next narrative entry ID. Active timed operations and in-flight scripts are not persisted.
+- `GameSnapshot` shape validation runs in Core before a replacement runtime starts: version, matching setup server set with no duplicates, known player servers and normalized existing current directory, valid money/XP, server money/security bounds, normalized unique non-colliding paths, unique progression entry IDs with valid next ID and non-empty rule IDs/text. Static topology, definitions, balance and content come from the `GameSetup` used to construct the replacement runtime.
+- `GameSession` wraps the active `IGame`, exposes `Active` and `Replace(IGame)`, switches `Views` and `Events` to the replacement with Rx and disposes the replaced runtime after switching. Commands, queries and clock reads forward to the active runtime. `App` creates the initial `GameSession`; `ProgressionRuleService`, `ScriptHost`, `CommandTerminal` and view models bind to the session so they survive replacement.
+- Presentation `SaveGameService` owns slot validation (`[A-Za-z0-9_-]{1,32}`), paths under `<LocalAppData>/NullByte/saves/<slot>.json`, `System.Text.Json` serialization (camelCase, string enums), atomic temporary-file writes and file reads off the loop. `LoadAsync` checks the version, deserializes, and invokes an injected `GameSnapshot -> IGame` factory to construct a fully validated replacement runtime without swapping it. Failed loads leave the current session runtime untouched.
+- The terminal `save [slot]` / `load [slot]` commands use slot `default` when omitted. Loading constructs and validates the replacement first; failed loads leave the current runtime, in-flight scripts and their operations untouched. Once a replacement is ready, loading cancels and awaits in-flight scripts before swapping it into the session, so no script or operation crosses the load boundary. Save migration, autosave, startup auto-load and slot UI remain deferred.
 
 ## Presentation shell (implemented)
 
-`NullByte.Presentation` hosts the WPF application. `App` is the composition root: it creates `StartupViewModel`, `MainWindowViewModel` and `DispatcherUiDispatcher` before showing `MainWindow`, creates `GameRuntime`, `ProgressionRuleService`, `ScriptHost` and `CommandTerminal` when the startup reveal begins and attaches them to the shell view model, and disposes view models, terminal, the rule service and runtime on exit. `MainWindowViewModel` composes focused status-bar, operations, terminal and startup view models; `MainWindow` and `StartupOverlay` bind to them and submit typed commands. The terminal adapter is WPF-free and covered by `NullByte.Presentation.Tests` using a fake clock alongside view-model tests.
+`NullByte.Presentation` hosts the WPF application. `App` is the composition root: it creates `StartupViewModel`, `MainWindowViewModel` and `DispatcherUiDispatcher` before showing `MainWindow`, creates a `GameSession` around the initial `GameRuntime`, `ProgressionRuleService`, `ScriptHost`, `SaveGameService` and `CommandTerminal` when the startup reveal begins and attaches the session and terminal to the shell view model. It disposes view models, terminal, rule service and session on exit. `MainWindowViewModel` composes focused status-bar, operations, terminal and startup view models; `MainWindow` and `StartupOverlay` bind to them and submit typed commands. The terminal adapter is WPF-free and covered by `NullByte.Presentation.Tests` using a fake clock alongside view-model tests.

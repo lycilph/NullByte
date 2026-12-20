@@ -1,3 +1,6 @@
+using NullByte.Core.Persistence;
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Gameplay.Files;
 
 internal enum FileSystemEntryKind
@@ -120,6 +123,39 @@ internal sealed class FileSystemState
             path.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
         {
             server.Directories.Remove(child);
+        }
+    }
+
+    public ImmutableArray<SnapshotFile> CaptureFiles() =>
+        servers
+            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(pair => pair.Value.Files
+                .OrderBy(file => file.Key, StringComparer.Ordinal)
+                .Select(file => new SnapshotFile(pair.Key, file.Key, file.Value)))
+            .ToImmutableArray();
+
+    public ImmutableArray<SnapshotDirectory> CaptureDirectories() =>
+        servers
+            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(pair => pair.Value.Directories
+                .OrderBy(directory => directory, StringComparer.Ordinal)
+                .Select(directory => new SnapshotDirectory(pair.Key, directory)))
+            .ToImmutableArray();
+
+    public void Restore(ImmutableArray<SnapshotDirectory> directories, ImmutableArray<SnapshotFile> files)
+    {
+        foreach (var directory in directories)
+        {
+            var server = GetOrCreate(directory.Hostname);
+            EnsureParentDirectories(server, directory.Path);
+            server.Directories.Add(directory.Path);
+        }
+
+        foreach (var file in files)
+        {
+            var server = GetOrCreate(file.Hostname);
+            EnsureParentDirectories(server, file.Path);
+            server.Files[file.Path] = file.Content;
         }
     }
 
