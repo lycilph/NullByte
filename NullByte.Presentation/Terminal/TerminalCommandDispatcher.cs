@@ -13,12 +13,20 @@ public sealed class TerminalCommandDispatcher
     private readonly NarrativeCommands narrative;
     private readonly SimulationCommands simulation;
     private readonly ScriptCommands script;
+    private readonly ScriptRunner scripts;
+    private readonly Action? exitApplication;
     private readonly SaveCommands? saves;
 
-    public TerminalCommandDispatcher(IGame game, ScriptRunner scripts, ISaveGameService? saveService = null)
+    public TerminalCommandDispatcher(
+        IGame game,
+        ScriptRunner scripts,
+        ISaveGameService? saveService = null,
+        Action? exitApplication = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
+        this.scripts = scripts;
+        this.exitApplication = exitApplication;
         system = new(game);
         network = new(game);
         hacking = new(game);
@@ -37,8 +45,9 @@ public sealed class TerminalCommandDispatcher
         return command switch
         {
             "help" => Result(SystemCommands.Help()),
+            "exit" => ExitAsync(arguments),
             "status" => system.StatusAsync(cancellationToken),
-            "scan" => network.ScanAsync(cancellationToken),
+            "scan" => network.ScanAsync(arguments, cancellationToken),
             "connect" => network.ConnectAsync(arguments, cancellationToken),
             "home" => network.HomeAsync(cancellationToken),
             "hack" => hacking.HackAsync(arguments, cancellationToken),
@@ -61,6 +70,16 @@ public sealed class TerminalCommandDispatcher
             "resume" => simulation.SetPausedAsync(false, cancellationToken),
             _ => Result([TerminalFormat.Error($"Unknown command '{arguments[0]}'. Type 'help' for available commands.")])
         };
+    }
+
+    private async Task<IReadOnlyList<TerminalEntry>> ExitAsync(IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count != 1)
+            return [TerminalFormat.Error("Usage: exit")];
+
+        await scripts.CancelAllAsync().ConfigureAwait(false);
+        exitApplication?.Invoke();
+        return [new("Shutting down.", TerminalEntryKind.System)];
     }
 
     private static Task<IReadOnlyList<TerminalEntry>> Result(IReadOnlyList<TerminalEntry> entries) =>
