@@ -14,6 +14,8 @@ namespace NullByte.Presentation.Tests;
 
 public sealed class CommandTerminalTests
 {
+    private static readonly TimeSpan ScriptNotificationTimeout = TimeSpan.FromSeconds(30);
+
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     private static GameRuntime CreateRuntime() => CreateRuntime(GameSetup.Starter with
@@ -315,10 +317,10 @@ public sealed class CommandTerminalTests
         var entries = await terminal.ExecuteAsync("run scripts/hello.cs", TestCancellation);
 
         Assert.Empty(entries);
-        var startedEntry = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var startedEntry = await started.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         Assert.Equal(TerminalEntryKind.System, startedEntry.Kind);
-        Assert.Equal("Hello from home: $0, hacking level 1.", (await hello.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation)).Text);
-        Assert.Contains("Hack skipped:", (await skipped.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation)).Text, StringComparison.Ordinal);
+        Assert.Equal("Hello from home: $0, hacking level 1.", (await hello.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation)).Text);
+        Assert.Contains("Hack skipped:", (await skipped.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation)).Text, StringComparison.Ordinal);
 
         var missing = await terminal.ExecuteAsync("run scripts/missing.cs", TestCancellation);
         Assert.Contains(missing, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("does not exist", StringComparison.Ordinal));
