@@ -47,7 +47,7 @@ public sealed class TerminalCommandDispatcher
             "help" => Result(SystemCommands.Help()),
             "exit" => ExitAsync(arguments),
             "status" => system.StatusAsync(cancellationToken),
-            "scan" => network.ScanAsync(arguments, cancellationToken),
+            "scan" => network.ScanAsync(cancellationToken),
             "connect" => network.ConnectAsync(arguments, cancellationToken),
             "home" => network.HomeAsync(cancellationToken),
             "hack" => hacking.HackAsync(arguments, cancellationToken),
