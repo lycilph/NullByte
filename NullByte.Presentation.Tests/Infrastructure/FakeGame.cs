@@ -1,0 +1,53 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Views;
+using System.Collections.Immutable;
+using System.Reactive.Subjects;
+
+namespace NullByte.Presentation.Tests.Infrastructure;
+
+public sealed class FakeGame : IGame
+{
+    private readonly Subject<GameView> views = new();
+    private readonly Subject<GameEvent> events = new();
+
+    public FakeGame()
+    {
+        Current = CreateView();
+    }
+
+    public GameView Current { get; private set; }
+
+    public IObservable<GameView> Views => views;
+
+    public IObservable<GameEvent> Events => events;
+
+    public GameClock Clock { get; set; } = GameClock.Start;
+
+    public void Publish(GameView view, GameClock? clock = null)
+    {
+        Current = view;
+        if (clock is not null)
+            Clock = clock;
+        views.OnNext(view);
+    }
+
+    public Task<CommandResult<TResult>> SendAsync<TResult>(
+        ICommand<TResult> command,
+        Actor actor,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<TResult> QueryAsync<TResult>(
+        IQuery<TResult> query,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public static GameView CreateView(
+        PlayerView? player = null,
+        ImmutableArray<OperationView> operations = default,
+        ImmutableArray<NarrativeEntryView> narrative = default) =>
+        new(
+            player ?? new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
+            new OperationsView(operations.IsDefault ? [] : operations),
+            new NarrativeView(narrative.IsDefault ? [] : narrative));
+}

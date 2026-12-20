@@ -1,0 +1,118 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Files;
+
+namespace NullByte.Presentation.Terminal.Commands;
+
+public sealed class FileCommands
+{
+    private readonly IGame game;
+
+    public FileCommands(IGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        this.game = game;
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> ListAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count > 2)
+            return [TerminalFormat.Error("Usage: ls [path]")];
+
+        var player = game.Current.Player;
+        var directory = arguments.Count == 1 ? player.CurrentDirectory : string.Empty;
+        if (arguments.Count == 2 &&
+            !VirtualPath.TryResolveDirectory(player.CurrentDirectory, arguments[1], out directory, out var error))
+        {
+            return [TerminalFormat.Error(error)];
+        }
+
+        var listing = await game.QueryAsync(new GetDirectoryListingQuery(player.CurrentServer, directory), cancellationToken);
+        if (listing is null)
+            return [TerminalFormat.Error($"Directory '{TerminalFormat.Path(directory)}' does not exist.")];
+
+        if (listing.Entries.IsDefaultOrEmpty)
+            return [new("(empty directory)", TerminalEntryKind.System)];
+
+        var text = string.Join("  ", listing.Entries.Select(entry => entry.IsDirectory ? entry.Name + "/" : entry.Name));
+        return [new(text, TerminalEntryKind.Output)];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> ChangeDirectoryAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count > 2)
+            return [TerminalFormat.Error("Usage: cd [path]")];
+
+        var path = arguments.Count == 2 ? arguments[1] : "/";
+        var result = await game.SendAsync(new ChangeDirectoryCommand(path), Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new($"Directory: {TerminalFormat.Path(result.Value!)}", TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "Unable to change directory.")];
+    }
+
+    public IReadOnlyList<TerminalEntry> Pwd()
+    {
+        var player = game.Current.Player;
+        return [new(TerminalFormat.Path(player.CurrentDirectory), TerminalEntryKind.Output)];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> ReadFileAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 2)
+            return [TerminalFormat.Error("Usage: cat <path>")];
+
+        var player = game.Current.Player;
+        if (!VirtualPath.TryResolveFile(player.CurrentDirectory, arguments[1], out var path, out var error))
+            return [TerminalFormat.Error(error)];
+
+        var file = await game.QueryAsync(new GetFileContentQuery(player.CurrentServer, path), cancellationToken);
+        return file is null
+            ? [TerminalFormat.Error($"File '{TerminalFormat.Path(path)}' does not exist.")]
+            : [new(file.Content, TerminalEntryKind.Output)];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> MakeDirectoryAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 2)
+            return [TerminalFormat.Error("Usage: mkdir <path>")];
+
+        var result = await game.SendAsync(new MakeDirectoryCommand(arguments[1]), Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new($"Created directory {TerminalFormat.Path(result.Value!)}.", TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "Unable to create directory.")];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> DeleteAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        var recursive = false;
+        var paths = new List<string>();
+        foreach (var argument in arguments.Skip(1))
+        {
+            if (argument is "-r" or "--recursive")
+                recursive = true;
+            else if (argument.StartsWith('-'))
+                return [TerminalFormat.Error($"Unknown option '{argument}'.")];
+            else
+                paths.Add(argument);
+        }
+
+        if (paths.Count != 1)
+            return [TerminalFormat.Error("Usage: rm [-r] <path>")];
+
+        var result = await game.SendAsync(new DeletePathCommand(paths[0], recursive), Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new($"Deleted {TerminalFormat.Path(result.Value!)}.", TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "Unable to delete path.")];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> WriteFileAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count < 2)
+            return [TerminalFormat.Error("Usage: write <path> [text]")];
+
+        var content = arguments.Count > 2 ? string.Join(' ', arguments.Skip(2)) : string.Empty;
+        var result = await game.SendAsync(new WriteFileCommand(arguments[1], content), Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new($"Wrote {TerminalFormat.Path(result.Value!)}.", TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "Unable to write file.")];
+    }
+}
