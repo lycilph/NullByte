@@ -6,11 +6,18 @@ namespace NullByte.Presentation.Startup;
 
 public sealed class MatrixRainElement : FrameworkElement
 {
-    private const string GlyphAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-*/=%<>#&@_";
+    public const string GlyphAlphabet =
+        "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ" +
+        "αβγδεζηθλμπΩΨΣΔ" +
+        "∑∆∇∞≈≠±⌘⌬" +
+        "0123456789";
+
+    private const double DefaultDensity = 1d;
     private const double CellWidth = 16d;
     private const double CellHeight = 19d;
     private const double GlyphFontSize = 15d;
     private const int TrailBrushCount = 16;
+    private static readonly Color DefaultRainColor = Color.FromRgb(0, 255, 94);
     private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(33);
     private static readonly TimeSpan MaxFrameDelta = TimeSpan.FromMilliseconds(100);
     private static readonly Typeface GlyphTypeface = new(
@@ -18,11 +25,30 @@ public sealed class MatrixRainElement : FrameworkElement
         FontStyles.Normal,
         FontWeights.Bold,
         FontStretches.Normal);
-    private static readonly Brush HeadBrush = CreateFrozenBrush(Color.FromRgb(214, 255, 226));
-    private static readonly Brush[] TrailBrushes = CreateTrailBrushes();
+
+    public static readonly DependencyProperty RainColorProperty = DependencyProperty.Register(
+        nameof(RainColor),
+        typeof(Color),
+        typeof(MatrixRainElement),
+        new FrameworkPropertyMetadata(
+            DefaultRainColor,
+            FrameworkPropertyMetadataOptions.AffectsRender,
+            OnRainColorChanged));
+
+    public static readonly DependencyProperty DensityProperty = DependencyProperty.Register(
+        nameof(Density),
+        typeof(double),
+        typeof(MatrixRainElement),
+        new FrameworkPropertyMetadata(
+            DefaultDensity,
+            FrameworkPropertyMetadataOptions.AffectsRender,
+            OnDensityChanged,
+            CoerceDensity));
 
     private readonly Random random = new();
     private readonly List<RainColumn> columns = [];
+    private SolidColorBrush headBrush = CreateFrozenBrush(Colors.White);
+    private SolidColorBrush[] trailBrushes = [];
     private TimeSpan? lastRenderTime;
     private TimeSpan nextFrameTime;
     private double fieldWidth;
@@ -35,6 +61,19 @@ public sealed class MatrixRainElement : FrameworkElement
         ClipToBounds = true;
         SnapsToDevicePixels = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+        RebuildBrushes();
+    }
+
+    public Color RainColor
+    {
+        get => (Color)GetValue(RainColorProperty);
+        set => SetValue(RainColorProperty, value);
+    }
+
+    public double Density
+    {
+        get => (double)GetValue(DensityProperty);
+        set => SetValue(DensityProperty, value);
     }
 
     public void Start()
@@ -93,6 +132,9 @@ public sealed class MatrixRainElement : FrameworkElement
                 break;
 
             var column = columns[columnIndex];
+            if (column.TrailLength == 0)
+                continue;
+
             for (var depth = 0; depth < column.TrailLength; depth++)
             {
                 var y = (column.HeadRow - depth) * CellHeight;
@@ -102,8 +144,8 @@ public sealed class MatrixRainElement : FrameworkElement
                     break;
 
                 var brush = depth == 0
-                    ? HeadBrush
-                    : TrailBrushes[GetTrailBrushIndex(depth, column.TrailLength)];
+                    ? headBrush
+                    : trailBrushes[GetTrailBrushIndex(depth, column.TrailLength)];
                 var text = new FormattedText(
                     column.Glyphs[depth].ToString(),
                     CultureInfo.InvariantCulture,
@@ -115,6 +157,25 @@ public sealed class MatrixRainElement : FrameworkElement
                 drawingContext.DrawText(text, new Point(x + ((CellWidth - text.Width) * 0.5d), y));
             }
         }
+    }
+
+    private static void OnRainColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        ((MatrixRainElement)d).RebuildBrushes();
+    }
+
+    private static void OnDensityChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var element = (MatrixRainElement)d;
+        if (element.fieldWidth > 0d && element.fieldHeight > 0d)
+            element.InitializeColumns();
+        element.InvalidateVisual();
+    }
+
+    private static object CoerceDensity(DependencyObject d, object baseValue)
+    {
+        var value = (double)baseValue;
+        return double.IsNaN(value) ? DefaultDensity : Math.Clamp(value, 0d, 1d);
     }
 
     private void OnRendering(object? sender, EventArgs e)
@@ -148,11 +209,13 @@ public sealed class MatrixRainElement : FrameworkElement
     {
         var columnCount = Math.Max(1, (int)Math.Ceiling(fieldWidth / CellWidth));
         var rowCount = Math.Max(1, (int)Math.Ceiling(fieldHeight / CellHeight));
+        var density = Density;
         columns.Clear();
         for (var index = 0; index < columnCount; index++)
         {
             var column = new RainColumn();
-            column.Reset(random, rowCount, initial: true);
+            if (random.NextDouble() < density)
+                column.Reset(random, rowCount, initial: true);
             columns.Add(column);
         }
     }
@@ -165,6 +228,9 @@ public sealed class MatrixRainElement : FrameworkElement
         var rowCount = (int)Math.Ceiling(fieldHeight / CellHeight);
         foreach (var column in columns)
         {
+            if (column.TrailLength == 0)
+                continue;
+
             column.Accumulator += deltaSeconds * column.Speed;
             while (column.Accumulator >= 1d)
             {
@@ -177,6 +243,14 @@ public sealed class MatrixRainElement : FrameworkElement
         }
     }
 
+    private void RebuildBrushes()
+    {
+        var color = RainColor;
+        headBrush = CreateHeadBrush(color);
+        trailBrushes = CreateTrailBrushes(color);
+        InvalidateVisual();
+    }
+
     private static int GetTrailBrushIndex(int depth, int trailLength)
     {
         var ratio = depth / (double)trailLength;
@@ -185,14 +259,26 @@ public sealed class MatrixRainElement : FrameworkElement
 
     private static char NextGlyph(Random random) => GlyphAlphabet[random.Next(GlyphAlphabet.Length)];
 
-    private static Brush[] CreateTrailBrushes()
+    private static SolidColorBrush CreateHeadBrush(Color color)
     {
-        var brushes = new Brush[TrailBrushCount];
+        var red = BlendTowardWhite(color.R, 0.84d);
+        var green = BlendTowardWhite(color.G, 0.84d);
+        var blue = BlendTowardWhite(color.B, 0.84d);
+        return CreateFrozenBrush(Color.FromArgb(color.A, red, green, blue));
+    }
+
+    private static byte BlendTowardWhite(byte channel, double amount) =>
+        (byte)Math.Round(channel + ((255 - channel) * amount));
+
+    private static SolidColorBrush[] CreateTrailBrushes(Color color)
+    {
+        var brushes = new SolidColorBrush[TrailBrushCount];
+        var opacity = color.A / 255d;
         for (var index = 0; index < TrailBrushCount; index++)
         {
             var strength = 1d - (index / (double)TrailBrushCount);
-            var alpha = (byte)Math.Clamp(Math.Pow(strength, 1.55d) * 255d, 0d, 255d);
-            brushes[index] = CreateFrozenBrush(Color.FromArgb(alpha, 0, 255, 94));
+            var alpha = (byte)Math.Clamp(Math.Pow(strength, 1.55d) * 255d * opacity, 0d, 255d);
+            brushes[index] = CreateFrozenBrush(Color.FromArgb(alpha, color.R, color.G, color.B));
         }
 
         return brushes;

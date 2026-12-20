@@ -42,7 +42,10 @@
     </UserControl.Resources>
 
     <Grid UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-        <startup:MatrixRainElement x:Name="Rain" />
+        <!-- Rain configuration: RainColor is #RRGGBB; Density is the fraction of columns with streams (0-1). -->
+        <startup:MatrixRainElement x:Name="Rain"
+                                   RainColor="#00FF5E"
+                                   Density="1" />
 
         <Rectangle Fill="{StaticResource ScanlineBrush}" IsHitTestVisible="False" />
 
