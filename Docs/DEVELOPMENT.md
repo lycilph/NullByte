@@ -20,6 +20,8 @@ dotnet run --project NullByte.Presentation
 
 Use `dotnet format NullByte.slnx --severity warn` to fix formatting. For a focused change, run the owning test project first (for example `dotnet test NullByte.Core.Tests`), then the full solution when practical.
 
+Do not launch the UI (`dotnet run --project NullByte.Presentation` or a built UI executable) without the user's explicit approval. Visual inspection is the user's responsibility.
+
 CI runs restore, formatting verification, a Release build and tests on Windows.
 
 ## Project and test layout

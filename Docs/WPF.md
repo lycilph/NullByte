@@ -13,6 +13,7 @@ The WPF shell was scaffolded in stage 1, gained the first playable terminal UI i
 
 ## Rules
 
+- Never launch the WPF app or any other UI to inspect visuals without the user's explicit approval. Visual inspection is performed by the user.
 - Views own layout, bindings and visual presentation; view models adapt Core views/queries and submit commands. Neither owns game rules or accesses mutable game state.
 - Bind to immutable `GameView` sections through Rx and submit typed commands/queries through `IGame`/`IGameSession`.
 - Use CommunityToolkit.Mvvm for observable properties and commands, MahApps for the shell/dialogs, AvalonEdit for code editing and Nodify for node views where they earn their place.

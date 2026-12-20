@@ -72,4 +72,5 @@ Run the affected test project first, then broader checks when practical. Report 
 3. Work on a focused feature/fix branch; never commit directly to `master`.
 4. Make the smallest coherent change; update tests with the implementation.
 5. Commit only when asked or when the invoked workflow grants it; never push, open a PR or merge without explicit approval.
-6. Update the one owning doc when behavior changes; do not add history or stale specs.
+6. Never launch the UI (including `dotnet run --project NullByte.Presentation` or running built UI executables) without the user's explicit approval. Visual inspection is the user's responsibility; do not launch the app to inspect visuals yourself.
+7. Update the one owning doc when behavior changes; do not add history or stale specs.
