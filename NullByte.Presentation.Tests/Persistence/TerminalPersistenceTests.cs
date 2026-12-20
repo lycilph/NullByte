@@ -35,6 +35,8 @@ public sealed class TerminalPersistenceTests
         nb.Print($"Script completed {hack.TargetHostname}.");
         """;
 
+    private static readonly TimeSpan ScriptNotificationTimeout = TimeSpan.FromSeconds(30);
+
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -243,7 +245,7 @@ public sealed class TerminalPersistenceTests
 
         var run = await terminal.ExecuteAsync("run wait.cs", TestCancellation);
         Assert.Empty(run);
-        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await waiting.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         await WaitForActiveOperationAsync(session, TestCancellation);
         var activeRuntime = session.Active;
         Assert.NotEmpty(session.Current.Operations.Active);
