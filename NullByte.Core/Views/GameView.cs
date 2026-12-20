@@ -4,7 +4,13 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Views;
 
-public sealed record GameView(PlayerView Player, OperationsView Operations, NarrativeView Narrative);
+public sealed record GameView(
+    PlayerView Player,
+    OperationsView Operations,
+    ProgressionView Progression,
+    NarrativeView Narrative);
+
+public sealed record ProgressionView(ImmutableArray<string> Unlocked);
 
 public sealed record NarrativeView(ImmutableArray<NarrativeEntryView> Entries);
 

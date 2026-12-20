@@ -16,8 +16,16 @@ public sealed class CommandTerminalTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
-    private static GameRuntime CreateRuntime() => new(
-        GameSetup.Starter with { RandomSeed = 0 },
+    private static GameRuntime CreateRuntime() => CreateRuntime(GameSetup.Starter with
+    {
+        RandomSeed = 0,
+        InitialUnlocks = [UnlockIds.RemoteConnect]
+    });
+
+    private static GameRuntime CreateLockedRuntime() => CreateRuntime(GameSetup.Starter with { RandomSeed = 0 });
+
+    private static GameRuntime CreateRuntime(GameSetup setup) => new(
+        setup,
         new GameLoopOptions
         {
             FixedStep = TimeSpan.FromHours(1),
@@ -35,6 +43,7 @@ public sealed class CommandTerminalTests
 
         Assert.NotEmpty(entries);
         Assert.Contains(entries, entry => entry.Text.Contains("scan", StringComparison.Ordinal));
+        Assert.Contains(entries, entry => entry.Text.Contains("connect <server>", StringComparison.Ordinal));
         Assert.Contains(entries, entry => entry.Text.Contains("hack", StringComparison.Ordinal));
         Assert.Contains(entries, entry => entry.Text.Contains("journal", StringComparison.Ordinal));
     }
@@ -117,6 +126,54 @@ public sealed class CommandTerminalTests
         var entry = Assert.Single(entries);
         Assert.Equal(TerminalEntryKind.Error, entry.Kind);
         Assert.Contains("Unterminated quote", entry.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenLocked_HelpOmitsConnectAndConnectActsUnknown()
+    {
+        using var runtime = CreateLockedRuntime();
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+
+        var help = await terminal.ExecuteAsync("help", TestCancellation);
+        var connect = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
+        var usage = await terminal.ExecuteAsync("connect", TestCancellation);
+
+        Assert.DoesNotContain(help, entry => entry.Text.Contains("connect <server>", StringComparison.Ordinal));
+        var connectError = Assert.Single(connect);
+        Assert.Equal(TerminalEntryKind.Error, connectError.Kind);
+        Assert.Equal("Unknown command 'connect'. Type 'help' for available commands.", connectError.Text);
+        var usageError = Assert.Single(usage);
+        Assert.Equal(TerminalEntryKind.Error, usageError.Kind);
+        Assert.Equal("Unknown command 'connect'. Type 'help' for available commands.", usageError.Text);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_FirstScanWithRuleService_UnlocksConnectAndUpdatesHelp()
+    {
+        using var runtime = CreateLockedRuntime();
+        using var rules = new ProgressionRuleService(runtime);
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+        var unlocked = new TaskCompletionSource<UnlockGranted>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = runtime.Events.Subscribe(gameEvent =>
+        {
+            if (gameEvent is UnlockGranted granted)
+                unlocked.TrySetResult(granted);
+        });
+
+        var locked = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
+        Assert.Contains(locked, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.StartsWith("Unknown command 'connect'", StringComparison.Ordinal));
+
+        var scan = await terminal.ExecuteAsync("scan", TestCancellation);
+        Assert.Contains(scan, entry => entry.Text.Contains("Newly discovered", StringComparison.Ordinal));
+        var unlockEvent = await unlocked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
+
+        Assert.Equal(UnlockIds.RemoteConnect, unlockEvent.UnlockId);
+        Assert.Equal(ProgressionScope.Permanent, unlockEvent.Scope);
+        var help = await terminal.ExecuteAsync("help", TestCancellation);
+        Assert.Contains(help, entry => entry.Text.Contains("connect <server>", StringComparison.Ordinal));
+        var connect = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
+        Assert.Contains(connect, entry => entry.Text == "Connected to n00dles.");
     }
 
     [Fact]
@@ -297,7 +354,7 @@ public sealed class CommandTerminalTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0 },
+            GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -377,7 +434,7 @@ public sealed class CommandTerminalTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0 },
+            GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),

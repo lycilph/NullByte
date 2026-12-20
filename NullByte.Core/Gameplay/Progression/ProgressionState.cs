@@ -8,14 +8,28 @@ internal sealed class ProgressionState
     private readonly List<NarrativeEntryState> entries = [];
     private readonly HashSet<string> permanentCompletedRules = new(StringComparer.Ordinal);
     private readonly HashSet<string> runCompletedRules = new(StringComparer.Ordinal);
+    private readonly HashSet<string> permanentUnlocks = new(StringComparer.Ordinal);
+    private readonly HashSet<string> runUnlocks = new(StringComparer.Ordinal);
     private long nextEntryId = 1;
 
     public IReadOnlyList<NarrativeEntryState> Entries => entries;
+
+    public ImmutableArray<string> EffectiveUnlocks =>
+        permanentUnlocks
+            .Concat(runUnlocks)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToImmutableArray();
 
     public bool IsCompleted(ProgressionScope scope, string ruleId) =>
         CompletedRules(scope).Contains(ruleId);
 
     public void Complete(ProgressionScope scope, string ruleId) => CompletedRules(scope).Add(ruleId);
+
+    public bool IsUnlocked(string unlockId) =>
+        permanentUnlocks.Contains(unlockId) || runUnlocks.Contains(unlockId);
+
+    public bool Grant(ProgressionScope scope, string unlockId) => Unlocks(scope).Add(unlockId);
 
     public NarrativeEntryState AddEntry(ProgressionScope scope, string definitionId, string text)
     {
@@ -30,6 +44,8 @@ internal sealed class ProgressionState
     public SnapshotProgression Capture() => new(
         permanentCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
         runCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
+        permanentUnlocks.Order(StringComparer.Ordinal).ToImmutableArray(),
+        runUnlocks.Order(StringComparer.Ordinal).ToImmutableArray(),
         nextEntryId,
         entries
             .Select(entry => new SnapshotNarrativeEntry(
@@ -46,12 +62,18 @@ internal sealed class ProgressionState
 
         permanentCompletedRules.Clear();
         runCompletedRules.Clear();
+        permanentUnlocks.Clear();
+        runUnlocks.Clear();
         entries.Clear();
 
         foreach (var ruleId in snapshot.PermanentCompletedRules)
             permanentCompletedRules.Add(ruleId);
         foreach (var ruleId in snapshot.RunCompletedRules)
             runCompletedRules.Add(ruleId);
+        foreach (var unlockId in snapshot.PermanentUnlocks)
+            permanentUnlocks.Add(unlockId);
+        foreach (var unlockId in snapshot.RunUnlocks)
+            runUnlocks.Add(unlockId);
         foreach (var saved in snapshot.Entries)
         {
             var entry = new NarrativeEntryState(saved.Id, saved.DefinitionId, saved.Text, saved.Scope)
@@ -68,6 +90,13 @@ internal sealed class ProgressionState
     {
         ProgressionScope.Run => runCompletedRules,
         ProgressionScope.Permanent => permanentCompletedRules,
+        _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown progression scope.")
+    };
+
+    private HashSet<string> Unlocks(ProgressionScope scope) => scope switch
+    {
+        ProgressionScope.Run => runUnlocks,
+        ProgressionScope.Permanent => permanentUnlocks,
         _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown progression scope.")
     };
 }

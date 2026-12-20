@@ -207,7 +207,9 @@ internal sealed partial class GameEngine
                 entry.Seen))
             .ToImmutableArray();
 
-        return new GameView(player, new OperationsView(operations), new NarrativeView(narrativeEntries));
+        var progression = new ProgressionView(state.Progression.EffectiveUnlocks);
+
+        return new GameView(player, new OperationsView(operations), progression, new NarrativeView(narrativeEntries));
     }
 
     private static string OperationName(OperationType type) => type switch

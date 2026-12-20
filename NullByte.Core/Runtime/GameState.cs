@@ -26,6 +26,8 @@ internal sealed class GameState
             Files.CreateDirectory(setup.HomeHostname, setup.StartingDirectory);
         Operations = new OperationsState();
         Progression = new ProgressionState();
+        foreach (var unlockId in setup.InitialUnlocks)
+            Progression.Grant(ProgressionScope.Run, unlockId);
         Random = new DeterministicRandom(setup.RandomSeed);
     }
 

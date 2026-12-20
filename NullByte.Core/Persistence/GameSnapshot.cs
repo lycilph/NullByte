@@ -32,6 +32,8 @@ public sealed record SnapshotNarrativeEntry(
 public sealed record SnapshotProgression(
     ImmutableArray<string> PermanentCompletedRules,
     ImmutableArray<string> RunCompletedRules,
+    ImmutableArray<string> PermanentUnlocks,
+    ImmutableArray<string> RunUnlocks,
     long NextEntryId,
     ImmutableArray<SnapshotNarrativeEntry> Entries);
 
@@ -40,7 +42,7 @@ public sealed record SnapshotProgression(
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -235,6 +237,8 @@ public sealed record GameSnapshot
             throw new ArgumentException("Save snapshot is missing progression state.");
         if (progression.PermanentCompletedRules.IsDefault ||
             progression.RunCompletedRules.IsDefault ||
+            progression.PermanentUnlocks.IsDefault ||
+            progression.RunUnlocks.IsDefault ||
             progression.Entries.IsDefault)
         {
             throw new ArgumentException("Save snapshot is missing progression collections.");
@@ -242,6 +246,8 @@ public sealed record GameSnapshot
 
         ValidateRuleIds(progression.PermanentCompletedRules, "permanent");
         ValidateRuleIds(progression.RunCompletedRules, "run");
+        ValidateUnlockIds(progression.PermanentUnlocks, "permanent");
+        ValidateUnlockIds(progression.RunUnlocks, "run");
 
         var entryIds = new HashSet<long>();
         long highestEntryId = 0;
@@ -273,6 +279,18 @@ public sealed record GameSnapshot
                 throw new ArgumentException($"Save snapshot contains an empty {scope} completed rule ID.");
             if (!seen.Add(ruleId))
                 throw new ArgumentException($"Save snapshot contains duplicate {scope} completed rule '{ruleId}'.");
+        }
+    }
+
+    private static void ValidateUnlockIds(ImmutableArray<string> unlockIds, string scope)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var unlockId in unlockIds)
+        {
+            if (string.IsNullOrWhiteSpace(unlockId))
+                throw new ArgumentException($"Save snapshot contains an empty {scope} unlock ID.");
+            if (!seen.Add(unlockId))
+                throw new ArgumentException($"Save snapshot contains duplicate {scope} unlock '{unlockId}'.");
         }
     }
 

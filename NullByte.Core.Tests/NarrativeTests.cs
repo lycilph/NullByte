@@ -273,6 +273,22 @@ public sealed class NarrativeTests
     }
 
     [Fact]
+    public void ProgressionRuleService_DefaultRulesSubmitFirstScanForServersDiscovered()
+    {
+        var game = new RecordingGame();
+        using var service = new ProgressionRuleService(game);
+        var triggering = new ServersDiscovered(["n00dles"]);
+
+        game.Publish(triggering);
+
+        var sent = Assert.Single(game.Sent);
+        var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
+        Assert.Equal(ProgressionRules.FirstScanId, command.RuleId);
+        Assert.Same(triggering, command.TriggeringEvent);
+        Assert.Equal(Actor.System, sent.Actor);
+    }
+
+    [Fact]
     public void ProgressionRuleService_AfterDispose_StopsSubmittingCommands()
     {
         var game = new RecordingGame();
@@ -398,7 +414,7 @@ public sealed class NarrativeTests
     }
 
     private static GameRuntime CreateNarrativeRuntime(FakeTimeProvider fakeTime, GameSetup? setup = null) => new(
-        setup ?? (GameSetup.Starter with { RandomSeed = 0 }),
+        TestGame.WithRemoteConnect(setup ?? (GameSetup.Starter with { RandomSeed = 0 })),
         new GameLoopOptions
         {
             FixedStep = TimeSpan.FromMilliseconds(50),

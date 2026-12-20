@@ -55,7 +55,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 1", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 2", json, StringComparison.Ordinal);
         Assert.Contains("\"hackingExperience\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -72,6 +72,7 @@ public sealed class SaveGameServiceTests
             Assert.Equal("notes", loaded.Current.Player.CurrentDirectory);
             Assert.True(loaded.Clock.IsPaused);
             Assert.Equal(2d, loaded.Clock.Speed);
+            Assert.Contains(UnlockIds.RemoteConnect, loaded.Current.Progression.Unlocked);
 
             var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
             AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
@@ -146,7 +147,7 @@ public sealed class SaveGameServiceTests
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(
             Path.Combine(directory.Path, "old.json"),
-            """{"version":2}""",
+            """{"version":1}""",
             TestCancellation);
         var time = new FakeTimeProvider();
         var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
@@ -154,7 +155,7 @@ public sealed class SaveGameServiceTests
         var exception = await Assert.ThrowsAsync<NotSupportedException>(
             () => service.LoadAsync("old", TestCancellation));
 
-        Assert.Contains("2", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("1", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -192,13 +193,13 @@ public sealed class SaveGameServiceTests
     }
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
-        GameSetup.Starter with { RandomSeed = 0 },
+        GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
         LoopOptions,
         time,
         TaskPoolScheduler.Default);
 
     private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
-        GameSetup.Starter with { RandomSeed = 0 },
+        GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
         LoopOptions,
         snapshot,
         time,
@@ -226,6 +227,12 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             expected.Progression.RunCompletedRules.ToArray(),
             actual.Progression.RunCompletedRules.ToArray());
+        Assert.Equal(
+            expected.Progression.PermanentUnlocks.ToArray(),
+            actual.Progression.PermanentUnlocks.ToArray());
+        Assert.Equal(
+            expected.Progression.RunUnlocks.ToArray(),
+            actual.Progression.RunUnlocks.ToArray());
         Assert.Equal(expected.Progression.NextEntryId, actual.Progression.NextEntryId);
         Assert.Equal(expected.Progression.Entries.ToArray(), actual.Progression.Entries.ToArray());
     }

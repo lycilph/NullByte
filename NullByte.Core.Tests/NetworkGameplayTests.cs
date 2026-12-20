@@ -11,7 +11,7 @@ public sealed class NetworkGameplayTests
 {
     private static GameEngine CreateConnectedEngine(string target = "n00dles")
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateUnlockedEngine();
         Assert.True(engine.ExecuteCommand(new ScanCommand(), Actor.Terminal).IsSuccess);
         var connect = engine.ExecuteCommand(new ConnectCommand(target), Actor.Terminal);
         Assert.True(connect.IsSuccess);
@@ -56,7 +56,7 @@ public sealed class NetworkGameplayTests
     [InlineData("nowhere", "server-not-found")]
     public void ConnectCommand_InvalidHostname_IsRejected(string hostname, string expectedCode)
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateUnlockedEngine();
 
         var result = engine.ExecuteCommand(new ConnectCommand(hostname), Actor.Terminal);
 
@@ -67,7 +67,7 @@ public sealed class NetworkGameplayTests
     [Fact]
     public void ConnectCommand_UndiscoveredServer_IsRejected()
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateUnlockedEngine();
 
         var result = engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
 
@@ -78,7 +78,7 @@ public sealed class NetworkGameplayTests
     [Fact]
     public void ConnectCommand_DiscoveredNonAdjacentServer_IsRejected()
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateUnlockedEngine();
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
         engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
@@ -95,7 +95,7 @@ public sealed class NetworkGameplayTests
     [Fact]
     public void ConnectCommand_CurrentServer_IsRejected()
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateUnlockedEngine();
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
 
         var result = engine.ExecuteCommand(new ConnectCommand("home"), Actor.Terminal);
@@ -107,7 +107,7 @@ public sealed class NetworkGameplayTests
     [Fact]
     public void ConnectCommand_DiscoveredAdjacentServer_ChangesLocationResetsDirectoryAndEmitsEvent()
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateUnlockedEngine();
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
         engine.ExecuteCommand(new ChangeDirectoryCommand("notes"), Actor.Terminal);
         engine.Commit();
@@ -143,7 +143,7 @@ public sealed class NetworkGameplayTests
     [Fact]
     public void GetNetworkOverviewQuery_ReturnsDiscoveredServersWithDiscoveredConnections()
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateUnlockedEngine();
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
         engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
