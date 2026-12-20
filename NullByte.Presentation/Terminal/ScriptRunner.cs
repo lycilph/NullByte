@@ -7,7 +7,7 @@ public sealed class ScriptRunner : IDisposable
 {
     private readonly ScriptHost scripts;
     private readonly Subject<TerminalEntry> notifications = new();
-    private readonly object gate = new();
+    private readonly Lock gate = new();
     private readonly HashSet<CancellationTokenSource> activeRuns = [];
     private long nextScriptId;
     private bool disposed;

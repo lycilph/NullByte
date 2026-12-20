@@ -14,7 +14,7 @@ public sealed class GameSession : IGameSession, IDisposable
     private readonly BehaviorSubject<IGame> active;
     private readonly IObservable<GameView> views;
     private readonly IObservable<GameEvent> events;
-    private readonly object gate = new();
+    private readonly Lock gate = new();
     private int disposed;
 
     public GameSession(IGame initial)
