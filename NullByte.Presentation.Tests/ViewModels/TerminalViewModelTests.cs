@@ -20,6 +20,7 @@ public sealed class TerminalViewModelTests
         await viewModel.SubmitCommand.ExecuteAsync(null);
 
         Assert.Equal(string.Empty, viewModel.Input);
+        Assert.True(viewModel.IsInputEnabled);
         Assert.Equal(
             ["NullByte terminal ready. Type 'help' for commands.", "> status", "result"],
             viewModel.Lines.Select(line => line.Text));
@@ -27,6 +28,32 @@ public sealed class TerminalViewModelTests
             [TerminalEntryKind.System, TerminalEntryKind.Input, TerminalEntryKind.Output],
             viewModel.Lines.Select(line => line.Kind));
         Assert.Equal(["status"], terminal.ExecutedInputs);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_WhileExecuting_DisablesInputUntilExecutionCompletes()
+    {
+        var execution = new TaskCompletionSource<IReadOnlyList<TerminalEntry>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var terminal = new FakeTerminal
+        {
+            ExecuteHandler = (_, _) => execution.Task
+        };
+        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher())
+        {
+            Input = "status"
+        };
+
+        var submitTask = viewModel.SubmitCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.IsInputEnabled);
+        Assert.True(viewModel.IsSubmitting);
+
+        execution.SetResult([]);
+        await submitTask;
+
+        Assert.True(viewModel.IsInputEnabled);
+        Assert.False(viewModel.IsSubmitting);
     }
 
     [Fact]
@@ -61,6 +88,7 @@ public sealed class TerminalViewModelTests
 
         var entry = Assert.Single(viewModel.Lines, line => line.Kind == TerminalEntryKind.Error);
         Assert.Equal("boom", entry.Text);
+        Assert.True(viewModel.IsInputEnabled);
     }
 
     [Fact]
