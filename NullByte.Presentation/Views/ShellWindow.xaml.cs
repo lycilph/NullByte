@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace NullByte.Presentation;
 
@@ -63,6 +64,7 @@ public partial class ShellWindow : Window
 
         terminal = newTerminal;
         terminal.Lines.CollectionChanged += OnLinesChanged;
+        terminal.PropertyChanged += OnTerminalPropertyChanged;
     }
 
     private void UnhookTerminal()
@@ -71,7 +73,20 @@ public partial class ShellWindow : Window
             return;
 
         terminal.Lines.CollectionChanged -= OnLinesChanged;
+        terminal.PropertyChanged -= OnTerminalPropertyChanged;
         terminal = null;
+    }
+
+    private void OnTerminalPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(TerminalViewModel.IsInputEnabled) || terminal?.IsInputEnabled != true)
+            return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (InputBox.IsEnabled && IsActive)
+                InputBox.Focus();
+        }));
     }
 
     private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
