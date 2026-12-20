@@ -81,6 +81,14 @@ The WPF terminal adapter (`NullByte.Presentation/Terminal/CommandTerminal.cs`) p
 - `ScriptApiAdapter` maps each script call to `IGame` using `Actor.Script(scriptId)`. `HackAsync` sends `HackCommand`, then waits for the matching `HackCompleted` event; command rejections throw `ScriptApiException` with the Core rejection code. Canceling the script's `CancellationToken` stops waiting and `ScriptHost` submits `CancelOwnedOperationsCommand` for the script actor so partial operations never complete. Uncaught exceptions and rejections return a failed run result and cancel owned operations.
 - Scripts share the same Core commands, queries and deterministic rules as manual play; no script code mutates game state directly.
 
+### Narrative slice (implemented)
+
+- Core content records live in `NullByte.Core/Content`. `GameSetup.Content` carries a `GameContent` catalog; the starter catalog defines the narrative entry `entries.first-hack` with the template `"First successful breach on {TargetHostname}. Something is listening back."`. There is no JSON content loader or I/O yet.
+- One C# progression rule, `rules.first-successful-hack` with `Permanent` scope, matches successful `HackCompleted` events using only the event payload. `ApplyRuleCommand` runs on the loop, checks scope-specific completion, validates referenced content before mutating, renders the template from the triggering event, appends an unseen log entry and emits `RuleApplied` then `NarrativeEntryAdded`. Completion is idempotent per rule ID and scope; unknown rules are rejected with `rule-not-found` and missing content with `narrative-entry-not-found`.
+- `ProgressionRuleService` is a disposable Core component that subscribes to `IGame.Events` off-thread, matches event-only triggers and submits `ApplyRuleCommand` as `Actor.System`. It never reads views, queries or clock state. The Presentation composition root creates it alongside the runtime and disposes it before the runtime.
+- `GameView.Narrative` exposes the ordered narrative log as immutable entries with entry ID, definition ID, rendered text, `Run`/`Permanent` scope and `Seen` flag. `MarkNarrativeSeenCommand` marks an entry seen and rejects missing entries with `narrative-entry-not-found`.
+- The terminal maps `NarrativeEntryAdded` to a `Narrative: <text>` system notification and provides `journal`, which lists entries in order (`[new]` prefix for unseen entries) and marks listed unseen entries seen as `Actor.Terminal`.
+
 ## Game loop (implemented)
 
 A dedicated background thread named `NullByte Game` owns all mutation. The synchronous engine advances by explicit elapsed time, and the runtime can be constructed in tests with a fake `TimeProvider` and Rx scheduler so steps run without sleeps.
@@ -110,7 +118,7 @@ loop:
 
 ## Views and queries (partially implemented)
 
-- `GameView` is an immutable record composed of immutable section records. Stage 2 implements `PlayerView` and `OperationsView`; planned sections include activity, progression and narrative.
+- `GameView` is an immutable record composed of immutable section records. Stage 2 implements `PlayerView` and `OperationsView`; the narrative slice implements `NarrativeView`; planned sections include activity and progression.
 - `Current` returns the latest published `GameView` from any thread.
 - `Views` and `Events` deliver off the loop through an Rx scheduler. Slow consumers may lag or coalesce; there is no replay-for-first-subscriber or custom broadcast machinery.
 - Stable/larger data (network overview, server details, player profile, directory listings, file contents, and later botnet state and save snapshots) is read through typed queries sharing the mailbox. Queries never expose mutable state.
@@ -118,9 +126,9 @@ loop:
 
 ## Commands, events, narrative and progression
 
-There is one immutable past-tense event vocabulary (for example `MoneyEarned`, `HackCompleted`, `ServerConnected`, `FileCreated`, `SkillLevelGained`, and planned entries such as `RuleApplied`, `NarrativeEntryAdded`, `AugmentationInstalled`, `PrestigeCompleted`).
+There is one immutable past-tense event vocabulary (for example `MoneyEarned`, `HackCompleted`, `ServerConnected`, `FileCreated`, `SkillLevelGained`, `RuleApplied`, `NarrativeEntryAdded`, and planned entries such as `AugmentationInstalled`, `PrestigeCompleted`).
 
-A narrative/progression service (planned) subscribes to `Events` off-thread, matches event-only triggers and submits typed commands back via `IGame.SendAsync` with `Actor.System`. Consequences apply on a later loop iteration. See `GAMEPLAY.md` and `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` for the rule and state model.
+The narrative rule service (implemented for the narrow narrative slice above) subscribes to `Events` off-thread, matches event-only triggers and submits typed commands back via `IGame.SendAsync` with `Actor.System`. Consequences apply on a later loop iteration. The remaining rule effects, dialogue, discoveries and progression systems are planned; see `GAMEPLAY.md` and `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` for the rule and state model.
 
 ## Persistence boundary (planned)
 
@@ -128,4 +136,4 @@ One versioned JSON save model covers permanent and run state (player, network, f
 
 ## Presentation shell (implemented)
 
-`NullByte.Presentation` hosts the WPF application. `App` is the composition root: it creates `GameRuntime`, `ScriptHost`, `CommandTerminal` and `MainWindowViewModel`, shows `MainWindow`, and disposes subscriptions and the runtime on exit. `MainWindow` displays player/clock status, active operation progress, terminal output history and a terminal input box. The terminal parser/dispatcher is WPF-free and covered by `NullByte.Presentation.Tests` using a fake clock.
+`NullByte.Presentation` hosts the WPF application. `App` is the composition root: it creates `GameRuntime`, `ProgressionRuleService`, `ScriptHost`, `CommandTerminal` and `MainWindowViewModel`, shows `MainWindow`, and disposes subscriptions, the rule service and the runtime on exit. `MainWindow` displays player/clock status, active operation progress, terminal output history and a terminal input box. The terminal parser/dispatcher is WPF-free and covered by `NullByte.Presentation.Tests` using a fake clock.

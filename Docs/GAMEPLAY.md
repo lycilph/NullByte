@@ -1,6 +1,6 @@
 # NullByte Gameplay, Progression and Narrative
 
-**Status:** Agreed target model. Stages 2 and a thin Roslyn scripting validation slice implement the playable network/filesystem/hacking/clock slice, terminal shell and script host described under "Implemented gameplay slice"; progression, narrative, content, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
+**Status:** Agreed target model. Stages 2 and a thin Roslyn scripting validation slice implement the playable network/filesystem/hacking/clock slice, terminal shell and script host described under "Implemented gameplay slice"; a narrow narrative slice implements one event-driven rule, the narrative log and the terminal journal. The rest of progression/narrative, JSON content loading, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
 
 ## Implemented gameplay slice (stage 2 + scripting slice)
 
@@ -45,6 +45,13 @@ Speed can be set from 0.1 to 100 with `speed <multiplier>`; `pause` and `resume`
 - Every script call routes through Core commands/queries with `Actor.Script(scriptId)`. `HackAsync` starts a hack against the current server as that actor and waits for its timed completion event before the script continues; this waits inside the script without blocking the terminal or other scripts. Ordinary command rejections surface as `ScriptApiException` with the Core rejection code.
 - Canceling a script run stops waiting and cancels all operations owned by that script without producing completion rewards. Uncaught script errors and rejections cancel the script's operations and fail the run.
 - The starter home server contains `scripts/hello.cs`, which prints the player profile and either hacks the current server or reports why the hack was rejected. RAM costing, arguments, editor/language services and the wider script API are deferred to later scripting work.
+
+### Narrative (narrow slice)
+
+- Core content records define narrative entry definitions and templates; `GameSetup.Content` carries a `GameContent` catalog. The starter catalog defines `entries.first-hack` with the template `"First successful breach on {TargetHostname}. Something is listening back."`. No JSON content files or loader are used yet.
+- One C# rule, `rules.first-successful-hack` with permanent scope, matches `HackCompleted` events where `Succeeded` is true from the event payload only. `ProgressionRuleService` subscribes to the event stream off-thread and submits `ApplyRuleCommand` as `Actor.System`; the loop applies the rule at most once per scope, renders the template using the triggering event, appends an unseen entry and emits `RuleApplied` then `NarrativeEntryAdded`. Unknown rules reject with `rule-not-found`; missing content rejects with `narrative-entry-not-found` before any mutation.
+- `GameView.Narrative` exposes the ordered log entries with numeric entry ID, definition ID, rendered text, scope and `Seen` flag. `MarkNarrativeSeenCommand` marks an entry seen; a missing entry rejects with `narrative-entry-not-found`. `GameSetup` validates non-empty unique entry IDs and non-null templates.
+- The terminal emits a `Narrative: <text>` system notification for new entries without marking them seen. `journal` lists entries in order, prefixes unseen entries with `[new]`, and then marks each listed unseen entry seen as `Actor.Terminal`. The Presentation composition root attaches the rule service to the runtime.
 
 ## Target model
 

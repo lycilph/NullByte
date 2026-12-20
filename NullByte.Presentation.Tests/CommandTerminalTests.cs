@@ -2,6 +2,8 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -34,6 +36,61 @@ public sealed class CommandTerminalTests
         Assert.NotEmpty(entries);
         Assert.Contains(entries, entry => entry.Text.Contains("scan", StringComparison.Ordinal));
         Assert.Contains(entries, entry => entry.Text.Contains("hack", StringComparison.Ordinal));
+        Assert.Contains(entries, entry => entry.Text.Contains("journal", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Journal_WhenEmpty_ReturnsNoEntriesAndRejectsArguments()
+    {
+        using var runtime = CreateRuntime();
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+
+        var entries = await terminal.ExecuteAsync("journal", TestCancellation);
+
+        var entry = Assert.Single(entries);
+        Assert.Equal(TerminalEntryKind.System, entry.Kind);
+        Assert.Equal("No narrative entries.", entry.Text);
+
+        var usage = await terminal.ExecuteAsync("journal extra", TestCancellation);
+        Assert.Contains(usage, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("Usage", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Journal_ListsUnseenEntriesAndMarksThemSeen()
+    {
+        using var runtime = CreateRuntime();
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+        var notification = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = terminal.Notifications.Subscribe(entry =>
+        {
+            if (entry.Text.StartsWith("Narrative: ", StringComparison.Ordinal))
+                notification.TrySetResult(entry);
+        });
+
+        var applied = await runtime.SendAsync(
+            new ApplyRuleCommand(
+                "rules.first-successful-hack",
+                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+            Actor.System,
+            TestCancellation);
+        Assert.True(applied.IsSuccess);
+
+        var notified = await notification.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        Assert.Equal(TerminalEntryKind.System, notified.Kind);
+        Assert.Equal(
+            "Narrative: First successful breach on n00dles. Something is listening back.",
+            notified.Text);
+        Assert.False(Assert.Single(runtime.Current.Narrative.Entries).Seen);
+
+        var firstJournal = await terminal.ExecuteAsync("journal", TestCancellation);
+        var firstEntry = Assert.Single(firstJournal);
+        Assert.Equal(TerminalEntryKind.Output, firstEntry.Kind);
+        Assert.Equal("[new] First successful breach on n00dles. Something is listening back.", firstEntry.Text);
+        Assert.True(Assert.Single(runtime.Current.Narrative.Entries).Seen);
+
+        var secondJournal = await terminal.ExecuteAsync("journal", TestCancellation);
+        var secondEntry = Assert.Single(secondJournal);
+        Assert.Equal("First successful breach on n00dles. Something is listening back.", secondEntry.Text);
     }
 
     [Fact]

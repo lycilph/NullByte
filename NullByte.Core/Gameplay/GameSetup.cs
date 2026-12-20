@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Files;
 using System.Collections.Immutable;
 
@@ -37,10 +38,14 @@ public sealed record GameSetup
 
     public BalanceConfig Balance { get; init; } = BalanceConfig.Default;
 
+    public GameContent Content { get; init; } = GameContent.Starter;
+
     public static GameSetup Starter { get; } = CreateStarter();
 
     internal void Validate()
     {
+        ArgumentNullException.ThrowIfNull(Content);
+        Content.Validate();
         if (Servers.IsDefaultOrEmpty)
             throw new ArgumentException("A game setup requires at least one server.", nameof(Servers));
         if (string.IsNullOrWhiteSpace(HomeHostname))

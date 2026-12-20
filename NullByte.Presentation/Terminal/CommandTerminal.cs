@@ -3,6 +3,7 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Scripting;
 using System.Globalization;
 using System.Reactive.Linq;
@@ -75,6 +76,7 @@ public sealed class CommandTerminal
             "rm" => await DeleteAsync(arguments, cancellationToken),
             "write" => await WriteFileAsync(arguments, cancellationToken),
             "run" => await RunScriptAsync(arguments, cancellationToken),
+            "journal" => await JournalAsync(arguments, cancellationToken),
             "speed" => await SetSpeedAsync(arguments, cancellationToken),
             "pause" => await SetPausedAsync(true, cancellationToken),
             "resume" => await SetPausedAsync(false, cancellationToken),
@@ -86,6 +88,9 @@ public sealed class CommandTerminal
     {
         SkillLevelGained skill => new TerminalEntry(
             $"Hacking level increased to {skill.NewLevel}.",
+            TerminalEntryKind.System),
+        NarrativeEntryAdded narrative => new TerminalEntry(
+            $"Narrative: {narrative.Text}",
             TerminalEntryKind.System),
         _ => null
     };
@@ -178,6 +183,7 @@ public sealed class CommandTerminal
         new("  rm [-r] <path>       Delete a file or directory", TerminalEntryKind.Output),
         new("  write <path> [text]  Create or replace a file", TerminalEntryKind.Output),
         new("  run <path>           Run a C# script from the current server", TerminalEntryKind.Output),
+        new("  journal              Show narrative entries and mark them seen", TerminalEntryKind.Output),
         new("  speed <multiplier>   Set simulation speed (0.1 to 100)", TerminalEntryKind.Output),
         new("  pause / resume       Pause or resume the simulation", TerminalEntryKind.Output)
     ];
@@ -505,6 +511,39 @@ public sealed class CommandTerminal
                 scriptNotifications.OnNext(Error($"{scriptId}: {result.Error ?? "Script compilation failed."}"));
                 break;
         }
+    }
+
+    private async Task<IReadOnlyList<TerminalEntry>> JournalAsync(List<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 1)
+            return [Error("Usage: journal")];
+
+        var entries = game.Current.Narrative.Entries;
+        if (entries.IsDefaultOrEmpty)
+            return [new("No narrative entries.", TerminalEntryKind.System)];
+
+        var lines = new List<TerminalEntry>(entries.Length);
+        var unseen = new List<long>();
+        foreach (var entry in entries)
+        {
+            if (entry.Seen)
+            {
+                lines.Add(new(entry.Text, TerminalEntryKind.Output));
+                continue;
+            }
+
+            lines.Add(new($"[new] {entry.Text}", TerminalEntryKind.Output));
+            unseen.Add(entry.EntryId);
+        }
+
+        foreach (var entryId in unseen)
+        {
+            var result = await game.SendAsync(new MarkNarrativeSeenCommand(entryId), Actor.Terminal, cancellationToken);
+            if (!result.IsSuccess)
+                return [Error(result.Message ?? "Unable to mark narrative entry seen.")];
+        }
+
+        return lines;
     }
 
     private async Task<IReadOnlyList<TerminalEntry>> SetSpeedAsync(List<string> arguments, CancellationToken cancellationToken)

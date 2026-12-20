@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
@@ -80,6 +81,8 @@ internal sealed partial class GameEngine
             WriteFileCommand writeFile => UnsafeTypeCast<TResult>(Handle(writeFile, actor)),
             MakeDirectoryCommand makeDirectory => UnsafeTypeCast<TResult>(Handle(makeDirectory, actor)),
             DeletePathCommand deletePath => UnsafeTypeCast<TResult>(Handle(deletePath, actor)),
+            ApplyRuleCommand applyRule => UnsafeTypeCast<TResult>(Handle(applyRule, actor)),
+            MarkNarrativeSeenCommand markSeen => UnsafeTypeCast<TResult>(Handle(markSeen, actor)),
             _ => CommandResult<TResult>.Failed($"No handler is registered for command '{command.GetType().Name}'.")
         };
     }
@@ -174,7 +177,16 @@ internal sealed partial class GameEngine
                 operation.Progress))
             .ToImmutableArray();
 
-        return new GameView(player, new OperationsView(operations));
+        var narrativeEntries = state.Progression.Entries
+            .Select(entry => new NarrativeEntryView(
+                entry.Id,
+                entry.DefinitionId,
+                entry.Text,
+                entry.Scope,
+                entry.Seen))
+            .ToImmutableArray();
+
+        return new GameView(player, new OperationsView(operations), new NarrativeView(narrativeEntries));
     }
 
     private static string OperationName(OperationType type) => type switch

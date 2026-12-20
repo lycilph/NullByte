@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
@@ -10,6 +11,7 @@ namespace NullByte.Presentation;
 public partial class App : Application
 {
     private GameRuntime? runtime;
+    private ProgressionRuleService? rules;
     private MainWindowViewModel? viewModel;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -25,6 +27,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         viewModel?.Dispose();
+        rules?.Dispose();
         runtime?.Dispose();
         base.OnExit(e);
     }
@@ -35,6 +38,7 @@ public partial class App : Application
             return;
 
         runtime = new GameRuntime();
+        rules = new ProgressionRuleService(runtime);
         var scripts = new ScriptHost(runtime);
         var terminal = new CommandTerminal(runtime, scripts);
         viewModel = new MainWindowViewModel(runtime, terminal);

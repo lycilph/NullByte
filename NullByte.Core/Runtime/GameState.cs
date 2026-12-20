@@ -1,8 +1,10 @@
+using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Gameplay.Progression;
 
 namespace NullByte.Core.Runtime;
 
@@ -13,6 +15,7 @@ internal sealed class GameState
         ArgumentNullException.ThrowIfNull(setup);
 
         Balance = setup.Balance;
+        Content = setup.Content;
         Network = new NetworkState(setup);
         Player = new PlayerState(setup.HomeHostname, setup.StartingDirectory, setup.StartingHackingExperience);
         Files = new FileSystemState();
@@ -21,10 +24,13 @@ internal sealed class GameState
         if (setup.StartingDirectory.Length > 0)
             Files.CreateDirectory(setup.HomeHostname, setup.StartingDirectory);
         Operations = new OperationsState();
+        Progression = new ProgressionState();
         Random = new DeterministicRandom(setup.RandomSeed);
     }
 
     public BalanceConfig Balance { get; }
+
+    public GameContent Content { get; }
 
     public NetworkState Network { get; }
 
@@ -33,6 +39,8 @@ internal sealed class GameState
     public FileSystemState Files { get; }
 
     public OperationsState Operations { get; }
+
+    public ProgressionState Progression { get; }
 
     public DeterministicRandom Random { get; }
 
