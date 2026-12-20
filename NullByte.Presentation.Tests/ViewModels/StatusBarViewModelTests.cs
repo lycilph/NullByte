@@ -16,7 +16,7 @@ public sealed class StatusBarViewModelTests
         };
         game.Publish(FakeGame.CreateView(new PlayerView(1234.5m, "n00dles", "home", "scripts", 3, 12.34d)));
 
-        using var viewModel = new StatusBarViewModel(game, new InlineUiDispatcher());
+        using var viewModel = new StatusBarViewModel(game, new ImmediateDispatcher());
 
         Assert.Equal("$1,234.50 | n00dles:/scripts | Hacking 3 (12.3 XP)", viewModel.PlayerStatus);
         Assert.Equal("2.5x | 01:05", viewModel.ClockStatus);
@@ -26,7 +26,7 @@ public sealed class StatusBarViewModelTests
     public void Publish_WhenPausedWithHourElapsed_FormatsPausedClock()
     {
         var game = new FakeGame();
-        using var viewModel = new StatusBarViewModel(game, new InlineUiDispatcher());
+        using var viewModel = new StatusBarViewModel(game, new ImmediateDispatcher());
 
         game.Publish(
             FakeGame.CreateView(new PlayerView(0m, "home", "home", string.Empty, 1, 0d)),

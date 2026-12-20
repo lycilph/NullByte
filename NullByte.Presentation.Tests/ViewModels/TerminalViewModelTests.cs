@@ -14,7 +14,7 @@ public sealed class TerminalViewModelTests
             ExecuteHandler = (_, _) => Task.FromResult<IReadOnlyList<TerminalEntry>>(
                 [new TerminalEntry("result")])
         };
-        using var viewModel = new TerminalViewModel(terminal, new InlineUiDispatcher());
+        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher());
         viewModel.Input = "status";
 
         await viewModel.SubmitCommand.ExecuteAsync(null);
@@ -33,7 +33,7 @@ public sealed class TerminalViewModelTests
     public async Task SubmitAsync_WithWhitespace_DoesNotExecuteOrAppend()
     {
         var terminal = new FakeTerminal();
-        using var viewModel = new TerminalViewModel(terminal, new InlineUiDispatcher())
+        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher())
         {
             Input = "   "
         };
@@ -52,7 +52,7 @@ public sealed class TerminalViewModelTests
             ExecuteHandler = (_, _) => Task.FromException<IReadOnlyList<TerminalEntry>>(
                 new InvalidOperationException("boom"))
         };
-        using var viewModel = new TerminalViewModel(terminal, new InlineUiDispatcher())
+        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher())
         {
             Input = "explode"
         };
@@ -67,7 +67,7 @@ public sealed class TerminalViewModelTests
     public void PublishNotification_WhenReceived_AppendsLine()
     {
         var terminal = new FakeTerminal();
-        using var viewModel = new TerminalViewModel(terminal, new InlineUiDispatcher());
+        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher());
 
         terminal.PublishNotification(new TerminalEntry("Hacking level increased to 2.", TerminalEntryKind.System));
 

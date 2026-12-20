@@ -2,13 +2,13 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Operations;
 using System.Globalization;
 
-namespace NullByte.Presentation.Terminal;
+namespace NullByte.Presentation.Terminal.Commands;
 
-public sealed class TerminalSimulationCommands
+public sealed class SimulationCommands
 {
     private readonly IGame game;
 
-    public TerminalSimulationCommands(IGame game)
+    public SimulationCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;

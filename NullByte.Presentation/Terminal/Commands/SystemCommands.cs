@@ -2,19 +2,19 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Player;
 using System.Globalization;
 
-namespace NullByte.Presentation.Terminal;
+namespace NullByte.Presentation.Terminal.Commands;
 
-public sealed class TerminalSystemCommands
+public sealed class SystemCommands
 {
     private readonly IGame game;
 
-    public TerminalSystemCommands(IGame game)
+    public SystemCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
     }
 
-    public IReadOnlyList<TerminalEntry> Help() =>
+    public static IReadOnlyList<TerminalEntry> Help() =>
     [
         new("Available commands:", TerminalEntryKind.System),
         new("  help                 Show this help", TerminalEntryKind.Output),

@@ -1,13 +1,13 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Progression;
 
-namespace NullByte.Presentation.Terminal;
+namespace NullByte.Presentation.Terminal.Commands;
 
-public sealed class TerminalNarrativeCommands
+public sealed class NarrativeCommands
 {
     private readonly IGame game;
 
-    public TerminalNarrativeCommands(IGame game)
+    public NarrativeCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;

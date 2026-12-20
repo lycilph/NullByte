@@ -14,7 +14,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string operationsText = string.Empty;
 
-    public OperationsViewModel(IGame game, IUiDispatcher dispatcher)
+    public OperationsViewModel(IGame game, IDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(dispatcher);

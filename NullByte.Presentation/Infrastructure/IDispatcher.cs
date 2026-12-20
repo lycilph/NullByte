@@ -1,6 +1,6 @@
 namespace NullByte.Presentation.Infrastructure;
 
-public interface IUiDispatcher
+public interface IDispatcher
 {
     void Post(Action action);
 }

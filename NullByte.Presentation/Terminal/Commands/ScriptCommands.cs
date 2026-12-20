@@ -1,14 +1,14 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 
-namespace NullByte.Presentation.Terminal;
+namespace NullByte.Presentation.Terminal.Commands;
 
-public sealed class TerminalScriptCommands
+public sealed class ScriptCommands
 {
     private readonly IGame game;
     private readonly ScriptRunner scripts;
 
-    public TerminalScriptCommands(IGame game, ScriptRunner scripts)
+    public ScriptCommands(IGame game, ScriptRunner scripts)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);

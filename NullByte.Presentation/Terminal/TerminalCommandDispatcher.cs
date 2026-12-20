@@ -1,16 +1,17 @@
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Terminal.Commands;
 
 namespace NullByte.Presentation.Terminal;
 
 public sealed class TerminalCommandDispatcher
 {
-    private readonly TerminalSystemCommands system;
-    private readonly TerminalNetworkCommands network;
-    private readonly TerminalHackingCommands hacking;
-    private readonly TerminalFileCommands files;
-    private readonly TerminalNarrativeCommands narrative;
-    private readonly TerminalSimulationCommands simulation;
-    private readonly TerminalScriptCommands script;
+    private readonly SystemCommands system;
+    private readonly NetworkCommands network;
+    private readonly HackingCommands hacking;
+    private readonly FileCommands files;
+    private readonly NarrativeCommands narrative;
+    private readonly SimulationCommands simulation;
+    private readonly ScriptCommands script;
 
     public TerminalCommandDispatcher(IGame game, ScriptRunner scripts)
     {
@@ -30,7 +31,7 @@ public sealed class TerminalCommandDispatcher
         var command = arguments[0].ToLowerInvariant();
         return command switch
         {
-            "help" => Result(system.Help()),
+            "help" => Result(SystemCommands.Help()),
             "status" => system.StatusAsync(cancellationToken),
             "scan" => network.ScanAsync(cancellationToken),
             "connect" => network.ConnectAsync(arguments, cancellationToken),

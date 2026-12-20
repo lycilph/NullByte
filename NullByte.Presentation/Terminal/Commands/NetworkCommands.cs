@@ -1,13 +1,13 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Network;
 
-namespace NullByte.Presentation.Terminal;
+namespace NullByte.Presentation.Terminal.Commands;
 
-public sealed class TerminalNetworkCommands
+public sealed class NetworkCommands
 {
     private readonly IGame game;
 
-    public TerminalNetworkCommands(IGame game)
+    public NetworkCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;

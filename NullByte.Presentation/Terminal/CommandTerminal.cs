@@ -11,19 +11,19 @@ namespace NullByte.Presentation.Terminal;
 public sealed class CommandTerminal : ITerminal, IDisposable
 {
     private readonly TerminalCommandDispatcher dispatcher;
-    private readonly ScriptRunner scripts;
+    private readonly ScriptRunner scriptRunner;
 
-    public CommandTerminal(IGame game, ScriptHost scripts)
+    public CommandTerminal(IGame game, ScriptHost scriptRunner)
     {
         ArgumentNullException.ThrowIfNull(game);
-        ArgumentNullException.ThrowIfNull(scripts);
-        this.scripts = new ScriptRunner(scripts);
-        dispatcher = new TerminalCommandDispatcher(game, this.scripts);
+        ArgumentNullException.ThrowIfNull(scriptRunner);
+        this.scriptRunner = new ScriptRunner(scriptRunner);
+        dispatcher = new TerminalCommandDispatcher(game, this.scriptRunner);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)
             .Where(entry => entry is not null)
             .Select(entry => entry!)
-            .Merge(this.scripts.Notifications);
+            .Merge(this.scriptRunner.Notifications);
     }
 
     public IObservable<TerminalEntry> Notifications { get; }
@@ -44,5 +44,5 @@ public sealed class CommandTerminal : ITerminal, IDisposable
         return dispatcher.ExecuteAsync(arguments, cancellationToken);
     }
 
-    public void Dispose() => scripts.Dispose();
+    public void Dispose() => scriptRunner.Dispose();
 }

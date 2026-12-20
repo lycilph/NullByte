@@ -22,9 +22,9 @@ public partial class App : Application
         base.OnStartup(e);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
         var startup = new StartupViewModel();
-        viewModel = new MainWindowViewModel(startup, new DispatcherUiDispatcher(Dispatcher));
+        viewModel = new MainWindowViewModel(startup, new UIDispatcher(Dispatcher));
         startup.RevealRequested += OnStartupRevealRequested;
-        var window = new MainWindow { DataContext = viewModel };
+        var window = new ShellWindow { DataContext = viewModel };
         MainWindow = window;
         window.Show();
     }

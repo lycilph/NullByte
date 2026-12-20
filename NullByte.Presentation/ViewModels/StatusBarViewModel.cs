@@ -16,7 +16,7 @@ public sealed partial class StatusBarViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string clockStatus = string.Empty;
 
-    public StatusBarViewModel(IGame game, IUiDispatcher dispatcher)
+    public StatusBarViewModel(IGame game, IDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(dispatcher);

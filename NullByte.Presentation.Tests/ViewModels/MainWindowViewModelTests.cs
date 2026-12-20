@@ -12,7 +12,7 @@ public sealed class MainWindowViewModelTests
     {
         var game = new FakeGame();
         var terminal = new FakeTerminal();
-        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new InlineUiDispatcher());
+        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
 
         Assert.Null(viewModel.Status);
         Assert.Null(viewModel.Operations);
@@ -35,7 +35,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void AttachGame_WhenCalledTwice_ThrowsInvalidOperationException()
     {
-        var viewModel = new MainWindowViewModel(new StartupViewModel(), new InlineUiDispatcher());
+        var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
         viewModel.AttachGame(new FakeGame(), new FakeTerminal());
 
         Assert.Throws<InvalidOperationException>(() => viewModel.AttachGame(new FakeGame(), new FakeTerminal()));
@@ -46,7 +46,7 @@ public sealed class MainWindowViewModelTests
     {
         var game = new FakeGame();
         var terminal = new FakeTerminal();
-        var viewModel = new MainWindowViewModel(new StartupViewModel(), new InlineUiDispatcher());
+        var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
         viewModel.AttachGame(game, terminal);
         var status = viewModel.Status!;
         var terminalViewModel = viewModel.Terminal!;

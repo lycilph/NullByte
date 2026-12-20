@@ -1,13 +1,13 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 
-namespace NullByte.Presentation.Terminal;
+namespace NullByte.Presentation.Terminal.Commands;
 
-public sealed class TerminalFileCommands
+public sealed class FileCommands
 {
     private readonly IGame game;
 
-    public TerminalFileCommands(IGame game)
+    public FileCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;

@@ -6,12 +6,12 @@ using System.Windows.Input;
 
 namespace NullByte.Presentation;
 
-public partial class MainWindow : Window
+public partial class ShellWindow : Window
 {
     private MainWindowViewModel? viewModel;
     private TerminalViewModel? terminal;
 
-    public MainWindow()
+    public ShellWindow()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;

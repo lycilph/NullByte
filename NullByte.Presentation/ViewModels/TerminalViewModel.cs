@@ -14,7 +14,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string input = string.Empty;
 
-    public TerminalViewModel(ITerminal terminal, IUiDispatcher dispatcher)
+    public TerminalViewModel(ITerminal terminal, IDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(terminal);
         ArgumentNullException.ThrowIfNull(dispatcher);

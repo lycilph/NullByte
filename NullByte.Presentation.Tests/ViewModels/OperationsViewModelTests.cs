@@ -12,7 +12,7 @@ public sealed class OperationsViewModelTests
     {
         var game = new FakeGame();
 
-        using var viewModel = new OperationsViewModel(game, new InlineUiDispatcher());
+        using var viewModel = new OperationsViewModel(game, new ImmediateDispatcher());
 
         Assert.Equal("No active operations", viewModel.OperationsText);
     }
@@ -21,7 +21,7 @@ public sealed class OperationsViewModelTests
     public void Publish_WhenOperationActive_FormatsOperationLine()
     {
         var game = new FakeGame();
-        using var viewModel = new OperationsViewModel(game, new InlineUiDispatcher());
+        using var viewModel = new OperationsViewModel(game, new ImmediateDispatcher());
         var operation = new OperationView(
             1,
             "hack",

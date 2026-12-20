@@ -8,10 +8,10 @@ namespace NullByte.Presentation.ViewModels;
 
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
-    private readonly IUiDispatcher dispatcher;
+    private readonly IDispatcher dispatcher;
     private readonly CompositeDisposable subscriptions = [];
 
-    public MainWindowViewModel(StartupViewModel startup, IUiDispatcher dispatcher)
+    public MainWindowViewModel(StartupViewModel startup, IDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(startup);
         ArgumentNullException.ThrowIfNull(dispatcher);
