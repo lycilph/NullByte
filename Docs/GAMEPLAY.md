@@ -1,6 +1,6 @@
 # NullByte Gameplay, Progression and Narrative
 
-**Status:** Agreed target model. Stages 2 and a thin Roslyn scripting validation slice implement the playable network/filesystem/hacking/clock slice, terminal shell and script host described under "Implemented gameplay slice"; a narrow narrative slice implements one event-driven rule, the narrative log and the terminal journal. The rest of progression/narrative, JSON content loading, persistence and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
+**Status:** Agreed target model. Stages 2 and a thin Roslyn scripting validation slice implement the playable network/filesystem/hacking/clock slice, terminal shell and script host described under "Implemented gameplay slice"; a narrow narrative slice implements one event-driven rule, the narrative log and the terminal journal; a narrow persistence slice implements save snapshots, JSON slot save/load adapters, session runtime replacement and terminal `save`/`load`. The rest of progression/narrative, JSON content loading and remaining systems below land in later rewrite stages. The full rationale and signatures are in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` section 8.
 
 ## Implemented gameplay slice (stage 2 + scripting slice)
 
@@ -51,7 +51,15 @@ Speed can be set from 0.1 to 100 with `speed <multiplier>`; `pause` and `resume`
 - Core content records define narrative entry definitions and templates; `GameSetup.Content` carries a `GameContent` catalog. The starter catalog defines `entries.first-hack` with the template `"First successful breach on {TargetHostname}. Something is listening back."`. No JSON content files or loader are used yet.
 - One C# rule, `rules.first-successful-hack` with permanent scope, matches `HackCompleted` events where `Succeeded` is true from the event payload only. `ProgressionRuleService` subscribes to the event stream off-thread and submits `ApplyRuleCommand` as `Actor.System`; the loop applies the rule at most once per scope, renders the template using the triggering event, appends an unseen entry and emits `RuleApplied` then `NarrativeEntryAdded`. Unknown rules reject with `rule-not-found`; missing content rejects with `narrative-entry-not-found` before any mutation.
 - `GameView.Narrative` exposes the ordered log entries with numeric entry ID, definition ID, rendered text, scope and `Seen` flag. `MarkNarrativeSeenCommand` marks an entry seen; a missing entry rejects with `narrative-entry-not-found`. `GameSetup` validates non-empty unique entry IDs and non-null templates.
-- The terminal emits a `Narrative: <text>` system notification for new entries without marking them seen. `journal` lists entries in order, prefixes unseen entries with `[new]`, and then marks each listed unseen entry seen as `Actor.Terminal`. The Presentation composition root attaches the rule service to the runtime.
+- The terminal emits a `Narrative: <text>` system notification for new entries without marking them seen. `journal` lists entries in order, prefixes unseen entries with `[new]`, and then marks each listed unseen entry seen as `Actor.Terminal`. The Presentation composition root attaches the rule service to the session.
+
+### Persistence (validation slice)
+
+- `save` saves to slot `default`; `save <slot>` saves to the named slot. `load` and `load <slot>` load the same way. Slot names are 1–32 characters from `[A-Za-z0-9_-]`; invalid names return a terminal error and perform no I/O. Saves live at `<LocalAppData>/NullByte/saves/<slot>.json`. Success returns a system confirmation line; write and load failures return error lines and leave the game running.
+- Saved state covers player money/XP/location and discovered servers, per-server money/security, all virtual files and directories, narrative entries and seen flags, completed rules for both scopes, the next narrative ID, random generator state and clock elapsed/speed/paused state. Static network topology, definitions, balance and content come from the game setup used to load.
+- Active timed operations and in-flight scripts are not saved. Saving while an operation is active succeeds; a loaded runtime starts with no active operations. Loading cancels in-flight scripts before swapping runtimes, so no script or timed operation crosses a load boundary.
+- Loading validates the version and snapshot shape before exposing a replacement runtime. A missing slot, malformed JSON, unsupported version or invalid snapshot returns an error and leaves the current runtime unchanged; a successful load swaps the runtime in the active session so terminal commands and views continue against the restored state. Event sequence numbers restart at the replacement runtime.
+- Save migration, old-save compatibility, autosave, startup auto-load and slot UI are not implemented.
 
 ## Target model
 

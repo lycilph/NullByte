@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal.Commands;
 
 namespace NullByte.Presentation.Terminal;
@@ -12,8 +13,9 @@ public sealed class TerminalCommandDispatcher
     private readonly NarrativeCommands narrative;
     private readonly SimulationCommands simulation;
     private readonly ScriptCommands script;
+    private readonly SaveCommands? saves;
 
-    public TerminalCommandDispatcher(IGame game, ScriptRunner scripts)
+    public TerminalCommandDispatcher(IGame game, ScriptRunner scripts, ISaveGameService? saveService = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
@@ -24,6 +26,9 @@ public sealed class TerminalCommandDispatcher
         narrative = new(game);
         simulation = new(game);
         script = new(game, scripts);
+        saves = game is IGameSession session && saveService is not null
+            ? new SaveCommands(session, saveService, scripts)
+            : null;
     }
 
     public Task<IReadOnlyList<TerminalEntry>> ExecuteAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
@@ -48,6 +53,9 @@ public sealed class TerminalCommandDispatcher
             "write" => files.WriteFileAsync(arguments, cancellationToken),
             "run" => script.RunAsync(arguments, cancellationToken),
             "journal" => narrative.JournalAsync(arguments, cancellationToken),
+            "save" when saves is not null => saves.SaveAsync(arguments, cancellationToken),
+            "load" when saves is not null => saves.LoadAsync(arguments, cancellationToken),
+            "save" or "load" => Result([TerminalFormat.Error("Persistence is not configured.")]),
             "speed" => simulation.SetSpeedAsync(arguments, cancellationToken),
             "pause" => simulation.SetPausedAsync(true, cancellationToken),
             "resume" => simulation.SetPausedAsync(false, cancellationToken),

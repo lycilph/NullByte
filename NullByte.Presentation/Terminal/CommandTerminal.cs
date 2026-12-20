@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Persistence;
 using NullByte.Scripting;
 using System.Reactive.Linq;
 
@@ -13,12 +14,12 @@ public sealed class CommandTerminal : ITerminal, IDisposable
     private readonly TerminalCommandDispatcher dispatcher;
     private readonly ScriptRunner scriptRunner;
 
-    public CommandTerminal(IGame game, ScriptHost scriptRunner)
+    public CommandTerminal(IGame game, ScriptHost scriptRunner, ISaveGameService? saveService = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scriptRunner);
         this.scriptRunner = new ScriptRunner(scriptRunner);
-        dispatcher = new TerminalCommandDispatcher(game, this.scriptRunner);
+        dispatcher = new TerminalCommandDispatcher(game, this.scriptRunner, saveService);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)
             .Where(entry => entry is not null)

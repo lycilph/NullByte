@@ -26,6 +26,7 @@ internal sealed class ScriptApiAdapter : IScriptApi
     public void Print(string message)
     {
         ArgumentNullException.ThrowIfNull(message);
+        cancellationToken.ThrowIfCancellationRequested();
         output(message);
     }
 

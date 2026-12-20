@@ -1,3 +1,6 @@
+using NullByte.Core.Persistence;
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Gameplay.Player;
 
 internal sealed class PlayerState
@@ -17,7 +20,7 @@ internal sealed class PlayerState
 
     public double HackingExperience { get; set; }
 
-    public string HomeServer { get; }
+    public string HomeServer { get; private set; }
 
     public string CurrentServer { get; set; }
 
@@ -31,4 +34,28 @@ internal sealed class PlayerState
 
     public int GetHackingLevel(BalanceConfig balance) =>
         HackingFormulas.CalculateLevel(HackingExperience, balance);
+
+    public SnapshotPlayer Capture() => new(
+        Money,
+        HackingExperience,
+        HomeServer,
+        CurrentServer,
+        CurrentDirectory,
+        discoveredServers
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToImmutableArray());
+
+    public void Restore(SnapshotPlayer snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        Money = snapshot.Money;
+        HackingExperience = snapshot.HackingExperience;
+        HomeServer = snapshot.HomeServer;
+        CurrentServer = snapshot.CurrentServer;
+        CurrentDirectory = snapshot.CurrentDirectory;
+        discoveredServers.Clear();
+        foreach (var hostname in snapshot.DiscoveredServers)
+            discoveredServers.Add(hostname);
+    }
 }

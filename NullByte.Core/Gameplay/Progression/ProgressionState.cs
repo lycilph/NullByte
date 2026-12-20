@@ -1,3 +1,6 @@
+using NullByte.Core.Persistence;
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Gameplay.Progression;
 
 internal sealed class ProgressionState
@@ -23,6 +26,43 @@ internal sealed class ProgressionState
 
     public NarrativeEntryState? FindEntry(long entryId) =>
         entries.FirstOrDefault(entry => entry.Id == entryId);
+
+    public SnapshotProgression Capture() => new(
+        permanentCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
+        runCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
+        nextEntryId,
+        entries
+            .Select(entry => new SnapshotNarrativeEntry(
+                entry.Id,
+                entry.DefinitionId,
+                entry.Text,
+                entry.Scope,
+                entry.Seen))
+            .ToImmutableArray());
+
+    public void Restore(SnapshotProgression snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        permanentCompletedRules.Clear();
+        runCompletedRules.Clear();
+        entries.Clear();
+
+        foreach (var ruleId in snapshot.PermanentCompletedRules)
+            permanentCompletedRules.Add(ruleId);
+        foreach (var ruleId in snapshot.RunCompletedRules)
+            runCompletedRules.Add(ruleId);
+        foreach (var saved in snapshot.Entries)
+        {
+            var entry = new NarrativeEntryState(saved.Id, saved.DefinitionId, saved.Text, saved.Scope)
+            {
+                Seen = saved.Seen
+            };
+            entries.Add(entry);
+        }
+
+        nextEntryId = snapshot.NextEntryId;
+    }
 
     private HashSet<string> CompletedRules(ProgressionScope scope) => scope switch
     {

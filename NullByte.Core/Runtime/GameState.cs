@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Runtime;
 
@@ -28,6 +29,28 @@ internal sealed class GameState
         Random = new DeterministicRandom(setup.RandomSeed);
     }
 
+    public GameState(GameSetup setup, GameSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        snapshot.Validate(setup);
+
+        Balance = setup.Balance;
+        Content = setup.Content;
+        Network = new NetworkState(setup);
+        Network.Restore(snapshot.Servers);
+        Player = new PlayerState(setup.HomeHostname, setup.StartingDirectory, setup.StartingHackingExperience);
+        Player.Restore(snapshot.Player);
+        Files = new FileSystemState();
+        Files.Restore(snapshot.Directories, snapshot.Files);
+        Operations = new OperationsState();
+        Progression = new ProgressionState();
+        Progression.Restore(snapshot.Progression);
+        Random = new DeterministicRandom(snapshot.RandomState);
+        Speed = snapshot.Clock.Speed;
+        IsPaused = snapshot.Clock.IsPaused;
+    }
+
     public BalanceConfig Balance { get; }
 
     public GameContent Content { get; }
@@ -47,4 +70,16 @@ internal sealed class GameState
     public double Speed { get; set; } = 1d;
 
     public bool IsPaused { get; set; }
+
+    public GameSnapshot CaptureSnapshot(TimeSpan elapsed) => new()
+    {
+        Version = GameSnapshot.CurrentVersion,
+        Clock = new SnapshotClock(elapsed, Speed, IsPaused),
+        RandomState = Random.State,
+        Player = Player.Capture(),
+        Servers = Network.Capture(),
+        Files = Files.CaptureFiles(),
+        Directories = Files.CaptureDirectories(),
+        Progression = Progression.Capture()
+    };
 }

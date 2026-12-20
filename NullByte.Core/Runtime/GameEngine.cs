@@ -6,6 +6,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Persistence;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
@@ -32,6 +33,16 @@ internal sealed partial class GameEngine
     }
 
     public GameEngine(GameLoopOptions options, GameSetup setup)
+        : this(options, setup, null, false)
+    {
+    }
+
+    internal GameEngine(GameLoopOptions options, GameSetup setup, GameSnapshot snapshot)
+        : this(options, setup, snapshot, true)
+    {
+    }
+
+    private GameEngine(GameLoopOptions options, GameSetup setup, GameSnapshot? snapshot, bool restore)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(setup);
@@ -39,7 +50,16 @@ internal sealed partial class GameEngine
         setup.Validate();
         this.options = options;
         maxAccumulatedTime = TimeSpan.FromTicks(options.FixedStep.Ticks * options.MaxStepsPerIteration);
-        state = new GameState(setup);
+        if (restore)
+        {
+            var restored = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
+            state = new GameState(setup, restored);
+            elapsedTime = restored.Clock.Elapsed;
+        }
+        else
+        {
+            state = new GameState(setup);
+        }
         Current = CreateView(state);
     }
 
@@ -99,6 +119,7 @@ internal sealed partial class GameEngine
             GetServerDetailsQuery serverDetails => UnsafeQueryCast<TResult>(Handle(serverDetails)),
             GetDirectoryListingQuery directoryListing => UnsafeQueryCast<TResult>(Handle(directoryListing)),
             GetFileContentQuery fileContent => UnsafeQueryCast<TResult>(Handle(fileContent)),
+            GetSaveSnapshotQuery saveSnapshot => UnsafeQueryCast<TResult>(Handle(saveSnapshot)),
             _ => throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.")
         };
     }

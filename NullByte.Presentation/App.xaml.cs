@@ -1,9 +1,12 @@
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -11,7 +14,7 @@ namespace NullByte.Presentation;
 
 public partial class App : Application
 {
-    private GameRuntime? runtime;
+    private GameSession? session;
     private ProgressionRuleService? rules;
     private CommandTerminal? terminal;
     private MainWindowViewModel? viewModel;
@@ -34,7 +37,7 @@ public partial class App : Application
         viewModel?.Dispose();
         terminal?.Dispose();
         rules?.Dispose();
-        runtime?.Dispose();
+        session?.Dispose();
         base.OnExit(e);
     }
 
@@ -44,10 +47,17 @@ public partial class App : Application
             return;
 
         gameStarted = true;
-        runtime = new GameRuntime();
-        rules = new ProgressionRuleService(runtime);
-        var scripts = new ScriptHost(runtime);
-        terminal = new CommandTerminal(runtime, scripts);
-        viewModel?.AttachGame(runtime, terminal);
+        session = new GameSession(new GameRuntime());
+        rules = new ProgressionRuleService(session);
+        var scripts = new ScriptHost(session);
+        var saveDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "NullByte",
+            "saves");
+        var saves = new SaveGameService(
+            saveDirectory,
+            snapshot => new GameRuntime(GameSetup.Starter, GameLoopOptions.Default, snapshot));
+        terminal = new CommandTerminal(session, scripts, saves);
+        viewModel?.AttachGame(session, terminal);
     }
 }

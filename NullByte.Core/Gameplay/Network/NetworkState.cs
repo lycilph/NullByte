@@ -1,3 +1,6 @@
+using NullByte.Core.Persistence;
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Gameplay.Network;
 
 internal sealed class NetworkState
@@ -21,6 +24,18 @@ internal sealed class NetworkState
     }
 
     public IReadOnlyCollection<ServerState> Servers => servers.Values.ToArray();
+
+    public ImmutableArray<SnapshotServer> Capture() =>
+        servers.Values
+            .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
+            .Select(server => new SnapshotServer(server.Hostname, server.Money, server.Security))
+            .ToImmutableArray();
+
+    public void Restore(ImmutableArray<SnapshotServer> snapshot)
+    {
+        foreach (var saved in snapshot)
+            Get(saved.Hostname).Restore(saved.Money, saved.Security);
+    }
 
     public ServerState? Find(string hostname) =>
         !string.IsNullOrWhiteSpace(hostname) && servers.TryGetValue(hostname.Trim(), out var server) ? server : null;
