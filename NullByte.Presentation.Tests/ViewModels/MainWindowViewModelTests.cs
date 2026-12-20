@@ -1,7 +1,9 @@
 using NullByte.Core.Views;
+using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
+using System.IO;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 
@@ -18,7 +20,7 @@ public sealed class MainWindowViewModelTests
         Assert.Null(viewModel.Operations);
         Assert.Null(viewModel.Terminal);
 
-        viewModel.AttachGame(game, terminal);
+        viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]));
 
         Assert.NotNull(viewModel.Status);
         Assert.NotNull(viewModel.Operations);
@@ -36,9 +38,31 @@ public sealed class MainWindowViewModelTests
     public void AttachGame_WhenCalledTwice_ThrowsInvalidOperationException()
     {
         var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-        viewModel.AttachGame(new FakeGame(), new FakeTerminal());
+        viewModel.AttachGame(new FakeGame(), new FakeTerminal(), new TerminalCommandCatalog([]));
 
-        Assert.Throws<InvalidOperationException>(() => viewModel.AttachGame(new FakeGame(), new FakeTerminal()));
+        Assert.Throws<InvalidOperationException>(() => viewModel.AttachGame(new FakeGame(), new FakeTerminal(), new TerminalCommandCatalog([])));
+    }
+
+    [Fact]
+    public async Task AttachGame_WithCatalogueAndSaveService_WiresCompletionForSaveSlots()
+    {
+        using var directory = new TemporaryDirectory();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-1.json"), "{}", cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-2.json"), "{}", cancellationToken);
+        var saves = new SaveGameService(
+            directory.Path,
+            snapshot => throw new InvalidOperationException("Slot listing must not load saves."));
+        using var host = TerminalTestHost.Create(connectUnlocked: true, useSession: true, saves: saves);
+        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
+        viewModel.AttachGame(host.Game, host.Terminal, host.Catalog, saves);
+        viewModel.Terminal!.Input = "save ";
+
+        var handled = await viewModel.Terminal.CompleteAsync();
+
+        Assert.True(handled);
+        Assert.True(viewModel.Terminal.IsCompletionOpen);
+        Assert.Equal(["slot-1", "slot-2"], viewModel.Terminal.CompletionCandidates);
     }
 
     [Fact]
@@ -47,7 +71,7 @@ public sealed class MainWindowViewModelTests
         var game = new FakeGame();
         var terminal = new FakeTerminal();
         var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-        viewModel.AttachGame(game, terminal);
+        viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]));
         var status = viewModel.Status!;
         var terminalViewModel = viewModel.Terminal!;
         var originalStatus = status.PlayerStatus;

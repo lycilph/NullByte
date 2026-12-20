@@ -13,6 +13,56 @@ public sealed class FileCommands
         this.game = game;
     }
 
+    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
+    [
+        new(
+            "ls",
+            "  ls [path]            List a directory",
+            static () => true,
+            ListAsync,
+            [new TerminalArgumentCompletion(components.DirectoriesOnlyPaths)]),
+        new(
+            "cd",
+            "  cd [path]            Change the working directory",
+            static () => true,
+            ChangeDirectoryAsync,
+            [new TerminalArgumentCompletion(components.DirectoriesOnlyPaths)]),
+        new(
+            "pwd",
+            "  pwd                  Print the working directory",
+            static () => true,
+            (_, _) => Task.FromResult(Pwd())),
+        new(
+            "cat",
+            "  cat <path>           Print a file",
+            static () => true,
+            ReadFileAsync,
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
+        new(
+            "mkdir",
+            "  mkdir <path>         Create a directory",
+            static () => true,
+            MakeDirectoryAsync,
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
+        new(
+            "rm",
+            "  rm [-r] <path>       Delete a file or directory",
+            static () => true,
+            DeleteAsync,
+            [
+                new TerminalArgumentCompletion(components.RmOptionsOrPaths),
+                new TerminalArgumentCompletion(
+                    components.FilesAndDirectoriesPaths,
+                    preceding => preceding.Count == 1 && IsRecursiveOption(preceding[0]))
+            ]),
+        new(
+            "write",
+            "  write <path> [text]  Create or replace a file",
+            static () => true,
+            WriteFileAsync,
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)])
+    ];
+
     public async Task<IReadOnlyList<TerminalEntry>> ListAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         if (arguments.Count > 2)
@@ -87,7 +137,7 @@ public sealed class FileCommands
         var paths = new List<string>();
         foreach (var argument in arguments.Skip(1))
         {
-            if (argument is "-r" or "--recursive")
+            if (IsRecursiveOption(argument))
                 recursive = true;
             else if (argument.StartsWith('-'))
                 return [TerminalFormat.Error($"Unknown option '{argument}'.")];
@@ -115,4 +165,6 @@ public sealed class FileCommands
             ? [new($"Wrote {TerminalFormat.Path(result.Value!)}.", TerminalEntryKind.Output)]
             : [TerminalFormat.Error(result.Message ?? "Unable to write file.")];
     }
+
+    private static bool IsRecursiveOption(string argument) => argument is "-r" or "--recursive";
 }

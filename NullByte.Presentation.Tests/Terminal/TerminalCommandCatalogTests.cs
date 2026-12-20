@@ -1,0 +1,109 @@
+using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Terminal;
+using NullByte.Presentation.Tests.Infrastructure;
+
+namespace NullByte.Presentation.Tests.Terminal;
+
+public sealed class TerminalCommandCatalogTests
+{
+    private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void Create_ContainsAllTerminalCommandsInHelpOrder()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        Assert.Equal(
+            [
+                "help", "exit", "status", "scan", "connect", "home", "hack", "cancel", "ops",
+                "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal",
+                "save", "load", "speed", "pause", "resume"
+            ],
+            host.Catalog.Commands.Select(command => command.Name));
+    }
+
+    [Fact]
+    public void RenderHelp_WhenConnectUnlocked_RendersCurrentWordingAndOrder()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        var entries = host.Catalog.RenderHelp();
+
+        Assert.Equal(
+            [
+                "Available commands:",
+                "  help                 Show this help",
+                "  exit                 Close the game gracefully",
+                "  status               Show player, location and operation summary",
+                "  scan                 Discover servers connected to the current server",
+                "  connect <server>     Connect to a discovered adjacent server",
+                "  home                 Return to the home server",
+                "  hack [threads]       Start a timed hack against the current server",
+                "  cancel [id]          Cancel one owned operation, or all when no id is given",
+                "  ops                  List active operations",
+                "  ls [path]            List a directory",
+                "  cd [path]            Change the working directory",
+                "  pwd                  Print the working directory",
+                "  cat <path>           Print a file",
+                "  mkdir <path>         Create a directory",
+                "  rm [-r] <path>       Delete a file or directory",
+                "  write <path> [text]  Create or replace a file",
+                "  run <path>           Run a C# script from the current server",
+                "  journal              Show narrative entries and mark them seen",
+                "  save [slot]          Save the game to a slot (default: default)",
+                "  load [slot]          Load the game from a slot (default: default)",
+                "  speed <multiplier>   Set simulation speed (0.1 to 100)",
+                "  pause / resume       Pause or resume the simulation"
+            ],
+            entries.Select(entry => entry.Text));
+    }
+
+    [Fact]
+    public async Task Catalog_WhenConnectLocked_ExcludesConnectFromHelpAndCompletionButDispatchesUnknown()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: false);
+
+        var help = await host.Terminal.ExecuteAsync("help", TestCancellation);
+        var connect = await host.Terminal.ExecuteAsync("connect n00dles", TestCancellation);
+
+        Assert.DoesNotContain(help, entry => entry.Text.Contains("connect <server>", StringComparison.Ordinal));
+        Assert.DoesNotContain("connect", host.Catalog.GetCompletionCommandNames());
+        var error = Assert.Single(connect);
+        Assert.Equal(
+            "Unknown command 'connect'. Type 'help' for available commands.",
+            error.Text);
+    }
+
+    [Fact]
+    public async Task Catalog_WhenPersistenceNotConfigured_DispatchesErrorAndExcludesSaveAndLoadFromCompletion()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        var save = await host.Terminal.ExecuteAsync("save", TestCancellation);
+        var load = await host.Terminal.ExecuteAsync("load", TestCancellation);
+        var help = host.Catalog.RenderHelp();
+        var completionNames = host.Catalog.GetCompletionCommandNames();
+
+        Assert.Equal("Persistence is not configured.", Assert.Single(save).Text);
+        Assert.Equal("Persistence is not configured.", Assert.Single(load).Text);
+        Assert.Contains(help, entry => entry.Text.Contains("save [slot]", StringComparison.Ordinal));
+        Assert.Contains(help, entry => entry.Text.Contains("load [slot]", StringComparison.Ordinal));
+        Assert.DoesNotContain("save", completionNames);
+        Assert.DoesNotContain("load", completionNames);
+    }
+
+    [Fact]
+    public void Catalog_WhenPersistenceConfigured_IncludesSaveAndLoadInCompletion()
+    {
+        using var directory = new TemporaryDirectory();
+        var saves = new SaveGameService(
+            directory.Path,
+            snapshot => throw new InvalidOperationException("Slot listing must not load saves."));
+        using var host = TerminalTestHost.Create(connectUnlocked: true, useSession: true, saves: saves);
+
+        var completionNames = host.Catalog.GetCompletionCommandNames();
+
+        Assert.Contains("save", completionNames);
+        Assert.Contains("load", completionNames);
+    }
+}

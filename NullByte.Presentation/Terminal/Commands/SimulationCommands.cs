@@ -14,6 +14,25 @@ public sealed class SimulationCommands
         this.game = game;
     }
 
+    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors() =>
+    [
+        new(
+            "speed",
+            "  speed <multiplier>   Set simulation speed (0.1 to 100)",
+            static () => true,
+            SetSpeedAsync),
+        new(
+            "pause",
+            "  pause / resume       Pause or resume the simulation",
+            static () => true,
+            (_, cancellationToken) => SetPausedAsync(true, cancellationToken)),
+        new(
+            "resume",
+            "  pause / resume       Pause or resume the simulation",
+            static () => true,
+            (_, cancellationToken) => SetPausedAsync(false, cancellationToken))
+    ];
+
     public async Task<IReadOnlyList<TerminalEntry>> SetSpeedAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         if (arguments.Count != 2 ||

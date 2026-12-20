@@ -122,6 +122,9 @@
                          Grid.Column="0"
                          IsEnabled="{Binding Terminal.IsInputEnabled}"
                          Text="{Binding Terminal.Input, UpdateSourceTrigger=PropertyChanged}"
+                         PreviewKeyDown="OnInputPreviewKeyDown"
+                         PreviewTextInput="OnInputPreviewTextInput"
+                         SelectionChanged="OnInputSelectionChanged"
                          Background="#161B22"
                          Foreground="#E6EDF3"
                          CaretBrush="#E6EDF3"
@@ -141,6 +144,64 @@
                         Command="{Binding Terminal.SubmitCommand}"
                         Focusable="False" />
             </Grid>
+
+            <Popup x:Name="CompletionPopup"
+                   PlacementTarget="{Binding ElementName=InputBox}"
+                   Placement="Bottom"
+                   VerticalOffset="2"
+                   Width="{Binding PlacementTarget.ActualWidth, RelativeSource={RelativeSource Self}}"
+                   DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+                   IsOpen="{Binding Terminal.IsCompletionOpen}"
+                   StaysOpen="True"
+                   AllowsTransparency="True"
+                   Focusable="False">
+                <Border Background="#161B22"
+                        BorderBrush="#30363D"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="1">
+                    <ListBox x:Name="CompletionList"
+                             ItemsSource="{Binding Terminal.CompletionCandidates}"
+                             SelectedItem="{Binding Terminal.HighlightedCandidate, Mode=OneWay}"
+                             MaxHeight="180"
+                             Background="Transparent"
+                             Foreground="#E6EDF3"
+                             BorderThickness="0"
+                             FontFamily="Consolas"
+                             FontSize="13"
+                             Focusable="False"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             MouseLeftButtonUp="OnCompletionListMouseLeftButtonUp">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="Foreground" Value="#E6EDF3" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Row"
+                                                    Background="Transparent"
+                                                    Padding="8,4">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="#30363D" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="#1F6FEB" />
+                                                    <Setter Property="Foreground" Value="White" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </Border>
+            </Popup>
         </Grid>
 
         <startup:StartupOverlay DataContext="{Binding Startup}" />

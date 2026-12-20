@@ -2,6 +2,7 @@ using NullByte.Presentation.ViewModels;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 
@@ -79,6 +80,21 @@ public partial class ShellWindow : Window
 
     private void OnTerminalPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(TerminalViewModel.HighlightedCandidate))
+        {
+            if (terminal?.IsCompletionOpen == true && terminal.HighlightedCandidate is { } candidate)
+                ScrollCandidateIntoView(candidate);
+            return;
+        }
+
+        if (e.PropertyName == nameof(TerminalViewModel.IsCompletionOpen) &&
+            terminal?.IsCompletionOpen == true &&
+            terminal.HighlightedCandidate is { } highlighted)
+        {
+            ScrollCandidateIntoView(highlighted);
+            return;
+        }
+
         if (e.PropertyName != nameof(TerminalViewModel.IsInputEnabled) || terminal?.IsInputEnabled != true)
             return;
 
@@ -89,10 +105,118 @@ public partial class ShellWindow : Window
         }));
     }
 
+    private void ScrollCandidateIntoView(string candidate)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (terminal?.IsCompletionOpen == true)
+                CompletionList.ScrollIntoView(candidate);
+        }));
+    }
+
     private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (e.Action == NotifyCollectionChangedAction.Add)
             OutputScroll.ScrollToEnd();
+    }
+
+    private async void OnInputPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (terminal is null)
+            return;
+
+        if (e.Key == Key.Tab)
+        {
+            e.Handled = true;
+            if (terminal.IsCompletionOpen)
+            {
+                terminal.MoveCompletionHighlight(1);
+                return;
+            }
+
+            if (InputBox.CaretIndex != InputBox.Text.Length)
+                InputBox.CaretIndex = InputBox.Text.Length;
+
+            var handled = await terminal.CompleteAsync();
+            if (handled)
+                FocusInputAtEnd();
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            if (!terminal.IsCompletionOpen)
+                return;
+
+            terminal.CloseCompletion();
+            e.Handled = true;
+            return;
+        }
+
+        if (!terminal.IsCompletionOpen)
+            return;
+
+        switch (e.Key)
+        {
+            case Key.Up:
+                terminal.MoveCompletionHighlight(-1);
+                e.Handled = true;
+                break;
+            case Key.Down:
+                terminal.MoveCompletionHighlight(1);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                terminal.AcceptHighlightedCompletion();
+                e.Handled = true;
+                FocusInputAtEnd();
+                break;
+            case Key.Back:
+            case Key.Delete:
+            case Key.Space:
+                terminal.CloseCompletion();
+                break;
+        }
+    }
+
+    private void OnInputPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (terminal?.IsCompletionOpen == true)
+            terminal.CloseCompletion();
+    }
+
+    private void OnInputSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        terminal?.InvalidatePendingCompletion();
+    }
+
+    private void OnCompletionListMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (terminal is null || e.OriginalSource is not DependencyObject source)
+            return;
+
+        if (ItemsControl.ContainerFromElement(CompletionList, source) is not ListBoxItem item)
+            return;
+
+        if ((item.Content as string ?? item.DataContext as string) is not { } candidate)
+            return;
+
+        terminal.AcceptCompletion(candidate);
+        e.Handled = true;
+        FocusInputAtEnd();
+    }
+
+    private void FocusInputAtEnd()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (!InputBox.IsEnabled)
+                return;
+
+            InputBox.Focus();
+            InputBox.CaretIndex = InputBox.Text.Length;
+            InputBox.SelectionLength = 0;
+        }));
     }
 
     private void OnStartupPreviewKeyDown(object sender, KeyEventArgs e)
