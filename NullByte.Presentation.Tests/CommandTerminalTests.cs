@@ -39,6 +39,37 @@ public sealed class CommandTerminalTests
         Assert.Contains(entries, entry => entry.Text.Contains("scan", StringComparison.Ordinal));
         Assert.Contains(entries, entry => entry.Text.Contains("hack", StringComparison.Ordinal));
         Assert.Contains(entries, entry => entry.Text.Contains("journal", StringComparison.Ordinal));
+        Assert.Contains(entries, entry => entry.Text.Contains("exit", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Exit_CancelsRunningScriptsBeforeRequestingApplicationShutdown()
+    {
+        using var runtime = CreateRuntime();
+        var exitRequested = false;
+        var terminal = new CommandTerminal(
+            runtime,
+            new ScriptHost(runtime),
+            exitApplication: () => exitRequested = true);
+        await terminal.ExecuteAsync("scan", TestCancellation);
+        await terminal.ExecuteAsync("connect n00dles", TestCancellation);
+
+        const string script = "await nb.HackAsync(1);";
+        var write = await runtime.SendAsync(
+            new WriteFileCommand("exit.cs", script),
+            Actor.Terminal,
+            TestCancellation);
+        Assert.True(write.IsSuccess);
+        await terminal.ExecuteAsync("run exit.cs", TestCancellation);
+        await WaitForActiveOperationDurationAsync(runtime, TestCancellation);
+
+        var entries = await terminal.ExecuteAsync("exit", TestCancellation);
+
+        var entry = Assert.Single(entries);
+        Assert.Equal(TerminalEntryKind.System, entry.Kind);
+        Assert.Equal("Shutting down.", entry.Text);
+        Assert.True(exitRequested);
+        Assert.Empty(runtime.Current.Operations.Active);
     }
 
     [Fact]
