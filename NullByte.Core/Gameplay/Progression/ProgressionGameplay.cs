@@ -13,3 +13,5 @@ public sealed record NarrativeEntryAdded(
     string DefinitionId,
     string Text,
     ProgressionScope Scope) : GameEvent;
+
+public sealed record UnlockGranted(string UnlockId, ProgressionScope Scope) : GameEvent;

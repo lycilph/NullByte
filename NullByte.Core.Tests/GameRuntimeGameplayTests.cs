@@ -3,6 +3,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using System.Reactive.Concurrency;
@@ -76,7 +77,7 @@ public sealed class GameRuntimeGameplayTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0 },
+            GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),

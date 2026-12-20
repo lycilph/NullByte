@@ -45,9 +45,11 @@ public sealed class FakeGame : IGame
     public static GameView CreateView(
         PlayerView? player = null,
         ImmutableArray<OperationView> operations = default,
-        ImmutableArray<NarrativeEntryView> narrative = default) =>
+        ImmutableArray<NarrativeEntryView> narrative = default,
+        ImmutableArray<string> unlocked = default) =>
         new(
             player ?? new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
             new OperationsView(operations.IsDefault ? [] : operations),
+            new ProgressionView(unlocked.IsDefault ? [] : unlocked),
             new NarrativeView(narrative.IsDefault ? [] : narrative));
 }

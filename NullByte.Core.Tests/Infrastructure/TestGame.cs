@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 
@@ -15,6 +16,17 @@ internal static class TestGame
 
     public static GameEngine CreateEngine(GameSetup? setup = null) =>
         new(Options, setup ?? GameSetup.Starter);
+
+    public static GameSetup WithRemoteConnect(GameSetup? setup = null)
+    {
+        var resolved = setup ?? GameSetup.Starter;
+        if (resolved.InitialUnlocks.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal)))
+            return resolved;
+        return resolved with { InitialUnlocks = [.. resolved.InitialUnlocks, UnlockIds.RemoteConnect] };
+    }
+
+    public static GameEngine CreateUnlockedEngine(GameSetup? setup = null) =>
+        CreateEngine(WithRemoteConnect(setup));
 
     public static GameEngine CreateRestoredEngine(GameSnapshot snapshot, GameSetup? setup = null) =>
         new(Options, setup ?? GameSetup.Starter, snapshot);
