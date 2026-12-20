@@ -161,6 +161,12 @@ public sealed class CommandTerminalTests
             if (gameEvent is UnlockGranted granted)
                 unlocked.TrySetResult(granted);
         });
+        var unlockNotification = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var notificationSubscription = terminal.Notifications.Subscribe(entry =>
+        {
+            if (entry.Text.StartsWith("Unlocked: ", StringComparison.Ordinal))
+                unlockNotification.TrySetResult(entry);
+        });
 
         var locked = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
         Assert.Contains(locked, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.StartsWith("Unknown command 'connect'", StringComparison.Ordinal));
@@ -172,6 +178,9 @@ public sealed class CommandTerminalTests
 
         Assert.Equal(UnlockIds.RemoteConnect, unlockEvent.UnlockId);
         Assert.Equal(ProgressionScope.Permanent, unlockEvent.Scope);
+        var notification = await unlockNotification.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        Assert.Equal(TerminalEntryKind.System, notification.Kind);
+        Assert.Equal("Unlocked: unlocks.remote-connect", notification.Text);
         var help = await terminal.ExecuteAsync("help", TestCancellation);
         Assert.Contains(help, entry => entry.Text.Contains("connect <server>", StringComparison.Ordinal));
         var connect = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
