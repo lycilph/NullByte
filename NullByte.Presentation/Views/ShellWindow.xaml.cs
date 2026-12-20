@@ -17,6 +17,8 @@ public partial class ShellWindow : Window
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        Loaded += OnLoaded;
+        Activated += OnActivated;
         PreviewKeyDown += OnStartupPreviewKeyDown;
         PreviewMouseDown += OnStartupPreviewMouseDown;
     }
@@ -56,6 +58,20 @@ public partial class ShellWindow : Window
 
         UnhookTerminal();
         HookTerminal(viewModel?.Terminal);
+        if (viewModel?.Startup.IsShellVisible == true)
+            FocusInputAtEnd();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (viewModel?.Startup.IsOverlayVisible != true)
+            FocusInputAtEnd();
+    }
+
+    private void OnActivated(object? sender, EventArgs e)
+    {
+        if (viewModel?.Startup.IsOverlayVisible != true)
+            FocusInputAtEnd();
     }
 
     private void HookTerminal(TerminalViewModel? newTerminal)
@@ -210,10 +226,11 @@ public partial class ShellWindow : Window
     {
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
-            if (!InputBox.IsEnabled)
+            if (!InputBox.IsEnabled || !InputBox.IsVisible)
                 return;
 
             InputBox.Focus();
+            Keyboard.Focus(InputBox);
             InputBox.CaretIndex = InputBox.Text.Length;
             InputBox.SelectionLength = 0;
         }));
@@ -242,6 +259,6 @@ public partial class ShellWindow : Window
 
     private void OnStartupDismissed(object? sender, EventArgs e)
     {
-        InputBox.Focus();
+        FocusInputAtEnd();
     }
 }
