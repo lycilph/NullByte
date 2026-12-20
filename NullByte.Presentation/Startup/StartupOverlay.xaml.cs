@@ -12,12 +12,13 @@ public partial class StartupOverlay : UserControl
 {
     private static readonly TimeSpan RevealDuration = TimeSpan.FromMilliseconds(380);
 
-    private readonly BootSequence sequence = BootSequence.CreateDefault();
     private readonly ObservableCollection<BootLine> visibleLines = [];
     private readonly DispatcherTimer revealTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly Stopwatch clock = new();
+    private BootSequence sequence = BootSequence.CreateDefault();
     private bool revealStarted;
     private bool dismissed;
+    private bool hasStarted;
 
     public StartupOverlay()
     {
@@ -41,16 +42,32 @@ public partial class StartupOverlay : UserControl
         StartReveal(skipped: true);
     }
 
+    public void Restart()
+    {
+        revealTimer.Stop();
+        clock.Reset();
+        sequence = BootSequence.CreateDefault();
+        visibleLines.Clear();
+        revealStarted = false;
+        dismissed = false;
+        hasStarted = false;
+        BeginAnimation(OpacityProperty, null);
+        Opacity = 1d;
+        Visibility = Visibility.Visible;
+        IsHitTestVisible = true;
+        StatusText.Text = "INITIALIZING NB-0001";
+        HintText.Visibility = Visibility.Visible;
+        BootProgress.Value = 0d;
+        ProgressText.Text = "0%";
+        BeginSequence();
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (revealStarted)
+        if (hasStarted)
             return;
 
-        Focus();
-        clock.Restart();
-        revealTimer.Start();
-        Rain.Start();
-        OnRevealTick(revealTimer, EventArgs.Empty);
+        BeginSequence();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -58,6 +75,16 @@ public partial class StartupOverlay : UserControl
         revealTimer.Stop();
         clock.Stop();
         Rain.Stop();
+    }
+
+    private void BeginSequence()
+    {
+        hasStarted = true;
+        Focus();
+        clock.Restart();
+        revealTimer.Start();
+        Rain.Start();
+        OnRevealTick(revealTimer, EventArgs.Empty);
     }
 
     private void OnRevealTick(object? sender, EventArgs e)

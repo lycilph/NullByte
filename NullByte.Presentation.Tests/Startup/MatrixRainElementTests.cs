@@ -19,16 +19,33 @@ public sealed class MatrixRainElementTests
     }
 
     [Fact]
-    public void Defaults_UseGreenRainAtFullDensity()
+    public void Defaults_UseGreenRainAtFullDensityWithMultipleStreamsPerColumn()
     {
-        var (color, density) = RunOnStaThread(() =>
+        var (color, density, streamsPerColumn) = RunOnStaThread(() =>
         {
             var rain = new MatrixRainElement();
-            return (rain.RainColor, rain.Density);
+            return (rain.RainColor, rain.Density, rain.StreamsPerColumn);
         });
 
         Assert.Equal(Color.FromRgb(0, 255, 94), color);
         Assert.Equal(1d, density);
+        Assert.Equal(5, streamsPerColumn);
+    }
+
+    [Theory]
+    [InlineData(-4, 1)]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(3, 3)]
+    public void StreamsPerColumn_Set_ClampsToAtLeastOne(int assigned, int expected)
+    {
+        var actual = RunOnStaThread(() =>
+        {
+            var rain = new MatrixRainElement { StreamsPerColumn = assigned };
+            return rain.StreamsPerColumn;
+        });
+
+        Assert.Equal(expected, actual);
     }
 
     [Theory]

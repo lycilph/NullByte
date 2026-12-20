@@ -13,6 +13,7 @@ public sealed class MatrixRainElement : FrameworkElement
         "0123456789";
 
     private const double DefaultDensity = 1d;
+    private const int DefaultStreamsPerColumn = 5;
     private const double CellWidth = 16d;
     private const double CellHeight = 19d;
     private const double GlyphFontSize = 15d;
@@ -45,14 +46,26 @@ public sealed class MatrixRainElement : FrameworkElement
             OnDensityChanged,
             CoerceDensity));
 
+    public static readonly DependencyProperty StreamsPerColumnProperty = DependencyProperty.Register(
+        nameof(StreamsPerColumn),
+        typeof(int),
+        typeof(MatrixRainElement),
+        new FrameworkPropertyMetadata(
+            DefaultStreamsPerColumn,
+            FrameworkPropertyMetadataOptions.AffectsRender,
+            OnStreamsPerColumnChanged,
+            CoerceStreamsPerColumn));
+
     private readonly Random random = new();
     private readonly List<RainColumn> columns = [];
+    private readonly Dictionary<(char Glyph, int BrushIndex), FormattedText> glyphCache = [];
     private SolidColorBrush headBrush = CreateFrozenBrush(Colors.White);
     private SolidColorBrush[] trailBrushes = [];
     private TimeSpan? lastRenderTime;
     private TimeSpan nextFrameTime;
     private double fieldWidth;
     private double fieldHeight;
+    private double cachedPixelsPerDip;
     private bool isRunning;
 
     public MatrixRainElement()
@@ -74,6 +87,12 @@ public sealed class MatrixRainElement : FrameworkElement
     {
         get => (double)GetValue(DensityProperty);
         set => SetValue(DensityProperty, value);
+    }
+
+    public int StreamsPerColumn
+    {
+        get => (int)GetValue(StreamsPerColumnProperty);
+        set => SetValue(StreamsPerColumnProperty, value);
     }
 
     public void Start()
@@ -121,10 +140,17 @@ public sealed class MatrixRainElement : FrameworkElement
             null,
             new Rect(0d, 0d, Math.Max(0d, fieldWidth), Math.Max(0d, fieldHeight)));
 
-        if (columns.Count == 0)
+        if (columns.Count == 0 || fieldHeight <= 0d)
             return;
 
+        var rowCount = Math.Max(1, (int)Math.Ceiling(fieldHeight / CellHeight));
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        if (Math.Abs(pixelsPerDip - cachedPixelsPerDip) > 0.0001d)
+        {
+            cachedPixelsPerDip = pixelsPerDip;
+            glyphCache.Clear();
+        }
+
         for (var columnIndex = 0; columnIndex < columns.Count; columnIndex++)
         {
             var x = columnIndex * CellWidth;
@@ -132,28 +158,35 @@ public sealed class MatrixRainElement : FrameworkElement
                 break;
 
             var column = columns[columnIndex];
-            if (column.TrailLength == 0)
+            if (column.Streams.Length == 0)
                 continue;
 
-            for (var depth = 0; depth < column.TrailLength; depth++)
+            Array.Fill(column.CellBrushIndices, -1);
+            foreach (var stream in column.Streams)
             {
-                var y = (column.HeadRow - depth) * CellHeight;
-                if (y >= fieldHeight)
-                    continue;
-                if (y + CellHeight < 0d)
-                    break;
+                for (var depth = 0; depth < stream.TrailLength; depth++)
+                {
+                    var row = stream.HeadRow - depth;
+                    if (row < 0)
+                        break;
+                    if (row >= rowCount)
+                        continue;
 
-                var brush = depth == 0
-                    ? headBrush
-                    : trailBrushes[GetTrailBrushIndex(depth, column.TrailLength)];
-                var text = new FormattedText(
-                    column.Glyphs[depth].ToString(),
-                    CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight,
-                    GlyphTypeface,
-                    GlyphFontSize,
-                    brush,
-                    pixelsPerDip);
+                    column.CellGlyphs[row] = stream.Glyphs[depth];
+                    column.CellBrushIndices[row] = depth == 0
+                        ? 0
+                        : GetTrailBrushIndex(depth, stream.TrailLength) + 1;
+                }
+            }
+
+            for (var row = 0; row < rowCount; row++)
+            {
+                var brushIndex = column.CellBrushIndices[row];
+                if (brushIndex < 0)
+                    continue;
+
+                var text = GetGlyphText(column.CellGlyphs[row], brushIndex, pixelsPerDip);
+                var y = row * CellHeight;
                 drawingContext.DrawText(text, new Point(x + ((CellWidth - text.Width) * 0.5d), y));
             }
         }
@@ -166,10 +199,12 @@ public sealed class MatrixRainElement : FrameworkElement
 
     private static void OnDensityChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        var element = (MatrixRainElement)d;
-        if (element.fieldWidth > 0d && element.fieldHeight > 0d)
-            element.InitializeColumns();
-        element.InvalidateVisual();
+        ((MatrixRainElement)d).ReinitializeColumns();
+    }
+
+    private static void OnStreamsPerColumnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        ((MatrixRainElement)d).ReinitializeColumns();
     }
 
     private static object CoerceDensity(DependencyObject d, object baseValue)
@@ -177,6 +212,9 @@ public sealed class MatrixRainElement : FrameworkElement
         var value = (double)baseValue;
         return double.IsNaN(value) ? DefaultDensity : Math.Clamp(value, 0d, 1d);
     }
+
+    private static object CoerceStreamsPerColumn(DependencyObject d, object baseValue) =>
+        Math.Max(1, (int)baseValue);
 
     private void OnRendering(object? sender, EventArgs e)
     {
@@ -205,17 +243,37 @@ public sealed class MatrixRainElement : FrameworkElement
         InvalidateVisual();
     }
 
+    private void ReinitializeColumns()
+    {
+        if (fieldWidth > 0d && fieldHeight > 0d)
+            InitializeColumns();
+        InvalidateVisual();
+    }
+
     private void InitializeColumns()
     {
         var columnCount = Math.Max(1, (int)Math.Ceiling(fieldWidth / CellWidth));
         var rowCount = Math.Max(1, (int)Math.Ceiling(fieldHeight / CellHeight));
         var density = Density;
+        var streamsPerColumn = StreamsPerColumn;
         columns.Clear();
         for (var index = 0; index < columnCount; index++)
         {
             var column = new RainColumn();
             if (random.NextDouble() < density)
-                column.Reset(random, rowCount, initial: true);
+            {
+                column.Streams = new RainStream[streamsPerColumn];
+                for (var streamIndex = 0; streamIndex < streamsPerColumn; streamIndex++)
+                {
+                    var stream = new RainStream();
+                    stream.Reset(random, rowCount, initial: true);
+                    column.Streams[streamIndex] = stream;
+                }
+
+                column.CellGlyphs = new char[rowCount];
+                column.CellBrushIndices = new int[rowCount];
+            }
+
             columns.Add(column);
         }
     }
@@ -228,17 +286,17 @@ public sealed class MatrixRainElement : FrameworkElement
         var rowCount = (int)Math.Ceiling(fieldHeight / CellHeight);
         foreach (var column in columns)
         {
-            if (column.TrailLength == 0)
-                continue;
-
-            column.Accumulator += deltaSeconds * column.Speed;
-            while (column.Accumulator >= 1d)
+            foreach (var stream in column.Streams)
             {
-                column.Accumulator -= 1d;
-                column.HeadRow++;
-                column.AdvanceGlyphs(random);
-                if (column.HeadRow - column.TrailLength > rowCount)
-                    column.Reset(random, rowCount, initial: false);
+                stream.Accumulator += deltaSeconds * stream.Speed;
+                while (stream.Accumulator >= 1d)
+                {
+                    stream.Accumulator -= 1d;
+                    stream.HeadRow++;
+                    stream.AdvanceGlyphs(random);
+                    if (stream.HeadRow - stream.TrailLength > rowCount)
+                        stream.Reset(random, rowCount, initial: false);
+                }
             }
         }
     }
@@ -248,7 +306,29 @@ public sealed class MatrixRainElement : FrameworkElement
         var color = RainColor;
         headBrush = CreateHeadBrush(color);
         trailBrushes = CreateTrailBrushes(color);
+        glyphCache.Clear();
         InvalidateVisual();
+    }
+
+    private FormattedText GetGlyphText(char glyph, int brushIndex, double pixelsPerDip)
+    {
+        var key = (glyph, brushIndex);
+        if (glyphCache.TryGetValue(key, out var text))
+            return text;
+
+        var brush = brushIndex == 0
+            ? headBrush
+            : trailBrushes[brushIndex - 1];
+        text = new FormattedText(
+            glyph.ToString(),
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            GlyphTypeface,
+            GlyphFontSize,
+            brush,
+            pixelsPerDip);
+        glyphCache[key] = text;
+        return text;
     }
 
     private static int GetTrailBrushIndex(int depth, int trailLength)
@@ -292,6 +372,13 @@ public sealed class MatrixRainElement : FrameworkElement
     }
 
     private sealed class RainColumn
+    {
+        public RainStream[] Streams = [];
+        public char[] CellGlyphs = [];
+        public int[] CellBrushIndices = [];
+    }
+
+    private sealed class RainStream
     {
         public int HeadRow;
         public double Speed;

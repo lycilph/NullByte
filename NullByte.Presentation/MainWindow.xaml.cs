@@ -75,4 +75,15 @@ public partial class MainWindow : Window
         PreviewMouseDown -= OnStartupPreviewMouseDown;
         InputBox.Focus();
     }
+
+    private void OnReplayStartupClick(object sender, RoutedEventArgs e)
+    {
+        if (isStartupActive)
+            return;
+
+        isStartupActive = true;
+        PreviewKeyDown += OnStartupPreviewKeyDown;
+        PreviewMouseDown += OnStartupPreviewMouseDown;
+        Startup.Restart();
+    }
 }

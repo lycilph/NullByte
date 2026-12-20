@@ -35,6 +35,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
                                Text="{Binding PlayerStatus}"
@@ -43,10 +44,20 @@
                                TextWrapping="Wrap" />
                     <TextBlock Grid.Column="1"
                                Margin="16,0,0,0"
+                               VerticalAlignment="Center"
                                Text="{Binding ClockStatus}"
                                FontFamily="Consolas"
                                FontSize="13"
                                Foreground="#79C0FF" />
+                    <Button x:Name="ReplayStartupButton"
+                            Grid.Column="2"
+                            Margin="12,0,0,0"
+                            Padding="8,1"
+                            Content="REBOOT"
+                            FontSize="11"
+                            ToolTip="Replay startup sequence"
+                            Focusable="False"
+                            Click="OnReplayStartupClick" />
                 </Grid>
             </Border>
 
