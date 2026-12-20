@@ -42,6 +42,7 @@ Shared test setup, fakes and builders live in each test project's `Infrastructur
 - Core handlers validate before mutating, return `CommandResult` rejections for ordinary gameplay errors, perform no I/O and never block.
 - No rolling back partial mutation: order validation and mutation so exceptions cannot leave inconsistent state.
 - Do not edit generated/build outputs or reintroduce removed legacy projects.
+- Prefer one class per file, except one-line records or enums etc. that are closely related
 
 ## Workflow
 
