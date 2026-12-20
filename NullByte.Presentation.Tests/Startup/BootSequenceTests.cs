@@ -12,76 +12,83 @@ public sealed class BootSequenceTests
     ];
 
     [Fact]
-    public void Advance_WhenLinesAreDue_RevealsEachLineOnceInOrder()
+    public void AdvanceBy_WhenLineIsDue_RevealsEachLineOnceInOrder()
     {
         var sequence = new BootSequence(TestLines, TimeSpan.FromSeconds(3));
 
-        Assert.Equal(["first"], sequence.Advance(TimeSpan.Zero).Select(line => line.Text));
-        Assert.Empty(sequence.Advance(TimeSpan.FromMilliseconds(500)));
-        Assert.Equal(["second", "third"], sequence.Advance(TimeSpan.FromSeconds(2.1)).Select(line => line.Text));
-        Assert.Empty(sequence.Advance(TimeSpan.FromSeconds(2.5)));
+        Assert.Equal(["first"], sequence.AdvanceBy(TimeSpan.Zero).Select(line => line.Text));
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromMilliseconds(500)));
+        Assert.Equal(["second"], sequence.AdvanceBy(TimeSpan.FromMilliseconds(500)).Select(line => line.Text));
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromMilliseconds(500)));
+        Assert.Equal(["third"], sequence.AdvanceBy(TimeSpan.FromMilliseconds(500)).Select(line => line.Text));
         Assert.False(sequence.IsComplete);
     }
 
     [Fact]
-    public void Advance_AtDuration_CompletesWithFullProgress()
+    public void AdvanceBy_LargeDelta_RevealsAtMostOneLineAndWaitsFullGapAfterIt()
     {
         var sequence = new BootSequence(TestLines, TimeSpan.FromSeconds(3));
 
-        var revealed = sequence.Advance(TimeSpan.FromSeconds(3));
-
-        Assert.Equal(3, revealed.Count);
-        Assert.True(sequence.IsComplete);
-        Assert.Equal(1d, sequence.Progress);
+        Assert.Equal(["first"], sequence.AdvanceBy(TimeSpan.FromSeconds(30)).Select(line => line.Text));
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromMilliseconds(999)));
+        Assert.Equal(["second"], sequence.AdvanceBy(TimeSpan.FromMilliseconds(1)).Select(line => line.Text));
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromMilliseconds(999)));
+        Assert.Equal(["third"], sequence.AdvanceBy(TimeSpan.FromMilliseconds(1)).Select(line => line.Text));
     }
 
     [Fact]
-    public void Advance_BeyondDuration_ClampsProgressAndStopsRevealing()
+    public void AdvanceBy_AfterLastLine_WaitsRemainingDurationThenCompletes()
     {
         var sequence = new BootSequence(TestLines, TimeSpan.FromSeconds(3));
+        sequence.AdvanceBy(TimeSpan.FromSeconds(10));
+        sequence.AdvanceBy(TimeSpan.FromSeconds(10));
+        sequence.AdvanceBy(TimeSpan.FromSeconds(10));
 
-        var revealed = sequence.Advance(TimeSpan.FromSeconds(30));
-
-        Assert.Equal(3, revealed.Count);
+        Assert.False(sequence.IsComplete);
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromMilliseconds(999)));
+        Assert.False(sequence.IsComplete);
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromMilliseconds(1)));
         Assert.True(sequence.IsComplete);
         Assert.Equal(1d, sequence.Progress);
-        Assert.Empty(sequence.Advance(TimeSpan.FromSeconds(60)));
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromSeconds(60)));
     }
 
     [Fact]
-    public void Advance_NegativeElapsed_TreatsAsStart()
+    public void AdvanceBy_NegativeDelta_TreatsAsStartWithoutSkipping()
     {
         var sequence = new BootSequence(TestLines, TimeSpan.FromSeconds(3));
 
-        var revealed = sequence.Advance(TimeSpan.FromSeconds(-1));
+        var revealed = sequence.AdvanceBy(TimeSpan.FromSeconds(-1));
 
         Assert.Single(revealed);
         Assert.Equal("first", revealed[0].Text);
         Assert.Equal(0d, sequence.Progress);
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromSeconds(-1)));
     }
 
     [Fact]
-    public void Advance_AtHalfDuration_ReportsHalfProgress()
+    public void AdvanceBy_WithinLineGap_ReportsPartialProgress()
     {
         var sequence = new BootSequence(TestLines, TimeSpan.FromSeconds(3));
+        sequence.AdvanceBy(TimeSpan.Zero);
 
-        sequence.Advance(TimeSpan.FromSeconds(1.5));
+        sequence.AdvanceBy(TimeSpan.FromMilliseconds(500));
 
-        Assert.Equal(0.5d, sequence.Progress, precision: 3);
+        Assert.Equal(0.5d / 3d, sequence.Progress, precision: 3);
     }
 
     [Fact]
     public void Skip_WhileRunning_CompletesImmediatelyAndStopsRevealing()
     {
         var sequence = new BootSequence(TestLines, TimeSpan.FromSeconds(3));
-        Assert.Single(sequence.Advance(TimeSpan.FromSeconds(0.5)));
+        Assert.Single(sequence.AdvanceBy(TimeSpan.FromMilliseconds(500)));
 
         sequence.Skip();
 
         Assert.True(sequence.IsComplete);
         Assert.Equal(1d, sequence.Progress);
-        Assert.Empty(sequence.Advance(TimeSpan.FromSeconds(1.5)));
-        Assert.Empty(sequence.Advance(TimeSpan.FromSeconds(10)));
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromMilliseconds(500)));
+        Assert.Empty(sequence.AdvanceBy(TimeSpan.FromSeconds(10)));
     }
 
     [Fact]

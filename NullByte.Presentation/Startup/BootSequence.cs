@@ -38,6 +38,8 @@ public sealed class BootSequence
     private readonly IReadOnlyList<BootLine> lines;
     private readonly TimeSpan duration;
     private int nextLineIndex;
+    private TimeSpan previousEventTime;
+    private TimeSpan timeInPhase;
     private double progress;
 
     public BootSequence(IEnumerable<BootLine> lines, TimeSpan duration)
@@ -66,28 +68,44 @@ public sealed class BootSequence
 
     public bool IsComplete { get; private set; }
 
-    public IReadOnlyList<BootLine> Advance(TimeSpan elapsed)
+    public IReadOnlyList<BootLine> AdvanceBy(TimeSpan delta)
     {
         if (IsComplete)
             return [];
 
-        if (elapsed < TimeSpan.Zero)
-            elapsed = TimeSpan.Zero;
-        if (elapsed > duration)
-            elapsed = duration;
+        if (delta < TimeSpan.Zero)
+            delta = TimeSpan.Zero;
 
-        progress = elapsed.TotalMilliseconds / duration.TotalMilliseconds;
+        timeInPhase += delta;
+
+        var target = nextLineIndex < lines.Count
+            ? lines[nextLineIndex].AppearsAt
+            : duration;
+        var wait = target - previousEventTime;
 
         var revealed = new List<BootLine>();
-        while (nextLineIndex < lines.Count && lines[nextLineIndex].AppearsAt <= elapsed)
+        if (timeInPhase < wait)
+        {
+            progress = Math.Clamp(
+                (previousEventTime + timeInPhase).TotalMilliseconds / duration.TotalMilliseconds,
+                0d,
+                1d);
+            return revealed;
+        }
+
+        timeInPhase = TimeSpan.Zero;
+        previousEventTime = target;
+
+        if (nextLineIndex < lines.Count)
         {
             revealed.Add(lines[nextLineIndex]);
             nextLineIndex++;
+            progress = Math.Clamp(previousEventTime.TotalMilliseconds / duration.TotalMilliseconds, 0d, 1d);
+            return revealed;
         }
 
-        if (elapsed >= duration)
-            IsComplete = true;
-
+        IsComplete = true;
+        progress = 1d;
         return revealed;
     }
 
@@ -96,6 +114,8 @@ public sealed class BootSequence
         if (IsComplete)
             return;
 
+        nextLineIndex = lines.Count;
+        timeInPhase = TimeSpan.Zero;
         progress = 1d;
         IsComplete = true;
     }

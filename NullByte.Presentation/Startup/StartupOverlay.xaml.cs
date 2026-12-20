@@ -16,6 +16,7 @@ public partial class StartupOverlay : UserControl
     private readonly DispatcherTimer revealTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly Stopwatch clock = new();
     private BootSequence sequence = BootSequence.CreateDefault();
+    private TimeSpan lastTickTime;
     private bool revealStarted;
     private bool dismissed;
     private bool hasStarted;
@@ -82,6 +83,7 @@ public partial class StartupOverlay : UserControl
         hasStarted = true;
         Focus();
         clock.Restart();
+        lastTickTime = TimeSpan.Zero;
         revealTimer.Start();
         Rain.Start();
         OnRevealTick(revealTimer, EventArgs.Empty);
@@ -92,7 +94,10 @@ public partial class StartupOverlay : UserControl
         if (revealStarted)
             return;
 
-        foreach (var line in sequence.Advance(clock.Elapsed))
+        var now = clock.Elapsed;
+        var delta = now - lastTickTime;
+        lastTickTime = now;
+        foreach (var line in sequence.AdvanceBy(delta))
             visibleLines.Add(line);
 
         UpdateProgress();
