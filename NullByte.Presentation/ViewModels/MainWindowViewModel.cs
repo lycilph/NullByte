@@ -22,13 +22,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public StartupViewModel Startup { get; }
 
     [ObservableProperty]
-    private StatusBarViewModel? status;
+    public partial StatusBarViewModel? Status { get; set; }
 
     [ObservableProperty]
-    private OperationsViewModel? operations;
+    public partial OperationsViewModel? Operations { get; set; }
 
     [ObservableProperty]
-    private TerminalViewModel? terminal;
+    public partial TerminalViewModel? Terminal { get; set; }
 
     public void AttachGame(IGame game, ITerminal terminal)
     {

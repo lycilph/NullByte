@@ -12,7 +12,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     private readonly IDisposable subscription;
 
     [ObservableProperty]
-    private string input = string.Empty;
+    public partial string Input { get; set; } = string.Empty;
 
     public TerminalViewModel(ITerminal terminal, IDispatcher dispatcher)
     {

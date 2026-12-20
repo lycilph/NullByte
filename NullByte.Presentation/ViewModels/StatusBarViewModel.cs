@@ -11,10 +11,10 @@ public sealed partial class StatusBarViewModel : ObservableObject, IDisposable
     private readonly IDisposable subscription;
 
     [ObservableProperty]
-    private string playerStatus = string.Empty;
+    public partial string PlayerStatus { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string clockStatus = string.Empty;
+    public partial string ClockStatus { get; set; } = string.Empty;
 
     public StatusBarViewModel(IGame game, IDispatcher dispatcher)
     {

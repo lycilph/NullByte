@@ -32,20 +32,20 @@ public sealed partial class StartupViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProgressText))]
-    private double progress;
+    public partial double Progress { get; set; }
 
     [ObservableProperty]
-    private string statusText = "INITIALIZING NB-0001";
+    public partial string StatusText { get; set; } = "INITIALIZING NB-0001";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHintVisible))]
     [NotifyCanExecuteChangedFor(nameof(SkipCommand))]
-    private bool isShellVisible;
+    public partial bool IsShellVisible { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SkipCommand))]
     [NotifyCanExecuteChangedFor(nameof(RestartCommand))]
-    private bool isOverlayVisible = true;
+    public partial bool IsOverlayVisible { get; set; } = true;
 
     public string ProgressText => string.Create(CultureInfo.InvariantCulture, $"{Progress * 100d:0}%");
 

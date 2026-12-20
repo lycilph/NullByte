@@ -12,7 +12,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     private readonly IDisposable subscription;
 
     [ObservableProperty]
-    private string operationsText = string.Empty;
+    public partial string OperationsText { get; set; } = string.Empty;
 
     public OperationsViewModel(IGame game, IDispatcher dispatcher)
     {
