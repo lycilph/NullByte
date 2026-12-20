@@ -1,5 +1,6 @@
 using NullByte.Presentation.ViewModels;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 
@@ -7,7 +8,8 @@ namespace NullByte.Presentation;
 
 public partial class MainWindow : Window
 {
-    private bool isStartupActive = true;
+    private MainWindowViewModel? viewModel;
+    private TerminalViewModel? terminal;
 
     public MainWindow()
     {
@@ -15,24 +17,61 @@ public partial class MainWindow : Window
         DataContextChanged += OnDataContextChanged;
         PreviewKeyDown += OnStartupPreviewKeyDown;
         PreviewMouseDown += OnStartupPreviewMouseDown;
-        Startup.RevealRequested += OnStartupRevealRequested;
-        Startup.Dismissed += OnStartupDismissed;
-    }
-
-    public event EventHandler? RevealRequested;
-
-    public void ShowShell()
-    {
-        ShellContent.Visibility = Visibility.Visible;
-        ShellContent.IsHitTestVisible = true;
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (e.OldValue is MainWindowViewModel oldViewModel)
-            oldViewModel.Lines.CollectionChanged -= OnLinesChanged;
-        if (e.NewValue is MainWindowViewModel newViewModel)
-            newViewModel.Lines.CollectionChanged += OnLinesChanged;
+        DetachViewModel(e.OldValue as MainWindowViewModel);
+        AttachViewModel(e.NewValue as MainWindowViewModel);
+    }
+
+    private void AttachViewModel(MainWindowViewModel? newViewModel)
+    {
+        if (newViewModel is null)
+            return;
+
+        viewModel = newViewModel;
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.Startup.Dismissed += OnStartupDismissed;
+        HookTerminal(newViewModel.Terminal);
+    }
+
+    private void DetachViewModel(MainWindowViewModel? oldViewModel)
+    {
+        if (oldViewModel is null)
+            return;
+
+        oldViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        oldViewModel.Startup.Dismissed -= OnStartupDismissed;
+        UnhookTerminal();
+        viewModel = null;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.Terminal))
+            return;
+
+        UnhookTerminal();
+        HookTerminal(viewModel?.Terminal);
+    }
+
+    private void HookTerminal(TerminalViewModel? newTerminal)
+    {
+        if (newTerminal is null)
+            return;
+
+        terminal = newTerminal;
+        terminal.Lines.CollectionChanged += OnLinesChanged;
+    }
+
+    private void UnhookTerminal()
+    {
+        if (terminal is null)
+            return;
+
+        terminal.Lines.CollectionChanged -= OnLinesChanged;
+        terminal = null;
     }
 
     private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -43,47 +82,27 @@ public partial class MainWindow : Window
 
     private void OnStartupPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (!isStartupActive)
+        if (viewModel is null || !viewModel.Startup.IsOverlayVisible)
             return;
 
         if (e.Key == Key.System && e.SystemKey == Key.F4)
             return;
 
         e.Handled = true;
-        Startup.Skip();
+        viewModel.Startup.SkipCommand.Execute(null);
     }
 
     private void OnStartupPreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (!isStartupActive)
+        if (viewModel is null || !viewModel.Startup.IsOverlayVisible)
             return;
 
         e.Handled = true;
-        Startup.Skip();
-    }
-
-    private void OnStartupRevealRequested(object? sender, EventArgs e)
-    {
-        RevealRequested?.Invoke(this, EventArgs.Empty);
-        ShowShell();
+        viewModel.Startup.SkipCommand.Execute(null);
     }
 
     private void OnStartupDismissed(object? sender, EventArgs e)
     {
-        isStartupActive = false;
-        PreviewKeyDown -= OnStartupPreviewKeyDown;
-        PreviewMouseDown -= OnStartupPreviewMouseDown;
         InputBox.Focus();
-    }
-
-    private void OnReplayStartupClick(object sender, RoutedEventArgs e)
-    {
-        if (isStartupActive)
-            return;
-
-        isStartupActive = true;
-        PreviewKeyDown += OnStartupPreviewKeyDown;
-        PreviewMouseDown += OnStartupPreviewMouseDown;
-        Startup.Restart();
     }
 }

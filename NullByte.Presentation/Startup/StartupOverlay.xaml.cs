@@ -1,6 +1,5 @@
-using System.Collections.ObjectModel;
+using NullByte.Presentation.ViewModels;
 using System.Diagnostics;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
@@ -12,55 +11,35 @@ public partial class StartupOverlay : UserControl
 {
     private static readonly TimeSpan RevealDuration = TimeSpan.FromMilliseconds(380);
 
-    private readonly ObservableCollection<BootLine> visibleLines = [];
     private readonly DispatcherTimer revealTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly Stopwatch clock = new();
-    private BootSequence sequence = BootSequence.CreateDefault();
+    private StartupViewModel? viewModel;
     private TimeSpan lastTickTime;
-    private bool revealStarted;
-    private bool dismissed;
     private bool hasStarted;
 
     public StartupOverlay()
     {
         InitializeComponent();
-        BootLines.ItemsSource = visibleLines;
         revealTimer.Tick += OnRevealTick;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        DataContextChanged += OnDataContextChanged;
     }
 
-    public event EventHandler? RevealRequested;
-
-    public event EventHandler? Dismissed;
-
-    public void Skip()
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (revealStarted)
-            return;
+        if (viewModel is not null)
+        {
+            viewModel.RevealRequested -= OnViewModelRevealRequested;
+            viewModel.Restarted -= OnViewModelRestarted;
+        }
 
-        sequence.Skip();
-        StartReveal(skipped: true);
-    }
-
-    public void Restart()
-    {
-        revealTimer.Stop();
-        clock.Reset();
-        sequence = BootSequence.CreateDefault();
-        visibleLines.Clear();
-        revealStarted = false;
-        dismissed = false;
-        hasStarted = false;
-        BeginAnimation(OpacityProperty, null);
-        Opacity = 1d;
-        Visibility = Visibility.Visible;
-        IsHitTestVisible = true;
-        StatusText.Text = "INITIALIZING NB-0001";
-        HintText.Visibility = Visibility.Visible;
-        BootProgress.Value = 0d;
-        ProgressText.Text = "0%";
-        BeginSequence();
+        viewModel = e.NewValue as StartupViewModel;
+        if (viewModel is not null)
+        {
+            viewModel.RevealRequested += OnViewModelRevealRequested;
+            viewModel.Restarted += OnViewModelRestarted;
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -86,45 +65,24 @@ public partial class StartupOverlay : UserControl
         lastTickTime = TimeSpan.Zero;
         revealTimer.Start();
         Rain.Start();
-        OnRevealTick(revealTimer, EventArgs.Empty);
+        viewModel?.Advance(TimeSpan.Zero);
     }
 
     private void OnRevealTick(object? sender, EventArgs e)
     {
-        if (revealStarted)
+        if (viewModel is null || viewModel.IsShellVisible)
             return;
 
         var now = clock.Elapsed;
         var delta = now - lastTickTime;
         lastTickTime = now;
-        foreach (var line in sequence.AdvanceBy(delta))
-            visibleLines.Add(line);
-
-        UpdateProgress();
-
-        if (sequence.IsComplete)
-            StartReveal(skipped: false);
+        viewModel.Advance(delta);
     }
 
-    private void UpdateProgress()
+    private void OnViewModelRevealRequested(object? sender, EventArgs e)
     {
-        BootProgress.Value = sequence.Progress;
-        ProgressText.Text = string.Create(CultureInfo.InvariantCulture, $"{sequence.Progress * 100d:0}%");
-    }
-
-    private void StartReveal(bool skipped)
-    {
-        revealStarted = true;
         revealTimer.Stop();
         clock.Stop();
-        UpdateProgress();
-        StatusText.Text = skipped
-            ? "MANUAL OVERRIDE // ENTERING TERMINAL"
-            : "SYSTEM READY // ENTERING TERMINAL";
-        HintText.Visibility = Visibility.Collapsed;
-
-        RevealRequested?.Invoke(this, EventArgs.Empty);
-
         var fade = new DoubleAnimation
         {
             From = 1d,
@@ -138,12 +96,19 @@ public partial class StartupOverlay : UserControl
 
     private void OnFadeCompleted(object? sender, EventArgs e)
     {
-        if (dismissed)
+        if (viewModel is null || !viewModel.IsShellVisible || !viewModel.IsOverlayVisible)
             return;
 
-        dismissed = true;
         Rain.Stop();
-        Visibility = Visibility.Collapsed;
-        Dismissed?.Invoke(this, EventArgs.Empty);
+        viewModel.Dismiss();
+    }
+
+    private void OnViewModelRestarted(object? sender, EventArgs e)
+    {
+        revealTimer.Stop();
+        clock.Reset();
+        BeginAnimation(OpacityProperty, null);
+        Opacity = 1d;
+        BeginSequence();
     }
 }

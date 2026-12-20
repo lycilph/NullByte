@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
+using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
@@ -12,14 +13,18 @@ public partial class App : Application
 {
     private GameRuntime? runtime;
     private ProgressionRuleService? rules;
+    private CommandTerminal? terminal;
     private MainWindowViewModel? viewModel;
+    private bool gameStarted;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
-        var window = new MainWindow();
-        window.RevealRequested += OnStartupRevealRequested;
+        var startup = new StartupViewModel();
+        viewModel = new MainWindowViewModel(startup, new DispatcherUiDispatcher(Dispatcher));
+        startup.RevealRequested += OnStartupRevealRequested;
+        var window = new MainWindow { DataContext = viewModel };
         MainWindow = window;
         window.Show();
     }
@@ -27,6 +32,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         viewModel?.Dispose();
+        terminal?.Dispose();
         rules?.Dispose();
         runtime?.Dispose();
         base.OnExit(e);
@@ -34,14 +40,14 @@ public partial class App : Application
 
     private void OnStartupRevealRequested(object? sender, EventArgs e)
     {
-        if (runtime is not null || sender is not MainWindow window)
+        if (gameStarted)
             return;
 
+        gameStarted = true;
         runtime = new GameRuntime();
         rules = new ProgressionRuleService(runtime);
         var scripts = new ScriptHost(runtime);
-        var terminal = new CommandTerminal(runtime, scripts);
-        viewModel = new MainWindowViewModel(runtime, terminal);
-        window.DataContext = viewModel;
+        terminal = new CommandTerminal(runtime, scripts);
+        viewModel?.AttachGame(runtime, terminal);
     }
 }

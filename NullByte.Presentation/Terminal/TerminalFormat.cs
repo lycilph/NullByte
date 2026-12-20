@@ -1,0 +1,45 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Progression;
+using System.Globalization;
+
+namespace NullByte.Presentation.Terminal;
+
+public static class TerminalFormat
+{
+    public static TerminalEntry Error(string message) => new(message, TerminalEntryKind.Error);
+
+    public static string Path(string path) => path.Length == 0 ? "/" : "/" + path;
+
+    public static string Location(string hostname, string directory) => $"{hostname}:{Path(directory)}";
+
+    public static TerminalEntry? Notification(GameEvent gameEvent) => gameEvent switch
+    {
+        SkillLevelGained skill => new TerminalEntry(
+            $"Hacking level increased to {skill.NewLevel}.",
+            TerminalEntryKind.System),
+        NarrativeEntryAdded narrative => new TerminalEntry(
+            $"Narrative: {narrative.Text}",
+            TerminalEntryKind.System),
+        _ => null
+    };
+
+    public static TerminalEntry HackCompletion(HackCompleted hack) => hack.Succeeded
+        ? new TerminalEntry(
+            $"Hack complete on {hack.TargetHostname}: stole ${hack.MoneyStolen.ToString("N2", CultureInfo.InvariantCulture)}, " +
+            $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
+            $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
+            TerminalEntryKind.Output)
+        : new TerminalEntry(
+            $"Hack failed on {hack.TargetHostname}: " +
+            $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
+            $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
+            TerminalEntryKind.System);
+
+    public static bool IsOperationEvent(GameEvent gameEvent, long operationId) => gameEvent switch
+    {
+        HackCompleted hack => hack.OperationId == operationId,
+        OperationCanceled canceled => canceled.OperationId == operationId,
+        _ => false
+    };
+}
