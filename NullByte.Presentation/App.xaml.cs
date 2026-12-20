@@ -16,11 +16,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
-        runtime = new GameRuntime();
-        var scripts = new ScriptHost(runtime);
-        var terminal = new CommandTerminal(runtime, scripts);
-        viewModel = new MainWindowViewModel(runtime, terminal);
-        var window = new MainWindow { DataContext = viewModel };
+        var window = new MainWindow();
+        window.RevealRequested += OnStartupRevealRequested;
         MainWindow = window;
         window.Show();
     }
@@ -30,5 +27,17 @@ public partial class App : Application
         viewModel?.Dispose();
         runtime?.Dispose();
         base.OnExit(e);
+    }
+
+    private void OnStartupRevealRequested(object? sender, EventArgs e)
+    {
+        if (runtime is not null || sender is not MainWindow window)
+            return;
+
+        runtime = new GameRuntime();
+        var scripts = new ScriptHost(runtime);
+        var terminal = new CommandTerminal(runtime, scripts);
+        viewModel = new MainWindowViewModel(runtime, terminal);
+        window.DataContext = viewModel;
     }
 }

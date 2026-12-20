@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:terminal="clr-namespace:NullByte.Presentation.Terminal"
+        xmlns:startup="clr-namespace:NullByte.Presentation.Startup"
         xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels" 
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
         d:DataContext="{d:DesignInstance Type=vm:MainWindowViewModel}"
@@ -12,119 +13,126 @@
         Height="640"
         Background="#0D1117"
         Foreground="#E6EDF3">
-    <Grid Margin="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid x:Name="ShellContent"
+              Margin="12"
+              Visibility="Collapsed"
+              IsHitTestVisible="False">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <Border Grid.Row="0"
-                Background="#161B22"
-                BorderBrush="#30363D"
-                BorderThickness="1"
-                CornerRadius="4"
-                Padding="10,6">
-            <Grid>
+            <Border Grid.Row="0"
+                    Background="#161B22"
+                    BorderBrush="#30363D"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="10,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding PlayerStatus}"
+                               FontFamily="Consolas"
+                               FontSize="13"
+                               TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1"
+                               Margin="16,0,0,0"
+                               Text="{Binding ClockStatus}"
+                               FontFamily="Consolas"
+                               FontSize="13"
+                               Foreground="#79C0FF" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1"
+                    Margin="0,8,0,0"
+                    Background="#161B22"
+                    BorderBrush="#30363D"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="10,6">
+                <TextBlock Text="{Binding OperationsText}"
+                           FontFamily="Consolas"
+                           FontSize="12"
+                           Foreground="#8B949E"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <Border Grid.Row="2"
+                    Margin="0,8,0,0"
+                    Background="#0B0F14"
+                    BorderBrush="#30363D"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <ScrollViewer x:Name="OutputScroll"
+                              Padding="6"
+                              VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Text}"
+                                           FontFamily="Consolas"
+                                           FontSize="13"
+                                           TextWrapping="Wrap"
+                                           Margin="2,1">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#E6EDF3" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.Error}">
+                                                    <Setter Property="Foreground" Value="#FF7B72" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.System}">
+                                                    <Setter Property="Foreground" Value="#79C0FF" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.Input}">
+                                                    <Setter Property="Foreground" Value="#8B949E" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Row="3" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
-                           Text="{Binding PlayerStatus}"
-                           FontFamily="Consolas"
-                           FontSize="13"
-                           TextWrapping="Wrap" />
-                <TextBlock Grid.Column="1"
-                           Margin="16,0,0,0"
-                           Text="{Binding ClockStatus}"
-                           FontFamily="Consolas"
-                           FontSize="13"
-                           Foreground="#79C0FF" />
+                <TextBox x:Name="InputBox"
+                         Grid.Column="0"
+                         Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}"
+                         Background="#161B22"
+                         Foreground="#E6EDF3"
+                         CaretBrush="#E6EDF3"
+                         BorderBrush="#30363D"
+                         BorderThickness="1"
+                         FontFamily="Consolas"
+                         FontSize="14"
+                         Padding="8,6">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding SubmitCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button Grid.Column="1"
+                        Margin="8,0,0,0"
+                        Padding="16,6"
+                        Content="Run"
+                        Command="{Binding SubmitCommand}"
+                        Focusable="False" />
             </Grid>
-        </Border>
-
-        <Border Grid.Row="1"
-                Margin="0,8,0,0"
-                Background="#161B22"
-                BorderBrush="#30363D"
-                BorderThickness="1"
-                CornerRadius="4"
-                Padding="10,6">
-            <TextBlock Text="{Binding OperationsText}"
-                       FontFamily="Consolas"
-                       FontSize="12"
-                       Foreground="#8B949E"
-                       TextWrapping="Wrap" />
-        </Border>
-
-        <Border Grid.Row="2"
-                Margin="0,8,0,0"
-                Background="#0B0F14"
-                BorderBrush="#30363D"
-                BorderThickness="1"
-                CornerRadius="4">
-            <ScrollViewer x:Name="OutputScroll"
-                          Padding="6"
-                          VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Lines}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Text}"
-                                       FontFamily="Consolas"
-                                       FontSize="13"
-                                       TextWrapping="Wrap"
-                                       Margin="2,1">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#E6EDF3" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.Error}">
-                                                <Setter Property="Foreground" Value="#FF7B72" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.System}">
-                                                <Setter Property="Foreground" Value="#79C0FF" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.Input}">
-                                                <Setter Property="Foreground" Value="#8B949E" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </Border>
-
-        <Grid Grid.Row="3" Margin="0,8,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBox x:Name="InputBox"
-                     Grid.Column="0"
-                     Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}"
-                     Background="#161B22"
-                     Foreground="#E6EDF3"
-                     CaretBrush="#E6EDF3"
-                     BorderBrush="#30363D"
-                     BorderThickness="1"
-                     FontFamily="Consolas"
-                     FontSize="14"
-                     Padding="8,6">
-                <TextBox.InputBindings>
-                    <KeyBinding Key="Enter" Command="{Binding SubmitCommand}" />
-                </TextBox.InputBindings>
-            </TextBox>
-            <Button Grid.Column="1"
-                    Margin="8,0,0,0"
-                    Padding="16,6"
-                    Content="Run"
-                    Command="{Binding SubmitCommand}"
-                    Focusable="False" />
         </Grid>
+
+        <startup:StartupOverlay x:Name="Startup" />
     </Grid>
 </Window>
