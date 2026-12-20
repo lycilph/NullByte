@@ -26,6 +26,15 @@ public sealed class TerminalPersistenceTests
         MaxBatchSize = 32
     };
 
+    private const string WaitForHackScript = """
+        using NullByte.ScriptApi;
+
+        var player = await nb.GetPlayerAsync();
+        nb.Print($"Script waiting on {player.CurrentServer}.");
+        var hack = await nb.HackAsync(1);
+        nb.Print($"Script completed {hack.TargetHostname}.");
+        """;
+
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -198,7 +207,7 @@ public sealed class TerminalPersistenceTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_Load_CancelsInFlightScriptWithoutReceivingReplacementEvents()
+    public async Task ExecuteAsync_FailedLoadWithActiveScript_LeavesScriptAndOperationRunning()
     {
         using var directory = new TemporaryDirectory();
         var time = new FakeTimeProvider();
@@ -209,15 +218,76 @@ public sealed class TerminalPersistenceTests
         await ExecuteAndAssert(terminal, "scan");
         await ExecuteAndAssert(terminal, "connect n00dles");
 
-        const string script = """
-            using NullByte.ScriptApi;
+        var write = await session.SendAsync(
+            new WriteFileCommand("wait.cs", WaitForHackScript),
+            Actor.Terminal,
+            TestCancellation);
+        Assert.True(write.IsSuccess);
+        var waiting = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var canceled = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completed = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var notifications = terminal.Notifications.Subscribe(entry =>
+        {
+            if (entry.Text.StartsWith("Script waiting on", StringComparison.Ordinal))
+                waiting.TrySetResult(entry);
+            else if (entry.Text.StartsWith("Script script-", StringComparison.Ordinal) &&
+                entry.Text.EndsWith("canceled.", StringComparison.Ordinal))
+            {
+                canceled.TrySetResult(entry);
+            }
+            else if (entry.Text.StartsWith("Script completed", StringComparison.Ordinal))
+            {
+                completed.TrySetResult(entry);
+            }
+        });
 
-            var player = await nb.GetPlayerAsync();
-            nb.Print($"Script waiting on {player.CurrentServer}.");
-            var hack = await nb.HackAsync(1);
-            nb.Print($"Script completed {hack.TargetHostname}.");
-            """;
-        var write = await session.SendAsync(new WriteFileCommand("wait.cs", script), Actor.Terminal, TestCancellation);
+        var run = await terminal.ExecuteAsync("run wait.cs", TestCancellation);
+        Assert.Empty(run);
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await WaitForActiveOperationAsync(session, TestCancellation);
+        var activeRuntime = session.Active;
+        Assert.NotEmpty(session.Current.Operations.Active);
+
+        var failed = await terminal.ExecuteAsync("load missing", TestCancellation);
+        Assert.Contains(
+            failed,
+            entry => entry.Kind == TerminalEntryKind.Error && entry.Text == "Save slot 'missing' was not found.");
+        Assert.Same(activeRuntime, session.Active);
+        Assert.NotEmpty(session.Current.Operations.Active);
+        await Task.WhenAny(canceled.Task, Task.Delay(TimeSpan.FromMilliseconds(200), TestCancellation));
+        Assert.False(canceled.Task.IsCompleted);
+        Assert.NotEmpty(session.Current.Operations.Active);
+
+        var loaded = await terminal.ExecuteAsync("load clean", TestCancellation);
+        Assert.Contains(loaded, entry => entry.Kind == TerminalEntryKind.System && entry.Text == "Loaded slot 'clean'.");
+        Assert.NotSame(activeRuntime, session.Active);
+        Assert.True(canceled.Task.IsCompletedSuccessfully);
+        Assert.True(completed.Task.IsCompleted == false);
+        Assert.Empty(session.Current.Operations.Active);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Load_CancelsInFlightScriptWithoutReceivingReplacementEvents()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var session = new GameSession(CreateRuntime(time));
+        RecordingGame? replacement = null;
+        var saves = new SaveGameService(directory.Path, snapshot =>
+        {
+            var game = new RecordingGame(CreateRestoredRuntime(time, snapshot));
+            replacement = game;
+            return game;
+        });
+        using var terminal = new CommandTerminal(session, new ScriptHost(session), saves);
+        await ExecuteAndAssert(terminal, "save clean");
+        await ExecuteAndAssert(terminal, "scan");
+        await ExecuteAndAssert(terminal, "connect n00dles");
+
+        var write = await session.SendAsync(
+            new WriteFileCommand("wait.cs", WaitForHackScript),
+            Actor.Terminal,
+            TestCancellation);
         Assert.True(write.IsSuccess);
         var waiting = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
         var canceled = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -247,8 +317,11 @@ public sealed class TerminalPersistenceTests
         var loaded = await terminal.ExecuteAsync("load clean", TestCancellation);
         Assert.Contains(loaded, entry => entry.Kind == TerminalEntryKind.System && entry.Text == "Loaded slot 'clean'.");
         Assert.NotSame(oldRuntime, session.Active);
+        var loadedReplacement = Assert.IsType<RecordingGame>(replacement);
+        Assert.True(canceled.Task.IsCompletedSuccessfully);
         await canceled.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         Assert.True(completed.Task.IsCompleted == false);
+        Assert.Empty(loadedReplacement.Commands);
         Assert.Empty(session.Current.Operations.Active);
         Assert.Empty(session.Current.Narrative.Entries);
     }
@@ -284,4 +357,37 @@ public sealed class TerminalPersistenceTests
         snapshot,
         time,
         TaskPoolScheduler.Default);
+
+    private sealed class RecordingGame(IGame inner) : IGame, IDisposable
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<Type> Commands { get; } = new();
+
+        public GameView Current => inner.Current;
+
+        public IObservable<GameView> Views => inner.Views;
+
+        public IObservable<GameEvent> Events => inner.Events;
+
+        public GameClock Clock => inner.Clock;
+
+        public Task<CommandResult<TResult>> SendAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default)
+        {
+            Commands.Enqueue(command.GetType());
+            return inner.SendAsync(command, actor, cancellationToken);
+        }
+
+        public Task<TResult> QueryAsync<TResult>(
+            IQuery<TResult> query,
+            CancellationToken cancellationToken = default) =>
+            inner.QueryAsync(query, cancellationToken);
+
+        public void Dispose()
+        {
+            if (inner is IDisposable disposable)
+                disposable.Dispose();
+        }
+    }
 }

@@ -8,7 +8,7 @@ public sealed class ScriptRunner : IDisposable
     private readonly ScriptHost scripts;
     private readonly Subject<TerminalEntry> notifications = new();
     private readonly Lock gate = new();
-    private readonly HashSet<CancellationTokenSource> activeRuns = [];
+    private readonly HashSet<ScriptRun> activeRuns = [];
     private long nextScriptId;
     private bool disposed;
 
@@ -23,12 +23,12 @@ public sealed class ScriptRunner : IDisposable
     public void Start(string path, string source, CancellationToken cancellationToken)
     {
         var scriptId = $"script-{Interlocked.Increment(ref nextScriptId)}";
-        CancellationTokenSource linked;
+        ScriptRun run;
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            activeRuns.Add(linked);
+            run = new ScriptRun(CancellationTokenSource.CreateLinkedTokenSource(cancellationToken));
+            activeRuns.Add(run);
         }
 
         // Scripts run in the background so the terminal stays responsive; output and diagnostics
@@ -36,31 +36,28 @@ public sealed class ScriptRunner : IDisposable
         notifications.OnNext(new TerminalEntry(
             $"Started {scriptId} from {path}.",
             TerminalEntryKind.System));
-        _ = RunInBackgroundAsync(scriptId, source, linked);
+        _ = RunInBackgroundAsync(scriptId, source, run);
     }
 
-    public void CancelAll()
+    public Task CancelAllAsync()
     {
-        CancellationTokenSource[] runs;
+        ScriptRun[] runs;
         lock (gate)
             runs = activeRuns.ToArray();
 
         foreach (var run in runs)
-        {
-            try
-            {
-                run.Cancel();
-            }
-            catch (ObjectDisposedException)
-            {
-                // The run finished between the snapshot and cancellation.
-            }
-        }
+            Cancel(run);
+
+        var completions = new Task[runs.Length];
+        for (var index = 0; index < runs.Length; index++)
+            completions[index] = runs[index].Completion.Task;
+
+        return Task.WhenAll(completions);
     }
 
     public void Dispose()
     {
-        CancellationTokenSource[] runs;
+        ScriptRun[] runs;
         lock (gate)
         {
             if (disposed)
@@ -70,20 +67,24 @@ public sealed class ScriptRunner : IDisposable
         }
 
         foreach (var run in runs)
-        {
-            try
-            {
-                run.Cancel();
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-        }
+            Cancel(run);
 
         notifications.Dispose();
     }
 
-    private async Task RunInBackgroundAsync(string scriptId, string source, CancellationTokenSource cancellation)
+    private static void Cancel(ScriptRun run)
+    {
+        try
+        {
+            run.Cancellation.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The run finished between the snapshot and cancellation.
+        }
+    }
+
+    private async Task RunInBackgroundAsync(string scriptId, string source, ScriptRun run)
     {
         try
         {
@@ -91,7 +92,7 @@ public sealed class ScriptRunner : IDisposable
                 scriptId,
                 source,
                 line => notifications.OnNext(new TerminalEntry(line, TerminalEntryKind.Output)),
-                cancellation.Token).ConfigureAwait(false);
+                run.Cancellation.Token).ConfigureAwait(false);
 
             PublishScriptResult(scriptId, result);
         }
@@ -102,8 +103,9 @@ public sealed class ScriptRunner : IDisposable
         finally
         {
             lock (gate)
-                activeRuns.Remove(cancellation);
-            cancellation.Dispose();
+                activeRuns.Remove(run);
+            run.Cancellation.Dispose();
+            run.Completion.TrySetResult();
         }
     }
 
@@ -132,5 +134,13 @@ public sealed class ScriptRunner : IDisposable
                 notifications.OnNext(TerminalFormat.Error($"{scriptId}: {result.Error ?? "Script compilation failed."}"));
                 break;
         }
+    }
+
+    private sealed class ScriptRun(CancellationTokenSource cancellation)
+    {
+        public CancellationTokenSource Cancellation { get; } = cancellation;
+
+        public TaskCompletionSource Completion { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

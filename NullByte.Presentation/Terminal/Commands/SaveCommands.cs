@@ -60,8 +60,8 @@ public sealed class SaveCommands
         IGame? replacement = null;
         try
         {
-            scripts.CancelAll();
             replacement = await saves.LoadAsync(slot, cancellationToken).ConfigureAwait(false);
+            await scripts.CancelAllAsync().ConfigureAwait(false);
             session.Replace(replacement);
             replacement = null;
             return [new($"Loaded slot '{slot}'.", TerminalEntryKind.System)];

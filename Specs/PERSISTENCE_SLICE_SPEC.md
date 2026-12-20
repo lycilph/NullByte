@@ -84,7 +84,7 @@ The terminal reports these as `TerminalEntryKind.Error` lines:
 - `NullByte.Presentation/Persistence/SaveGameService.cs` owns slot validation, paths, `System.Text.Json` serialization, JSON read/write and replacement runtime construction. It takes a save root and a factory `GameSnapshot -> IGame`; tests inject a temporary directory and fake-clock factory.
 - JSON uses a single versioned object matching `GameSnapshot`, camelCase properties and string enum values. Writes are atomic (write temporary file then replace target). No migration is attempted.
 - `SaveGameService.SaveAsync(IGame, slot, ct)` sends `GetSaveSnapshotQuery` and writes the returned snapshot off-loop. `LoadAsync(slot, ct)` reads/validates the file, checks the version, constructs a replacement runtime through the factory, and returns it without swapping. The caller swaps only after success.
-- `App` creates `GameSession` around the initial `GameRuntime`; view models, `ProgressionRuleService`, `ScriptHost` and `CommandTerminal` bind to the session. On load, the terminal cancels in-flight scripts, calls `LoadAsync`, then `GameSession.Replace`.
+- `App` creates `GameSession` around the initial `GameRuntime`; view models, `ProgressionRuleService`, `ScriptHost` and `CommandTerminal` bind to the session. On load, the terminal calls `LoadAsync` to construct and validate the replacement, then cancels and awaits in-flight scripts, then calls `GameSession.Replace`. Failed loads do not cancel scripts.
 - Terminal persistence commands live with the other terminal command handlers and are listed in `help`. Existing non-persistence terminal construction remains valid; persistence commands require the session and save service.
 
 ## Implementation phases
@@ -104,7 +104,7 @@ The terminal reports these as `TerminalEntryKind.Error` lines:
 - Loading a missing, malformed, wrong-version or shape-invalid save leaves `GameSession.Active` and the current game state unchanged.
 - Saving during an active operation succeeds and the loaded runtime has no active operations.
 - Two runtimes restored from the same snapshot and advanced with identical inputs produce identical deterministic hack outcomes.
-- In-flight scripts are canceled before load and no script receives events from the replacement runtime.
+- In-flight scripts are canceled and awaited before swapping, and no script receives events from the replacement runtime.
 - Terminal `save`, `save <slot>`, `load`, `load <slot>`, usage errors, invalid slot errors and failure messages behave as described; `help` lists both commands.
 - Existing Core, Scripting and Presentation tests continue to pass.
 
