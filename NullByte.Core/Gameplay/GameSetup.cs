@@ -40,12 +40,15 @@ public sealed record GameSetup
 
     public GameContent Content { get; init; } = GameContent.Starter;
 
+    public ImmutableArray<string> InitialUnlocks { get; init; } = [];
+
     public static GameSetup Starter { get; } = CreateStarter();
 
     internal void Validate()
     {
         ArgumentNullException.ThrowIfNull(Content);
         Content.Validate();
+        ValidateInitialUnlocks(InitialUnlocks);
         if (Servers.IsDefaultOrEmpty)
             throw new ArgumentException("A game setup requires at least one server.", nameof(Servers));
         if (string.IsNullOrWhiteSpace(HomeHostname))
@@ -87,6 +90,18 @@ public sealed record GameSetup
             if (!VirtualPath.TryNormalizeFile(file.Path, out _, out var error))
                 throw new ArgumentException($"Initial file '{file.Path}' is invalid: {error}", nameof(Files));
             ArgumentNullException.ThrowIfNull(file.Content);
+        }
+    }
+
+    private static void ValidateInitialUnlocks(ImmutableArray<string> unlocks)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var unlockId in unlocks)
+        {
+            if (string.IsNullOrWhiteSpace(unlockId))
+                throw new ArgumentException("Initial unlock IDs must be non-empty.", nameof(InitialUnlocks));
+            if (!seen.Add(unlockId))
+                throw new ArgumentException($"Duplicate initial unlock ID '{unlockId}'.", nameof(InitialUnlocks));
         }
     }
 

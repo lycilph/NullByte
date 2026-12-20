@@ -20,21 +20,25 @@ internal sealed partial class GameEngine
         if (rule.CanApply is not null && !rule.CanApply(state))
             return CommandResult<bool>.Success(false);
 
-        var pendingEntries = new List<(string DefinitionId, string Text)>();
         foreach (var effect in rule.Effects)
         {
             switch (effect)
             {
+                case GrantUnlockEffect grantUnlock:
+                    if (string.IsNullOrWhiteSpace(grantUnlock.UnlockId))
+                    {
+                        return CommandResult<bool>.Rejected(
+                            "invalid-unlock-id",
+                            "A non-empty unlock ID is required.");
+                    }
+                    break;
                 case LogEntryEffect logEntry:
-                    var definition = state.Content.FindNarrativeEntry(logEntry.EntryId);
-                    if (definition is null)
+                    if (state.Content.FindNarrativeEntry(logEntry.EntryId) is null)
                     {
                         return CommandResult<bool>.Rejected(
                             "narrative-entry-not-found",
                             $"Narrative entry '{logEntry.EntryId}' does not exist.");
                     }
-
-                    pendingEntries.Add((definition.Id, RenderTemplate(definition.TextTemplate, command.TriggeringEvent)));
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported rule effect '{effect.GetType().Name}'.");
@@ -43,10 +47,25 @@ internal sealed partial class GameEngine
 
         state.Progression.Complete(rule.Scope, rule.Id);
         Emit(new RuleApplied(rule.Id, rule.Scope));
-        foreach (var (definitionId, text) in pendingEntries)
+        foreach (var effect in rule.Effects)
         {
-            var entry = state.Progression.AddEntry(rule.Scope, definitionId, text);
-            Emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Scope));
+            switch (effect)
+            {
+                case GrantUnlockEffect grantUnlock:
+                    var wasUnlocked = state.Progression.IsUnlocked(grantUnlock.UnlockId);
+                    state.Progression.Grant(rule.Scope, grantUnlock.UnlockId);
+                    if (!wasUnlocked)
+                        Emit(new UnlockGranted(grantUnlock.UnlockId, rule.Scope));
+                    break;
+                case LogEntryEffect logEntry:
+                    var definition = state.Content.FindNarrativeEntry(logEntry.EntryId)!;
+                    var text = RenderTemplate(definition.TextTemplate, command.TriggeringEvent);
+                    var entry = state.Progression.AddEntry(rule.Scope, definition.Id, text);
+                    Emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Scope));
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unsupported rule effect '{effect.GetType().Name}'.");
+            }
         }
 
         return CommandResult<bool>.Success(true);

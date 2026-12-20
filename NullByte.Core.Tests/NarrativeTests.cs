@@ -273,6 +273,22 @@ public sealed class NarrativeTests
     }
 
     [Fact]
+    public void ProgressionRuleService_DefaultRulesSubmitFirstScanForServersDiscovered()
+    {
+        var game = new RecordingGame();
+        using var service = new ProgressionRuleService(game);
+        var triggering = new ServersDiscovered(["n00dles"]);
+
+        game.Publish(triggering);
+
+        var sent = Assert.Single(game.Sent);
+        var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
+        Assert.Equal(ProgressionRules.FirstScanId, command.RuleId);
+        Assert.Same(triggering, command.TriggeringEvent);
+        Assert.Equal(Actor.System, sent.Actor);
+    }
+
+    [Fact]
     public void ProgressionRuleService_AfterDispose_StopsSubmittingCommands()
     {
         var game = new RecordingGame();
@@ -315,7 +331,7 @@ public sealed class NarrativeTests
 
             lock (gate)
                 receivedEvents.Add(gameEvent);
-            if (gameEvent is NarrativeEntryAdded entry)
+            if (gameEvent is NarrativeEntryAdded { DefinitionId: GameContent.FirstHackEntryId } entry)
                 added.TrySetResult((entry, Environment.CurrentManagedThreadId));
         });
 
@@ -333,7 +349,12 @@ public sealed class NarrativeTests
         Assert.Equal("First successful breach on n00dles. Something is listening back.", entryEvent.Text);
         Assert.Equal(ProgressionScope.Permanent, entryEvent.Scope);
 
-        var entry = Assert.Single(runtime.Current.Narrative.Entries);
+        Assert.Contains(
+            runtime.Current.Narrative.Entries,
+            narrative => narrative.DefinitionId == GameContent.FirstScanEntryId);
+        var entry = Assert.Single(
+            runtime.Current.Narrative.Entries,
+            narrative => narrative.DefinitionId == GameContent.FirstHackEntryId);
         Assert.Equal(entryEvent.EntryId, entry.EntryId);
         Assert.Equal(entryEvent.DefinitionId, entry.DefinitionId);
         Assert.Equal(entryEvent.Text, entry.Text);
@@ -345,7 +366,8 @@ public sealed class NarrativeTests
             var hackIndex = receivedEvents.FindIndex(gameEvent => gameEvent is HackCompleted);
             var ruleIndex = receivedEvents.FindIndex(gameEvent =>
                 gameEvent is RuleApplied applied && applied.RuleId == ProgressionRules.FirstSuccessfulHackId);
-            var entryIndex = receivedEvents.FindIndex(gameEvent => gameEvent is NarrativeEntryAdded);
+            var entryIndex = receivedEvents.FindIndex(gameEvent =>
+                gameEvent is NarrativeEntryAdded { DefinitionId: GameContent.FirstHackEntryId });
             Assert.True(hackIndex >= 0);
             Assert.True(ruleIndex > hackIndex);
             Assert.True(entryIndex > ruleIndex);
@@ -381,7 +403,7 @@ public sealed class NarrativeTests
         await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
 
         Assert.False(hack.Succeeded);
-        Assert.Empty(runtime.Current.Narrative.Entries);
+        Assert.DoesNotContain(runtime.Current.Narrative.Entries, entry => entry.DefinitionId == GameContent.FirstHackEntryId);
     }
 
     private static HackCompleted SuccessfulHack(string hostname) =>
@@ -398,7 +420,7 @@ public sealed class NarrativeTests
     }
 
     private static GameRuntime CreateNarrativeRuntime(FakeTimeProvider fakeTime, GameSetup? setup = null) => new(
-        setup ?? (GameSetup.Starter with { RandomSeed = 0 }),
+        TestGame.WithRemoteConnect(setup ?? (GameSetup.Starter with { RandomSeed = 0 })),
         new GameLoopOptions
         {
             FixedStep = TimeSpan.FromMilliseconds(50),

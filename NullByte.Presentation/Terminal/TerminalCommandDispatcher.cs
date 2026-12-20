@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal.Commands;
 
@@ -6,6 +7,7 @@ namespace NullByte.Presentation.Terminal;
 
 public sealed class TerminalCommandDispatcher
 {
+    private readonly IGame game;
     private readonly SystemCommands system;
     private readonly NetworkCommands network;
     private readonly HackingCommands hacking;
@@ -25,6 +27,7 @@ public sealed class TerminalCommandDispatcher
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
+        this.game = game;
         this.scripts = scripts;
         this.exitApplication = exitApplication;
         system = new(game);
@@ -44,11 +47,11 @@ public sealed class TerminalCommandDispatcher
         var command = arguments[0].ToLowerInvariant();
         return command switch
         {
-            "help" => Result(SystemCommands.Help()),
+            "help" => Result(SystemCommands.Help(IsUnlocked(UnlockIds.RemoteConnect))),
             "exit" => ExitAsync(arguments),
             "status" => system.StatusAsync(cancellationToken),
             "scan" => network.ScanAsync(cancellationToken),
-            "connect" => network.ConnectAsync(arguments, cancellationToken),
+            "connect" when IsUnlocked(UnlockIds.RemoteConnect) => network.ConnectAsync(arguments, cancellationToken),
             "home" => network.HomeAsync(cancellationToken),
             "hack" => hacking.HackAsync(arguments, cancellationToken),
             "cancel" => hacking.CancelAsync(arguments, cancellationToken),
@@ -71,6 +74,9 @@ public sealed class TerminalCommandDispatcher
             _ => Result([TerminalFormat.Error($"Unknown command '{arguments[0]}'. Type 'help' for available commands.")])
         };
     }
+
+    private bool IsUnlocked(string unlockId) =>
+        game.Current.Progression.Unlocked.Any(id => string.Equals(id, unlockId, StringComparison.Ordinal));
 
     private async Task<IReadOnlyList<TerminalEntry>> ExitAsync(IReadOnlyList<string> arguments)
     {

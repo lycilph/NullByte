@@ -11,7 +11,7 @@ public sealed class HackingGameplayTests
 {
     private static GameEngine CreateAtN00dles(GameSetup? setup = null)
     {
-        var engine = TestGame.CreateEngine(setup);
+        var engine = TestGame.CreateUnlockedEngine(setup);
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
         engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
         engine.Commit();
