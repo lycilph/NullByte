@@ -54,7 +54,7 @@ public sealed class CommandTerminalTests
         await terminal.ExecuteAsync("scan", TestCancellation);
         await terminal.ExecuteAsync("connect n00dles", TestCancellation);
 
-        const string script = "await nb.HackAsync(1);";
+        const string script = "using NullByte.ScriptApi; await nb.HackAsync(1);";
         var write = await runtime.SendAsync(
             new WriteFileCommand("exit.cs", script),
             Actor.Terminal,
