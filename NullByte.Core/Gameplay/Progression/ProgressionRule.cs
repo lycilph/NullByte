@@ -9,4 +9,5 @@ internal sealed record ProgressionRule(
     ProgressionScope Scope,
     Func<GameEvent, bool> Matches,
     Func<GameState, bool>? CanApply,
-    ImmutableArray<RuleEffect> Effects);
+    ImmutableArray<RuleEffect> Effects,
+    bool Repeatable = false);

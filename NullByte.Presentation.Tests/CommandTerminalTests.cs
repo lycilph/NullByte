@@ -399,7 +399,7 @@ public sealed class CommandTerminalTests
         var run = await terminal.ExecuteAsync("run bad.cs", TestCancellation);
         Assert.Empty(run);
 
-        var error = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var error = await failed.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         Assert.Contains("script-", error.Text, StringComparison.Ordinal);
         Assert.Contains("CS", error.Text, StringComparison.Ordinal);
     }

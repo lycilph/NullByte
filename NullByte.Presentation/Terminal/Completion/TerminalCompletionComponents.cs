@@ -28,6 +28,21 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider StudyFacilities { get; } =
         new StudyFacilityCompletionProvider();
 
+    public ITerminalCompletionProvider FactionIds { get; } =
+        new FactionIdCompletionProvider();
+
+    public ITerminalCompletionProvider FactionSubcommands { get; } =
+        new StaticCompletionProvider(["info", "join", "work"]);
+
+    public ITerminalCompletionProvider FactionWorkKinds { get; } =
+        new StaticCompletionProvider(["hacking"]);
+
+    public ITerminalCompletionProvider AugmentationIds { get; } =
+        new AugmentationIdCompletionProvider();
+
+    public ITerminalCompletionProvider AugmentationSubcommands { get; } =
+        new StaticCompletionProvider(["buy"]);
+
     public ITerminalCompletionProvider RmOptions { get; } =
         new StaticCompletionProvider(["-r", "--recursive"]);
 

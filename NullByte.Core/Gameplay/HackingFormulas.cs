@@ -5,55 +5,78 @@ namespace NullByte.Core.Gameplay;
 /// <summary>Pure formulas for hacking skill levels, chance, amounts, durations and experience.</summary>
 internal static class HackingFormulas
 {
-    public static int CalculateLevel(double experience, BalanceConfig balance)
+    public static int CalculateLevel(double experience, BalanceConfig balance, double skillMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(balance);
         if (!double.IsFinite(experience) || experience < 0)
             throw new ArgumentOutOfRangeException(nameof(experience), "Experience must be finite and non-negative.");
+        if (!double.IsFinite(skillMultiplier) || skillMultiplier <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(skillMultiplier), "Skill multiplier must be finite and positive.");
 
         var baseSkill = balance.SkillLogarithmMultiplier * Math.Log(experience + balance.SkillExperienceOffset)
             - balance.SkillLevelOffset;
-        return Math.Max(1, (int)Math.Floor(baseSkill));
+        return Math.Max(1, (int)Math.Floor(baseSkill * skillMultiplier));
     }
 
-    public static double CalculateExperienceForLevel(int level, BalanceConfig balance)
+    public static double CalculateExperienceForLevel(int level, BalanceConfig balance, double skillMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(balance);
         ArgumentOutOfRangeException.ThrowIfLessThan(level, 1);
         if (!double.IsFinite(balance.SkillLogarithmMultiplier) || balance.SkillLogarithmMultiplier <= 0)
             throw new InvalidOperationException("The skill logarithm multiplier must be finite and positive.");
+        if (!double.IsFinite(skillMultiplier) || skillMultiplier <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(skillMultiplier), "Skill multiplier must be finite and positive.");
 
-        var experience = Math.Max(0, Math.Exp((level + balance.SkillLevelOffset) / balance.SkillLogarithmMultiplier)
+        var experience = Math.Max(0, Math.Exp((level / skillMultiplier + balance.SkillLevelOffset) / balance.SkillLogarithmMultiplier)
             - balance.SkillExperienceOffset);
-        while (CalculateLevel(experience, balance) < level)
+        while (CalculateLevel(experience, balance, skillMultiplier) < level)
             experience = Math.BitIncrement(experience);
         return experience;
     }
 
-    public static double CalculateHackChance(int hackingLevel, double security, int requiredHackingLevel, BalanceConfig balance)
+    public static double CalculateHackChance(
+        int hackingLevel,
+        double security,
+        int requiredHackingLevel,
+        BalanceConfig balance,
+        double chanceMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(balance);
+        if (!double.IsFinite(chanceMultiplier) || chanceMultiplier < 0d)
+            throw new ArgumentOutOfRangeException(nameof(chanceMultiplier), "Chance multiplier must be finite and non-negative.");
         if (security >= 100)
             return 0;
 
         var difficulty = (100 - security) / 100;
         var effectiveSkill = Math.Max(1, balance.HackChanceSkillFactor * hackingLevel);
         var skillChance = (effectiveSkill - requiredHackingLevel) / effectiveSkill;
-        return Math.Clamp(skillChance * difficulty * balance.HackingChanceMultiplier, 0, 1);
+        return Math.Clamp(skillChance * difficulty * balance.HackingChanceMultiplier * chanceMultiplier, 0, 1);
     }
 
-    public static double CalculateHackPercent(int hackingLevel, double security, int requiredHackingLevel, BalanceConfig balance)
+    public static double CalculateHackPercent(
+        int hackingLevel,
+        double security,
+        int requiredHackingLevel,
+        BalanceConfig balance,
+        double moneyMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(balance);
+        if (!double.IsFinite(moneyMultiplier) || moneyMultiplier < 0d)
+            throw new ArgumentOutOfRangeException(nameof(moneyMultiplier), "Money multiplier must be finite and non-negative.");
         if (security >= 100 || hackingLevel < 1)
             return 0;
 
         var difficulty = (100 - security) / 100;
         var skillMultiplier = (hackingLevel - (requiredHackingLevel - 1.0)) / hackingLevel;
-        return Math.Clamp(difficulty * skillMultiplier * balance.HackingMoneyMultiplier / balance.HackBalanceFactor, 0, 1);
+        return Math.Clamp(difficulty * skillMultiplier * balance.HackingMoneyMultiplier * moneyMultiplier / balance.HackBalanceFactor, 0, 1);
     }
 
-    public static decimal CalculateHackAmount(int hackingLevel, ServerState server, int threads, BalanceConfig balance)
+    public static decimal CalculateHackAmount(
+        int hackingLevel,
+        ServerState server,
+        int threads,
+        BalanceConfig balance,
+        double moneyMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(balance);
@@ -62,19 +85,27 @@ internal static class HackingFormulas
         if (threads > 1024)
             throw new ArgumentOutOfRangeException(nameof(threads));
 
-        var percent = Math.Min(1, CalculateHackPercent(hackingLevel, server.Security, server.RequiredHackingLevel, balance) * threads);
+        var percent = Math.Min(
+            1,
+            CalculateHackPercent(hackingLevel, server.Security, server.RequiredHackingLevel, balance, moneyMultiplier) * threads);
         return decimal.Round(server.Money * (decimal)percent, 2, MidpointRounding.ToZero);
     }
 
-    public static TimeSpan CalculateHackDuration(int hackingLevel, ServerState server, BalanceConfig balance)
+    public static TimeSpan CalculateHackDuration(
+        int hackingLevel,
+        ServerState server,
+        BalanceConfig balance,
+        double speedMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(balance);
+        if (!double.IsFinite(speedMultiplier) || speedMultiplier <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(speedMultiplier), "Speed multiplier must be finite and positive.");
 
         var difficulty = server.RequiredHackingLevel * server.Security;
         var factor = (balance.HackDifficultyFactor * difficulty + balance.HackDifficultyBase)
             / (hackingLevel + balance.HackSkillBase);
-        var seconds = balance.HackTimeMultiplier * factor;
+        var seconds = balance.HackTimeMultiplier * factor / speedMultiplier;
         if (!double.IsFinite(seconds) || seconds <= 0)
             throw new InvalidOperationException("The calculated hack duration must be finite and positive.");
         return TimeSpan.FromSeconds(seconds);
@@ -87,13 +118,19 @@ internal static class HackingFormulas
         return balance.HackSecurityIncrease * threads;
     }
 
-    public static double CalculateHackExperience(double baseDifficulty, int threads, BalanceConfig balance)
+    public static double CalculateHackExperience(
+        double baseDifficulty,
+        int threads,
+        BalanceConfig balance,
+        double experienceMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(balance);
         ArgumentOutOfRangeException.ThrowIfLessThan(threads, 1);
+        if (!double.IsFinite(experienceMultiplier) || experienceMultiplier < 0d)
+            throw new ArgumentOutOfRangeException(nameof(experienceMultiplier), "Experience multiplier must be finite and non-negative.");
         if (baseDifficulty <= 0)
             return 0;
         return (balance.BaseHackingExperience + baseDifficulty * balance.HackingExperienceDifficultyFactor)
-            * balance.HackingExperienceMultiplier * threads;
+            * balance.HackingExperienceMultiplier * threads * experienceMultiplier;
     }
 }

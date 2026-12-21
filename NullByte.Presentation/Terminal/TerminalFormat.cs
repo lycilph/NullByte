@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Progression;
 using System.Globalization;
@@ -24,6 +25,9 @@ public static class TerminalFormat
             TerminalEntryKind.System),
         ActivityStopped { Reason: ActivityStopReason.InsufficientFunds } => new TerminalEntry(
             "Study stopped: insufficient funds.",
+            TerminalEntryKind.System),
+        FactionInvited invited => new TerminalEntry(
+            $"Faction invitation received: {invited.FactionId}.",
             TerminalEntryKind.System),
         _ => null
     };

@@ -142,6 +142,44 @@ internal sealed class FileSystemState
                 .Select(directory => new SnapshotDirectory(pair.Key, directory)))
             .ToImmutableArray();
 
+    public (ImmutableArray<SnapshotFile> Files, ImmutableArray<SnapshotDirectory> Directories) CaptureHost(string hostname)
+    {
+        if (Find(hostname) is not { } server)
+            return ([], []);
+
+        return (
+            server.Files
+                .OrderBy(file => file.Key, StringComparer.Ordinal)
+                .Select(file => new SnapshotFile(hostname, file.Key, file.Value))
+                .ToImmutableArray(),
+            server.Directories
+                .OrderBy(directory => directory, StringComparer.Ordinal)
+                .Select(directory => new SnapshotDirectory(hostname, directory))
+                .ToImmutableArray());
+    }
+
+    public void ReplaceHost(
+        string hostname,
+        ImmutableArray<SnapshotDirectory> directories,
+        ImmutableArray<SnapshotFile> files)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
+        servers.Remove(hostname);
+
+        var server = GetOrCreate(hostname);
+        foreach (var directory in directories)
+        {
+            EnsureParentDirectories(server, directory.Path);
+            server.Directories.Add(directory.Path);
+        }
+
+        foreach (var file in files)
+        {
+            EnsureParentDirectories(server, file.Path);
+            server.Files[file.Path] = file.Content;
+        }
+    }
+
     public void Restore(ImmutableArray<SnapshotDirectory> directories, ImmutableArray<SnapshotFile> files)
     {
         foreach (var directory in directories)

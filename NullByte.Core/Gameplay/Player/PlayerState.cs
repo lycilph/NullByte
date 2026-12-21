@@ -32,8 +32,8 @@ internal sealed class PlayerState
 
     public bool Discover(string hostname) => discoveredServers.Add(hostname);
 
-    public int GetHackingLevel(BalanceConfig balance) =>
-        HackingFormulas.CalculateLevel(HackingExperience, balance);
+    public int GetHackingLevel(BalanceConfig balance, double skillMultiplier = 1d) =>
+        HackingFormulas.CalculateLevel(HackingExperience, balance, skillMultiplier);
 
     public SnapshotPlayer Capture() => new(
         Money,

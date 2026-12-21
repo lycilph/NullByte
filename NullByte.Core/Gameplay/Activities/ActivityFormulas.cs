@@ -44,7 +44,8 @@ internal static class ActivityFormulas
         StudyCourseDefinition course,
         StudyFacilityDefinition facility,
         ActivityMode mode,
-        BalanceConfig balance)
+        BalanceConfig balance,
+        double experienceMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(course);
         ArgumentNullException.ThrowIfNull(facility);
@@ -55,11 +56,14 @@ internal static class ActivityFormulas
             throw new ArgumentOutOfRangeException(nameof(facility));
         if (!double.IsFinite(balance.ClassExperienceMultiplier) || balance.ClassExperienceMultiplier < 0d)
             throw new InvalidOperationException("The class experience multiplier must be finite and non-negative.");
+        if (!double.IsFinite(experienceMultiplier) || experienceMultiplier < 0d)
+            throw new ArgumentOutOfRangeException(nameof(experienceMultiplier), "Experience multiplier must be finite and non-negative.");
 
         var facilityFactor = course.CostPerSecond > 0m ? facility.ExperienceMultiplier : 1d;
         return course.HackingExperiencePerSecond *
                facilityFactor *
                balance.ClassExperienceMultiplier *
-               RewardFactor(mode, balance);
+               RewardFactor(mode, balance) *
+               experienceMultiplier;
     }
 }

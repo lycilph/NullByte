@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Factions;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Activities;
@@ -42,10 +43,14 @@ public sealed record ActivityStarted(
     ActivityKind Kind,
     string CourseId,
     string FacilityId,
-    ActivityMode Mode) : GameEvent;
+    ActivityMode Mode,
+    string FactionId = "",
+    FactionWorkKind WorkKind = FactionWorkKind.Hacking) : GameEvent;
 
 public sealed record ActivityStopped(
     ActivityKind Kind,
     string CourseId,
     string FacilityId,
-    ActivityStopReason Reason) : GameEvent;
+    ActivityStopReason Reason,
+    string FactionId = "",
+    FactionWorkKind WorkKind = FactionWorkKind.Hacking) : GameEvent;
