@@ -18,22 +18,30 @@ public sealed class CommandTerminalTests
 
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
-    private static GameRuntime CreateRuntime() => CreateRuntime(GameSetup.Starter with
-    {
-        RandomSeed = 0,
-        InitialUnlocks = [UnlockIds.RemoteConnect]
-    });
+    private static GameRuntime CreateRuntime() => CreateRuntime(TimeProvider.System);
+
+    private static GameRuntime CreateRuntime(TimeProvider timeProvider) => CreateRuntime(
+        GameSetup.Starter with
+        {
+            RandomSeed = 0,
+            InitialUnlocks = [UnlockIds.RemoteConnect]
+        },
+        timeProvider);
 
     private static GameRuntime CreateLockedRuntime() => CreateRuntime(GameSetup.Starter with { RandomSeed = 0 });
 
-    private static GameRuntime CreateRuntime(GameSetup setup) => new(
+    private static GameRuntime CreateRuntime(GameSetup setup) => CreateRuntime(setup, TimeProvider.System);
+
+    private static GameRuntime CreateRuntime(GameSetup setup, TimeProvider timeProvider) => new(
         setup,
         new GameLoopOptions
         {
             FixedStep = TimeSpan.FromHours(1),
             MaxStepsPerIteration = 1,
             MaxBatchSize = 32
-        });
+        },
+        timeProvider,
+        TaskPoolScheduler.Default);
 
     [Fact]
     public async Task ExecuteAsync_Help_ListsAvailableCommands()
@@ -68,7 +76,7 @@ public sealed class CommandTerminalTests
     [Fact]
     public async Task ExecuteAsync_Exit_CancelsRunningScriptsBeforeRequestingApplicationShutdown()
     {
-        using var runtime = CreateRuntime();
+        using var runtime = CreateRuntime(new FakeTimeProvider());
         var exitRequested = false;
         var terminal = new CommandTerminal(
             runtime,
@@ -84,7 +92,7 @@ public sealed class CommandTerminalTests
             TestCancellation);
         Assert.True(write.IsSuccess);
         await terminal.ExecuteAsync("run exit.cs", TestCancellation);
-        await WaitForActiveOperationDurationAsync(runtime, TestCancellation);
+        await WaitForActiveOperationDurationAsync(runtime, TestCancellation, ScriptNotificationTimeout);
 
         var entries = await terminal.ExecuteAsync("exit", TestCancellation);
 
@@ -509,7 +517,10 @@ public sealed class CommandTerminalTests
         Assert.Empty(runtime.Current.Operations.Active);
     }
 
-    private static async Task<TimeSpan> WaitForActiveOperationDurationAsync(IGame game, CancellationToken cancellationToken)
+    private static async Task<TimeSpan> WaitForActiveOperationDurationAsync(
+        IGame game,
+        CancellationToken cancellationToken,
+        TimeSpan? timeout = null)
     {
         var activeOperation = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = game.Views.Subscribe(view =>
@@ -521,6 +532,6 @@ public sealed class CommandTerminalTests
         if (!current.Operations.Active.IsDefaultOrEmpty)
             activeOperation.TrySetResult(current.Operations.Active[0].Duration);
 
-        return await activeOperation.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        return await activeOperation.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(5), cancellationToken);
     }
 }
