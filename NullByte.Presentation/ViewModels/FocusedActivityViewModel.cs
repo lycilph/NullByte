@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
 using System.Globalization;
@@ -13,7 +14,7 @@ public sealed partial class FocusedActivityViewModel : ObservableObject, IDispos
     private readonly IGame game;
     private readonly IDispatcher dispatcher;
     private readonly IDisposable subscription;
-    private (ActivityKind Kind, string CourseId, string FacilityId)? signature;
+    private (ActivityKind Kind, string PrimaryId, string SecondaryId, FactionWorkKind WorkKind)? signature;
     private int lookupVersion;
     private int disposed;
 
@@ -30,7 +31,8 @@ public sealed partial class FocusedActivityViewModel : ObservableObject, IDispos
 
     public event Action<bool>? BlockingChanged;
 
-    public string Heading => "FOCUSED · STUDY";
+    [ObservableProperty]
+    public partial string Heading { get; set; } = "FOCUSED · STUDY";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BackgroundCommand))]
@@ -86,6 +88,7 @@ public sealed partial class FocusedActivityViewModel : ObservableObject, IDispos
             lookupVersion++;
             signature = null;
             IsBlocking = false;
+            Heading = "FOCUSED · STUDY";
             CourseName = string.Empty;
             FacilityName = string.Empty;
             ActivityLabel = string.Empty;
@@ -95,24 +98,41 @@ public sealed partial class FocusedActivityViewModel : ObservableObject, IDispos
         }
 
         IsBlocking = true;
-        Details = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{FormatElapsed(activity.Elapsed)} elapsed · ${activity.MoneySpent:N2} tuition · {activity.HackingExperienceGained:0.##} Hacking XP");
+        Heading = activity.Kind == ActivityKind.FactionWork ? "FOCUSED · FACTION WORK" : "FOCUSED · STUDY";
+        Details = activity.Kind == ActivityKind.FactionWork
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"{FormatElapsed(activity.Elapsed)} elapsed · {activity.FactionReputationGained:0.##} reputation · {activity.HackingExperienceGained:0.##} Hacking XP")
+            : string.Create(
+                CultureInfo.InvariantCulture,
+                $"{FormatElapsed(activity.Elapsed)} elapsed · ${activity.MoneySpent:N2} tuition · {activity.HackingExperienceGained:0.##} Hacking XP");
 
-        var current = (activity.Kind, activity.CourseId, activity.FacilityId);
+        var current = (activity.Kind, activity.CourseId, activity.FacilityId, activity.WorkKind);
+        if (activity.Kind == ActivityKind.FactionWork)
+            current = (activity.Kind, activity.FactionId, string.Empty, activity.WorkKind);
         if (signature == current)
             return;
 
         signature = current;
         Status = string.Empty;
+        if (activity.Kind == ActivityKind.FactionWork)
+        {
+            CourseName = activity.FactionId;
+            FacilityName = string.Empty;
+            ActivityLabel = $"Hacking work for {activity.FactionId}";
+            var generation = ++lookupVersion;
+            _ = ResolveFactionNameAsync(activity.FactionId, generation);
+            return;
+        }
+
         CourseName = activity.CourseId;
         FacilityName = activity.FacilityId;
         UpdateActivityLabel();
-        var generation = ++lookupVersion;
-        _ = ResolveNamesAsync(activity.CourseId, activity.FacilityId, generation);
+        var studyGeneration = ++lookupVersion;
+        _ = ResolveStudyNamesAsync(activity.CourseId, activity.FacilityId, studyGeneration);
     }
 
-    private async Task ResolveNamesAsync(string courseId, string facilityId, int generation)
+    private async Task ResolveStudyNamesAsync(string courseId, string facilityId, int generation)
     {
         try
         {
@@ -136,6 +156,30 @@ public sealed partial class FocusedActivityViewModel : ObservableObject, IDispos
         catch (Exception)
         {
             // The IDs remain as fallback labels when catalog lookup is unavailable.
+        }
+    }
+
+    private async Task ResolveFactionNameAsync(string factionId, int generation)
+    {
+        try
+        {
+            var view = await game.QueryAsync(new GetFactionsQuery()).ConfigureAwait(false);
+            var factionName = view.Factions.FirstOrDefault(faction =>
+                    string.Equals(faction.Id, factionId, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? factionId;
+            dispatcher.Post(() =>
+            {
+                if (Volatile.Read(ref disposed) != 0 || generation != lookupVersion)
+                    return;
+
+                CourseName = factionName;
+                FacilityName = string.Empty;
+                ActivityLabel = $"Hacking work for {factionName}";
+            });
+        }
+        catch (Exception)
+        {
+            // The faction ID remains as a fallback label when catalog lookup is unavailable.
         }
     }
 

@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
@@ -50,4 +51,7 @@ public sealed record ActivityView(
     ActivityMode Mode,
     TimeSpan Elapsed,
     decimal MoneySpent,
-    double HackingExperienceGained);
+    double HackingExperienceGained,
+    string FactionId = "",
+    FactionWorkKind WorkKind = FactionWorkKind.Hacking,
+    double FactionReputationGained = 0d);

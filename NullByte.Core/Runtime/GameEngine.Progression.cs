@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Progression;
 
@@ -15,9 +16,11 @@ internal sealed partial class GameEngine
         if (rule is null)
             return CommandResult<bool>.Rejected("rule-not-found", $"Rule '{command.RuleId}' does not exist.");
 
-        if (state.Progression.IsCompleted(rule.Scope, rule.Id))
+        if (!rule.Repeatable && state.Progression.IsCompleted(rule.Scope, rule.Id))
             return CommandResult<bool>.Success(false);
         if (rule.CanApply is not null && !rule.CanApply(state))
+            return CommandResult<bool>.Success(false);
+        if (rule.Repeatable && FactionRules.GetEligibleInvitations(state).IsEmpty)
             return CommandResult<bool>.Success(false);
 
         foreach (var effect in rule.Effects)
@@ -40,12 +43,15 @@ internal sealed partial class GameEngine
                             $"Narrative entry '{logEntry.EntryId}' does not exist.");
                     }
                     break;
+                case EvaluateFactionInvitationsEffect:
+                    break;
                 default:
                     throw new InvalidOperationException($"Unsupported rule effect '{effect.GetType().Name}'.");
             }
         }
 
-        state.Progression.Complete(rule.Scope, rule.Id);
+        if (!rule.Repeatable)
+            state.Progression.Complete(rule.Scope, rule.Id);
         Emit(new RuleApplied(rule.Id, rule.Scope));
         foreach (var effect in rule.Effects)
         {
@@ -62,6 +68,10 @@ internal sealed partial class GameEngine
                     var text = RenderTemplate(definition.TextTemplate, command.TriggeringEvent);
                     var entry = state.Progression.AddEntry(rule.Scope, definition.Id, text);
                     Emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Scope));
+                    break;
+                case EvaluateFactionInvitationsEffect:
+                    foreach (var factionId in FactionRules.InviteEligible(state))
+                        Emit(new FactionInvited(factionId));
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported rule effect '{effect.GetType().Name}'.");

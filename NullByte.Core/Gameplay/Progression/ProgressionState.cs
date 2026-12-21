@@ -86,6 +86,34 @@ internal sealed class ProgressionState
         nextEntryId = snapshot.NextEntryId;
     }
 
+    public void CarryPermanentFrom(ProgressionState source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        permanentCompletedRules.Clear();
+        runCompletedRules.Clear();
+        permanentUnlocks.Clear();
+        entries.Clear();
+
+        foreach (var ruleId in source.permanentCompletedRules)
+            permanentCompletedRules.Add(ruleId);
+        foreach (var unlockId in source.permanentUnlocks)
+            permanentUnlocks.Add(unlockId);
+        foreach (var entry in source.entries)
+        {
+            if (entry.Scope != ProgressionScope.Permanent)
+                continue;
+
+            var copy = new NarrativeEntryState(entry.Id, entry.DefinitionId, entry.Text, entry.Scope)
+            {
+                Seen = entry.Seen
+            };
+            entries.Add(copy);
+        }
+
+        nextEntryId = source.nextEntryId;
+    }
+
     private HashSet<string> CompletedRules(ProgressionScope scope) => scope switch
     {
         ProgressionScope.Run => runCompletedRules,

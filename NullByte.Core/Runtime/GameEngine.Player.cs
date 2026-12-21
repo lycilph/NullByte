@@ -11,7 +11,7 @@ internal sealed partial class GameEngine
         state.Player.HomeServer,
         state.Player.CurrentServer,
         state.Player.CurrentDirectory,
-        state.Player.GetHackingLevel(state.Balance),
+        state.GetHackingLevel(),
         state.Player.HackingExperience,
         state.Player.DiscoveredServers.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray());
 }

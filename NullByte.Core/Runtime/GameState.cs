@@ -1,6 +1,8 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
@@ -27,10 +29,13 @@ internal sealed class GameState
             Files.CreateDirectory(setup.HomeHostname, setup.StartingDirectory);
         Operations = new OperationsState();
         Activities = new ActivityState();
+        Factions = new FactionState();
+        Augmentations = new AugmentationState();
         Progression = new ProgressionState();
         foreach (var unlockId in setup.InitialUnlocks)
             Progression.Grant(ProgressionScope.Run, unlockId);
         Random = new DeterministicRandom(setup.RandomSeed);
+        FactionRules.InviteEligible(this);
     }
 
     public GameState(GameSetup setup, GameSnapshot snapshot)
@@ -50,6 +55,10 @@ internal sealed class GameState
         Operations = new OperationsState();
         Activities = new ActivityState();
         Activities.Restore(snapshot.Activity);
+        Factions = new FactionState();
+        Factions.Restore(snapshot.Factions);
+        Augmentations = new AugmentationState();
+        Augmentations.Restore(snapshot.Augmentations);
         Progression = new ProgressionState();
         Progression.Restore(snapshot.Progression);
         Random = new DeterministicRandom(snapshot.RandomState);
@@ -71,6 +80,10 @@ internal sealed class GameState
 
     public ActivityState Activities { get; }
 
+    public FactionState Factions { get; }
+
+    public AugmentationState Augmentations { get; }
+
     public ProgressionState Progression { get; }
 
     public DeterministicRandom Random { get; }
@@ -78,6 +91,12 @@ internal sealed class GameState
     public double Speed { get; set; } = 1d;
 
     public bool IsPaused { get; set; }
+
+    public AugmentationModifiers GetAugmentationModifiers() =>
+        AugmentationModifiers.Calculate(Content, Augmentations);
+
+    public int GetHackingLevel() =>
+        Player.GetHackingLevel(Balance, GetAugmentationModifiers().Get(AugmentationModifier.HackingSkill));
 
     public GameSnapshot CaptureSnapshot(TimeSpan elapsed) => new()
     {
@@ -89,6 +108,8 @@ internal sealed class GameState
         Files = Files.CaptureFiles(),
         Directories = Files.CaptureDirectories(),
         Activity = Activities.Capture(),
+        Factions = Factions.Capture(Content),
+        Augmentations = Augmentations.Capture(),
         Progression = Progression.Capture()
     };
 }

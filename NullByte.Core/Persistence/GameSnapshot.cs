@@ -1,6 +1,9 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
@@ -37,7 +40,26 @@ public sealed record SnapshotActivity(
     ActivityMode Mode,
     TimeSpan Elapsed,
     decimal MoneySpent,
-    double HackingExperienceGained);
+    double HackingExperienceGained,
+    string FactionId = "",
+    FactionWorkKind WorkKind = FactionWorkKind.Hacking,
+    double FactionReputationGained = 0d);
+
+public sealed record SnapshotFaction(
+    string Id,
+    bool IsInvited,
+    bool IsJoined,
+    double Reputation,
+    double Favor);
+
+public sealed record SnapshotFactions(ImmutableArray<SnapshotFaction> Factions);
+
+public sealed record SnapshotInstalledAugmentation(string Id, int Level);
+
+public sealed record SnapshotAugmentations(
+    ImmutableArray<SnapshotInstalledAugmentation> Installed,
+    ImmutableArray<string> Queued,
+    int InstallCount);
 
 public sealed record SnapshotProgression(
     ImmutableArray<string> PermanentCompletedRules,
@@ -52,7 +74,7 @@ public sealed record SnapshotProgression(
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -72,6 +94,10 @@ public sealed record GameSnapshot
 
     public SnapshotActivity? Activity { get; init; }
 
+    public SnapshotFactions Factions { get; init; } = null!;
+
+    public SnapshotAugmentations Augmentations { get; init; } = null!;
+
     public SnapshotProgression Progression { get; init; } = null!;
 
     internal void Validate(GameSetup setup)
@@ -87,6 +113,8 @@ public sealed record GameSnapshot
         ValidatePlayer(setup);
         ValidateActivity(Activity, setup.Content);
         ValidateProgression(Progression);
+        ValidateFactions(Factions, setup.Content);
+        ValidateAugmentations(Augmentations, setup.Content);
     }
 
     private static void ValidateClock(SnapshotClock? clock)
@@ -252,6 +280,31 @@ public sealed record GameSnapshot
             throw new ArgumentException("Saved activity kind is invalid.");
         if (!Enum.IsDefined(activity.Mode))
             throw new ArgumentException("Saved activity mode is invalid.");
+        if (activity.Elapsed < TimeSpan.Zero)
+            throw new ArgumentException("Saved activity elapsed time cannot be negative.");
+        if (activity.MoneySpent < 0m)
+            throw new ArgumentException("Saved activity money spent cannot be negative.");
+        if (!double.IsFinite(activity.HackingExperienceGained) || activity.HackingExperienceGained < 0d)
+            throw new ArgumentException("Saved activity experience gained must be finite and non-negative.");
+        if (!double.IsFinite(activity.FactionReputationGained) || activity.FactionReputationGained < 0d)
+            throw new ArgumentException("Saved activity faction reputation gained must be finite and non-negative.");
+
+        if (activity.Kind == ActivityKind.FactionWork)
+        {
+            if (string.IsNullOrWhiteSpace(activity.FactionId))
+                throw new ArgumentException("Saved faction work requires a faction ID.");
+            var faction = content.FindFaction(activity.FactionId);
+            if (faction is null)
+                throw new ArgumentException($"Saved activity references unknown faction '{activity.FactionId}'.");
+            if (!Enum.IsDefined(activity.WorkKind) ||
+                (faction.WorkKinds.IsDefaultOrEmpty is false && !faction.WorkKinds.Contains(activity.WorkKind)))
+            {
+                throw new ArgumentException(
+                    $"Saved activity work kind '{activity.WorkKind}' is not offered by faction '{faction.Id}'.");
+            }
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(activity.CourseId) || string.IsNullOrWhiteSpace(activity.FacilityId))
             throw new ArgumentException("Saved activity requires course and facility IDs.");
         var course = content.FindStudyCourse(activity.CourseId);
@@ -266,12 +319,91 @@ public sealed record GameSnapshot
             throw new ArgumentException(
                 $"Saved activity facility '{facility.Id}' is not allowed for course '{course.Id}'.");
         }
-        if (activity.Elapsed < TimeSpan.Zero)
-            throw new ArgumentException("Saved activity elapsed time cannot be negative.");
-        if (activity.MoneySpent < 0m)
-            throw new ArgumentException("Saved activity money spent cannot be negative.");
-        if (!double.IsFinite(activity.HackingExperienceGained) || activity.HackingExperienceGained < 0d)
-            throw new ArgumentException("Saved activity experience gained must be finite and non-negative.");
+    }
+
+    private static void ValidateFactions(SnapshotFactions? factions, GameContent content)
+    {
+        if (factions is null)
+            throw new ArgumentException("Save snapshot is missing faction state.");
+        if (factions.Factions.IsDefault)
+            throw new ArgumentException("Save snapshot is missing faction state.");
+
+        var definitions = content.Factions.ToDictionary(
+            faction => faction.Id,
+            StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var faction in factions.Factions)
+        {
+            if (faction is null)
+                throw new ArgumentException("Save snapshot contains a null faction entry.");
+            if (string.IsNullOrWhiteSpace(faction.Id))
+                throw new ArgumentException("Save snapshot faction entries require an ID.");
+            if (!definitions.TryGetValue(faction.Id, out var definition))
+                throw new ArgumentException($"Save snapshot references unknown faction '{faction.Id}'.");
+            if (!seen.Add(faction.Id))
+                throw new ArgumentException($"Save snapshot contains duplicate faction '{faction.Id}'.");
+            if (faction.IsInvited && faction.IsJoined)
+                throw new ArgumentException($"Save snapshot faction '{faction.Id}' cannot be both invited and joined.");
+            if (!double.IsFinite(faction.Reputation) || faction.Reputation < 0d)
+                throw new ArgumentException($"Saved reputation for faction '{definition.Id}' must be finite and non-negative.");
+            if (!double.IsFinite(faction.Favor) || faction.Favor < 0d)
+                throw new ArgumentException($"Saved favor for faction '{definition.Id}' must be finite and non-negative.");
+        }
+
+        if (seen.Count != definitions.Count)
+            throw new ArgumentException("Save snapshot is missing state for one or more factions.");
+    }
+
+    private static void ValidateAugmentations(SnapshotAugmentations? augmentations, GameContent content)
+    {
+        if (augmentations is null)
+            throw new ArgumentException("Save snapshot is missing augmentation state.");
+        if (augmentations.Installed.IsDefault || augmentations.Queued.IsDefault)
+            throw new ArgumentException("Save snapshot is missing augmentation collections.");
+        if (augmentations.InstallCount < 0)
+            throw new ArgumentException("Save snapshot augmentation install count cannot be negative.");
+
+        var definitions = content.Augmentations.ToDictionary(
+            augmentation => augmentation.Id,
+            StringComparer.OrdinalIgnoreCase);
+        var installedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var installed in augmentations.Installed)
+        {
+            if (installed is null)
+                throw new ArgumentException("Save snapshot contains a null installed augmentation.");
+            if (string.IsNullOrWhiteSpace(installed.Id))
+                throw new ArgumentException("Save snapshot installed augmentations require an ID.");
+            if (!definitions.TryGetValue(installed.Id, out var definition))
+                throw new ArgumentException($"Save snapshot references unknown augmentation '{installed.Id}'.");
+            if (!installedIds.Add(installed.Id))
+                throw new ArgumentException($"Save snapshot contains duplicate installed augmentation '{installed.Id}'.");
+            if (installed.Level < 1)
+                throw new ArgumentException($"Saved augmentation '{definition.Id}' level must be positive.");
+            if (!definition.Repeatable && installed.Level != 1)
+                throw new ArgumentException($"Saved non-repeatable augmentation '{definition.Id}' has an invalid level.");
+        }
+
+        var queuedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var queuedId in augmentations.Queued)
+        {
+            if (string.IsNullOrWhiteSpace(queuedId))
+                throw new ArgumentException("Save snapshot queued augmentations require an ID.");
+            if (!definitions.TryGetValue(queuedId, out _))
+                throw new ArgumentException($"Save snapshot references unknown queued augmentation '{queuedId}'.");
+            queuedCounts[queuedId] = queuedCounts.GetValueOrDefault(queuedId) + 1;
+        }
+
+        foreach (var (id, definition) in definitions)
+        {
+            if (definition.Repeatable)
+                continue;
+
+            var installedLevel = augmentations.Installed
+                .Where(entry => string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase))
+                .Sum(entry => entry.Level);
+            if (installedLevel + queuedCounts.GetValueOrDefault(id) > 1)
+                throw new ArgumentException($"Saved non-repeatable augmentation '{definition.Id}' is owned more than once.");
+        }
     }
 
     private static void ValidateProgression(SnapshotProgression? progression)

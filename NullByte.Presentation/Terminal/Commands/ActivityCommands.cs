@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Factions;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -109,6 +110,26 @@ public sealed class ActivityCommands
         if (activity is null)
             return [new("No active activity.", TerminalEntryKind.System)];
 
+        var mode = activity.Mode == ActivityMode.Focused ? "Focused" : "Background";
+        if (activity.Kind == ActivityKind.FactionWork)
+        {
+            var factions = await game.QueryAsync(new GetFactionsQuery(), cancellationToken).ConfigureAwait(false);
+            var factionName = factions.Factions.FirstOrDefault(faction =>
+                    string.Equals(faction.Id, activity.FactionId, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? activity.FactionId;
+            var work = activity.WorkKind.ToString().ToLowerInvariant();
+            return
+            [
+                new($"Active faction work: {work} for {factionName}", TerminalEntryKind.Output),
+                new($"Mode: {mode}", TerminalEntryKind.Output),
+                new(
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"Elapsed: {FormatElapsed(activity.Elapsed)} | Reputation: {activity.FactionReputationGained:0.##} | Hacking XP: {activity.HackingExperienceGained:0.##}"),
+                    TerminalEntryKind.Output)
+            ];
+        }
+
         var catalog = await game.QueryAsync(new GetStudyCatalogQuery(), cancellationToken).ConfigureAwait(false);
         var courseName = catalog.Courses.FirstOrDefault(course =>
                 string.Equals(course.Id, activity.CourseId, StringComparison.OrdinalIgnoreCase))?.Name
@@ -116,7 +137,6 @@ public sealed class ActivityCommands
         var facilityName = catalog.Facilities.FirstOrDefault(facility =>
                 string.Equals(facility.Id, activity.FacilityId, StringComparison.OrdinalIgnoreCase))?.Name
             ?? activity.FacilityId;
-        var mode = activity.Mode == ActivityMode.Focused ? "Focused" : "Background";
         return
         [
             new($"Active study: {courseName} at {facilityName}", TerminalEntryKind.Output),

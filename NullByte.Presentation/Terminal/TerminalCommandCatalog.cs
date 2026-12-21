@@ -78,6 +78,8 @@ public sealed class TerminalCommandCatalog
         var files = new FileCommands(game);
         var script = new ScriptCommands(game, scripts);
         var narrative = new NarrativeCommands(game);
+        var factions = new FactionCommands(game);
+        var augmentations = new AugmentationCommands(game);
         var simulation = new SimulationCommands(game);
         var components = new TerminalCompletionComponents();
 
@@ -90,6 +92,8 @@ public sealed class TerminalCommandCatalog
         descriptors.AddRange(files.CreateDescriptors(components));
         descriptors.AddRange(script.CreateDescriptors(components));
         descriptors.AddRange(narrative.CreateDescriptors());
+        descriptors.AddRange(factions.CreateDescriptors(components));
+        descriptors.AddRange(augmentations.CreateDescriptors(components));
         descriptors.AddRange(SaveCommands.CreateDescriptors(game as IGameSession, saveService, scripts, components));
         descriptors.AddRange(simulation.CreateDescriptors());
         catalog = new TerminalCommandCatalog(descriptors);

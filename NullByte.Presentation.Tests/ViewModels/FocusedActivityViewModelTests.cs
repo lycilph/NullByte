@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -60,6 +61,49 @@ public sealed class FocusedActivityViewModelTests
         Assert.Equal("01:05 elapsed · $12.50 tuition · 3.25 Hacking XP", viewModel.Details);
         Assert.True(viewModel.BackgroundCommand.CanExecute(null));
         Assert.True(viewModel.StopCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Constructor_WithFocusedFactionWork_StartsBlockingWithFactionNameAndDetails()
+    {
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(activity: new ActivityView(
+            ActivityKind.FactionWork,
+            string.Empty,
+            string.Empty,
+            ActivityMode.Focused,
+            TimeSpan.FromSeconds(65),
+            0m,
+            4.5d,
+            "test-lab",
+            FactionWorkKind.Hacking,
+            800.25d)));
+        game.QueryHandler = query => query is GetFactionsQuery
+            ? new FactionsView(
+            [
+                new FactionStandingView(
+                    "test-lab",
+                    "Test Lab",
+                    "Test lab.",
+                    false,
+                    true,
+                    800.25d,
+                    0d,
+                    false,
+                    "No additional requirements",
+                    [FactionWorkKind.Hacking],
+                    [])
+            ])
+            : null;
+
+        using var viewModel = new FocusedActivityViewModel(game, new ImmediateDispatcher());
+
+        Assert.True(viewModel.IsBlocking);
+        Assert.Equal("FOCUSED · FACTION WORK", viewModel.Heading);
+        Assert.Equal("Test Lab", viewModel.CourseName);
+        Assert.Equal(string.Empty, viewModel.FacilityName);
+        Assert.Equal("Hacking work for Test Lab", viewModel.ActivityLabel);
+        Assert.Equal("01:05 elapsed · 800.25 reputation · 4.5 Hacking XP", viewModel.Details);
     }
 
     [Fact]

@@ -176,7 +176,7 @@ public sealed class TerminalPersistenceTests
         Assert.Contains(oldVersionTwo, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("version 2", StringComparison.OrdinalIgnoreCase));
         Assert.Same(current, session.Active);
 
-        await File.WriteAllTextAsync(Path.Combine(directory.Path, "shape.json"), """{"version":3}""", TestCancellation);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "shape.json"), """{"version":4}""", TestCancellation);
         var shape = await terminal.ExecuteAsync("load shape", TestCancellation);
         Assert.Contains(shape, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.StartsWith("Load failed:", StringComparison.Ordinal));
         Assert.Same(current, session.Active);

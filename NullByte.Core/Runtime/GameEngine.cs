@@ -1,7 +1,9 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
@@ -20,9 +22,10 @@ namespace NullByte.Core.Runtime;
 internal sealed partial class GameEngine
 {
     private readonly GameLoopOptions options;
+    private readonly GameSetup setup;
     private readonly TimeSpan maxAccumulatedTime;
     private readonly List<GameEvent> pendingEvents = [];
-    private readonly GameState state;
+    private GameState state;
 
     private TimeSpan accumulatedTime;
     private TimeSpan elapsedTime;
@@ -50,6 +53,7 @@ internal sealed partial class GameEngine
         options.Validate();
         setup.Validate();
         this.options = options;
+        this.setup = setup;
         maxAccumulatedTime = TimeSpan.FromTicks(options.FixedStep.Ticks * options.MaxStepsPerIteration);
         if (restore)
         {
@@ -107,6 +111,10 @@ internal sealed partial class GameEngine
             StartStudyCommand startStudy => UnsafeTypeCast<TResult>(Handle(startStudy, actor)),
             StopActivityCommand stopActivity => UnsafeTypeCast<TResult>(Handle(stopActivity, actor)),
             SetActivityModeCommand setActivityMode => UnsafeTypeCast<TResult>(Handle(setActivityMode, actor)),
+            JoinFactionCommand joinFaction => UnsafeTypeCast<TResult>(Handle(joinFaction, actor)),
+            StartFactionWorkCommand startFactionWork => UnsafeTypeCast<TResult>(Handle(startFactionWork, actor)),
+            PurchaseAugmentationCommand purchaseAugmentation => UnsafeTypeCast<TResult>(Handle(purchaseAugmentation, actor)),
+            InstallAugmentationsCommand installAugmentations => UnsafeTypeCast<TResult>(Handle(installAugmentations, actor)),
             _ => CommandResult<TResult>.Failed($"No handler is registered for command '{command.GetType().Name}'.")
         };
     }
@@ -124,6 +132,8 @@ internal sealed partial class GameEngine
             GetDirectoryListingQuery directoryListing => UnsafeQueryCast<TResult>(Handle(directoryListing)),
             GetFileContentQuery fileContent => UnsafeQueryCast<TResult>(Handle(fileContent)),
             GetStudyCatalogQuery studyCatalog => UnsafeQueryCast<TResult>(Handle(studyCatalog)),
+            GetFactionsQuery factions => UnsafeQueryCast<TResult>(Handle(factions)),
+            GetAugmentationCatalogQuery augmentationCatalog => UnsafeQueryCast<TResult>(Handle(augmentationCatalog)),
             GetSaveSnapshotQuery saveSnapshot => UnsafeQueryCast<TResult>(Handle(saveSnapshot)),
             _ => throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.")
         };
@@ -189,7 +199,7 @@ internal sealed partial class GameEngine
             state.Player.CurrentServer,
             state.Player.HomeServer,
             state.Player.CurrentDirectory,
-            state.Player.GetHackingLevel(state.Balance),
+            state.GetHackingLevel(),
             state.Player.HackingExperience);
 
         var operations = state.Operations.Active
@@ -225,7 +235,10 @@ internal sealed partial class GameEngine
                 state.Activities.Mode,
                 state.Activities.Elapsed,
                 state.Activities.MoneySpent,
-                state.Activities.HackingExperienceGained);
+                state.Activities.HackingExperienceGained,
+                state.Activities.FactionId,
+                state.Activities.WorkKind,
+                state.Activities.FactionReputationGained);
         }
 
         return new GameView(

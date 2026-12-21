@@ -265,11 +265,22 @@ public sealed class NarrativeTests
         var successfulHack = SuccessfulHack("n00dles");
         game.Publish(successfulHack);
 
-        var sent = Assert.Single(game.Sent);
-        var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-        Assert.Equal(ProgressionRules.FirstSuccessfulHackId, command.RuleId);
-        Assert.Same(successfulHack, command.TriggeringEvent);
-        Assert.Equal(Actor.System, sent.Actor);
+        Assert.Collection(
+            game.Sent,
+            sent =>
+            {
+                var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
+                Assert.Equal(ProgressionRules.FirstSuccessfulHackId, command.RuleId);
+                Assert.Same(successfulHack, command.TriggeringEvent);
+                Assert.Equal(Actor.System, sent.Actor);
+            },
+            sent =>
+            {
+                var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
+                Assert.Equal(ProgressionRules.EvaluateFactionInvitationsId, command.RuleId);
+                Assert.Same(successfulHack, command.TriggeringEvent);
+                Assert.Equal(Actor.System, sent.Actor);
+            });
     }
 
     [Fact]
@@ -311,7 +322,11 @@ public sealed class NarrativeTests
 
         game.ThrowOnSend = false;
         game.Publish(SuccessfulHack("n00dles"));
-        Assert.Single(game.Sent);
+        Assert.Equal(2, game.Sent.Count);
+        Assert.Contains(game.Sent, sent =>
+            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == ProgressionRules.FirstSuccessfulHackId);
+        Assert.Contains(game.Sent, sent =>
+            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == ProgressionRules.EvaluateFactionInvitationsId);
     }
 
     [Fact]

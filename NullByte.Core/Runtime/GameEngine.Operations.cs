@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Operations;
 
 namespace NullByte.Core.Runtime;
@@ -17,13 +18,18 @@ internal sealed partial class GameEngine
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
             return CommandResult<HackResult>.Rejected("server-not-hackable", $"Server '{target.Hostname}' cannot be hacked.");
 
-        var level = state.Player.GetHackingLevel(state.Balance);
+        var level = state.GetHackingLevel();
         if (level < target.RequiredHackingLevel)
             return CommandResult<HackResult>.Rejected(
                 "hacking-level-too-low",
                 $"Hacking level {target.RequiredHackingLevel} is required to hack {target.Hostname}.");
 
-        var duration = HackingFormulas.CalculateHackDuration(level, target, state.Balance);
+        var modifiers = state.GetAugmentationModifiers();
+        var duration = HackingFormulas.CalculateHackDuration(
+            level,
+            target,
+            state.Balance,
+            modifiers.Get(AugmentationModifier.HackingSpeed));
         var operation = state.Operations.Start(OperationType.Hack, target.Hostname, command.Threads, duration, actor);
         return CommandResult<HackResult>.Success(new HackResult(operation.Id, target.Hostname, duration));
     }
@@ -98,17 +104,32 @@ internal sealed partial class GameEngine
         var target = state.Network.Get(operation.TargetHostname);
         var balance = state.Balance;
         var player = state.Player;
-        var levelBefore = player.GetHackingLevel(balance);
-        var chance = HackingFormulas.CalculateHackChance(levelBefore, target.Security, target.RequiredHackingLevel, balance);
+        var modifiers = state.GetAugmentationModifiers();
+        var levelBefore = state.GetHackingLevel();
+        var chance = HackingFormulas.CalculateHackChance(
+            levelBefore,
+            target.Security,
+            target.RequiredHackingLevel,
+            balance,
+            modifiers.Get(AugmentationModifier.HackingChance));
         var roll = state.Random.NextDouble();
-        var fullExperience = HackingFormulas.CalculateHackExperience(target.BaseDifficulty, operation.Threads, balance);
+        var fullExperience = HackingFormulas.CalculateHackExperience(
+            target.BaseDifficulty,
+            operation.Threads,
+            balance,
+            modifiers.Get(AugmentationModifier.HackingExperience));
 
         var succeeded = roll < chance;
         decimal stolen = 0m;
         double experienceGained;
         if (succeeded)
         {
-            var amount = HackingFormulas.CalculateHackAmount(levelBefore, target, operation.Threads, balance);
+            var amount = HackingFormulas.CalculateHackAmount(
+                levelBefore,
+                target,
+                operation.Threads,
+                balance,
+                modifiers.Get(AugmentationModifier.HackingMoney));
             stolen = target.RemoveMoney(amount);
             player.Money += stolen;
             target.IncreaseSecurity(HackingFormulas.CalculateHackSecurityIncrease(operation.Threads, balance));
@@ -128,7 +149,7 @@ internal sealed partial class GameEngine
             target.Security,
             experienceGained));
 
-        var levelAfter = player.GetHackingLevel(balance);
+        var levelAfter = state.GetHackingLevel();
         if (levelAfter > levelBefore)
             Emit(new SkillLevelGained("hacking", levelBefore, levelAfter));
     }

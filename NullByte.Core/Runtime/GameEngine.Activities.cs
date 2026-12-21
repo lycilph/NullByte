@@ -1,6 +1,8 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
 using System.Collections.Immutable;
 
@@ -65,7 +67,9 @@ internal sealed partial class GameEngine
             state.Activities.Kind,
             state.Activities.CourseId,
             state.Activities.FacilityId,
-            ActivityStopReason.Stopped);
+            ActivityStopReason.Stopped,
+            state.Activities.FactionId,
+            state.Activities.WorkKind);
         state.Activities.Stop();
         Emit(stopped);
         return CommandResult<bool>.Success(true);
@@ -84,6 +88,7 @@ internal sealed partial class GameEngine
 
     private StudyCatalogView Handle(GetStudyCatalogQuery query)
     {
+        var experienceModifier = state.GetAugmentationModifiers().Get(AugmentationModifier.HackingExperience);
         var facilities = state.Content.StudyFacilities
             .Select(facility => new StudyFacilityView(
                 facility.Id,
@@ -111,7 +116,8 @@ internal sealed partial class GameEngine
                             course,
                             facility,
                             ActivityMode.Focused,
-                            state.Balance)))
+                            state.Balance,
+                            experienceModifier)))
                     .ToImmutableArray()))
             .ToImmutableArray();
 
@@ -120,9 +126,24 @@ internal sealed partial class GameEngine
 
     private void AdvanceActivity(TimeSpan fixedStep)
     {
-        if (!state.Activities.IsActive || state.Activities.Kind != ActivityKind.Study)
+        if (!state.Activities.IsActive)
             return;
 
+        switch (state.Activities.Kind)
+        {
+            case ActivityKind.Study:
+                AdvanceStudy(fixedStep);
+                break;
+            case ActivityKind.FactionWork:
+                AdvanceFactionWork(fixedStep);
+                break;
+            default:
+                throw new InvalidOperationException($"Unsupported activity kind '{state.Activities.Kind}'.");
+        }
+    }
+
+    private void AdvanceStudy(TimeSpan fixedStep)
+    {
         var course = state.Content.FindStudyCourse(state.Activities.CourseId);
         var facility = state.Content.FindStudyFacility(state.Activities.FacilityId);
         if (course is null || facility is null)
@@ -139,7 +160,9 @@ internal sealed partial class GameEngine
                 state.Activities.Kind,
                 state.Activities.CourseId,
                 state.Activities.FacilityId,
-                ActivityStopReason.InsufficientFunds);
+                ActivityStopReason.InsufficientFunds,
+                state.Activities.FactionId,
+                state.Activities.WorkKind);
             state.Activities.Stop();
             Emit(stopped);
             return;
@@ -149,15 +172,47 @@ internal sealed partial class GameEngine
             course,
             facility,
             state.Activities.Mode,
-            state.Balance);
+            state.Balance,
+            state.GetAugmentationModifiers().Get(AugmentationModifier.HackingExperience));
         var experience = experiencePerSecond * fixedStep.TotalSeconds;
-        var levelBefore = state.Player.GetHackingLevel(state.Balance);
+        var levelBefore = state.GetHackingLevel();
 
         state.Player.Money -= cost;
         state.Player.HackingExperience += experience;
         state.Activities.Advance(fixedStep, cost, experience);
 
-        var levelAfter = state.Player.GetHackingLevel(state.Balance);
+        var levelAfter = state.GetHackingLevel();
+        if (levelAfter > levelBefore)
+            Emit(new SkillLevelGained("hacking", levelBefore, levelAfter));
+    }
+
+    private void AdvanceFactionWork(TimeSpan fixedStep)
+    {
+        var faction = state.Content.FindFaction(state.Activities.FactionId);
+        if (faction is null)
+            throw new InvalidOperationException("The active faction definition is unavailable.");
+        if (!state.Factions.IsJoined(faction.Id))
+            throw new InvalidOperationException("The active faction work requires faction membership.");
+        if (state.Activities.WorkKind != FactionWorkKind.Hacking)
+            throw new InvalidOperationException("Only hacking faction work is supported.");
+
+        var modifiers = state.GetAugmentationModifiers();
+        var rates = FactionFormulas.CalculateWorkRates(
+            state.GetHackingLevel(),
+            state.Factions.GetFavor(faction.Id),
+            state.Activities.Mode,
+            state.Balance,
+            modifiers);
+        var seconds = fixedStep.TotalSeconds;
+        var experience = rates.HackingExperiencePerSecond * seconds;
+        var reputation = rates.ReputationPerSecond * seconds;
+        var levelBefore = state.GetHackingLevel();
+
+        state.Player.HackingExperience += experience;
+        state.Factions.AddReputation(faction.Id, reputation);
+        state.Activities.Advance(fixedStep, 0m, experience, reputation);
+
+        var levelAfter = state.GetHackingLevel();
         if (levelAfter > levelBefore)
             Emit(new SkillLevelGained("hacking", levelBefore, levelAfter));
     }
