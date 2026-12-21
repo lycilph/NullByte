@@ -33,4 +33,38 @@ public sealed class TerminalCommandParserTests
         Assert.Null(error);
         Assert.Empty(arguments);
     }
+
+    [Fact]
+    public void AnalyzeCompletion_WithQuotedArgumentAndFinalToken_ReturnsPrecedingTokensAndRawToken()
+    {
+        const string input = "write \"todo list.txt\" t";
+
+        var analysis = TerminalCommandParser.AnalyzeCompletion(input);
+
+        Assert.Equal(["write", "todo list.txt"], analysis.PrecedingTokens);
+        Assert.Equal("t", analysis.FinalToken);
+        Assert.Equal(input.Length - 1, analysis.FinalTokenStart);
+    }
+
+    [Fact]
+    public void AnalyzeCompletion_WithTrailingWhitespace_ReturnsEmptyFinalTokenAtEnd()
+    {
+        const string input = "connect ";
+
+        var analysis = TerminalCommandParser.AnalyzeCompletion(input);
+
+        Assert.Equal(["connect"], analysis.PrecedingTokens);
+        Assert.Equal(string.Empty, analysis.FinalToken);
+        Assert.Equal(input.Length, analysis.FinalTokenStart);
+    }
+
+    [Fact]
+    public void AnalyzeCompletion_WithEmptyInput_ReturnsNoTokens()
+    {
+        var analysis = TerminalCommandParser.AnalyzeCompletion(string.Empty);
+
+        Assert.Empty(analysis.PrecedingTokens);
+        Assert.Equal(string.Empty, analysis.FinalToken);
+        Assert.Equal(0, analysis.FinalTokenStart);
+    }
 }

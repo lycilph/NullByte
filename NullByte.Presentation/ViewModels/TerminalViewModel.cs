@@ -9,7 +9,6 @@ namespace NullByte.Presentation.ViewModels;
 public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 {
     private readonly ITerminal terminal;
-    private readonly IDispatcher dispatcher;
     private readonly TerminalCommandCatalog catalog;
     private readonly TerminalCompletionContext completionContext;
     private readonly IDisposable subscription;
@@ -46,7 +45,6 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(completionContext);
 
         this.terminal = terminal;
-        this.dispatcher = dispatcher;
         this.catalog = catalog;
         this.completionContext = completionContext;
 
@@ -71,7 +69,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         try
         {
             var originalInput = Input;
-            var analysis = TerminalCompletionTokenizer.Analyze(originalInput);
+            var analysis = TerminalCommandParser.AnalyzeCompletion(originalInput);
 
             IReadOnlyList<string> candidates;
             try
@@ -179,7 +177,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         if (!IsCompletionOpen || string.IsNullOrEmpty(candidate))
             return;
 
-        var analysis = TerminalCompletionTokenizer.Analyze(Input);
+        var analysis = TerminalCommandParser.AnalyzeCompletion(Input);
         var replacement = FormatCandidate(candidate);
         var updated = analysis.FinalToken.Length == 0
             ? Input + replacement

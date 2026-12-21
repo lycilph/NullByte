@@ -151,7 +151,10 @@ public partial class ShellWindow : Window
             }
 
             if (InputBox.CaretIndex != InputBox.Text.Length)
+            {
                 InputBox.CaretIndex = InputBox.Text.Length;
+                return;
+            }
 
             var handled = await terminal.CompleteAsync();
             if (handled)
