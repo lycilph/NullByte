@@ -70,6 +70,7 @@ public partial class TerminalSurface : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        UpdateCompletionPopup();
         ScrollOutputToEnd();
         var window = Window.GetWindow(this);
         if (!ReferenceEquals(window, hookedWindow))
@@ -86,11 +87,14 @@ public partial class TerminalSurface : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        if (CompletionPopup is not null)
+            CompletionPopup.IsOpen = false;
         UnhookWindow();
     }
 
     private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        UpdateCompletionPopup();
         if (e.NewValue is true)
             FocusActiveSurface();
     }
@@ -117,6 +121,7 @@ public partial class TerminalSurface : UserControl
         terminal = newTerminal;
         terminal.Lines.CollectionChanged += OnLinesChanged;
         terminal.PropertyChanged += OnTerminalPropertyChanged;
+        UpdateCompletionPopup();
     }
 
     private void UnhookTerminal()
@@ -127,6 +132,7 @@ public partial class TerminalSurface : UserControl
         terminal.Lines.CollectionChanged -= OnLinesChanged;
         terminal.PropertyChanged -= OnTerminalPropertyChanged;
         terminal = null;
+        UpdateCompletionPopup();
     }
 
     private void HookFocusedActivity(FocusedActivityViewModel? newFocusedActivity)
@@ -155,6 +161,9 @@ public partial class TerminalSurface : UserControl
 
     private void OnTerminalPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(TerminalViewModel.IsCompletionOpen))
+            UpdateCompletionPopup();
+
         if (e.PropertyName == nameof(TerminalViewModel.HighlightedCandidate))
         {
             if (terminal?.IsCompletionOpen == true && terminal.HighlightedCandidate is { } candidate)
@@ -178,6 +187,15 @@ public partial class TerminalSurface : UserControl
             if (InputBox.IsEnabled && InputBox.IsVisible && Window.GetWindow(this)?.IsActive == true)
                 InputBox.Focus();
         }));
+    }
+
+    private void UpdateCompletionPopup()
+    {
+        if (CompletionPopup is null)
+            return;
+        var shouldOpen = IsLoaded && IsVisible && terminal?.IsCompletionOpen == true;
+        if (CompletionPopup.IsOpen != shouldOpen)
+            CompletionPopup.IsOpen = shouldOpen;
     }
 
     private void ScrollCandidateIntoView(string candidate)
