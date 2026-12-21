@@ -99,6 +99,151 @@ public sealed class TerminalViewModelTests
         Assert.NotNull(entry);
     }
 
+    [Fact]
+    public async Task MoveHistory_AfterSubmittingCommands_CyclesWithoutWrappingAndReturnsToEmptyDraft()
+    {
+        var terminal = new FakeTerminal();
+        using var viewModel = CreateViewModel(terminal);
+        await SubmitAsync(viewModel, "status");
+        await SubmitAsync(viewModel, "scan");
+
+        viewModel.MoveHistory(-1);
+        Assert.Equal("scan", viewModel.Input);
+        viewModel.MoveHistory(-1);
+        Assert.Equal("status", viewModel.Input);
+        viewModel.MoveHistory(-1);
+        Assert.Equal("status", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal("scan", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal(string.Empty, viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal(string.Empty, viewModel.Input);
+    }
+
+    [Fact]
+    public async Task MoveHistory_WithDraftTypedBeforeRecall_DownBeyondNewestRestoresDraft()
+    {
+        var terminal = new FakeTerminal();
+        using var viewModel = CreateViewModel(terminal);
+        await SubmitAsync(viewModel, "status");
+        await SubmitAsync(viewModel, "scan");
+        viewModel.Input = "draft";
+
+        viewModel.MoveHistory(-1);
+        Assert.Equal("scan", viewModel.Input);
+        viewModel.Input = "edited";
+        viewModel.MoveHistory(-1);
+        Assert.Equal("status", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal("scan", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal("draft", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal("draft", viewModel.Input);
+
+        viewModel.MoveHistory(-1);
+        Assert.Equal("scan", viewModel.Input);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_WithCommands_RecordsHistoryAndSkipsOnlyConsecutiveDuplicates()
+    {
+        var terminal = new FakeTerminal();
+        using var viewModel = CreateViewModel(terminal);
+        await SubmitAsync(viewModel, "status");
+        await SubmitAsync(viewModel, "status");
+        await SubmitAsync(viewModel, "scan");
+        await SubmitAsync(viewModel, "status");
+
+        Assert.Equal(["status", "scan", "status"], terminal.History.Entries);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_WhenTerminalThrows_StillRecordsCommandForHistory()
+    {
+        var terminal = new FakeTerminal
+        {
+            ExecuteHandler = (_, _) => Task.FromException<IReadOnlyList<TerminalEntry>>(
+                new InvalidOperationException("boom"))
+        };
+        using var viewModel = CreateViewModel(terminal);
+        await SubmitAsync(viewModel, "explode");
+
+        viewModel.MoveHistory(-1);
+
+        Assert.Equal("explode", viewModel.Input);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_WithWhitespace_DoesNotRecordHistory()
+    {
+        var terminal = new FakeTerminal();
+        using var viewModel = CreateViewModel(terminal);
+        await SubmitAsync(viewModel, "   ");
+
+        Assert.Empty(terminal.History.Entries);
+    }
+
+    [Fact]
+    public void MoveHistory_WithNoHistory_LeavesCurrentInputUnchanged()
+    {
+        using var viewModel = CreateViewModel(new FakeTerminal());
+        viewModel.Input = "draft";
+
+        viewModel.MoveHistory(-1);
+        Assert.Equal("draft", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal("draft", viewModel.Input);
+    }
+
+    [Fact]
+    public async Task MoveHistory_AfterEditingRecalledCommand_ContinuesFromBrowsedPosition()
+    {
+        var terminal = new FakeTerminal();
+        using var viewModel = CreateViewModel(terminal);
+        await SubmitAsync(viewModel, "status");
+        await SubmitAsync(viewModel, "scan");
+        await SubmitAsync(viewModel, "pwd");
+
+        viewModel.MoveHistory(-1);
+        viewModel.MoveHistory(-1);
+        Assert.Equal("scan", viewModel.Input);
+
+        viewModel.Input = "edited";
+
+        viewModel.MoveHistory(-1);
+        Assert.Equal("status", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal("scan", viewModel.Input);
+    }
+
+    [Fact]
+    public async Task ClearInput_AfterBrowsingHistory_ClearsInputAndRestartsFromNewest()
+    {
+        var terminal = new FakeTerminal();
+        using var viewModel = CreateViewModel(terminal);
+        await SubmitAsync(viewModel, "status");
+        await SubmitAsync(viewModel, "scan");
+        viewModel.Input = "draft";
+        viewModel.MoveHistory(-1);
+        viewModel.MoveHistory(-1);
+
+        viewModel.ClearInput();
+
+        Assert.Equal(string.Empty, viewModel.Input);
+        viewModel.MoveHistory(-1);
+        Assert.Equal("scan", viewModel.Input);
+        viewModel.MoveHistory(1);
+        Assert.Equal(string.Empty, viewModel.Input);
+    }
+
+    private static async Task SubmitAsync(TerminalViewModel viewModel, string input)
+    {
+        viewModel.Input = input;
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+    }
+
     private static TerminalViewModel CreateViewModel(ITerminal terminal) =>
         new(
             terminal,

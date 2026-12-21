@@ -52,6 +52,20 @@ public sealed class CommandTerminalTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_NonWhitespaceInput_RecordsHistoryAndSkipsConsecutiveDuplicates()
+    {
+        using var runtime = CreateRuntime();
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
+
+        await terminal.ExecuteAsync("help", TestCancellation);
+        await terminal.ExecuteAsync("   ", TestCancellation);
+        await terminal.ExecuteAsync("unknown", TestCancellation);
+        await terminal.ExecuteAsync("help", TestCancellation);
+
+        Assert.Equal(["help", "unknown", "help"], terminal.History.Entries);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Exit_CancelsRunningScriptsBeforeRequestingApplicationShutdown()
     {
         using var runtime = CreateRuntime();

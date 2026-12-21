@@ -34,6 +34,8 @@ public sealed class CommandTerminal : ITerminal, IDisposable
 
     public TerminalCommandCatalog Catalog { get; }
 
+    public TerminalHistory History { get; } = new();
+
     public IObservable<TerminalEntry> Notifications { get; }
 
     public Task<IReadOnlyList<TerminalEntry>> ExecuteAsync(
@@ -42,6 +44,8 @@ public sealed class CommandTerminal : ITerminal, IDisposable
     {
         if (string.IsNullOrWhiteSpace(input))
             return Task.FromResult<IReadOnlyList<TerminalEntry>>([]);
+
+        History.Record(input);
 
         if (!TerminalCommandParser.TryTokenize(input, out var arguments, out var error))
             return Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error(error!)]);

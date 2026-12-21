@@ -164,16 +164,35 @@ public partial class ShellWindow : Window
 
         if (e.Key == Key.Escape)
         {
-            if (!terminal.IsCompletionOpen)
-                return;
-
-            terminal.CloseCompletion();
             e.Handled = true;
+            if (terminal.IsCompletionOpen)
+            {
+                terminal.CloseCompletion();
+                return;
+            }
+
+            terminal.ClearInput();
+            FocusInputAtEnd();
             return;
         }
 
         if (!terminal.IsCompletionOpen)
+        {
+            if (e.Key == Key.Up)
+            {
+                terminal.MoveHistory(-1);
+                e.Handled = true;
+                FocusInputAtEnd();
+            }
+            else if (e.Key == Key.Down)
+            {
+                terminal.MoveHistory(1);
+                e.Handled = true;
+                FocusInputAtEnd();
+            }
+
             return;
+        }
 
         switch (e.Key)
         {

@@ -54,6 +54,30 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<TerminalEntry> Lines { get; } = [];
 
+    public void MoveHistory(int delta)
+    {
+        var step = Math.Sign(delta);
+        if (step == 0)
+            return;
+
+        var recalled = step < 0
+            ? terminal.History.Previous(Input)
+            : terminal.History.Next();
+        if (recalled is null)
+            return;
+
+        InvalidatePendingCompletion();
+        CloseCompletionCore();
+        Input = recalled;
+    }
+
+    public void ClearInput()
+    {
+        CloseCompletion();
+        terminal.History.ResetNavigation();
+        Input = string.Empty;
+    }
+
     public void Dispose()
     {
         InvalidatePendingCompletion();
