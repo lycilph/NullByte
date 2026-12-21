@@ -8,6 +8,8 @@ public sealed class FakeTerminal : ITerminal
     private readonly Subject<TerminalEntry> notifications = new();
     private readonly List<string> executedInputs = [];
 
+    public TerminalHistory History { get; } = new();
+
     public IObservable<TerminalEntry> Notifications => notifications;
 
     public IReadOnlyList<string> ExecutedInputs => executedInputs;
@@ -20,6 +22,7 @@ public sealed class FakeTerminal : ITerminal
         CancellationToken cancellationToken = default)
     {
         executedInputs.Add(input);
+        History.Record(input);
         return ExecuteHandler(input, cancellationToken);
     }
 

@@ -298,6 +298,23 @@ public sealed class TerminalCompletionViewModelTests
     }
 
     [Fact]
+    public async Task ClearInput_WhenCompletionPopupIsOpen_ClosesPopupAndClearsInput()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+        using var viewModel = host.CreateViewModel();
+        viewModel.Input = string.Empty;
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.True(viewModel.IsCompletionOpen);
+
+        viewModel.ClearInput();
+
+        Assert.Equal(string.Empty, viewModel.Input);
+        Assert.False(viewModel.IsCompletionOpen);
+        Assert.Empty(viewModel.CompletionCandidates);
+        Assert.Null(viewModel.HighlightedCandidate);
+    }
+
+    [Fact]
     public async Task CompleteAsync_WhenInputChangesWhilePending_IgnoresStaleResult()
     {
         var provider = new PendingCompletionProvider();
