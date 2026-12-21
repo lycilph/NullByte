@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -21,6 +22,8 @@ public sealed class MatrixRainElement : FrameworkElement
     private static readonly Color DefaultRainColor = Color.FromRgb(0, 255, 94);
     private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(33);
     private static readonly TimeSpan MaxFrameDelta = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan SlowRenderThreshold = TimeSpan.FromMilliseconds(16);
+    private static readonly TimeSpan SlowFrameGapThreshold = TimeSpan.FromMilliseconds(66);
     private static readonly Typeface GlyphTypeface = new(
         new FontFamily("Consolas"),
         FontStyles.Normal,
@@ -67,6 +70,10 @@ public sealed class MatrixRainElement : FrameworkElement
     private double fieldHeight;
     private double cachedPixelsPerDip;
     private bool isRunning;
+    private bool isWarm;
+    private int brushVersion;
+    private int cacheMisses;
+    private Task? warmUpTask;
 
     public MatrixRainElement()
     {
@@ -93,6 +100,24 @@ public sealed class MatrixRainElement : FrameworkElement
     {
         get => (int)GetValue(StreamsPerColumnProperty);
         set => SetValue(StreamsPerColumnProperty, value);
+    }
+
+    /// <summary>True once the glyph cache has been fully pre-built for the current color and DPI.</summary>
+    public bool IsWarm => isWarm;
+
+    /// <summary>
+    /// Pre-builds and pre-formats every glyph/brush combination on a thread-pool thread, then merges the
+    /// result into the render cache on the calling (UI) thread. Never throws: on failure the lazy cache is used.
+    /// Call before <see cref="Start"/> so the first animated frames do not pay for font fallback and text formatting.
+    /// </summary>
+    public Task WarmUpAsync()
+    {
+        if (isWarm)
+            return Task.CompletedTask;
+        if (warmUpTask is { IsCompleted: false })
+            return warmUpTask;
+
+        return warmUpTask = WarmUpCoreAsync();
     }
 
     public void Start()
@@ -135,6 +160,19 @@ public sealed class MatrixRainElement : FrameworkElement
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
+        var started = Stopwatch.GetTimestamp();
+        RenderRain(drawingContext);
+        var elapsed = Stopwatch.GetElapsedTime(started);
+        if (elapsed > SlowRenderThreshold)
+        {
+            Trace.WriteLine(
+                $"[Rain] slow OnRender {elapsed.TotalMilliseconds:0.0} ms (cache {glyphCache.Count} entries, {cacheMisses} misses since last report, warm={isWarm})");
+            cacheMisses = 0;
+        }
+    }
+
+    private void RenderRain(DrawingContext drawingContext)
+    {
         drawingContext.DrawRectangle(
             Brushes.Black,
             null,
@@ -149,6 +187,7 @@ public sealed class MatrixRainElement : FrameworkElement
         {
             cachedPixelsPerDip = pixelsPerDip;
             glyphCache.Clear();
+            isWarm = false;
         }
 
         for (var columnIndex = 0; columnIndex < columns.Count; columnIndex++)
@@ -236,6 +275,8 @@ public sealed class MatrixRainElement : FrameworkElement
         var delta = now - lastRenderTime.Value;
         lastRenderTime = now;
         nextFrameTime = now + FrameInterval;
+        if (delta > SlowFrameGapThreshold)
+            Trace.WriteLine($"[Rain] frame gap {delta.TotalMilliseconds:0} ms");
         if (delta > MaxFrameDelta)
             delta = MaxFrameDelta;
 
@@ -307,6 +348,8 @@ public sealed class MatrixRainElement : FrameworkElement
         headBrush = CreateHeadBrush(color);
         trailBrushes = CreateTrailBrushes(color);
         glyphCache.Clear();
+        brushVersion++;
+        isWarm = false;
         InvalidateVisual();
     }
 
@@ -316,10 +359,75 @@ public sealed class MatrixRainElement : FrameworkElement
         if (glyphCache.TryGetValue(key, out var text))
             return text;
 
+        cacheMisses++;
         var brush = brushIndex == 0
             ? headBrush
             : trailBrushes[brushIndex - 1];
-        text = new FormattedText(
+        text = CreateGlyphText(glyph, brush, pixelsPerDip);
+        glyphCache[key] = text;
+        return text;
+    }
+
+    private async Task WarmUpCoreAsync()
+    {
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            var head = headBrush;
+            var trails = trailBrushes;
+            var version = brushVersion;
+
+            var table = await Task.Run(() => BuildGlyphTable(head, trails, pixelsPerDip));
+
+            // Back on the UI thread. Discard the result if the color changed while it was being built.
+            if (version != brushVersion)
+                return;
+
+            if (Math.Abs(pixelsPerDip - cachedPixelsPerDip) > 0.0001d)
+            {
+                cachedPixelsPerDip = pixelsPerDip;
+                glyphCache.Clear();
+            }
+
+            foreach (var (key, text) in table)
+                glyphCache.TryAdd(key, text);
+
+            isWarm = true;
+            Trace.WriteLine(
+                $"[Rain] glyph warm-up merged: {table.Count} entries, {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} ms since request");
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine($"[Rain] glyph warm-up failed, falling back to lazy cache: {exception.Message}");
+        }
+    }
+
+    private static Dictionary<(char Glyph, int BrushIndex), FormattedText> BuildGlyphTable(
+        SolidColorBrush head,
+        SolidColorBrush[] trails,
+        double pixelsPerDip)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var table = new Dictionary<(char Glyph, int BrushIndex), FormattedText>(
+            GlyphAlphabet.Length * (TrailBrushCount + 1));
+        foreach (var glyph in GlyphAlphabet)
+        {
+            for (var brushIndex = 0; brushIndex <= TrailBrushCount; brushIndex++)
+            {
+                var brush = brushIndex == 0 ? head : trails[brushIndex - 1];
+                table[(glyph, brushIndex)] = CreateGlyphText(glyph, brush, pixelsPerDip);
+            }
+        }
+
+        Trace.WriteLine(
+            $"[Rain] glyph table built off-thread: {table.Count} entries in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} ms");
+        return table;
+    }
+
+    private static FormattedText CreateGlyphText(char glyph, Brush brush, double pixelsPerDip)
+    {
+        var text = new FormattedText(
             glyph.ToString(),
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
@@ -327,7 +435,10 @@ public sealed class MatrixRainElement : FrameworkElement
             GlyphFontSize,
             brush,
             pixelsPerDip);
-        glyphCache[key] = text;
+
+        // FormattedText formats lazily; touching Width forces formatting (and font fallback) now
+        // instead of on the first frame that draws this glyph.
+        _ = text.Width;
         return text;
     }
 

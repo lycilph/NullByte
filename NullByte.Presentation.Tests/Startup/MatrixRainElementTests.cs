@@ -78,6 +78,37 @@ public sealed class MatrixRainElementTests
         Assert.Equal(configured, actual);
     }
 
+    [Fact]
+    public void WarmUpAsync_Default_CompletesAndMarksElementWarm()
+    {
+        var (before, after) = RunOnStaThread(() =>
+        {
+            var rain = new MatrixRainElement();
+            var wasWarm = rain.IsWarm;
+            rain.WarmUpAsync().GetAwaiter().GetResult();
+            return (wasWarm, rain.IsWarm);
+        });
+
+        Assert.False(before);
+        Assert.True(after);
+    }
+
+    [Fact]
+    public void WarmUpAsync_AfterColorChange_NeedsWarmingAgain()
+    {
+        var (afterFirst, afterColorChange) = RunOnStaThread(() =>
+        {
+            var rain = new MatrixRainElement();
+            rain.WarmUpAsync().GetAwaiter().GetResult();
+            var warm = rain.IsWarm;
+            rain.RainColor = Color.FromRgb(0, 180, 255);
+            return (warm, rain.IsWarm);
+        });
+
+        Assert.True(afterFirst);
+        Assert.False(afterColorChange);
+    }
+
     private static T RunOnStaThread<T>(Func<T> action)
     {
         T? result = default;
