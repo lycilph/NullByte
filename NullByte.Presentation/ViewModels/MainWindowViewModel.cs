@@ -29,6 +29,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public partial OperationsViewModel? Operations { get; set; }
 
     [ObservableProperty]
+    public partial FocusedActivityViewModel? FocusedActivity { get; set; }
+
+    [ObservableProperty]
     public partial TerminalViewModel? Terminal { get; set; }
 
     public void AttachGame(
@@ -48,13 +51,30 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         subscriptions.Add(Status);
         Operations = new OperationsViewModel(game, dispatcher);
         subscriptions.Add(Operations);
+        FocusedActivity = new FocusedActivityViewModel(game, dispatcher);
+        FocusedActivity.BlockingChanged += OnFocusedActivityBlockingChanged;
+        subscriptions.Add(FocusedActivity);
         Terminal = new TerminalViewModel(
             terminal,
             dispatcher,
             catalog,
-            new TerminalCompletionContext(game, saveService));
+            new TerminalCompletionContext(game, saveService))
+        {
+            IsBlocked = FocusedActivity.IsBlocking
+        };
         subscriptions.Add(Terminal);
     }
 
-    public void Dispose() => subscriptions.Dispose();
+    public void Dispose()
+    {
+        if (FocusedActivity is not null)
+            FocusedActivity.BlockingChanged -= OnFocusedActivityBlockingChanged;
+        subscriptions.Dispose();
+    }
+
+    private void OnFocusedActivityBlockingChanged(bool blocked)
+    {
+        if (Terminal is not null)
+            Terminal.IsBlocked = blocked;
+    }
 }

@@ -1,5 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
@@ -25,6 +26,7 @@ internal sealed class GameState
         if (setup.StartingDirectory.Length > 0)
             Files.CreateDirectory(setup.HomeHostname, setup.StartingDirectory);
         Operations = new OperationsState();
+        Activities = new ActivityState();
         Progression = new ProgressionState();
         foreach (var unlockId in setup.InitialUnlocks)
             Progression.Grant(ProgressionScope.Run, unlockId);
@@ -46,6 +48,8 @@ internal sealed class GameState
         Files = new FileSystemState();
         Files.Restore(snapshot.Directories, snapshot.Files);
         Operations = new OperationsState();
+        Activities = new ActivityState();
+        Activities.Restore(snapshot.Activity);
         Progression = new ProgressionState();
         Progression.Restore(snapshot.Progression);
         Random = new DeterministicRandom(snapshot.RandomState);
@@ -65,6 +69,8 @@ internal sealed class GameState
 
     public OperationsState Operations { get; }
 
+    public ActivityState Activities { get; }
+
     public ProgressionState Progression { get; }
 
     public DeterministicRandom Random { get; }
@@ -82,6 +88,7 @@ internal sealed class GameState
         Servers = Network.Capture(),
         Files = Files.CaptureFiles(),
         Directories = Files.CaptureDirectories(),
+        Activity = Activities.Capture(),
         Progression = Progression.Capture()
     };
 }

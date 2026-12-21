@@ -74,6 +74,7 @@ public sealed class TerminalCommandCatalog
         var system = new SystemCommands(game, scripts, exitApplication);
         var network = new NetworkCommands(game);
         var hacking = new HackingCommands(game);
+        var activities = new ActivityCommands(game);
         var files = new FileCommands(game);
         var script = new ScriptCommands(game, scripts);
         var narrative = new NarrativeCommands(game);
@@ -85,6 +86,7 @@ public sealed class TerminalCommandCatalog
         descriptors.AddRange(system.CreateDescriptors(() => catalog.RenderHelp()));
         descriptors.AddRange(network.CreateDescriptors(components));
         descriptors.AddRange(hacking.CreateDescriptors(components));
+        descriptors.AddRange(activities.CreateDescriptors(components));
         descriptors.AddRange(files.CreateDescriptors(components));
         descriptors.AddRange(script.CreateDescriptors(components));
         descriptors.AddRange(narrative.CreateDescriptors());

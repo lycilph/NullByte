@@ -23,6 +23,12 @@ public sealed class FakeGame : IGame
 
     public GameClock Clock { get; set; } = GameClock.Start;
 
+    public List<(object Command, Actor Actor)> SentCommands { get; } = [];
+
+    public Func<object, Actor, Task<object?>>? SendHandler { get; set; }
+
+    public Func<object, object?>? QueryHandler { get; set; }
+
     public void Publish(GameView view, GameClock? clock = null)
     {
         Current = view;
@@ -31,25 +37,37 @@ public sealed class FakeGame : IGame
         views.OnNext(view);
     }
 
-    public Task<CommandResult<TResult>> SendAsync<TResult>(
+    public async Task<CommandResult<TResult>> SendAsync<TResult>(
         ICommand<TResult> command,
         Actor actor,
-        CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+        CancellationToken cancellationToken = default)
+    {
+        SentCommands.Add((command, actor));
+        if (SendHandler is null)
+            throw new NotSupportedException();
+        var result = await SendHandler(command, actor);
+        return (CommandResult<TResult>)result!;
+    }
 
     public Task<TResult> QueryAsync<TResult>(
         IQuery<TResult> query,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default)
+    {
+        if (QueryHandler?.Invoke(query) is TResult result)
+            return Task.FromResult(result);
         throw new NotSupportedException();
+    }
 
     public static GameView CreateView(
         PlayerView? player = null,
         ImmutableArray<OperationView> operations = default,
         ImmutableArray<NarrativeEntryView> narrative = default,
-        ImmutableArray<string> unlocked = default) =>
+        ImmutableArray<string> unlocked = default,
+        ActivityView? activity = null) =>
         new(
             player ?? new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
             new OperationsView(operations.IsDefault ? [] : operations),
             new ProgressionView(unlocked.IsDefault ? [] : unlocked),
-            new NarrativeView(narrative.IsDefault ? [] : narrative));
+            new NarrativeView(narrative.IsDefault ? [] : narrative),
+            activity);
 }

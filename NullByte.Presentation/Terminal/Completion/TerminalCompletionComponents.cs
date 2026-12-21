@@ -22,6 +22,12 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider SaveSlots { get; } =
         new SaveSlotCompletionProvider();
 
+    public ITerminalCompletionProvider StudyCourses { get; } =
+        new StudyCourseCompletionProvider();
+
+    public ITerminalCompletionProvider StudyFacilities { get; } =
+        new StudyFacilityCompletionProvider();
+
     public ITerminalCompletionProvider RmOptions { get; } =
         new StaticCompletionProvider(["-r", "--recursive"]);
 

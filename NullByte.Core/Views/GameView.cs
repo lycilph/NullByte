@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
@@ -8,7 +9,8 @@ public sealed record GameView(
     PlayerView Player,
     OperationsView Operations,
     ProgressionView Progression,
-    NarrativeView Narrative);
+    NarrativeView Narrative,
+    ActivityView? Activity = null);
 
 public sealed record ProgressionView(ImmutableArray<string> Unlocked);
 
@@ -40,3 +42,12 @@ public sealed record OperationView(
     TimeSpan Elapsed,
     TimeSpan Duration,
     double Progress);
+
+public sealed record ActivityView(
+    ActivityKind Kind,
+    string CourseId,
+    string FacilityId,
+    ActivityMode Mode,
+    TimeSpan Elapsed,
+    decimal MoneySpent,
+    double HackingExperienceGained);

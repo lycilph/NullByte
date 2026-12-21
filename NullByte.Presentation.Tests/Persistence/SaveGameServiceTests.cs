@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
@@ -55,7 +56,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 2", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 3", json, StringComparison.Ordinal);
         Assert.Contains("\"hackingExperience\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -81,6 +82,42 @@ public sealed class SaveGameServiceTests
                 TestCancellation);
             Assert.NotNull(file);
             Assert.Equal("alpha", file.Content);
+        }
+        finally
+        {
+            (loadedGame as IDisposable)?.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task SaveGameService_SaveThenLoad_ActiveStudyRoundTripsModeAndActivity()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        Assert.True((await original.SendAsync(new EarnMoneyCommand(100m), Actor.Terminal, TestCancellation)).IsSuccess);
+        Assert.True((await original.SendAsync(
+            new StartStudyCommand("algorithms", Mode: ActivityMode.Background),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        var savedSnapshot = await original.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        await service.SaveAsync(original, "study", TestCancellation);
+
+        var json = await File.ReadAllTextAsync(Path.Combine(directory.Path, "study.json"), TestCancellation);
+        Assert.Contains("\"activity\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"background\"", json, StringComparison.Ordinal);
+        var loadedGame = await service.LoadAsync("study", TestCancellation);
+        try
+        {
+            var loaded = (GameRuntime)loadedGame;
+            Assert.Equal(savedSnapshot.Activity!.Kind, loaded.Current.Activity!.Kind);
+            Assert.Equal(savedSnapshot.Activity.CourseId, loaded.Current.Activity.CourseId);
+            Assert.Equal(savedSnapshot.Activity.FacilityId, loaded.Current.Activity.FacilityId);
+            Assert.Equal(ActivityMode.Background, loaded.Current.Activity.Mode);
+            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+            AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
         }
         finally
         {
@@ -265,5 +302,6 @@ public sealed class SaveGameServiceTests
             actual.Progression.RunUnlocks.ToArray());
         Assert.Equal(expected.Progression.NextEntryId, actual.Progression.NextEntryId);
         Assert.Equal(expected.Progression.Entries.ToArray(), actual.Progression.Entries.ToArray());
+        Assert.Equal(expected.Activity, actual.Activity);
     }
 }

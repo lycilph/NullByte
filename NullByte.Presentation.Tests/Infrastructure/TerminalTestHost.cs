@@ -46,10 +46,11 @@ internal sealed class TerminalTestHost : IDisposable
         bool useSession = false,
         ISaveGameService? saves = null,
         GameLoopOptions? loopOptions = null,
-        Action? exitApplication = null)
+        Action? exitApplication = null,
+        GameSetup? setup = null)
     {
         time ??= new FakeTimeProvider();
-        var setup = GameSetup.Starter with
+        setup ??= GameSetup.Starter with
         {
             RandomSeed = 0,
             InitialUnlocks = connectUnlocked ? [UnlockIds.RemoteConnect] : []

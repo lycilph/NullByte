@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Views;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
@@ -24,6 +25,7 @@ public sealed class MainWindowViewModelTests
 
         Assert.NotNull(viewModel.Status);
         Assert.NotNull(viewModel.Operations);
+        Assert.NotNull(viewModel.FocusedActivity);
         Assert.NotNull(viewModel.Terminal);
         Assert.Single(viewModel.Terminal!.Lines);
 
@@ -32,6 +34,57 @@ public sealed class MainWindowViewModelTests
 
         terminal.PublishNotification(new TerminalEntry("hello", TerminalEntryKind.Output));
         Assert.Contains(viewModel.Terminal.Lines, line => line.Text == "hello");
+    }
+
+    [Fact]
+    public void AttachGame_FocusedActivityView_TogglesTerminalBlocking()
+    {
+        var game = new FakeGame();
+        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
+        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
+        Assert.False(viewModel.Terminal!.IsBlocked);
+        Assert.True(viewModel.Terminal.IsInputEnabled);
+
+        var activity = new ActivityView(
+            ActivityKind.Study,
+            "computer-science",
+            "rothman-university",
+            ActivityMode.Focused,
+            TimeSpan.Zero,
+            0m,
+            0d);
+        game.Publish(FakeGame.CreateView(activity: activity));
+
+        Assert.True(viewModel.FocusedActivity!.IsBlocking);
+        Assert.True(viewModel.Terminal.IsBlocked);
+        Assert.False(viewModel.Terminal.IsInputEnabled);
+
+        game.Publish(FakeGame.CreateView(activity: activity with { Mode = ActivityMode.Background }));
+
+        Assert.False(viewModel.FocusedActivity.IsBlocking);
+        Assert.False(viewModel.Terminal.IsBlocked);
+        Assert.True(viewModel.Terminal.IsInputEnabled);
+    }
+
+    [Fact]
+    public void AttachGame_FocusedActivityAlreadyCurrent_BlocksTerminalImmediately()
+    {
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(activity: new ActivityView(
+            ActivityKind.Study,
+            "computer-science",
+            "rothman-university",
+            ActivityMode.Focused,
+            TimeSpan.Zero,
+            0m,
+            0d)));
+        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
+
+        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
+
+        Assert.True(viewModel.FocusedActivity!.IsBlocking);
+        Assert.True(viewModel.Terminal!.IsBlocked);
+        Assert.False(viewModel.Terminal.IsInputEnabled);
     }
 
     [Fact]

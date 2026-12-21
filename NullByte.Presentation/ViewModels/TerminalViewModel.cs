@@ -23,6 +23,10 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     public partial bool IsSubmitting { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInputEnabled))]
+    public partial bool IsBlocked { get; set; }
+
+    [ObservableProperty]
     public partial bool IsCompletionOpen { get; set; }
 
     [ObservableProperty]
@@ -31,7 +35,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string? HighlightedCandidate { get; set; }
 
-    public bool IsInputEnabled => !IsSubmitting;
+    public bool IsInputEnabled => !IsSubmitting && !IsBlocked;
 
     public TerminalViewModel(
         ITerminal terminal,
@@ -56,6 +60,9 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public void MoveHistory(int delta)
     {
+        if (IsBlocked)
+            return;
+
         var step = Math.Sign(delta);
         if (step == 0)
             return;
@@ -73,6 +80,8 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public void ClearInput()
     {
+        if (IsBlocked)
+            return;
         CloseCompletion();
         terminal.History.ResetNavigation();
         Input = string.Empty;
@@ -86,6 +95,9 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public async Task<bool> CompleteAsync()
     {
+        if (IsBlocked)
+            return false;
+
         InvalidatePendingCompletion();
         var version = completionVersion;
         var cancellation = new CancellationTokenSource();
@@ -171,7 +183,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public void MoveCompletionHighlight(int delta)
     {
-        if (!IsCompletionOpen || CompletionCandidates.Count == 0 || HighlightedCandidate is null)
+        if (IsBlocked || !IsCompletionOpen || CompletionCandidates.Count == 0 || HighlightedCandidate is null)
             return;
 
         var currentIndex = 0;
@@ -190,7 +202,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public void AcceptHighlightedCompletion()
     {
-        if (!IsCompletionOpen || HighlightedCandidate is null)
+        if (IsBlocked || !IsCompletionOpen || HighlightedCandidate is null)
             return;
 
         AcceptCompletion(HighlightedCandidate);
@@ -198,7 +210,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public void AcceptCompletion(string candidate)
     {
-        if (!IsCompletionOpen || string.IsNullOrEmpty(candidate))
+        if (IsBlocked || !IsCompletionOpen || string.IsNullOrEmpty(candidate))
             return;
 
         var analysis = TerminalCommandParser.AnalyzeCompletion(Input);
@@ -217,9 +229,19 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         CloseCompletionCore();
     }
 
+    partial void OnIsBlockedChanged(bool value)
+    {
+        if (!value)
+            return;
+        InvalidatePendingCompletion();
+        CloseCompletionCore();
+    }
+
     [RelayCommand]
     private async Task SubmitAsync()
     {
+        if (IsBlocked)
+            return;
         InvalidatePendingCompletion();
         CloseCompletionCore();
 
