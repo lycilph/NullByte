@@ -65,11 +65,13 @@
 
         <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}">
             <Grid>
-                <views:EnhancedWorkspaceView x:Name="WorkspaceView"
-                                             Visibility="{Binding IsWorkspacePage, Converter={StaticResource BoolToVisibilityConverter}}"
-                                             DataContext="{Binding Workspace}" />
-                <views:EnhancedSettingsView Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}"
-                                            DataContext="{Binding Settings}" />
+                <Grid Visibility="{Binding IsWorkspacePage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedWorkspaceView x:Name="WorkspaceView"
+                                                 DataContext="{Binding Workspace}" />
+                </Grid>
+                <Grid Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedSettingsView DataContext="{Binding Settings}" />
+                </Grid>
             </Grid>
         </Border>
 
