@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Views;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
@@ -58,6 +59,37 @@ public sealed class EnhancedShellViewModelTests
             shell.ShowWorkspaceCommand.Execute(null);
             Assert.Equal(EnhancedPage.Workspace, shell.SelectedPage);
             Assert.True(shell.IsWorkspacePage);
+        }
+        finally
+        {
+            foreach (var disposable in disposables)
+                disposable.Dispose();
+        }
+    }
+
+    [Fact]
+    public void FocusedActivity_WhenBlocking_DisablesSettingsAndReturnsToWorkspace()
+    {
+        using var directory = new TemporaryDirectory();
+        var (shell, game, _, disposables) = Create(directory);
+        try
+        {
+            shell.ShowSettingsCommand.Execute(null);
+            Assert.True(shell.IsSettingsPage);
+
+            game.Publish(FakeGame.CreateView(activity: new ActivityView(
+                ActivityKind.Study,
+                "algorithms",
+                "rothman-university",
+                ActivityMode.Focused,
+                TimeSpan.Zero,
+                0m,
+                0d)));
+
+            Assert.True(shell.IsWorkspacePage);
+            Assert.False(shell.IsSettingsPage);
+            Assert.False(shell.CanOpenSettings);
+            Assert.False(shell.ShowSettingsCommand.CanExecute(null));
         }
         finally
         {

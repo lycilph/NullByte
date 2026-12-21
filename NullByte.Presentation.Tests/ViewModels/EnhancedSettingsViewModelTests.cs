@@ -88,10 +88,19 @@ public sealed class EnhancedSettingsViewModelTests
         selection.SelectHandler = _ => pending.Task;
         using var viewModel = new EnhancedSettingsViewModel(selection);
 
+        var changedProperties = new List<string>();
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is not null)
+                changedProperties.Add(args.PropertyName);
+        };
+
         var command = viewModel.SelectEnhancedCommand.ExecuteAsync(null);
         Assert.True(viewModel.IsBusy);
         Assert.False(viewModel.SelectBlueCommand.CanExecute(null));
         Assert.False(viewModel.SelectEnhancedCommand.CanExecute(null));
+        Assert.Contains(nameof(EnhancedSettingsViewModel.IsBlueOptionEnabled), changedProperties);
+        Assert.Contains(nameof(EnhancedSettingsViewModel.IsEnhancedOptionEnabled), changedProperties);
 
         selection.EffectiveInterface = InterfaceKind.Enhanced;
         pending.SetResult(InterfaceSelectionResult.Success());

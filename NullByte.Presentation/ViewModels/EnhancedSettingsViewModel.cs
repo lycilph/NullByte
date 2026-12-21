@@ -48,7 +48,12 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         selection.Changed -= OnSelectionChanged;
     }
 
-    partial void OnIsBusyChanged(bool value) => RefreshCommands();
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsBlueOptionEnabled));
+        OnPropertyChanged(nameof(IsEnhancedOptionEnabled));
+        RefreshCommands();
+    }
 
     [RelayCommand(CanExecute = nameof(CanSelectBlue))]
     private Task SelectBlueAsync() => SelectAsync(InterfaceKind.Blue);

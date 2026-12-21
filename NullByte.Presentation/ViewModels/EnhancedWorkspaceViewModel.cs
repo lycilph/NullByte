@@ -32,6 +32,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         Journal = new EnhancedJournalViewModel(game, dispatcher);
         HasUnseenJournalEntries = Journal.HasUnseenEntries;
         Journal.PropertyChanged += OnJournalPropertyChanged;
+        FocusedActivity.PropertyChanged += OnFocusedActivityPropertyChanged;
         subscription = game.Views.Subscribe(_ => dispatcher.Post(UpdateElapsed));
         UpdateElapsed();
     }
@@ -48,6 +49,8 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
 
     public bool IsJournalTabActive => !IsTerminalTabActive;
 
+    public bool CanSwitchTabs => !FocusedActivity.IsBlocking;
+
     [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00";
 
@@ -60,13 +63,14 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
             return;
         subscription.Dispose();
         Journal.PropertyChanged -= OnJournalPropertyChanged;
+        FocusedActivity.PropertyChanged -= OnFocusedActivityPropertyChanged;
         Journal.Dispose();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchTabs))]
     private void ShowTerminalTab() => IsTerminalTabActive = true;
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchTabs))]
     private async Task ShowJournalTabAsync()
     {
         IsTerminalTabActive = false;
@@ -84,6 +88,17 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
     {
         if (e.PropertyName == nameof(EnhancedJournalViewModel.HasUnseenEntries))
             HasUnseenJournalEntries = Journal.HasUnseenEntries;
+    }
+
+    private void OnFocusedActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(FocusedActivityViewModel.IsBlocking))
+            return;
+        if (FocusedActivity.IsBlocking && !IsTerminalTabActive)
+            IsTerminalTabActive = true;
+        OnPropertyChanged(nameof(CanSwitchTabs));
+        ShowTerminalTabCommand.NotifyCanExecuteChanged();
+        ShowJournalTabCommand.NotifyCanExecuteChanged();
     }
 
     private static string FormatElapsed(TimeSpan elapsed) =>

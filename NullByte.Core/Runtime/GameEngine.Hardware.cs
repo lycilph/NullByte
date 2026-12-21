@@ -35,7 +35,7 @@ internal sealed partial class GameEngine
                     "hardware-already-owned",
                     $"You already own {definition.Name}.");
             case HardwareAvailability.MissingPrerequisites:
-                var missing = definition.Prerequisites
+                var missing = (definition.Prerequisites.IsDefaultOrEmpty ? [] : definition.Prerequisites)
                     .Where(prerequisite => !state.Hardware.IsOwned(prerequisite))
                     .Select(prerequisite => state.Content.FindHardware(prerequisite)?.Name ?? prerequisite);
                 return CommandResult<HardwarePurchaseResult>.Rejected(

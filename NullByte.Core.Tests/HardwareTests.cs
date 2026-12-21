@@ -537,5 +537,38 @@ public sealed class HardwareTests
         Assert.ThrowsAny<ArgumentException>(() => TestGame.CreateEngine(setup));
     }
 
+    [Fact]
+    public void GetHardwareCatalogQuery_DefinitionWithDefaultPrerequisites_IsAvailableAndPurchasable()
+    {
+        const string defaultPrerequisiteHardwareId = "default-prerequisites";
+        var content = GameContent.Starter with
+        {
+            Hardware =
+            [
+                new HardwareDefinition(
+                    defaultPrerequisiteHardwareId,
+                    "Default Prerequisites",
+                    "A hardware definition using the default prerequisite collection.",
+                    25m,
+                    HardwareOwnershipScope.Run,
+                    default,
+                    [new UnlockPresentationEffect("presentation.default-prerequisites")])
+            ]
+        };
+        var setup = GameSetup.Starter with { RandomSeed = 42, Content = content };
+        var engine = TestGame.CreateEngine(setup);
+        ExecuteSuccess(engine, new EarnMoneyCommand(25m), Actor.Terminal);
+        engine.Commit();
+
+        var catalog = engine.ExecuteQuery(new GetHardwareCatalogQuery());
+        var offer = Assert.Single(catalog.Offers);
+        Assert.Empty(offer.Prerequisites);
+        Assert.Equal(HardwareAvailability.Available, offer.Availability);
+
+        ExecuteSuccess(engine, new PurchaseHardwareCommand(defaultPrerequisiteHardwareId), Actor.Terminal);
+        var publication = engine.Commit();
+        Assert.Equal([defaultPrerequisiteHardwareId], publication.View.Hardware!.OwnedHardwareIds);
+    }
+
     private sealed record UnsupportedHardwareEffect : HardwareEffect;
 }

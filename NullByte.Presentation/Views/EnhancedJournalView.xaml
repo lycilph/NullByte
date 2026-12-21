@@ -25,7 +25,7 @@
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource AccentBrush}"
                            VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Entries.Count, StringFormat={}{0} entries}"
+                <TextBlock Text="{Binding EntryCount, StringFormat={}{0} entries}"
                            HorizontalAlignment="Right"
                            FontFamily="Consolas"
                            FontSize="11"
@@ -38,7 +38,7 @@
                     <Style TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
                         <Setter Property="Visibility" Value="Visible" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Entries.Count}" Value="0">
+                            <DataTrigger Binding="{Binding EntryCount}" Value="0">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -100,7 +100,7 @@
                     <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Entries.Count}" Value="0">
+                            <DataTrigger Binding="{Binding EntryCount}" Value="0">
                                 <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
                         </Style.Triggers>

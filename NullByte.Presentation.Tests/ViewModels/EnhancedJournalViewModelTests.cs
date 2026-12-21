@@ -77,6 +77,24 @@ public sealed class EnhancedJournalViewModelTests
     }
 
     [Fact]
+    public void EntryCount_WhenNarrativeUpdates_TracksEntryTotalForViewBindings()
+    {
+        var game = new FakeGame();
+        using var viewModel = new EnhancedJournalViewModel(game, new ImmediateDispatcher());
+        Assert.Equal(0, viewModel.EntryCount);
+
+        game.Publish(FakeGame.CreateView(narrative:
+        [
+            new NarrativeEntryView(1, "entries.first", "First entry.", ProgressionScope.Permanent, false),
+            new NarrativeEntryView(2, "entries.second", "Second entry.", ProgressionScope.Run, true)
+        ]));
+        Assert.Equal(2, viewModel.EntryCount);
+
+        game.Publish(FakeGame.CreateView(narrative: []));
+        Assert.Equal(0, viewModel.EntryCount);
+    }
+
+    [Fact]
     public async Task MarkSeenAsync_WhenRejected_ReportsStatus()
     {
         var game = new FakeGame();

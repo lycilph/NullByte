@@ -24,6 +24,9 @@ public sealed partial class EnhancedJournalViewModel : ObservableObject, IDispos
     public partial IReadOnlyList<EnhancedJournalEntry> Entries { get; set; } = [];
 
     [ObservableProperty]
+    public partial int EntryCount { get; set; }
+
+    [ObservableProperty]
     public partial bool HasUnseenEntries { get; set; }
 
     [ObservableProperty]
@@ -104,6 +107,7 @@ public sealed partial class EnhancedJournalViewModel : ObservableObject, IDispos
                     entry.Scope,
                     !entry.Seen))
                 .ToArray();
+        EntryCount = Entries.Count;
         HasUnseenEntries = Entries.Any(entry => entry.IsUnseen);
     }
 

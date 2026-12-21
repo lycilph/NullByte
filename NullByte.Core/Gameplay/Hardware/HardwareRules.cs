@@ -21,7 +21,8 @@ internal static class HardwareRules
     {
         if (hardware.IsOwned(definition.Id))
             return HardwareAvailability.AlreadyOwned;
-        if (definition.Prerequisites.Any(prerequisite => !hardware.IsOwned(prerequisite)))
+        if (!definition.Prerequisites.IsDefaultOrEmpty &&
+            definition.Prerequisites.Any(prerequisite => !hardware.IsOwned(prerequisite)))
             return HardwareAvailability.MissingPrerequisites;
         return money < definition.Price
             ? HardwareAvailability.InsufficientFunds

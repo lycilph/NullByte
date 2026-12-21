@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Views;
 using NullByte.Presentation.Terminal;
@@ -79,6 +80,33 @@ public sealed class EnhancedWorkspaceViewModelTests
         workspace.ShowTerminalTabCommand.Execute(null);
         Assert.True(workspace.IsTerminalTabActive);
         Assert.False(workspace.IsJournalTabActive);
+    }
+
+    [Fact]
+    public async Task FocusedActivity_WhenBlocking_DisablesTabSwitchingAndReturnsToTerminalTab()
+    {
+        var game = new FakeGame();
+        var (workspace, terminal, focused) = Create(game);
+        using var _ = workspace;
+        using var _terminal = terminal;
+        using var _focused = focused;
+        await workspace.ShowJournalTabCommand.ExecuteAsync(null);
+        Assert.True(workspace.IsJournalTabActive);
+
+        game.Publish(FakeGame.CreateView(activity: new ActivityView(
+            ActivityKind.Study,
+            "algorithms",
+            "rothman-university",
+            ActivityMode.Focused,
+            TimeSpan.Zero,
+            0m,
+            0d)));
+
+        Assert.True(workspace.IsTerminalTabActive);
+        Assert.False(workspace.IsJournalTabActive);
+        Assert.False(workspace.CanSwitchTabs);
+        Assert.False(workspace.ShowJournalTabCommand.CanExecute(null));
+        Assert.False(workspace.ShowTerminalTabCommand.CanExecute(null));
     }
 
     [Fact]

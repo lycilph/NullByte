@@ -4,6 +4,7 @@ using NullByte.Core.Contracts;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Persistence;
+using System.ComponentModel;
 
 namespace NullByte.Presentation.ViewModels;
 
@@ -15,6 +16,8 @@ public enum EnhancedPage
 
 public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposable
 {
+    private readonly FocusedActivityViewModel focusedActivity;
+
     public EnhancedShellViewModel(
         IGame game,
         TerminalViewModel terminal,
@@ -29,9 +32,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ArgumentNullException.ThrowIfNull(interfaces);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
+        this.focusedActivity = focusedActivity;
         Workspace = new EnhancedWorkspaceViewModel(game, terminal, focusedActivity, dispatcher);
         Stats = new EnhancedStatsViewModel(game, dispatcher, saves);
         Settings = new EnhancedSettingsViewModel(interfaces);
+        focusedActivity.PropertyChanged += OnFocusedActivityPropertyChanged;
     }
 
     public EnhancedWorkspaceViewModel Workspace { get; }
@@ -49,8 +54,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public bool IsSettingsPage => SelectedPage == EnhancedPage.Settings;
 
+    public bool CanOpenSettings => !focusedActivity.IsBlocking;
+
     public void Dispose()
     {
+        focusedActivity.PropertyChanged -= OnFocusedActivityPropertyChanged;
         Workspace.Dispose();
         Stats.Dispose();
         Settings.Dispose();
@@ -59,6 +67,16 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [RelayCommand]
     private void ShowWorkspace() => SelectedPage = EnhancedPage.Workspace;
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpenSettings))]
     private void ShowSettings() => SelectedPage = EnhancedPage.Settings;
+
+    private void OnFocusedActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(FocusedActivityViewModel.IsBlocking))
+            return;
+        if (focusedActivity.IsBlocking && SelectedPage == EnhancedPage.Settings)
+            SelectedPage = EnhancedPage.Workspace;
+        OnPropertyChanged(nameof(CanOpenSettings));
+        ShowSettingsCommand.NotifyCanExecuteChanged();
+    }
 }
