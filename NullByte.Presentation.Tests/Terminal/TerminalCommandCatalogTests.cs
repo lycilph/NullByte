@@ -18,7 +18,7 @@ public sealed class TerminalCommandCatalogTests
                 "help", "exit", "status", "scan", "connect", "home", "hack", "cancel", "ops",
                 "study", "focus", "activity", "stop",
                 "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal",
-                "factions", "augmentations", "install",
+                "factions", "augmentations", "install", "hardware", "interface",
                 "save", "load", "speed", "pause", "resume"
             ],
             host.Catalog.Commands.Select(command => command.Name));
@@ -59,6 +59,8 @@ public sealed class TerminalCommandCatalogTests
                 "  factions             Show factions, invitations and standing",
                 "  augmentations        List installed, queued and available augmentations",
                 "  install              Install queued augmentations and start a new run",
+                "  hardware [buy <hardware>] List hardware upgrades or purchase one",
+                "  interface [blue|enhanced] List or switch the presentation interface",
                 "  save [slot]          Save the game to a slot (default: default)",
                 "  load [slot]          Load the game from a slot (default: default)",
                 "  speed <multiplier>   Set simulation speed (0.1 to 100)",

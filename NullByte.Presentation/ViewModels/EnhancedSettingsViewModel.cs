@@ -1,0 +1,108 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NullByte.Presentation.Interface;
+using NullByte.Presentation.Settings;
+
+namespace NullByte.Presentation.ViewModels;
+
+public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDisposable
+{
+    private readonly IInterfaceSelection selection;
+    private int disposed;
+
+    [ObservableProperty]
+    public partial bool IsBusy { get; set; }
+
+    [ObservableProperty]
+    public partial string Status { get; set; } = string.Empty;
+
+    public EnhancedSettingsViewModel(IInterfaceSelection selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        this.selection = selection;
+        selection.Changed += OnSelectionChanged;
+    }
+
+    public bool IsBlueSelected => selection.EffectiveInterface == InterfaceKind.Blue;
+
+    public bool IsEnhancedSelected => selection.EffectiveInterface == InterfaceKind.Enhanced;
+
+    public bool IsEnhancedUnlocked => selection.IsEnhancedUnlocked;
+
+    public string EnhancedLockHint => IsEnhancedUnlocked
+        ? string.Empty
+        : "Requires the Kestrel-IX cyberdeck to unlock the Enhanced interface.";
+
+    public bool CanSelectBlue => !IsBusy && !IsBlueSelected;
+
+    public bool CanSelectEnhanced => !IsBusy && IsEnhancedUnlocked && !IsEnhancedSelected;
+
+    public bool IsBlueOptionEnabled => !IsBusy;
+
+    public bool IsEnhancedOptionEnabled => !IsBusy && IsEnhancedUnlocked;
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+            return;
+        selection.Changed -= OnSelectionChanged;
+    }
+
+    partial void OnIsBusyChanged(bool value) => RefreshCommands();
+
+    [RelayCommand(CanExecute = nameof(CanSelectBlue))]
+    private Task SelectBlueAsync() => SelectAsync(InterfaceKind.Blue);
+
+    [RelayCommand(CanExecute = nameof(CanSelectEnhanced))]
+    private Task SelectEnhancedAsync() => SelectAsync(InterfaceKind.Enhanced);
+
+    private async Task SelectAsync(InterfaceKind kind)
+    {
+        if (IsBusy)
+            return;
+
+        IsBusy = true;
+        Status = string.Empty;
+        try
+        {
+            var result = await selection.SelectAsync(kind);
+            if (!result.IsSuccess)
+                Status = result.Message ?? "Unable to switch interfaces.";
+        }
+        catch (Exception exception)
+        {
+            Status = exception.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            Refresh();
+        }
+    }
+
+    private void OnSelectionChanged()
+    {
+        if (Volatile.Read(ref disposed) != 0)
+            return;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        OnPropertyChanged(nameof(IsBlueSelected));
+        OnPropertyChanged(nameof(IsEnhancedSelected));
+        OnPropertyChanged(nameof(IsEnhancedUnlocked));
+        OnPropertyChanged(nameof(EnhancedLockHint));
+        OnPropertyChanged(nameof(IsBlueOptionEnabled));
+        OnPropertyChanged(nameof(IsEnhancedOptionEnabled));
+        RefreshCommands();
+    }
+
+    private void RefreshCommands()
+    {
+        OnPropertyChanged(nameof(CanSelectBlue));
+        OnPropertyChanged(nameof(CanSelectEnhanced));
+        SelectBlueCommand.NotifyCanExecuteChanged();
+        SelectEnhancedCommand.NotifyCanExecuteChanged();
+    }
+}

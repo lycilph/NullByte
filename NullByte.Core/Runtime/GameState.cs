@@ -4,6 +4,7 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
@@ -31,6 +32,7 @@ internal sealed class GameState
         Activities = new ActivityState();
         Factions = new FactionState();
         Augmentations = new AugmentationState();
+        Hardware = new HardwareState();
         Progression = new ProgressionState();
         foreach (var unlockId in setup.InitialUnlocks)
             Progression.Grant(ProgressionScope.Run, unlockId);
@@ -59,6 +61,8 @@ internal sealed class GameState
         Factions.Restore(snapshot.Factions);
         Augmentations = new AugmentationState();
         Augmentations.Restore(snapshot.Augmentations);
+        Hardware = new HardwareState();
+        Hardware.Restore(snapshot.Hardware);
         Progression = new ProgressionState();
         Progression.Restore(snapshot.Progression);
         Random = new DeterministicRandom(snapshot.RandomState);
@@ -83,6 +87,8 @@ internal sealed class GameState
     public FactionState Factions { get; }
 
     public AugmentationState Augmentations { get; }
+
+    public HardwareState Hardware { get; }
 
     public ProgressionState Progression { get; }
 
@@ -110,6 +116,7 @@ internal sealed class GameState
         Activity = Activities.Capture(),
         Factions = Factions.Capture(Content),
         Augmentations = Augmentations.Capture(),
+        Hardware = Hardware.Capture(),
         Progression = Progression.Capture()
     };
 }

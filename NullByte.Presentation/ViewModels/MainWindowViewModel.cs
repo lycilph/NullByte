@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Interface;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using System.Reactive.Disposables;
 
@@ -34,11 +36,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial TerminalViewModel? Terminal { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBlueShell))]
+    [NotifyPropertyChangedFor(nameof(IsEnhancedShell))]
+    public partial InterfaceKind ActiveInterface { get; set; } = InterfaceKind.Blue;
+
+    [ObservableProperty]
+    public partial EnhancedShellViewModel? Enhanced { get; set; }
+
+    public bool IsBlueShell => ActiveInterface == InterfaceKind.Blue;
+
+    public bool IsEnhancedShell => ActiveInterface == InterfaceKind.Enhanced;
+
+    public IInterfaceSelection? InterfaceSelection { get; private set; }
+
     public void AttachGame(
         IGame game,
         ITerminal terminal,
         TerminalCommandCatalog catalog,
-        ISaveGameService? saveService = null)
+        ISaveGameService? saveService = null,
+        IInterfaceSelection? interfaceSelection = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -63,10 +80,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             IsBlocked = FocusedActivity.IsBlocking
         };
         subscriptions.Add(Terminal);
+
+        if (interfaceSelection is not null)
+        {
+            InterfaceSelection = interfaceSelection;
+            interfaceSelection.Changed += OnInterfaceSelectionChanged;
+            ActiveInterface = interfaceSelection.EffectiveInterface;
+            Enhanced = new EnhancedShellViewModel(
+                game,
+                Terminal,
+                FocusedActivity,
+                interfaceSelection,
+                saveService,
+                dispatcher);
+            subscriptions.Add(Enhanced);
+        }
     }
 
     public void Dispose()
     {
+        if (InterfaceSelection is not null)
+            InterfaceSelection.Changed -= OnInterfaceSelectionChanged;
         if (FocusedActivity is not null)
             FocusedActivity.BlockingChanged -= OnFocusedActivityBlockingChanged;
         subscriptions.Dispose();
@@ -76,5 +110,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (Terminal is not null)
             Terminal.IsBlocked = blocked;
+    }
+
+    private void OnInterfaceSelectionChanged()
+    {
+        var next = InterfaceSelection?.EffectiveInterface ?? InterfaceKind.Blue;
+        dispatcher.Post(() => ActiveInterface = next);
     }
 }

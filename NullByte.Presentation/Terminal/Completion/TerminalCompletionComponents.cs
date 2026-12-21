@@ -43,6 +43,15 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider AugmentationSubcommands { get; } =
         new StaticCompletionProvider(["buy"]);
 
+    public ITerminalCompletionProvider HardwareIds { get; } =
+        new HardwareIdCompletionProvider();
+
+    public ITerminalCompletionProvider HardwareSubcommands { get; } =
+        new StaticCompletionProvider(["buy"]);
+
+    public ITerminalCompletionProvider InterfaceOptions { get; } =
+        new StaticCompletionProvider(["blue", "enhanced"]);
+
     public ITerminalCompletionProvider RmOptions { get; } =
         new StaticCompletionProvider(["-r", "--recursive"]);
 

@@ -2,7 +2,9 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
+using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
@@ -15,19 +17,24 @@ internal sealed class TerminalTestHost : IDisposable
     private readonly CommandTerminal terminal;
     private readonly IDisposable gameOwner;
     private readonly ISaveGameService? saves;
+    private readonly IDisposable? interfaceOwner;
 
     private TerminalTestHost(
         IGame game,
         FakeTimeProvider time,
         CommandTerminal terminal,
         IDisposable gameOwner,
-        ISaveGameService? saves)
+        ISaveGameService? saves,
+        IInterfaceSelection? interfaceSelection,
+        IDisposable? interfaceOwner)
     {
         Game = game;
         Time = time;
         this.terminal = terminal;
         this.gameOwner = gameOwner;
         this.saves = saves;
+        InterfaceSelection = interfaceSelection;
+        this.interfaceOwner = interfaceOwner;
     }
 
     public IGame Game { get; }
@@ -38,6 +45,8 @@ internal sealed class TerminalTestHost : IDisposable
 
     public TerminalCommandCatalog Catalog => terminal.Catalog;
 
+    public IInterfaceSelection? InterfaceSelection { get; }
+
     public TerminalCompletionContext Context => new(Game, saves);
 
     public static TerminalTestHost Create(
@@ -47,7 +56,9 @@ internal sealed class TerminalTestHost : IDisposable
         ISaveGameService? saves = null,
         GameLoopOptions? loopOptions = null,
         Action? exitApplication = null,
-        GameSetup? setup = null)
+        GameSetup? setup = null,
+        IInterfaceSelection? interfaceSelection = null,
+        ISettingsService? settings = null)
     {
         time ??= new FakeTimeProvider();
         setup ??= GameSetup.Starter with
@@ -75,9 +86,24 @@ internal sealed class TerminalTestHost : IDisposable
             gameOwner = session;
         }
 
+        IDisposable? interfaceOwner = null;
+        if (interfaceSelection is null && settings is not null)
+        {
+            var created = new InterfaceSelectionService(game, settings, new ImmediateDispatcher());
+            interfaceSelection = created;
+            interfaceOwner = created;
+        }
+
         var scriptHost = new ScriptHost(game);
-        var terminal = new CommandTerminal(game, scriptHost, saves, exitApplication);
-        return new TerminalTestHost(game, time, terminal, gameOwner, saves);
+        var terminal = new CommandTerminal(game, scriptHost, saves, exitApplication, interfaceSelection);
+        return new TerminalTestHost(
+            game,
+            time,
+            terminal,
+            gameOwner,
+            saves,
+            interfaceSelection,
+            interfaceOwner);
     }
 
     public TerminalViewModel CreateViewModel() =>
@@ -85,6 +111,7 @@ internal sealed class TerminalTestHost : IDisposable
 
     public void Dispose()
     {
+        interfaceOwner?.Dispose();
         terminal.Dispose();
         gameOwner.Dispose();
     }

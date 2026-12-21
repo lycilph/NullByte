@@ -1,0 +1,80 @@
+<UserControl x:Class="NullByte.Presentation.Views.EnhancedShellView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:views="clr-namespace:NullByte.Presentation.Views"
+             xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EnhancedShellViewModel}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Resources/EnhancedStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="260" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <TextBlock Text="NULLBYTE" Style="{StaticResource HeadingTextStyle}" />
+                    <TextBlock Text="Workspace" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,20" />
+                    <Button Command="{Binding ShowWorkspaceCommand}" Style="{StaticResource NavigationButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconLucide Kind="Binary"
+                                                      Width="16"
+                                                      Height="16"
+                                                      Margin="0,0,8,0"
+                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <TextBlock Text="Workspace" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <Button Grid.Row="2"
+                        Command="{Binding ShowSettingsCommand}"
+                        Style="{StaticResource NavigationButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="Settings"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Margin="0,0,8,0"
+                                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="Settings" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <views:EnhancedWorkspaceView x:Name="WorkspaceView"
+                                             Visibility="{Binding IsWorkspacePage, Converter={StaticResource BoolToVisibilityConverter}}"
+                                             DataContext="{Binding Workspace}" />
+                <views:EnhancedSettingsView Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}"
+                                            DataContext="{Binding Settings}" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
+            <views:EnhancedStatsView DataContext="{Binding Stats}" />
+        </Border>
+    </Grid>
+</UserControl>

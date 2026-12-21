@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 using System.Reactive.Subjects;
@@ -63,11 +64,13 @@ public sealed class FakeGame : IGame
         ImmutableArray<OperationView> operations = default,
         ImmutableArray<NarrativeEntryView> narrative = default,
         ImmutableArray<string> unlocked = default,
-        ActivityView? activity = null) =>
+        ActivityView? activity = null,
+        HardwareView? hardware = null) =>
         new(
             player ?? new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
             new OperationsView(operations.IsDefault ? [] : operations),
             new ProgressionView(unlocked.IsDefault ? [] : unlocked),
             new NarrativeView(narrative.IsDefault ? [] : narrative),
-            activity);
+            activity,
+            hardware ?? new HardwareView([], []));
 }

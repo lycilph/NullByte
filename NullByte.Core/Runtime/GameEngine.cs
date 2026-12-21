@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
@@ -115,6 +116,7 @@ internal sealed partial class GameEngine
             StartFactionWorkCommand startFactionWork => UnsafeTypeCast<TResult>(Handle(startFactionWork, actor)),
             PurchaseAugmentationCommand purchaseAugmentation => UnsafeTypeCast<TResult>(Handle(purchaseAugmentation, actor)),
             InstallAugmentationsCommand installAugmentations => UnsafeTypeCast<TResult>(Handle(installAugmentations, actor)),
+            PurchaseHardwareCommand purchaseHardware => UnsafeTypeCast<TResult>(Handle(purchaseHardware, actor)),
             _ => CommandResult<TResult>.Failed($"No handler is registered for command '{command.GetType().Name}'.")
         };
     }
@@ -134,6 +136,7 @@ internal sealed partial class GameEngine
             GetStudyCatalogQuery studyCatalog => UnsafeQueryCast<TResult>(Handle(studyCatalog)),
             GetFactionsQuery factions => UnsafeQueryCast<TResult>(Handle(factions)),
             GetAugmentationCatalogQuery augmentationCatalog => UnsafeQueryCast<TResult>(Handle(augmentationCatalog)),
+            GetHardwareCatalogQuery hardwareCatalog => UnsafeQueryCast<TResult>(Handle(hardwareCatalog)),
             GetSaveSnapshotQuery saveSnapshot => UnsafeQueryCast<TResult>(Handle(saveSnapshot)),
             _ => throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.")
         };
@@ -194,13 +197,20 @@ internal sealed partial class GameEngine
 
     private static GameView CreateView(GameState state)
     {
+        var hackingLevel = state.GetHackingLevel();
+        var skillMultiplier = state.GetAugmentationModifiers().Get(AugmentationModifier.HackingSkill);
+        var hackingLevelStart = HackingFormulas.CalculateExperienceForLevel(hackingLevel, state.Balance, skillMultiplier);
+        var hackingNextLevel = HackingFormulas.CalculateExperienceForLevel(hackingLevel + 1, state.Balance, skillMultiplier);
         var player = new PlayerView(
             state.Player.Money,
             state.Player.CurrentServer,
             state.Player.HomeServer,
             state.Player.CurrentDirectory,
-            state.GetHackingLevel(),
-            state.Player.HackingExperience);
+            hackingLevel,
+            state.Player.HackingExperience,
+            hackingLevelStart,
+            hackingNextLevel,
+            state.Player.DiscoveredServers.Count);
 
         var operations = state.Operations.Active
             .Select(operation => new OperationView(
@@ -224,6 +234,9 @@ internal sealed partial class GameEngine
             .ToImmutableArray();
 
         var progression = new ProgressionView(state.Progression.EffectiveUnlocks);
+        var hardware = new HardwareView(
+            state.Hardware.EffectiveOwned,
+            HardwareRules.GetPresentationUnlocks(state.Content, state.Hardware));
 
         ActivityView? activity = null;
         if (state.Activities.IsActive)
@@ -246,7 +259,8 @@ internal sealed partial class GameEngine
             new OperationsView(operations),
             progression,
             new NarrativeView(narrativeEntries),
-            activity);
+            activity,
+            hardware);
     }
 
     private static string OperationName(OperationType type) => type switch

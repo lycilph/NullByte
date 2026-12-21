@@ -1,0 +1,350 @@
+using NullByte.Presentation.ViewModels;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+namespace NullByte.Presentation.Views;
+
+public partial class TerminalSurface : UserControl
+{
+    public static readonly DependencyProperty TerminalProperty = DependencyProperty.Register(
+        nameof(Terminal),
+        typeof(TerminalViewModel),
+        typeof(TerminalSurface),
+        new PropertyMetadata(null, OnTerminalChanged));
+
+    public static readonly DependencyProperty FocusedActivityProperty = DependencyProperty.Register(
+        nameof(FocusedActivity),
+        typeof(FocusedActivityViewModel),
+        typeof(TerminalSurface),
+        new PropertyMetadata(null, OnFocusedActivityChanged));
+
+    private TerminalViewModel? terminal;
+    private FocusedActivityViewModel? focusedActivity;
+    private Window? hookedWindow;
+
+    public TerminalSurface()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+        IsVisibleChanged += OnIsVisibleChanged;
+    }
+
+    public TerminalViewModel? Terminal
+    {
+        get => (TerminalViewModel?)GetValue(TerminalProperty);
+        set => SetValue(TerminalProperty, value);
+    }
+
+    public FocusedActivityViewModel? FocusedActivity
+    {
+        get => (FocusedActivityViewModel?)GetValue(FocusedActivityProperty);
+        set => SetValue(FocusedActivityProperty, value);
+    }
+
+    public void FocusActiveSurface()
+    {
+        if (focusedActivity?.IsBlocking == true)
+            FocusFocusedPanel();
+        else
+            FocusInputAtEnd();
+    }
+
+    private static void OnTerminalChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    {
+        var surface = (TerminalSurface)sender;
+        surface.UnhookTerminal();
+        surface.HookTerminal(e.NewValue as TerminalViewModel);
+    }
+
+    private static void OnFocusedActivityChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    {
+        var surface = (TerminalSurface)sender;
+        surface.UnhookFocusedActivity();
+        surface.HookFocusedActivity(e.NewValue as FocusedActivityViewModel);
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ScrollOutputToEnd();
+        var window = Window.GetWindow(this);
+        if (!ReferenceEquals(window, hookedWindow))
+        {
+            UnhookWindow();
+            hookedWindow = window;
+            if (hookedWindow is not null)
+                hookedWindow.Activated += OnWindowActivated;
+        }
+
+        if (IsVisible && terminal is { IsBlocked: false } && focusedActivity?.IsBlocking != true)
+            FocusActiveSurface();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        UnhookWindow();
+    }
+
+    private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true)
+            FocusActiveSurface();
+    }
+
+    private void OnWindowActivated(object? sender, EventArgs e)
+    {
+        if (IsVisible)
+            FocusActiveSurface();
+    }
+
+    private void UnhookWindow()
+    {
+        if (hookedWindow is null)
+            return;
+        hookedWindow.Activated -= OnWindowActivated;
+        hookedWindow = null;
+    }
+
+    private void HookTerminal(TerminalViewModel? newTerminal)
+    {
+        if (newTerminal is null)
+            return;
+
+        terminal = newTerminal;
+        terminal.Lines.CollectionChanged += OnLinesChanged;
+        terminal.PropertyChanged += OnTerminalPropertyChanged;
+    }
+
+    private void UnhookTerminal()
+    {
+        if (terminal is null)
+            return;
+
+        terminal.Lines.CollectionChanged -= OnLinesChanged;
+        terminal.PropertyChanged -= OnTerminalPropertyChanged;
+        terminal = null;
+    }
+
+    private void HookFocusedActivity(FocusedActivityViewModel? newFocusedActivity)
+    {
+        if (newFocusedActivity is null)
+            return;
+
+        focusedActivity = newFocusedActivity;
+        focusedActivity.PropertyChanged += OnFocusedActivityPropertyChanged;
+    }
+
+    private void UnhookFocusedActivity()
+    {
+        if (focusedActivity is null)
+            return;
+
+        focusedActivity.PropertyChanged -= OnFocusedActivityPropertyChanged;
+        focusedActivity = null;
+    }
+
+    private void OnFocusedActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FocusedActivityViewModel.IsBlocking))
+            FocusActiveSurface();
+    }
+
+    private void OnTerminalPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TerminalViewModel.HighlightedCandidate))
+        {
+            if (terminal?.IsCompletionOpen == true && terminal.HighlightedCandidate is { } candidate)
+                ScrollCandidateIntoView(candidate);
+            return;
+        }
+
+        if (e.PropertyName == nameof(TerminalViewModel.IsCompletionOpen) &&
+            terminal?.IsCompletionOpen == true &&
+            terminal.HighlightedCandidate is { } highlighted)
+        {
+            ScrollCandidateIntoView(highlighted);
+            return;
+        }
+
+        if (e.PropertyName != nameof(TerminalViewModel.IsInputEnabled) || terminal?.IsInputEnabled != true)
+            return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (InputBox.IsEnabled && InputBox.IsVisible && Window.GetWindow(this)?.IsActive == true)
+                InputBox.Focus();
+        }));
+    }
+
+    private void ScrollCandidateIntoView(string candidate)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (terminal?.IsCompletionOpen == true)
+                CompletionList.ScrollIntoView(candidate);
+        }));
+    }
+
+    private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Add)
+            ScrollOutputToEnd();
+    }
+
+    private void ScrollOutputToEnd()
+    {
+        if (!IsLoaded)
+            return;
+        OutputScroll.ScrollToEnd();
+    }
+
+    private async void OnInputPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (terminal is null || terminal.IsBlocked)
+            return;
+
+        if (e.Key == Key.Tab)
+        {
+            e.Handled = true;
+            if (terminal.IsCompletionOpen)
+            {
+                terminal.MoveCompletionHighlight(1);
+                return;
+            }
+
+            if (InputBox.CaretIndex != InputBox.Text.Length)
+            {
+                InputBox.CaretIndex = InputBox.Text.Length;
+                return;
+            }
+
+            var handled = await terminal.CompleteAsync();
+            if (handled)
+                FocusInputAtEnd();
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            if (terminal.IsCompletionOpen)
+            {
+                terminal.CloseCompletion();
+                return;
+            }
+
+            terminal.ClearInput();
+            FocusInputAtEnd();
+            return;
+        }
+
+        if (!terminal.IsCompletionOpen)
+        {
+            if (e.Key == Key.Up)
+            {
+                terminal.MoveHistory(-1);
+                e.Handled = true;
+                FocusInputAtEnd();
+            }
+            else if (e.Key == Key.Down)
+            {
+                terminal.MoveHistory(1);
+                e.Handled = true;
+                FocusInputAtEnd();
+            }
+
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Up:
+                terminal.MoveCompletionHighlight(-1);
+                e.Handled = true;
+                break;
+            case Key.Down:
+                terminal.MoveCompletionHighlight(1);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                terminal.AcceptHighlightedCompletion();
+                e.Handled = true;
+                FocusInputAtEnd();
+                break;
+            case Key.Back:
+            case Key.Delete:
+            case Key.Space:
+                terminal.CloseCompletion();
+                break;
+        }
+    }
+
+    private void OnInputPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (terminal is null || terminal.IsBlocked)
+            return;
+        if (terminal.IsCompletionOpen)
+            terminal.CloseCompletion();
+    }
+
+    private void OnInputSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        if (terminal is null || terminal.IsBlocked)
+            return;
+        terminal.InvalidatePendingCompletion();
+    }
+
+    private void OnCompletionListMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (terminal is null || terminal.IsBlocked || e.OriginalSource is not DependencyObject source)
+            return;
+
+        if (ItemsControl.ContainerFromElement(CompletionList, source) is not ListBoxItem item)
+            return;
+
+        if ((item.Content as string ?? item.DataContext as string) is not { } candidate)
+            return;
+
+        terminal.AcceptCompletion(candidate);
+        e.Handled = true;
+        FocusInputAtEnd();
+    }
+
+    private void FocusInputAtEnd()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (!InputBox.IsEnabled || !InputBox.IsVisible)
+                return;
+
+            InputBox.Focus();
+            Keyboard.Focus(InputBox);
+            InputBox.CaretIndex = InputBox.Text.Length;
+            InputBox.SelectionLength = 0;
+        }));
+    }
+
+    private void FocusFocusedPanel()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (!FocusedActivityPanel.IsVisible)
+                return;
+
+            if (BackgroundButton.IsEnabled && BackgroundButton.IsVisible)
+            {
+                BackgroundButton.Focus();
+                Keyboard.Focus(BackgroundButton);
+            }
+            else if (StopButton.IsEnabled && StopButton.IsVisible)
+            {
+                StopButton.Focus();
+                Keyboard.Focus(StopButton);
+            }
+        }));
+    }
+}

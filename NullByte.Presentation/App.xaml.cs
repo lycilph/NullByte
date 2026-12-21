@@ -1,8 +1,10 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
+using NullByte.Presentation.Interface;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
@@ -18,14 +20,21 @@ public partial class App : Application
     private ProgressionRuleService? rules;
     private CommandTerminal? terminal;
     private MainWindowViewModel? viewModel;
+    private InterfaceSelectionService? interfaceSelection;
+    private ISettingsService? settings;
+    private string? initialInterfacePreference;
+    private UIDispatcher? uiDispatcher;
     private bool gameStarted;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
+        settings = new SettingsService();
+        initialInterfacePreference = settings.Load().Interface;
+        uiDispatcher = new UIDispatcher(Dispatcher);
         var startup = new StartupViewModel();
-        viewModel = new MainWindowViewModel(startup, new UIDispatcher(Dispatcher));
+        viewModel = new MainWindowViewModel(startup, uiDispatcher);
         startup.RevealRequested += OnStartupRevealRequested;
         var window = new ShellWindow { DataContext = viewModel };
         MainWindow = window;
@@ -35,6 +44,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         viewModel?.Dispose();
+        interfaceSelection?.Dispose();
         terminal?.Dispose();
         rules?.Dispose();
         session?.Dispose();
@@ -57,11 +67,17 @@ public partial class App : Application
         var saves = new SaveGameService(
             saveDirectory,
             snapshot => new GameRuntime(GameSetup.Starter, GameLoopOptions.Default, snapshot));
+        interfaceSelection = new InterfaceSelectionService(
+            session,
+            settings ?? new SettingsService(),
+            uiDispatcher ?? new UIDispatcher(Dispatcher),
+            initialInterfacePreference);
         terminal = new CommandTerminal(
             session,
             scripts,
             saves,
-            () => Dispatcher.BeginInvoke(new Action(Shutdown)));
-        viewModel?.AttachGame(session, terminal, terminal.Catalog, saves);
+            () => Dispatcher.BeginInvoke(new Action(Shutdown)),
+            interfaceSelection);
+        viewModel?.AttachGame(session, terminal, terminal.Catalog, saves, interfaceSelection);
     }
 }

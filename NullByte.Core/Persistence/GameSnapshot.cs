@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
@@ -61,6 +62,10 @@ public sealed record SnapshotAugmentations(
     ImmutableArray<string> Queued,
     int InstallCount);
 
+public sealed record SnapshotHardware(
+    ImmutableArray<string> PermanentOwned,
+    ImmutableArray<string> RunOwned);
+
 public sealed record SnapshotProgression(
     ImmutableArray<string> PermanentCompletedRules,
     ImmutableArray<string> RunCompletedRules,
@@ -74,7 +79,7 @@ public sealed record SnapshotProgression(
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -98,6 +103,8 @@ public sealed record GameSnapshot
 
     public SnapshotAugmentations Augmentations { get; init; } = null!;
 
+    public SnapshotHardware Hardware { get; init; } = null!;
+
     public SnapshotProgression Progression { get; init; } = null!;
 
     internal void Validate(GameSetup setup)
@@ -115,6 +122,7 @@ public sealed record GameSnapshot
         ValidateProgression(Progression);
         ValidateFactions(Factions, setup.Content);
         ValidateAugmentations(Augmentations, setup.Content);
+        ValidateHardware(Hardware, setup.Content);
     }
 
     private static void ValidateClock(SnapshotClock? clock)
@@ -403,6 +411,44 @@ public sealed record GameSnapshot
                 .Sum(entry => entry.Level);
             if (installedLevel + queuedCounts.GetValueOrDefault(id) > 1)
                 throw new ArgumentException($"Saved non-repeatable augmentation '{definition.Id}' is owned more than once.");
+        }
+    }
+
+    private static void ValidateHardware(SnapshotHardware? hardware, GameContent content)
+    {
+        if (hardware is null)
+            throw new ArgumentException("Save snapshot is missing hardware state.");
+        if (hardware.PermanentOwned.IsDefault || hardware.RunOwned.IsDefault)
+            throw new ArgumentException("Save snapshot is missing hardware ownership collections.");
+
+        var definitions = content.Hardware.ToDictionary(
+            definition => definition.Id,
+            StringComparer.OrdinalIgnoreCase);
+
+        ValidateHardwareScope(hardware.PermanentOwned, HardwareOwnershipScope.Permanent, definitions, "permanent");
+        ValidateHardwareScope(hardware.RunOwned, HardwareOwnershipScope.Run, definitions, "run");
+    }
+
+    private static void ValidateHardwareScope(
+        ImmutableArray<string> hardwareIds,
+        HardwareOwnershipScope expectedScope,
+        IReadOnlyDictionary<string, HardwareDefinition> definitions,
+        string scopeName)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var hardwareId in hardwareIds)
+        {
+            if (string.IsNullOrWhiteSpace(hardwareId))
+                throw new ArgumentException($"Save snapshot contains an empty {scopeName} hardware ID.");
+            if (!definitions.TryGetValue(hardwareId, out var definition))
+                throw new ArgumentException($"Save snapshot references unknown hardware '{hardwareId}'.");
+            if (definition.OwnershipScope != expectedScope)
+            {
+                throw new ArgumentException(
+                    $"Save snapshot lists hardware '{hardwareId}' with the wrong ownership scope.");
+            }
+            if (!seen.Add(hardwareId))
+                throw new ArgumentException($"Save snapshot contains duplicate {scopeName} hardware '{hardwareId}'.");
         }
     }
 
