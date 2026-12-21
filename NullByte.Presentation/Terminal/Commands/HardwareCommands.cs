@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Gameplay.Progression;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;

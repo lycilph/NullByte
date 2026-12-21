@@ -1,4 +1,4 @@
-namespace NullByte.Core.Gameplay.Hardware;
+namespace NullByte.Core.Gameplay.Progression;
 
 public abstract record HardwareEffect;
 
