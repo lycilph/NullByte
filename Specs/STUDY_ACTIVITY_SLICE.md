@@ -30,7 +30,7 @@ This slice validates the new architecture against the simplest activity: a playe
 - Non-hacking skills (`strength`, `defense`, `dexterity`, `agility`, `charisma`) and the old `management`/`leadership` study courses. Those wait for the general skill system; this slice includes only hacking-awarding university courses.
 - Augmentation modifiers, prestige, reputation/favor, botnet/cloud production and other simulation systems.
 - JSON activity content loading, a content manifest, or compatibility with old `activities.json`.
-- WPF activity workspace pages (course picker/facilities pages), a separate MahApps-style modal dialog, background-activity stats indicator and terminal argument completion for the new commands. The minimal focused-mode blocking panel in the shell is in scope (section 3).
+- WPF activity workspace pages (course picker/facilities pages), a separate MahApps-style modal dialog and background-activity stats indicator. The minimal focused-mode blocking panel in the shell is in scope (section 3).
 - `ScriptApi`/`Scripting` adapters for activities (`nb.Activities`).
 - Progression rules, narrative entries or dialogue triggered by `ActivityStarted` (for example the old first-study milestone). Events must carry enough payload for that later work.
 - Persisting stopped/completed activity history; old saves are unsupported (snapshot version 2 is rejected by the existing version check).
@@ -202,7 +202,7 @@ public sealed record SnapshotActivity(
 ### Terminal adapter (`NullByte.Presentation/Terminal`)
 
 - Add a feature-grouped `ActivityCommands` handler and register its descriptors (`study`, `focus`, `activity`, `stop`) in `TerminalCommandCatalog.Create`; map any new notification in `TerminalFormat.Notification`. The handlers use `Actor.Terminal`, the catalog query and `GameView.Activity`, and never read Core state directly.
-- Usage/formatting behavior is in section 3. Argument completion for course/facility names is deferred.
+- Usage/formatting behavior is in section 3. Tab completion is provided for the `study` course argument (all course IDs) and facility argument (eligible facility IDs for the resolved preceding course); other new commands take no arguments.
 
 ### Presentation focused panel (`NullByte.Presentation/ViewModels`, `Views`)
 

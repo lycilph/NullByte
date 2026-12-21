@@ -14,13 +14,17 @@ public sealed class ActivityCommands
         this.game = game;
     }
 
-    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors() =>
+    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
     [
         new(
             "study",
             "  study [course] [facility]  List study courses or start one",
             static () => true,
-            StudyAsync),
+            StudyAsync,
+            [
+                new TerminalArgumentCompletion(components.StudyCourses),
+                new TerminalArgumentCompletion(components.StudyFacilities)
+            ]),
         new(
             "focus",
             "  focus                Return the active activity to focused mode",

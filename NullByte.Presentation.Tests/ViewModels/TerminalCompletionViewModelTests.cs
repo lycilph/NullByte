@@ -140,6 +140,35 @@ public sealed class TerminalCompletionViewModelTests
     }
 
     [Fact]
+    public async Task CompleteAsync_Study_CompletesCoursesAndEligibleFacilities()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+        using var viewModel = host.CreateViewModel();
+
+        viewModel.Input = "study ";
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.Equal("study ", viewModel.Input);
+        Assert.True(viewModel.IsCompletionOpen);
+        Assert.Equal(["algorithms", "computer-science"], viewModel.CompletionCandidates);
+
+        viewModel.Input = "study algo";
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.Equal("study algorithms ", viewModel.Input);
+        Assert.False(viewModel.IsCompletionOpen);
+
+        viewModel.Input = "study algorithms ";
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.Equal("study algorithms ", viewModel.Input);
+        Assert.True(viewModel.IsCompletionOpen);
+        Assert.Equal(["rothman-university", "summit-university"], viewModel.CompletionCandidates);
+
+        viewModel.Input = "study computer-science roth";
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.Equal("study computer-science rothman-university ", viewModel.Input);
+        Assert.False(viewModel.IsCompletionOpen);
+    }
+
+    [Fact]
     public async Task CompleteAsync_Rm_CompletesOptionsPathsAndPositionAfterOption()
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);

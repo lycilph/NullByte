@@ -150,6 +150,43 @@ public sealed class TerminalCompletionTests
     }
 
     [Fact]
+    public async Task ArgumentCompletion_Study_ReturnsCoursesAndEligibleFacilities()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        Assert.Equal(["algorithms", "computer-science"], await CandidatesAsync(host, "study"));
+        Assert.Equal(
+            ["rothman-university", "summit-university"],
+            await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["algorithms"]));
+        Assert.Equal(
+            ["rothman-university"],
+            await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["computer-science"]));
+        Assert.Equal(
+            ["rothman-university"],
+            await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["Computer Science"]));
+        Assert.Empty(await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["missing"]));
+        Assert.Empty(await CandidatesAsync(
+            host,
+            "study",
+            argumentIndex: 2,
+            preceding: ["algorithms", "rothman-university"]));
+    }
+
+    [Fact]
+    public async Task ArgumentCompletion_StudyWhenCatalogEmpty_ReturnsNoCandidates()
+    {
+        using var host = TerminalTestHost.Create(
+            connectUnlocked: true,
+            setup: NullByte.Core.Gameplay.GameSetup.Starter with
+            {
+                Content = new NullByte.Core.Content.GameContent()
+            });
+
+        Assert.Empty(await CandidatesAsync(host, "study"));
+        Assert.Empty(await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["algorithms"]));
+    }
+
+    [Fact]
     public async Task ArgumentCompletion_SaveWhenDirectoryMissing_ReturnsNoCandidates()
     {
         using var directory = new TemporaryDirectory();
