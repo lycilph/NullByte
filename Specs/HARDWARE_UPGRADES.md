@@ -1,6 +1,6 @@
 # Hardware Upgrades
 
-**Status:** Proposed  
+**Status:** Proposed — superseded for implementation by `Specs/HARDWARE_UPGRADES_AND_ENHANCED_INTERFACE.md`  
 **Scope:** General hardware-upgrade system and its first upgrade, a premium cyberdeck.
 
 ## Context
