@@ -238,6 +238,48 @@ public sealed class TerminalViewModelTests
         Assert.Equal(string.Empty, viewModel.Input);
     }
 
+    [Fact]
+    public async Task IsBlocked_WhenSet_DisablesInputCompletionAndSubmissionAndPreservesDraft()
+    {
+        var terminal = new FakeTerminal();
+        var catalog = new TerminalCommandCatalog(
+        [
+            new TerminalCommandDescriptor("study", "study", () => true, (_, _) => Task.FromResult<IReadOnlyList<TerminalEntry>>([])),
+            new TerminalCommandDescriptor("scan", "scan", () => true, (_, _) => Task.FromResult<IReadOnlyList<TerminalEntry>>([]))
+        ]);
+        using var viewModel = new TerminalViewModel(
+            terminal,
+            new ImmediateDispatcher(),
+            catalog,
+            new TerminalCompletionContext(new FakeGame()));
+        terminal.History.Record("status");
+        terminal.History.Record("scan");
+        viewModel.Input = string.Empty;
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.True(viewModel.IsCompletionOpen);
+        viewModel.Input = "draft";
+
+        viewModel.IsBlocked = true;
+
+        Assert.False(viewModel.IsInputEnabled);
+        Assert.False(viewModel.IsCompletionOpen);
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.Empty(terminal.ExecutedInputs);
+        Assert.Equal("draft", viewModel.Input);
+        viewModel.MoveHistory(-1);
+        viewModel.ClearInput();
+        viewModel.AcceptHighlightedCompletion();
+        viewModel.AcceptCompletion("study");
+        Assert.False(await viewModel.CompleteAsync());
+        Assert.Equal("draft", viewModel.Input);
+
+        viewModel.IsBlocked = false;
+
+        Assert.True(viewModel.IsInputEnabled);
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.Equal(["draft"], terminal.ExecutedInputs);
+    }
+
     private static async Task SubmitAsync(TerminalViewModel viewModel, string input)
     {
         viewModel.Input = input;

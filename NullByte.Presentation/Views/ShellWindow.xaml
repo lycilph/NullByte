@@ -114,35 +114,129 @@
             </Border>
 
             <Grid Grid.Row="3" Margin="0,8,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="InputBox"
-                         Grid.Column="0"
-                         IsEnabled="{Binding Terminal.IsInputEnabled}"
-                         Text="{Binding Terminal.Input, UpdateSourceTrigger=PropertyChanged}"
-                         PreviewKeyDown="OnInputPreviewKeyDown"
-                         PreviewTextInput="OnInputPreviewTextInput"
-                         SelectionChanged="OnInputSelectionChanged"
-                         Background="#161B22"
-                         Foreground="#E6EDF3"
-                         CaretBrush="#E6EDF3"
-                         BorderBrush="#30363D"
-                         BorderThickness="1"
-                         FontFamily="Consolas"
-                         FontSize="14"
-                         Padding="8,6">
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" Command="{Binding Terminal.SubmitCommand}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-                <Button Grid.Column="1"
-                        Margin="8,0,0,0"
-                        Padding="16,6"
-                        Content="Run"
-                        Command="{Binding Terminal.SubmitCommand}"
-                        Focusable="False" />
+                <Grid x:Name="TerminalInputRow">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FocusedActivity.IsBlocking}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="InputBox"
+                             Grid.Column="0"
+                             IsEnabled="{Binding Terminal.IsInputEnabled}"
+                             Text="{Binding Terminal.Input, UpdateSourceTrigger=PropertyChanged}"
+                             PreviewKeyDown="OnInputPreviewKeyDown"
+                             PreviewTextInput="OnInputPreviewTextInput"
+                             SelectionChanged="OnInputSelectionChanged"
+                             Background="#161B22"
+                             Foreground="#E6EDF3"
+                             CaretBrush="#E6EDF3"
+                             BorderBrush="#30363D"
+                             BorderThickness="1"
+                             FontFamily="Consolas"
+                             FontSize="14"
+                             Padding="8,6">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding Terminal.SubmitCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <Button Grid.Column="1"
+                            Margin="8,0,0,0"
+                            Padding="16,6"
+                            Content="Run"
+                            Command="{Binding Terminal.SubmitCommand}"
+                            Focusable="False" />
+                </Grid>
+
+                <Border x:Name="FocusedActivityPanel"
+                        Background="#161B22"
+                        BorderBrush="#79C0FF"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="10,8">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FocusedActivity.IsBlocking}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{Binding FocusedActivity.Heading}"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="#79C0FF" />
+                            <TextBlock Text="{Binding FocusedActivity.ActivityLabel}"
+                                       FontFamily="Consolas"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="#E6EDF3"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding FocusedActivity.Details}"
+                                       FontFamily="Consolas"
+                                       FontSize="12"
+                                       Foreground="#8B949E"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding FocusedActivity.Status}"
+                                       FontFamily="Consolas"
+                                       FontSize="12"
+                                       Foreground="#FF7B72"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FocusedActivity.Status}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="12,0,0,0">
+                            <Button x:Name="BackgroundButton"
+                                    Content="BACKGROUND"
+                                    Padding="14,6"
+                                    MinWidth="110"
+                                    FontFamily="Consolas"
+                                    FontSize="12"
+                                    Command="{Binding FocusedActivity.BackgroundCommand}" />
+                            <Button x:Name="StopButton"
+                                    Content="STOP"
+                                    Padding="14,6"
+                                    MinWidth="80"
+                                    Margin="8,0,0,0"
+                                    FontFamily="Consolas"
+                                    FontSize="12"
+                                    Foreground="#07110B"
+                                    Background="#79C0FF"
+                                    Command="{Binding FocusedActivity.StopCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
 
             <Popup x:Name="CompletionPopup"

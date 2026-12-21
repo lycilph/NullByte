@@ -12,6 +12,7 @@ public partial class ShellWindow : Window
 {
     private MainWindowViewModel? viewModel;
     private TerminalViewModel? terminal;
+    private FocusedActivityViewModel? focusedActivity;
 
     public ShellWindow()
     {
@@ -38,6 +39,7 @@ public partial class ShellWindow : Window
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.Startup.Dismissed += OnStartupDismissed;
         HookTerminal(newViewModel.Terminal);
+        HookFocusedActivity(newViewModel.FocusedActivity);
     }
 
     private void DetachViewModel(MainWindowViewModel? oldViewModel)
@@ -48,30 +50,40 @@ public partial class ShellWindow : Window
         oldViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         oldViewModel.Startup.Dismissed -= OnStartupDismissed;
         UnhookTerminal();
+        UnhookFocusedActivity();
         viewModel = null;
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(MainWindowViewModel.Terminal))
+        if (e.PropertyName == nameof(MainWindowViewModel.Terminal))
+        {
+            UnhookTerminal();
+            HookTerminal(viewModel?.Terminal);
+            if (viewModel?.Startup.IsShellVisible == true)
+                FocusActiveSurface();
             return;
+        }
 
-        UnhookTerminal();
-        HookTerminal(viewModel?.Terminal);
-        if (viewModel?.Startup.IsShellVisible == true)
-            FocusInputAtEnd();
+        if (e.PropertyName == nameof(MainWindowViewModel.FocusedActivity))
+        {
+            UnhookFocusedActivity();
+            HookFocusedActivity(viewModel?.FocusedActivity);
+            if (viewModel?.Startup.IsShellVisible == true)
+                FocusActiveSurface();
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (viewModel?.Startup.IsOverlayVisible != true)
-            FocusInputAtEnd();
+            FocusActiveSurface();
     }
 
     private void OnActivated(object? sender, EventArgs e)
     {
         if (viewModel?.Startup.IsOverlayVisible != true)
-            FocusInputAtEnd();
+            FocusActiveSurface();
     }
 
     private void HookTerminal(TerminalViewModel? newTerminal)
@@ -92,6 +104,38 @@ public partial class ShellWindow : Window
         terminal.Lines.CollectionChanged -= OnLinesChanged;
         terminal.PropertyChanged -= OnTerminalPropertyChanged;
         terminal = null;
+    }
+
+    private void HookFocusedActivity(FocusedActivityViewModel? newFocusedActivity)
+    {
+        if (newFocusedActivity is null)
+            return;
+
+        focusedActivity = newFocusedActivity;
+        focusedActivity.PropertyChanged += OnFocusedActivityPropertyChanged;
+    }
+
+    private void UnhookFocusedActivity()
+    {
+        if (focusedActivity is null)
+            return;
+
+        focusedActivity.PropertyChanged -= OnFocusedActivityPropertyChanged;
+        focusedActivity = null;
+    }
+
+    private void OnFocusedActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FocusedActivityViewModel.IsBlocking))
+            FocusActiveSurface();
+    }
+
+    private void FocusActiveSurface()
+    {
+        if (focusedActivity?.IsBlocking == true)
+            FocusFocusedPanel();
+        else
+            FocusInputAtEnd();
     }
 
     private void OnTerminalPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -138,7 +182,7 @@ public partial class ShellWindow : Window
 
     private async void OnInputPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (terminal is null)
+        if (terminal is null || terminal.IsBlocked)
             return;
 
         if (e.Key == Key.Tab)
@@ -219,18 +263,22 @@ public partial class ShellWindow : Window
 
     private void OnInputPreviewTextInput(object sender, TextCompositionEventArgs e)
     {
-        if (terminal?.IsCompletionOpen == true)
+        if (terminal is null || terminal.IsBlocked)
+            return;
+        if (terminal.IsCompletionOpen)
             terminal.CloseCompletion();
     }
 
     private void OnInputSelectionChanged(object sender, RoutedEventArgs e)
     {
-        terminal?.InvalidatePendingCompletion();
+        if (terminal is null || terminal.IsBlocked)
+            return;
+        terminal.InvalidatePendingCompletion();
     }
 
     private void OnCompletionListMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (terminal is null || e.OriginalSource is not DependencyObject source)
+        if (terminal is null || terminal.IsBlocked || e.OriginalSource is not DependencyObject source)
             return;
 
         if (ItemsControl.ContainerFromElement(CompletionList, source) is not ListBoxItem item)
@@ -258,6 +306,26 @@ public partial class ShellWindow : Window
         }));
     }
 
+    private void FocusFocusedPanel()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (!FocusedActivityPanel.IsVisible)
+                return;
+
+            if (BackgroundButton.IsEnabled && BackgroundButton.IsVisible)
+            {
+                BackgroundButton.Focus();
+                Keyboard.Focus(BackgroundButton);
+            }
+            else if (StopButton.IsEnabled && StopButton.IsVisible)
+            {
+                StopButton.Focus();
+                Keyboard.Focus(StopButton);
+            }
+        }));
+    }
+
     private void OnStartupPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (viewModel is null || !viewModel.Startup.IsOverlayVisible)
@@ -281,6 +349,6 @@ public partial class ShellWindow : Window
 
     private void OnStartupDismissed(object? sender, EventArgs e)
     {
-        FocusInputAtEnd();
+        FocusActiveSurface();
     }
 }

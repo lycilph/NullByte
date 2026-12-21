@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
@@ -29,6 +30,15 @@ public sealed record SnapshotNarrativeEntry(
     ProgressionScope Scope,
     bool Seen);
 
+public sealed record SnapshotActivity(
+    ActivityKind Kind,
+    string CourseId,
+    string FacilityId,
+    ActivityMode Mode,
+    TimeSpan Elapsed,
+    decimal MoneySpent,
+    double HackingExperienceGained);
+
 public sealed record SnapshotProgression(
     ImmutableArray<string> PermanentCompletedRules,
     ImmutableArray<string> RunCompletedRules,
@@ -42,7 +52,7 @@ public sealed record SnapshotProgression(
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -60,6 +70,8 @@ public sealed record GameSnapshot
 
     public ImmutableArray<SnapshotDirectory> Directories { get; init; } = [];
 
+    public SnapshotActivity? Activity { get; init; }
+
     public SnapshotProgression Progression { get; init; } = null!;
 
     internal void Validate(GameSetup setup)
@@ -73,6 +85,7 @@ public sealed record GameSnapshot
         ValidateServers(setup);
         ValidateFiles(setup);
         ValidatePlayer(setup);
+        ValidateActivity(Activity, setup.Content);
         ValidateProgression(Progression);
     }
 
@@ -229,6 +242,36 @@ public sealed record GameSnapshot
         {
             throw new ArgumentException("Saved current directory does not exist on the current server.");
         }
+    }
+
+    private static void ValidateActivity(SnapshotActivity? activity, Content.GameContent content)
+    {
+        if (activity is null)
+            return;
+        if (!Enum.IsDefined(activity.Kind))
+            throw new ArgumentException("Saved activity kind is invalid.");
+        if (!Enum.IsDefined(activity.Mode))
+            throw new ArgumentException("Saved activity mode is invalid.");
+        if (string.IsNullOrWhiteSpace(activity.CourseId) || string.IsNullOrWhiteSpace(activity.FacilityId))
+            throw new ArgumentException("Saved activity requires course and facility IDs.");
+        var course = content.FindStudyCourse(activity.CourseId);
+        if (course is null)
+            throw new ArgumentException($"Saved activity references unknown course '{activity.CourseId}'.");
+        var facility = content.FindStudyFacility(activity.FacilityId);
+        if (facility is null)
+            throw new ArgumentException($"Saved activity references unknown facility '{activity.FacilityId}'.");
+        if (!course.AllowedFacilityIds.IsDefaultOrEmpty &&
+            !course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                $"Saved activity facility '{facility.Id}' is not allowed for course '{course.Id}'.");
+        }
+        if (activity.Elapsed < TimeSpan.Zero)
+            throw new ArgumentException("Saved activity elapsed time cannot be negative.");
+        if (activity.MoneySpent < 0m)
+            throw new ArgumentException("Saved activity money spent cannot be negative.");
+        if (!double.IsFinite(activity.HackingExperienceGained) || activity.HackingExperienceGained < 0d)
+            throw new ArgumentException("Saved activity experience gained must be finite and non-negative.");
     }
 
     private static void ValidateProgression(SnapshotProgression? progression)

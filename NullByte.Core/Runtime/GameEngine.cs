@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
@@ -103,6 +104,9 @@ internal sealed partial class GameEngine
             DeletePathCommand deletePath => UnsafeTypeCast<TResult>(Handle(deletePath, actor)),
             ApplyRuleCommand applyRule => UnsafeTypeCast<TResult>(Handle(applyRule, actor)),
             MarkNarrativeSeenCommand markSeen => UnsafeTypeCast<TResult>(Handle(markSeen, actor)),
+            StartStudyCommand startStudy => UnsafeTypeCast<TResult>(Handle(startStudy, actor)),
+            StopActivityCommand stopActivity => UnsafeTypeCast<TResult>(Handle(stopActivity, actor)),
+            SetActivityModeCommand setActivityMode => UnsafeTypeCast<TResult>(Handle(setActivityMode, actor)),
             _ => CommandResult<TResult>.Failed($"No handler is registered for command '{command.GetType().Name}'.")
         };
     }
@@ -119,6 +123,7 @@ internal sealed partial class GameEngine
             GetServerDetailsQuery serverDetails => UnsafeQueryCast<TResult>(Handle(serverDetails)),
             GetDirectoryListingQuery directoryListing => UnsafeQueryCast<TResult>(Handle(directoryListing)),
             GetFileContentQuery fileContent => UnsafeQueryCast<TResult>(Handle(fileContent)),
+            GetStudyCatalogQuery studyCatalog => UnsafeQueryCast<TResult>(Handle(studyCatalog)),
             GetSaveSnapshotQuery saveSnapshot => UnsafeQueryCast<TResult>(Handle(saveSnapshot)),
             _ => throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.")
         };
@@ -172,6 +177,7 @@ internal sealed partial class GameEngine
     private void AdvanceSimulation(TimeSpan fixedStep)
     {
         AdvanceOperations(fixedStep);
+        AdvanceActivity(fixedStep);
     }
 
     private void Emit(GameEvent gameEvent) => pendingEvents.Add(gameEvent);
@@ -209,7 +215,25 @@ internal sealed partial class GameEngine
 
         var progression = new ProgressionView(state.Progression.EffectiveUnlocks);
 
-        return new GameView(player, new OperationsView(operations), progression, new NarrativeView(narrativeEntries));
+        ActivityView? activity = null;
+        if (state.Activities.IsActive)
+        {
+            activity = new ActivityView(
+                state.Activities.Kind,
+                state.Activities.CourseId,
+                state.Activities.FacilityId,
+                state.Activities.Mode,
+                state.Activities.Elapsed,
+                state.Activities.MoneySpent,
+                state.Activities.HackingExperienceGained);
+        }
+
+        return new GameView(
+            player,
+            new OperationsView(operations),
+            progression,
+            new NarrativeView(narrativeEntries),
+            activity);
     }
 
     private static string OperationName(OperationType type) => type switch

@@ -21,4 +21,7 @@ public sealed record BalanceConfig
     public double FailedHackExperienceFactor { get; init; } = 0.25;
     public double HackingExperienceDifficultyFactor { get; init; } = 0.3;
     public double HackingExperienceMultiplier { get; init; } = 1.0;
+    public double UnfocusedRewardFactor { get; init; } = 0.8;
+    public decimal ClassCostMultiplier { get; init; } = 1.0m;
+    public double ClassExperienceMultiplier { get; init; } = 1.0;
 }
