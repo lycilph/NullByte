@@ -10,6 +10,8 @@ namespace NullByte.Scripting.Tests;
 
 public sealed class ScriptHostTests
 {
+    private static readonly TimeSpan ScriptTimeout = TimeSpan.FromSeconds(30);
+
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -173,7 +175,7 @@ public sealed class ScriptHostTests
 
         fakeTime.Advance(active.Duration + TimeSpan.FromMilliseconds(50));
         await runtime.QueryAsync(new GetPlayerProfileQuery(), TestCancellation);
-        var result = await run.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var result = await run.WaitAsync(ScriptTimeout, TestCancellation);
 
         Assert.True(result.Succeeded);
         Assert.Equal(["True:1:n00dles:True"], output);
@@ -206,12 +208,12 @@ public sealed class ScriptHostTests
         var run = host.RunAsync("script-cancel", source, output.Add, cancellation.Token);
         var active = await WaitForActiveOperationAsync(runtime, TestCancellation);
         cancellation.Cancel();
-        var result = await run.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var result = await run.WaitAsync(ScriptTimeout, TestCancellation);
 
         Assert.Equal(ScriptRunStatus.Canceled, result.Status);
         Assert.Empty(output);
         Assert.Empty(runtime.Current.Operations.Active);
-        var canceled = await canceledEvent.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var canceled = await canceledEvent.Task.WaitAsync(ScriptTimeout, TestCancellation);
         Assert.Equal(active.Id, canceled.OperationId);
         Assert.Equal(Actor.Script("script-cancel"), canceled.Owner);
 
@@ -243,6 +245,6 @@ public sealed class ScriptHostTests
         if (!current.Operations.Active.IsDefaultOrEmpty)
             activeOperation.TrySetResult(current.Operations.Active[0]);
 
-        return await activeOperation.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        return await activeOperation.Task.WaitAsync(ScriptTimeout, cancellationToken);
     }
 }

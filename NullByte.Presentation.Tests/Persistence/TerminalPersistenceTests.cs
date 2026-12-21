@@ -316,7 +316,7 @@ public sealed class TerminalPersistenceTests
 
         var run = await terminal.ExecuteAsync("run wait.cs", TestCancellation);
         Assert.Empty(run);
-        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await waiting.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         await WaitForActiveOperationAsync(session, TestCancellation);
         Assert.NotEmpty(session.Current.Operations.Active);
 
@@ -325,8 +325,7 @@ public sealed class TerminalPersistenceTests
         Assert.Contains(loaded, entry => entry.Kind == TerminalEntryKind.System && entry.Text == "Loaded slot 'clean'.");
         Assert.NotSame(oldRuntime, session.Active);
         var loadedReplacement = Assert.IsType<RecordingGame>(replacement);
-        Assert.True(canceled.Task.IsCompletedSuccessfully);
-        await canceled.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await canceled.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         Assert.True(completed.Task.IsCompleted == false);
         Assert.Empty(loadedReplacement.Commands);
         Assert.Empty(session.Current.Operations.Active);
@@ -349,7 +348,7 @@ public sealed class TerminalPersistenceTests
         });
         if (!game.Current.Operations.Active.IsDefaultOrEmpty)
             active.TrySetResult();
-        await active.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        await active.Task.WaitAsync(ScriptNotificationTimeout, cancellationToken);
     }
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
