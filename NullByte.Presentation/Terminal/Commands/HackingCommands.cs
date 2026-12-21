@@ -14,6 +14,26 @@ public sealed class HackingCommands
         this.game = game;
     }
 
+    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
+    [
+        new(
+            "hack",
+            "  hack [threads]       Start a timed hack against the current server",
+            static () => true,
+            HackAsync),
+        new(
+            "cancel",
+            "  cancel [id]          Cancel one owned operation, or all when no id is given",
+            static () => true,
+            CancelAsync,
+            [new TerminalArgumentCompletion(components.TerminalOperationIds)]),
+        new(
+            "ops",
+            "  ops                  List active operations",
+            static () => true,
+            (_, _) => Task.FromResult(Ops()))
+    ];
+
     public async Task<IReadOnlyList<TerminalEntry>> HackAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         if (arguments.Count > 2)

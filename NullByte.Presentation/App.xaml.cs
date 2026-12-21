@@ -62,6 +62,6 @@ public partial class App : Application
             scripts,
             saves,
             () => Dispatcher.BeginInvoke(new Action(Shutdown)));
-        viewModel?.AttachGame(session, terminal);
+        viewModel?.AttachGame(session, terminal, terminal.Catalog, saves);
     }
 }

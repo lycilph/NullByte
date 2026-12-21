@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
 using System.Reactive.Disposables;
 
@@ -30,10 +31,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial TerminalViewModel? Terminal { get; set; }
 
-    public void AttachGame(IGame game, ITerminal terminal)
+    public void AttachGame(
+        IGame game,
+        ITerminal terminal,
+        TerminalCommandCatalog catalog,
+        ISaveGameService? saveService = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
+        ArgumentNullException.ThrowIfNull(catalog);
 
         if (Terminal is not null)
             throw new InvalidOperationException("A game is already attached.");
@@ -42,7 +48,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         subscriptions.Add(Status);
         Operations = new OperationsViewModel(game, dispatcher);
         subscriptions.Add(Operations);
-        Terminal = new TerminalViewModel(terminal, dispatcher);
+        Terminal = new TerminalViewModel(
+            terminal,
+            dispatcher,
+            catalog,
+            new TerminalCompletionContext(game, saveService));
         subscriptions.Add(Terminal);
     }
 

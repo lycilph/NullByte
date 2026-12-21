@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Progression;
 
 namespace NullByte.Presentation.Terminal.Commands;
 
@@ -12,6 +13,26 @@ public sealed class NetworkCommands
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
     }
+
+    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
+    [
+        new(
+            "scan",
+            "  scan                 Discover servers connected to the current server",
+            static () => true,
+            (_, cancellationToken) => ScanAsync(cancellationToken)),
+        new(
+            "connect",
+            "  connect <server>     Connect to a discovered adjacent server",
+            IsConnectAvailable,
+            ConnectAsync,
+            [new TerminalArgumentCompletion(components.ServerAdjacency)]),
+        new(
+            "home",
+            "  home                 Return to the home server",
+            static () => true,
+            (_, cancellationToken) => HomeAsync(cancellationToken))
+    ];
 
     public async Task<IReadOnlyList<TerminalEntry>> ScanAsync(CancellationToken cancellationToken)
     {
@@ -50,4 +71,7 @@ public sealed class NetworkCommands
             ? [new($"Returned to {result.Value}.", TerminalEntryKind.Output)]
             : [TerminalFormat.Error(result.Message ?? "Unable to return home.")];
     }
+
+    private bool IsConnectAvailable() =>
+        game.Current.Progression.Unlocked.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal));
 }

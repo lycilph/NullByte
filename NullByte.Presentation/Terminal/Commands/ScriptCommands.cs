@@ -16,6 +16,16 @@ public sealed class ScriptCommands
         this.scripts = scripts;
     }
 
+    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
+    [
+        new(
+            "run",
+            "  run <path>           Run a C# script from the current server",
+            static () => true,
+            RunAsync,
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)])
+    ];
+
     public async Task<IReadOnlyList<TerminalEntry>> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         if (arguments.Count != 2)

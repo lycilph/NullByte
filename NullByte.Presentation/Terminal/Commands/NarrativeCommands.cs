@@ -13,6 +13,15 @@ public sealed class NarrativeCommands
         this.game = game;
     }
 
+    public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors() =>
+    [
+        new(
+            "journal",
+            "  journal              Show narrative entries and mark them seen",
+            static () => true,
+            JournalAsync)
+    ];
+
     public async Task<IReadOnlyList<TerminalEntry>> JournalAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         if (arguments.Count != 1)

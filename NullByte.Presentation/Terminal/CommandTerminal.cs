@@ -23,13 +23,16 @@ public sealed class CommandTerminal : ITerminal, IDisposable
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scriptRunner);
         this.scriptRunner = new ScriptRunner(scriptRunner);
-        dispatcher = new TerminalCommandDispatcher(game, this.scriptRunner, saveService, exitApplication);
+        Catalog = TerminalCommandCatalog.Create(game, this.scriptRunner, saveService, exitApplication);
+        dispatcher = new TerminalCommandDispatcher(Catalog);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)
             .Where(entry => entry is not null)
             .Select(entry => entry!)
             .Merge(this.scriptRunner.Notifications);
     }
+
+    public TerminalCommandCatalog Catalog { get; }
 
     public IObservable<TerminalEntry> Notifications { get; }
 

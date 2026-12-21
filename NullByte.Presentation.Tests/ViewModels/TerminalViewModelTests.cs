@@ -14,7 +14,7 @@ public sealed class TerminalViewModelTests
             ExecuteHandler = (_, _) => Task.FromResult<IReadOnlyList<TerminalEntry>>(
                 [new TerminalEntry("result")])
         };
-        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher());
+        using var viewModel = CreateViewModel(terminal);
         viewModel.Input = "status";
 
         await viewModel.SubmitCommand.ExecuteAsync(null);
@@ -39,10 +39,8 @@ public sealed class TerminalViewModelTests
         {
             ExecuteHandler = (_, _) => execution.Task
         };
-        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher())
-        {
-            Input = "status"
-        };
+        using var viewModel = CreateViewModel(terminal);
+        viewModel.Input = "status";
 
         var submitTask = viewModel.SubmitCommand.ExecuteAsync(null);
 
@@ -60,10 +58,8 @@ public sealed class TerminalViewModelTests
     public async Task SubmitAsync_WithWhitespace_DoesNotExecuteOrAppend()
     {
         var terminal = new FakeTerminal();
-        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher())
-        {
-            Input = "   "
-        };
+        using var viewModel = CreateViewModel(terminal);
+        viewModel.Input = "   ";
 
         await viewModel.SubmitCommand.ExecuteAsync(null);
 
@@ -79,10 +75,8 @@ public sealed class TerminalViewModelTests
             ExecuteHandler = (_, _) => Task.FromException<IReadOnlyList<TerminalEntry>>(
                 new InvalidOperationException("boom"))
         };
-        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher())
-        {
-            Input = "explode"
-        };
+        using var viewModel = CreateViewModel(terminal);
+        viewModel.Input = "explode";
 
         await viewModel.SubmitCommand.ExecuteAsync(null);
 
@@ -95,7 +89,7 @@ public sealed class TerminalViewModelTests
     public void PublishNotification_WhenReceived_AppendsLine()
     {
         var terminal = new FakeTerminal();
-        using var viewModel = new TerminalViewModel(terminal, new ImmediateDispatcher());
+        using var viewModel = CreateViewModel(terminal);
 
         terminal.PublishNotification(new TerminalEntry("Hacking level increased to 2.", TerminalEntryKind.System));
 
@@ -104,4 +98,11 @@ public sealed class TerminalViewModelTests
             line => line.Text == "Hacking level increased to 2." && line.Kind == TerminalEntryKind.System);
         Assert.NotNull(entry);
     }
+
+    private static TerminalViewModel CreateViewModel(ITerminal terminal) =>
+        new(
+            terminal,
+            new ImmediateDispatcher(),
+            new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(new FakeGame()));
 }

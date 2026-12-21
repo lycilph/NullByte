@@ -176,6 +176,36 @@ public sealed class SaveGameServiceTests
     }
 
     [Fact]
+    public async Task SaveGameService_ListSlotsAsync_WithMissingDirectory_ReturnsEmpty()
+    {
+        using var directory = new TemporaryDirectory();
+        var missing = Path.Combine(directory.Path, "missing");
+        var service = new SaveGameService(missing, snapshot => CreateRestoredRuntime(new FakeTimeProvider(), snapshot));
+
+        var slots = await service.ListSlotsAsync(TestCancellation);
+
+        Assert.Empty(slots);
+    }
+
+    [Fact]
+    public async Task SaveGameService_ListSlotsAsync_ReturnsOnlyExistingValidSlotFiles()
+    {
+        using var directory = new TemporaryDirectory();
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-2.json"), "{}", TestCancellation);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-1.json"), "{}", TestCancellation);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "bad!.json"), "{}", TestCancellation);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, ".slot-1.guid.tmp"), "{}", TestCancellation);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot.json.tmp"), "{}", TestCancellation);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "notes.txt"), "{}", TestCancellation);
+        Directory.CreateDirectory(Path.Combine(directory.Path, "folder.json"));
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(new FakeTimeProvider(), snapshot));
+
+        var slots = await service.ListSlotsAsync(TestCancellation);
+
+        Assert.Equal(["slot-1", "slot-2"], slots);
+    }
+
+    [Fact]
     public async Task SaveGameService_InvalidSlotName_IsRejectedWithoutIo()
     {
         using var directory = new TemporaryDirectory();

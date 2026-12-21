@@ -95,6 +95,37 @@ public sealed class SaveGameService : ISaveGameService
         return createGame(snapshot);
     }
 
+    public Task<IReadOnlyList<string>> ListSlotsAsync(CancellationToken cancellationToken = default) =>
+        Task.Run<IReadOnlyList<string>>(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!Directory.Exists(saveDirectory))
+                return [];
+
+            var slots = new List<string>();
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(saveDirectory))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var fileName = Path.GetFileName(path);
+                    if (!fileName.EndsWith(".json", StringComparison.Ordinal))
+                        continue;
+
+                    var slot = fileName[..^".json".Length];
+                    if (IsValidSlotName(slot))
+                        slots.Add(slot);
+                }
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return [];
+            }
+
+            slots.Sort(StringComparer.OrdinalIgnoreCase);
+            return slots;
+        }, cancellationToken);
+
     private string GetSlotPath(string slot) => Path.Combine(saveDirectory, slot + ".json");
 
     private static void ValidateSlot(string slot)

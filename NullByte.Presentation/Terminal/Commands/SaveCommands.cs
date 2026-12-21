@@ -20,6 +20,52 @@ public sealed class SaveCommands
         this.scripts = scripts;
     }
 
+    public static IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(
+        IGameSession? session,
+        ISaveGameService? saveService,
+        ScriptRunner scripts,
+        TerminalCompletionComponents components)
+    {
+        const string saveHelp = "  save [slot]          Save the game to a slot (default: default)";
+        const string loadHelp = "  load [slot]          Load the game from a slot (default: default)";
+
+        if (session is null || saveService is null)
+        {
+            return
+            [
+                new(
+                    "save",
+                    saveHelp,
+                    static () => true,
+                    PersistenceNotConfigured,
+                    isCompletionAvailable: static () => false),
+                new(
+                    "load",
+                    loadHelp,
+                    static () => true,
+                    PersistenceNotConfigured,
+                    isCompletionAvailable: static () => false)
+            ];
+        }
+
+        var commands = new SaveCommands(session, saveService, scripts);
+        return
+        [
+            new(
+                "save",
+                saveHelp,
+                static () => true,
+                commands.SaveAsync,
+                [new TerminalArgumentCompletion(components.SaveSlots)]),
+            new(
+                "load",
+                loadHelp,
+                static () => true,
+                commands.LoadAsync,
+                [new TerminalArgumentCompletion(components.SaveSlots)])
+        ];
+    }
+
     public async Task<IReadOnlyList<TerminalEntry>> SaveAsync(
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
@@ -84,6 +130,11 @@ public sealed class SaveCommands
                 disposable.Dispose();
         }
     }
+
+    private static Task<IReadOnlyList<TerminalEntry>> PersistenceNotConfigured(
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error("Persistence is not configured.")]);
 
     private static TerminalEntry InvalidSlot(string slot) =>
         TerminalFormat.Error(
