@@ -48,7 +48,7 @@ internal sealed class ScriptApiAdapter : IScriptApi
         cancellationToken.ThrowIfCancellationRequested();
 
         // Subscribe before dispatching the command so a fast completion can never be missed.
-        var gate = new object();
+        var gate = new Lock();
         var bufferedCompletions = new Dictionary<long, HackCompleted>();
         var bufferedCancellations = new HashSet<long>();
         long? operationId = null;
