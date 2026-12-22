@@ -37,14 +37,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public partial TerminalViewModel? Terminal { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBlueShell))]
+    [NotifyPropertyChangedFor(nameof(IsClassicShell))]
     [NotifyPropertyChangedFor(nameof(IsEnhancedShell))]
-    public partial InterfaceKind ActiveInterface { get; set; } = InterfaceKind.Blue;
+    public partial InterfaceKind ActiveInterface { get; set; } = InterfaceKind.Classic;
 
     [ObservableProperty]
     public partial EnhancedShellViewModel? Enhanced { get; set; }
 
-    public bool IsBlueShell => ActiveInterface == InterfaceKind.Blue;
+    public bool IsClassicShell => ActiveInterface == InterfaceKind.Classic;
 
     public bool IsEnhancedShell => ActiveInterface == InterfaceKind.Enhanced;
 
@@ -114,7 +114,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void OnInterfaceSelectionChanged()
     {
-        var next = InterfaceSelection?.EffectiveInterface ?? InterfaceKind.Blue;
+        var next = InterfaceSelection?.EffectiveInterface ?? InterfaceKind.Classic;
         dispatcher.Post(() => ActiveInterface = next);
     }
 }

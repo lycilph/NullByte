@@ -26,7 +26,7 @@ public sealed class EnhancedSettingsViewModelTests
             new ImmediateDispatcher());
         using var viewModel = new EnhancedSettingsViewModel(selection);
 
-        Assert.True(viewModel.IsBlueSelected);
+        Assert.True(viewModel.IsClassicSelected);
         Assert.False(viewModel.IsEnhancedSelected);
         Assert.False(viewModel.IsEnhancedUnlocked);
         Assert.Contains("Kestrel-IX", viewModel.EnhancedLockHint, StringComparison.Ordinal);
@@ -46,13 +46,13 @@ public sealed class EnhancedSettingsViewModelTests
         Assert.Equal(InterfaceKind.Enhanced, selection.EffectiveInterface);
         Assert.Equal(InterfaceKinds.Enhanced, settings.Load().Interface);
         Assert.False(viewModel.SelectEnhancedCommand.CanExecute(null));
-        Assert.True(viewModel.SelectBlueCommand.CanExecute(null));
+        Assert.True(viewModel.SelectClassicCommand.CanExecute(null));
 
-        await viewModel.SelectBlueCommand.ExecuteAsync(null);
+        await viewModel.SelectClassicCommand.ExecuteAsync(null);
 
-        Assert.True(viewModel.IsBlueSelected);
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
-        Assert.Equal(InterfaceKinds.Blue, settings.Load().Interface);
+        Assert.True(viewModel.IsClassicSelected);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
     }
 
     [Fact]
@@ -97,9 +97,9 @@ public sealed class EnhancedSettingsViewModelTests
 
         var command = viewModel.SelectEnhancedCommand.ExecuteAsync(null);
         Assert.True(viewModel.IsBusy);
-        Assert.False(viewModel.SelectBlueCommand.CanExecute(null));
+        Assert.False(viewModel.SelectClassicCommand.CanExecute(null));
         Assert.False(viewModel.SelectEnhancedCommand.CanExecute(null));
-        Assert.Contains(nameof(EnhancedSettingsViewModel.IsBlueOptionEnabled), changedProperties);
+        Assert.Contains(nameof(EnhancedSettingsViewModel.IsClassicOptionEnabled), changedProperties);
         Assert.Contains(nameof(EnhancedSettingsViewModel.IsEnhancedOptionEnabled), changedProperties);
 
         selection.EffectiveInterface = InterfaceKind.Enhanced;
@@ -109,12 +109,12 @@ public sealed class EnhancedSettingsViewModelTests
         Assert.False(viewModel.IsBusy);
         Assert.True(viewModel.IsEnhancedSelected);
         Assert.False(viewModel.SelectEnhancedCommand.CanExecute(null));
-        Assert.True(viewModel.SelectBlueCommand.CanExecute(null));
+        Assert.True(viewModel.SelectClassicCommand.CanExecute(null));
     }
 
     private sealed class StubInterfaceSelection : IInterfaceSelection
     {
-        public InterfaceKind EffectiveInterface { get; set; } = InterfaceKind.Blue;
+        public InterfaceKind EffectiveInterface { get; set; } = InterfaceKind.Classic;
 
         public InterfaceKind StoredPreference => EffectiveInterface;
 
@@ -129,7 +129,7 @@ public sealed class EnhancedSettingsViewModelTests
 
         public IReadOnlyList<InterfaceOption> GetOptions() =>
         [
-            new InterfaceOption(InterfaceKind.Blue, "Blue", true, EffectiveInterface == InterfaceKind.Blue),
+            new InterfaceOption(InterfaceKind.Classic, "Classic", true, EffectiveInterface == InterfaceKind.Classic),
             new InterfaceOption(InterfaceKind.Enhanced, "Enhanced", IsEnhancedUnlocked, EffectiveInterface == InterfaceKind.Enhanced)
         ];
 

@@ -20,14 +20,14 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
-    public void Load_WithMissingFile_ReturnsSafeBlueDefault()
+    public void Load_WithMissingFile_ReturnsSafeClassicDefault()
     {
         using var directory = new TemporaryDirectory();
         var service = new SettingsService(Path.Combine(directory.Path, "missing", "settings.json"));
 
         var settings = service.Load();
 
-        Assert.Equal(InterfaceKinds.Blue, settings.Interface);
+        Assert.Equal(InterfaceKinds.Classic, settings.Interface);
     }
 
     [Theory]
@@ -36,7 +36,7 @@ public sealed class SettingsServiceTests
     [InlineData("{}")]
     [InlineData("""{"interface":"unknown"}""")]
     [InlineData("""{"interface":null}""")]
-    public void Load_WithInvalidOrMissingInterfaceValue_DefaultsToBlue(string json)
+    public void Load_WithInvalidOrMissingInterfaceValue_DefaultsToClassic(string json)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "settings.json");
@@ -45,11 +45,11 @@ public sealed class SettingsServiceTests
 
         var settings = service.Load();
 
-        Assert.Equal(InterfaceKinds.Blue, settings.Interface);
+        Assert.Equal(InterfaceKinds.Classic, settings.Interface);
     }
 
     [Fact]
-    public void Load_WithDirectoryAtSettingsPath_DefaultsToBlue()
+    public void Load_WithDirectoryAtSettingsPath_DefaultsToClassic()
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "settings.json");
@@ -58,7 +58,7 @@ public sealed class SettingsServiceTests
 
         var settings = service.Load();
 
-        Assert.Equal(InterfaceKinds.Blue, settings.Interface);
+        Assert.Equal(InterfaceKinds.Classic, settings.Interface);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class SettingsServiceTests
         Assert.Equal(["settings.json"], Directory.GetFiles(directory.Path).Select(Path.GetFileName));
 
         service.Save(new PresentationSettings { Interface = "invalid" });
-        Assert.Equal(InterfaceKinds.Blue, service.Load().Interface);
+        Assert.Equal(InterfaceKinds.Classic, service.Load().Interface);
         Assert.Equal(["settings.json"], Directory.GetFiles(directory.Path).Select(Path.GetFileName));
     }
 }

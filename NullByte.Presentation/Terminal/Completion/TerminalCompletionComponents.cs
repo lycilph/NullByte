@@ -50,7 +50,7 @@ public sealed class TerminalCompletionComponents
         new StaticCompletionProvider(["buy"]);
 
     public ITerminalCompletionProvider InterfaceOptions { get; } =
-        new StaticCompletionProvider(["blue", "enhanced"]);
+        new StaticCompletionProvider(["classic", "enhanced"]);
 
     public ITerminalCompletionProvider RmOptions { get; } =
         new StaticCompletionProvider(["-r", "--recursive"]);

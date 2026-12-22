@@ -104,6 +104,7 @@ internal sealed partial class GameEngine
             SetSimulationSpeedCommand setSpeed => UnsafeTypeCast<TResult>(Handle(setSpeed, actor)),
             SetPausedCommand setPaused => UnsafeTypeCast<TResult>(Handle(setPaused, actor)),
             ChangeDirectoryCommand changeDirectory => UnsafeTypeCast<TResult>(Handle(changeDirectory, actor)),
+            ReadFileCommand readFile => UnsafeTypeCast<TResult>(Handle(readFile, actor)),
             WriteFileCommand writeFile => UnsafeTypeCast<TResult>(Handle(writeFile, actor)),
             MakeDirectoryCommand makeDirectory => UnsafeTypeCast<TResult>(Handle(makeDirectory, actor)),
             DeletePathCommand deletePath => UnsafeTypeCast<TResult>(Handle(deletePath, actor)),

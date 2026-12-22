@@ -7,7 +7,7 @@ using NullByte.Presentation.Settings;
 namespace NullByte.Presentation.Interface;
 
 /// <summary>
-/// Tracks the persistent presentation interface preference, falling back to blue
+/// Tracks the persistent presentation interface preference, falling back to classic
 /// whenever the active game does not own the Enhanced presentation unlock.
 /// </summary>
 public sealed class InterfaceSelectionService : IInterfaceSelection, IDisposable
@@ -59,10 +59,10 @@ public sealed class InterfaceSelectionService : IInterfaceSelection, IDisposable
     public IReadOnlyList<InterfaceOption> GetOptions() =>
     [
         new InterfaceOption(
-            InterfaceKind.Blue,
-            InterfaceKinds.ToDisplayName(InterfaceKind.Blue),
+            InterfaceKind.Classic,
+            InterfaceKinds.ToDisplayName(InterfaceKind.Classic),
             true,
-            effectiveInterface == InterfaceKind.Blue),
+            effectiveInterface == InterfaceKind.Classic),
         new InterfaceOption(
             InterfaceKind.Enhanced,
             InterfaceKinds.ToDisplayName(InterfaceKind.Enhanced),
@@ -127,14 +127,14 @@ public sealed class InterfaceSelectionService : IInterfaceSelection, IDisposable
 
         if (storedPreference == InterfaceKind.Enhanced && !isEnhancedUnlocked)
         {
-            storedPreference = InterfaceKind.Blue;
+            storedPreference = InterfaceKind.Classic;
             changed = true;
-            SavePreferenceIgnoringErrors(InterfaceKind.Blue);
+            SavePreferenceIgnoringErrors(InterfaceKind.Classic);
         }
 
         var nextEffective = storedPreference == InterfaceKind.Enhanced && isEnhancedUnlocked
             ? InterfaceKind.Enhanced
-            : InterfaceKind.Blue;
+            : InterfaceKind.Classic;
         if (effectiveInterface != nextEffective)
         {
             effectiveInterface = nextEffective;
@@ -156,7 +156,7 @@ public sealed class InterfaceSelectionService : IInterfaceSelection, IDisposable
         }
         catch (Exception)
         {
-            // Falling back to blue remains safe even if the normalization write fails.
+            // Falling back to classic remains safe even if the normalization write fails.
         }
     }
 

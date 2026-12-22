@@ -2,34 +2,34 @@ namespace NullByte.Presentation.Settings;
 
 public enum InterfaceKind
 {
-    Blue,
+    Classic,
     Enhanced
 }
 
 public static class InterfaceKinds
 {
-    public const string Blue = "blue";
+    public const string Classic = "classic";
     public const string Enhanced = "enhanced";
 
     public static string ToPreference(InterfaceKind kind) => kind switch
     {
-        InterfaceKind.Blue => Blue,
+        InterfaceKind.Classic => Classic,
         InterfaceKind.Enhanced => Enhanced,
-        _ => Blue
+        _ => Classic
     };
 
     public static string ToDisplayName(InterfaceKind kind) => kind switch
     {
-        InterfaceKind.Blue => "Blue",
+        InterfaceKind.Classic => "Classic",
         InterfaceKind.Enhanced => "Enhanced",
-        _ => "Blue"
+        _ => "Classic"
     };
 
     public static bool TryParse(string? value, out InterfaceKind kind)
     {
-        if (string.Equals(value?.Trim(), Blue, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(value?.Trim(), Classic, StringComparison.OrdinalIgnoreCase))
         {
-            kind = InterfaceKind.Blue;
+            kind = InterfaceKind.Classic;
             return true;
         }
         if (string.Equals(value?.Trim(), Enhanced, StringComparison.OrdinalIgnoreCase))
@@ -38,10 +38,10 @@ public static class InterfaceKinds
             return true;
         }
 
-        kind = InterfaceKind.Blue;
+        kind = InterfaceKind.Classic;
         return false;
     }
 
     public static InterfaceKind ParseOrDefault(string? value) =>
-        TryParse(value, out var kind) ? kind : InterfaceKind.Blue;
+        TryParse(value, out var kind) ? kind : InterfaceKind.Classic;
 }

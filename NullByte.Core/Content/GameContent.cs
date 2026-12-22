@@ -10,6 +10,11 @@ public sealed record GameContent
 {
     public const string FirstHackEntryId = "entries.first-hack";
     public const string FirstScanEntryId = "entries.first-scan";
+    public const string HardwareAdvertEntryId = "entries.hardware-advert";
+    public const string HardwarePurchasedEntryId = "entries.hardware-purchased";
+
+    public const string HardwareAdvertHostname = "n00dles";
+    public const string HardwareAdvertPath = "advert/new-cyberdeck.msg";
 
     public const string TestLabFactionId = "test-lab";
     public const string GhostlineFactionId = "ghostline";
@@ -32,7 +37,13 @@ public sealed record GameContent
                 "First successful breach on {TargetHostname}. Something is listening back."),
             new NarrativeEntryDefinition(
                 FirstScanEntryId,
-                "You have opened the door to a wider world, you can now <connect> to other servers.")
+                "You have opened the door to a wider world, you can now <connect> to other servers."),
+            new NarrativeEntryDefinition(
+                HardwareAdvertEntryId,
+                "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."),
+            new NarrativeEntryDefinition(
+                HardwarePurchasedEntryId,
+                "With the new hardware, you can now change the UI interface with <interface>.")
         ],
         StudyFacilities =
         [

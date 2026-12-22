@@ -61,6 +61,7 @@ public sealed class HardwareTests
     {
         RandomSeed = 42,
         Content = HardwareContent,
+        InitialUnlocks = [UnlockIds.HardwareCommand],
         Balance = BalanceConfig.Default with
         {
             FactionWorkReputationPerSecond = 2_000d,
@@ -93,9 +94,29 @@ public sealed class HardwareTests
     }
 
     [Fact]
+    public void PurchaseHardware_BeforeUnlock_IsRejectedWithoutMutationOrEvents()
+    {
+        var setup = GameSetup.Starter with { RandomSeed = 42, Content = HardwareContent };
+        var engine = TestGame.CreateEngine(setup);
+        ExecuteSuccess(engine, new EarnMoneyCommand(500m), Actor.Terminal);
+        engine.Commit();
+
+        var result = engine.ExecuteCommand(
+            new PurchaseHardwareCommand(PermanentHardwareId),
+            Actor.Terminal);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("unlock-required", result.RejectionCode);
+        var publication = engine.Commit();
+        Assert.Empty(publication.Events);
+        Assert.Equal(500m, publication.View.Player.Money);
+        Assert.Empty(publication.View.Hardware!.OwnedHardwareIds);
+    }
+
+    [Fact]
     public void PurchaseHardware_Kestrel_WithInsufficientFunds_IsRejectedWithoutMutationOrEvents()
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateEngine(Setup());
         ExecuteSuccess(engine, new EarnMoneyCommand(249_999m), Actor.Terminal);
         engine.Commit();
 
@@ -116,7 +137,7 @@ public sealed class HardwareTests
     [Fact]
     public void PurchaseHardware_Kestrel_DeductsOnceAndDerivesPresentationUnlockWithoutGameplayUnlock()
     {
-        var engine = TestGame.CreateEngine();
+        var engine = TestGame.CreateEngine(Setup());
         ExecuteSuccess(engine, new EarnMoneyCommand(250_000m), Actor.Terminal);
         engine.Commit();
 
@@ -134,7 +155,7 @@ public sealed class HardwareTests
         Assert.Equal(
             [PresentationUnlockIds.EnhancedInterface],
             publication.View.Hardware.PresentationUnlockIds);
-        Assert.Empty(publication.View.Progression.Unlocked);
+        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Progression.Unlocked);
         var purchased = Assert.Single(publication.Events);
         var hardwarePurchased = Assert.IsType<HardwarePurchased>(purchased);
         Assert.Equal(GameContent.KestrelIxHardwareId, hardwarePurchased.HardwareId);
@@ -256,7 +277,12 @@ public sealed class HardwareTests
                     ])
             ]
         };
-        var setup = GameSetup.Starter with { RandomSeed = 42, Content = content };
+        var setup = GameSetup.Starter with
+        {
+            RandomSeed = 42,
+            Content = content,
+            InitialUnlocks = [UnlockIds.HardwareCommand]
+        };
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(50m), Actor.Terminal);
         engine.Commit();
@@ -283,7 +309,9 @@ public sealed class HardwareTests
             ["presentation.multi"],
             publication.View.Hardware!.PresentationUnlockIds);
         Assert.Equal(["multi"], publication.View.Hardware.OwnedHardwareIds);
-        Assert.Equal(["unlocks.first", "unlocks.second"], publication.View.Progression.Unlocked);
+        Assert.Equal(
+            ["unlocks.first", UnlockIds.HardwareCommand, "unlocks.second"],
+            publication.View.Progression.Unlocked);
     }
 
     [Fact]
@@ -309,7 +337,7 @@ public sealed class HardwareTests
         {
             RandomSeed = 42,
             Content = content,
-            InitialUnlocks = [unlockId]
+            InitialUnlocks = [UnlockIds.HardwareCommand, unlockId]
         };
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(10m), Actor.Terminal);
@@ -323,8 +351,8 @@ public sealed class HardwareTests
             gameEvent => Assert.IsType<HardwarePurchased>(gameEvent));
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal([unlockId], snapshot.Progression.PermanentUnlocks);
-        Assert.Equal([unlockId], snapshot.Progression.RunUnlocks);
-        Assert.Equal([unlockId], publication.View.Progression.Unlocked);
+        Assert.Equal([unlockId, UnlockIds.HardwareCommand], snapshot.Progression.RunUnlocks);
+        Assert.Equal([unlockId, UnlockIds.HardwareCommand], publication.View.Progression.Unlocked);
     }
 
     [Fact]
@@ -356,7 +384,9 @@ public sealed class HardwareTests
         Assert.Equal(
             ["presentation.permanent-upgrade"],
             publication.View.Hardware.PresentationUnlockIds);
-        Assert.Equal(["unlocks.permanent-upgrade"], publication.View.Progression.Unlocked);
+        Assert.Equal(
+            [UnlockIds.HardwareCommand, "unlocks.permanent-upgrade"],
+            publication.View.Progression.Unlocked);
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal([PermanentHardwareId], snapshot.Hardware.PermanentOwned);
@@ -389,7 +419,7 @@ public sealed class HardwareTests
             ["presentation.permanent-upgrade", "presentation.run-upgrade"],
             publication.View.Hardware.PresentationUnlockIds);
         Assert.Equal(
-            ["unlocks.permanent-upgrade", "unlocks.run-upgrade"],
+            [UnlockIds.HardwareCommand, "unlocks.permanent-upgrade", "unlocks.run-upgrade"],
             publication.View.Progression.Unlocked);
         var restoredSnapshot = restored.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(snapshot.Hardware.PermanentOwned.ToArray(), restoredSnapshot.Hardware.PermanentOwned.ToArray());
@@ -555,7 +585,12 @@ public sealed class HardwareTests
                     [new UnlockPresentationEffect("presentation.default-prerequisites")])
             ]
         };
-        var setup = GameSetup.Starter with { RandomSeed = 42, Content = content };
+        var setup = GameSetup.Starter with
+        {
+            RandomSeed = 42,
+            Content = content,
+            InitialUnlocks = [UnlockIds.HardwareCommand]
+        };
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(25m), Actor.Terminal);
         engine.Commit();

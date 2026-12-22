@@ -18,6 +18,7 @@ internal sealed class TerminalTestHost : IDisposable
     private readonly IDisposable gameOwner;
     private readonly ISaveGameService? saves;
     private readonly IDisposable? interfaceOwner;
+    private readonly IDisposable? ruleOwner;
 
     private TerminalTestHost(
         IGame game,
@@ -26,7 +27,8 @@ internal sealed class TerminalTestHost : IDisposable
         IDisposable gameOwner,
         ISaveGameService? saves,
         IInterfaceSelection? interfaceSelection,
-        IDisposable? interfaceOwner)
+        IDisposable? interfaceOwner,
+        IDisposable? ruleOwner)
     {
         Game = game;
         Time = time;
@@ -35,6 +37,7 @@ internal sealed class TerminalTestHost : IDisposable
         this.saves = saves;
         InterfaceSelection = interfaceSelection;
         this.interfaceOwner = interfaceOwner;
+        this.ruleOwner = ruleOwner;
     }
 
     public IGame Game { get; }
@@ -58,7 +61,8 @@ internal sealed class TerminalTestHost : IDisposable
         Action? exitApplication = null,
         GameSetup? setup = null,
         IInterfaceSelection? interfaceSelection = null,
-        ISettingsService? settings = null)
+        ISettingsService? settings = null,
+        bool useRules = false)
     {
         time ??= new FakeTimeProvider();
         setup ??= GameSetup.Starter with
@@ -94,6 +98,7 @@ internal sealed class TerminalTestHost : IDisposable
             interfaceOwner = created;
         }
 
+        IDisposable? ruleOwner = useRules ? new ProgressionRuleService(game) : null;
         var scriptHost = new ScriptHost(game);
         var terminal = new CommandTerminal(game, scriptHost, saves, exitApplication, interfaceSelection);
         return new TerminalTestHost(
@@ -103,7 +108,8 @@ internal sealed class TerminalTestHost : IDisposable
             gameOwner,
             saves,
             interfaceSelection,
-            interfaceOwner);
+            interfaceOwner,
+            ruleOwner);
     }
 
     public TerminalViewModel CreateViewModel() =>
@@ -113,6 +119,7 @@ internal sealed class TerminalTestHost : IDisposable
     {
         interfaceOwner?.Dispose();
         terminal.Dispose();
+        ruleOwner?.Dispose();
         gameOwner.Dispose();
     }
 }

@@ -70,7 +70,7 @@ public partial class ShellWindow : Window
         if (viewModel?.IsEnhancedShell == true)
             EnhancedShell.FocusActiveSurface();
         else
-            BlueShell.FocusActiveSurface();
+            ClassicShell.FocusActiveSurface();
     }
 
     private void OnStartupPreviewKeyDown(object sender, KeyEventArgs e)

@@ -24,9 +24,44 @@ public sealed class HardwareAndInterfaceCommandsTests
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ExecuteAsync_Hardware_ListBuyAndRejectionsUseSharedTerminalFlow()
+    public async Task ExecuteAsync_Hardware_IsUnlockedByReadingAdvertThenListsBuysAndRejects()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(
+            loopOptions: StepOptions,
+            setup: GameSetup.Starter with
+            {
+                RandomSeed = 0,
+                InitialUnlocks = [UnlockIds.RemoteConnect]
+            },
+            useRules: true);
+
+        var locked = await host.Terminal.ExecuteAsync("hardware", TestCancellation);
+        Assert.Equal(
+            "Unknown command 'hardware'. Type 'help' for available commands.",
+            Assert.Single(locked).Text);
+        Assert.DoesNotContain("hardware", host.Catalog.GetCompletionCommandNames());
+        var lockedHelp = await host.Terminal.ExecuteAsync("help", TestCancellation);
+        Assert.DoesNotContain(lockedHelp, entry => entry.Text.Contains("hardware [buy", StringComparison.Ordinal));
+
+        var unlocked = new TaskCompletionSource<UnlockGranted>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = host.Game.Events.Subscribe(gameEvent =>
+        {
+            if (gameEvent is UnlockGranted { UnlockId: UnlockIds.HardwareCommand } granted)
+                unlocked.TrySetResult(granted);
+        });
+
+        var scan = await host.Terminal.ExecuteAsync("scan", TestCancellation);
+        Assert.Contains(scan, entry => entry.Text.Contains("Newly discovered", StringComparison.Ordinal));
+        var connected = await host.Terminal.ExecuteAsync("connect n00dles", TestCancellation);
+        Assert.Equal("Connected to n00dles.", Assert.Single(connected).Text);
+        var read = await host.Terminal.ExecuteAsync("cat advert/new-cyberdeck.msg", TestCancellation);
+        Assert.Contains(read, entry => entry.Text.Contains("Kestrel-IX", StringComparison.Ordinal));
+        await unlocked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await host.Game.QueryAsync(new GetMoneyQuery(), TestCancellation);
+
+        Assert.Contains("hardware", host.Catalog.GetCompletionCommandNames());
+        var unlockedHelp = await host.Terminal.ExecuteAsync("help", TestCancellation);
+        Assert.Contains(unlockedHelp, entry => entry.Text.Contains("hardware [buy", StringComparison.Ordinal));
 
         var listed = await host.Terminal.ExecuteAsync("hardware", TestCancellation);
         Assert.Contains(listed, entry => entry.Text.Contains("Kestrel-IX (kestrel-ix)", StringComparison.Ordinal));
@@ -78,7 +113,7 @@ public sealed class HardwareAndInterfaceCommandsTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_Interface_ListsLocksAndSwitchesWithPersistedPreference()
+    public async Task ExecuteAsync_Interface_IsUnlockedByKestrelIxThenListsAndSwitchesWithPersistedPreference()
     {
         using var directory = new TemporaryDirectory();
         var settingsPath = Path.Combine(directory.Path, "settings.json");
@@ -86,33 +121,35 @@ public sealed class HardwareAndInterfaceCommandsTests
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
             useSession: true,
-            settings: settings);
+            settings: settings,
+            setup: GameSetup.Starter with
+            {
+                RandomSeed = 0,
+                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand]
+            });
         Assert.NotNull(host.InterfaceSelection);
 
-        var listed = await host.Terminal.ExecuteAsync("interface", TestCancellation);
-        Assert.Contains(listed, entry => entry.Text.Contains("blue — Blue (current)", StringComparison.Ordinal));
-        Assert.Contains(
-            listed,
-            entry => entry.Text.Contains("enhanced — Enhanced (locked (requires Kestrel-IX))", StringComparison.Ordinal));
-
-        var locked = await host.Terminal.ExecuteAsync("interface enhanced", TestCancellation);
-        var lockedEntry = Assert.Single(locked);
-        Assert.Equal(TerminalEntryKind.Error, lockedEntry.Kind);
-        Assert.Contains("Kestrel-IX", lockedEntry.Text, StringComparison.Ordinal);
-        Assert.Equal(InterfaceKind.Blue, host.InterfaceSelection!.EffectiveInterface);
-        Assert.Equal(InterfaceKinds.Blue, settings.Load().Interface);
-
-        Assert.Equal(["blue", "enhanced"], await CandidatesAsync(host, "interface"));
+        var locked = await host.Terminal.ExecuteAsync("interface", TestCancellation);
+        Assert.Equal(
+            "Unknown command 'interface'. Type 'help' for available commands.",
+            Assert.Single(locked).Text);
+        Assert.Null(host.Catalog.FindAvailable("interface"));
+        Assert.DoesNotContain("interface", host.Catalog.GetCompletionCommandNames());
+        var lockedHelp = await host.Terminal.ExecuteAsync("help", TestCancellation);
+        Assert.DoesNotContain(lockedHelp, entry => entry.Text.Contains("interface [classic|enhanced]", StringComparison.Ordinal));
 
         await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
-        await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
-
+        var bought = await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
+        Assert.Equal("Bought Kestrel-IX for $250,000.", Assert.Single(bought).Text);
         Assert.True(host.InterfaceSelection.IsEnhancedUnlocked);
-        Assert.Equal(InterfaceKind.Blue, host.InterfaceSelection.EffectiveInterface);
-        var unlockedList = await host.Terminal.ExecuteAsync("interface", TestCancellation);
-        Assert.Contains(
-            unlockedList,
-            entry => entry.Text.Contains("enhanced — Enhanced (available)", StringComparison.Ordinal));
+        Assert.Equal(InterfaceKind.Classic, host.InterfaceSelection.EffectiveInterface);
+        Assert.NotNull(host.Catalog.FindAvailable("interface"));
+        Assert.Contains("interface", host.Catalog.GetCompletionCommandNames());
+
+        var listed = await host.Terminal.ExecuteAsync("interface", TestCancellation);
+        Assert.Contains(listed, entry => entry.Text.Contains("classic — Classic (current)", StringComparison.Ordinal));
+        Assert.Contains(listed, entry => entry.Text.Contains("enhanced — Enhanced (available)", StringComparison.Ordinal));
+        Assert.Equal(["classic", "enhanced"], await CandidatesAsync(host, "interface"));
 
         var switched = await host.Terminal.ExecuteAsync("interface ENHANCED", TestCancellation);
         var switchedEntry = Assert.Single(switched);
@@ -121,15 +158,15 @@ public sealed class HardwareAndInterfaceCommandsTests
         Assert.Equal(InterfaceKind.Enhanced, host.InterfaceSelection.EffectiveInterface);
         Assert.Equal(InterfaceKinds.Enhanced, settings.Load().Interface);
 
-        var back = await host.Terminal.ExecuteAsync("interface blue", TestCancellation);
-        Assert.Equal("Interface set to Blue.", Assert.Single(back).Text);
-        Assert.Equal(InterfaceKind.Blue, host.InterfaceSelection.EffectiveInterface);
-        Assert.Equal(InterfaceKinds.Blue, settings.Load().Interface);
+        var back = await host.Terminal.ExecuteAsync("interface classic", TestCancellation);
+        Assert.Equal("Interface set to Classic.", Assert.Single(back).Text);
+        Assert.Equal(InterfaceKind.Classic, host.InterfaceSelection.EffectiveInterface);
+        Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
 
         var unknown = await host.Terminal.ExecuteAsync("interface missing", TestCancellation);
-        Assert.Equal("Unknown interface: 'missing'. Use 'blue' or 'enhanced'.", Assert.Single(unknown).Text);
-        var usage = await host.Terminal.ExecuteAsync("interface blue extra", TestCancellation);
-        Assert.Equal("Usage: interface [blue|enhanced]", Assert.Single(usage).Text);
+        Assert.Equal("Unknown interface: 'missing'. Use 'classic' or 'enhanced'.", Assert.Single(unknown).Text);
+        var usage = await host.Terminal.ExecuteAsync("interface classic extra", TestCancellation);
+        Assert.Equal("Usage: interface [classic|enhanced]", Assert.Single(usage).Text);
     }
 
     private static async Task<IReadOnlyList<string>> CandidatesAsync(

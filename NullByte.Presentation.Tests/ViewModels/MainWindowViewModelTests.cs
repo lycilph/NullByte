@@ -144,8 +144,8 @@ public sealed class MainWindowViewModelTests
 
         viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]), interfaceSelection: selection);
 
-        Assert.Equal(InterfaceKind.Blue, viewModel.ActiveInterface);
-        Assert.True(viewModel.IsBlueShell);
+        Assert.Equal(InterfaceKind.Classic, viewModel.ActiveInterface);
+        Assert.True(viewModel.IsClassicShell);
         Assert.False(viewModel.IsEnhancedShell);
         Assert.NotNull(viewModel.Enhanced);
         Assert.Same(viewModel.Terminal, viewModel.Enhanced!.Workspace.Terminal);
@@ -164,7 +164,7 @@ public sealed class MainWindowViewModelTests
 
         Assert.True(enhanced.IsSuccess);
         Assert.Equal(InterfaceKind.Enhanced, viewModel.ActiveInterface);
-        Assert.False(viewModel.IsBlueShell);
+        Assert.False(viewModel.IsClassicShell);
         Assert.True(viewModel.IsEnhancedShell);
         Assert.Same(terminalViewModel, viewModel.Terminal);
         Assert.Same(terminalViewModel, viewModel.Enhanced!.Workspace.Terminal);
@@ -172,13 +172,13 @@ public sealed class MainWindowViewModelTests
         Assert.Equal(lines, viewModel.Terminal.Lines);
         Assert.Equal(history, terminal.History.Entries);
 
-        var blue = await selection.SelectAsync(
-            InterfaceKind.Blue,
+        var classic = await selection.SelectAsync(
+            InterfaceKind.Classic,
             TestContext.Current.CancellationToken);
 
-        Assert.True(blue.IsSuccess);
-        Assert.Equal(InterfaceKind.Blue, viewModel.ActiveInterface);
-        Assert.True(viewModel.IsBlueShell);
+        Assert.True(classic.IsSuccess);
+        Assert.Equal(InterfaceKind.Classic, viewModel.ActiveInterface);
+        Assert.True(viewModel.IsClassicShell);
         Assert.Same(terminalViewModel, viewModel.Terminal);
         Assert.Equal("draft", viewModel.Terminal!.Input);
         Assert.Equal(lines, viewModel.Terminal.Lines);

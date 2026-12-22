@@ -5,7 +5,7 @@
 
 ## Context
 
-NullByte currently has a blue interface. Hardware upgrades will provide a general progression and customization system in which the player can purchase hardware that changes or expands the game. The system must accommodate upgrades with different effects and different prestige-reset behaviour.
+NullByte currently has a classic interface. Hardware upgrades will provide a general progression and customization system in which the player can purchase hardware that changes or expands the game. The system must accommodate upgrades with different effects and different prestige-reset behaviour.
 
 The first hardware upgrade is a premium, cyberpunk-inspired cyberdeck. One of its effects is to unlock a faithful recreation of the interface from NullByte v0.8.5. The cyberdeck may also unlock additional gameplay progression, independently of its interface effect.
 
@@ -24,7 +24,7 @@ Each hardware upgrade has its own standalone identity. Hardware does not belong 
 
 - Defining a complete catalogue of future hardware.
 - Establishing a shared manufacturer, brand, or product-line structure.
-- Changing the current blue interface as the default.
+- Changing the current classic interface as the default.
 - Making interface selection affect gameplay balance or progression.
 - Recreating unrelated v0.8.5 functionality that no longer applies to the current game.
 
@@ -86,13 +86,13 @@ The specific price, purchase prerequisites, and any additional progression unloc
 
 ## Interface selection
 
-- The existing blue interface remains the default.
+- The existing classic interface remains the default.
 - The legacy interface is unavailable until the player owns the cyberdeck.
 - Purchasing the cyberdeck unlocks the legacy interface option; switching interfaces is free.
-- The player can switch between the blue and legacy interfaces at any time after unlocking the legacy option.
+- The player can switch between the classic and legacy interfaces at any time after unlocking the legacy option.
 - The selected interface is a presentation preference, not gameplay state. It must not affect game simulation, progression, or balance.
 - The selected interface persists across save/load and application restarts.
-- If a save or configuration references the legacy interface but the corresponding unlock is not owned (for example, due to invalid or migrated data), the game must fall back safely to the blue interface.
+- If a save or configuration references the legacy interface but the corresponding unlock is not owned (for example, due to invalid or migrated data), the game must fall back safely to the classic interface.
 
 ## Architecture and ownership
 
@@ -130,7 +130,7 @@ The specific price, purchase prerequisites, and any additional progression unloc
 ### H4 — Legacy interface and selection
 
 - Recreate the v0.8.5 interface with the fidelity described above.
-- Keep the current blue interface as the default.
+- Keep the current classic interface as the default.
 - Unlock the legacy option through cyberdeck ownership.
 - Add free interface switching and persist the selected preference.
 - Handle invalid or unavailable saved selections safely.
@@ -153,7 +153,7 @@ The specific price, purchase prerequisites, and any additional progression unloc
 - Ownership and effects restore correctly after save/load without duplication.
 - Gameplay unlock effects use the existing progression mechanisms.
 - The first cyberdeck is permanent and unlocks the legacy interface option.
-- The blue interface remains available and is the default.
+- The classic interface remains available and is the default.
 - Switching between unlocked interfaces is free and does not change gameplay state.
 - Interface selection persists across save/load and restarts.
 - The legacy interface is visually faithful to v0.8.5, subject to the stated exceptions.

@@ -1,3 +1,7 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -25,9 +29,16 @@ public sealed class TerminalCommandCatalogTests
     }
 
     [Fact]
-    public void RenderHelp_WhenConnectUnlocked_RendersCurrentWordingAndOrder()
+    public async Task RenderHelp_WhenAllCommandsUnlocked_RendersCurrentWordingAndOrder()
     {
-        using var host = TerminalTestHost.Create(connectUnlocked: true);
+        using var host = TerminalTestHost.Create(
+            setup: GameSetup.Starter with
+            {
+                RandomSeed = 0,
+                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand]
+            });
+        await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
+        await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
 
         var entries = host.Catalog.RenderHelp();
 
@@ -60,7 +71,7 @@ public sealed class TerminalCommandCatalogTests
                 "  augmentations        List installed, queued and available augmentations",
                 "  install              Install queued augmentations and start a new run",
                 "  hardware [buy <hardware>] List hardware upgrades or purchase one",
-                "  interface [blue|enhanced] List or switch the presentation interface",
+                "  interface [classic|enhanced] List or switch the presentation interface",
                 "  save [slot]          Save the game to a slot (default: default)",
                 "  load [slot]          Load the game from a slot (default: default)",
                 "  speed <multiplier>   Set simulation speed (0.1 to 100)",

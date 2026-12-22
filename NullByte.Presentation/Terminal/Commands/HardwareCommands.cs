@@ -20,7 +20,7 @@ public sealed class HardwareCommands
         new(
             "hardware",
             "  hardware [buy <hardware>] List hardware upgrades or purchase one",
-            static () => true,
+            IsHardwareAvailable,
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(components.HardwareSubcommands),
@@ -104,6 +104,10 @@ public sealed class HardwareCommands
                 TerminalEntryKind.Output)
         ];
     }
+
+    private bool IsHardwareAvailable() =>
+        game.Current.Progression.Unlocked.Any(id =>
+            string.Equals(id, UnlockIds.HardwareCommand, StringComparison.Ordinal));
 
     private static string ScopeText(HardwareOwnershipScope scope) => scope switch
     {

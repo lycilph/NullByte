@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace NullByte.Presentation.Views;
 
-public partial class BlueShellView : UserControl
+public partial class ClassicShellView : UserControl
 {
-    public BlueShellView()
+    public ClassicShellView()
     {
         InitializeComponent();
     }

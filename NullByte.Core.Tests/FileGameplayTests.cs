@@ -1,5 +1,7 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Views;
 
@@ -33,6 +35,55 @@ public sealed class FileGameplayTests
         Assert.Contains("NB-0001 initialized", boot.Content);
         Assert.NotNull(script);
         Assert.Contains("nb.HackAsync", script.Content);
+    }
+
+    [Fact]
+    public void StarterN00dles_HasSeededHardwareAdvertFile()
+    {
+        var engine = TestGame.CreateEngine();
+        engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
+        engine.Commit();
+
+        var advert = engine.ExecuteQuery(new GetFileContentQuery(
+            GameContent.HardwareAdvertHostname,
+            GameContent.HardwareAdvertPath));
+
+        Assert.NotNull(advert);
+        Assert.Equal(GameContent.HardwareAdvertPath, advert.Path);
+        Assert.Contains("Kestrel-IX", advert.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReadFileCommand_ValidFile_ReturnsContentAndEmitsFileRead()
+    {
+        var engine = TestGame.CreateEngine();
+        engine.ExecuteCommand(new ChangeDirectoryCommand("notes"), Actor.Terminal);
+        engine.Commit();
+
+        var result = engine.ExecuteCommand(new ReadFileCommand("boot.txt"), Actor.Terminal);
+        var fileRead = Assert.IsType<FileRead>(Assert.Single(engine.Commit().Events));
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal("home", result.Value!.Hostname);
+        Assert.Equal("notes/boot.txt", result.Value.Path);
+        Assert.Contains("NB-0001 initialized", result.Value.Content, StringComparison.Ordinal);
+        Assert.Equal("home", fileRead.Hostname);
+        Assert.Equal("notes/boot.txt", fileRead.Path);
+    }
+
+    [Fact]
+    public void ReadFileCommand_MissingOrInvalidPath_IsRejectedWithoutEvents()
+    {
+        var engine = TestGame.CreateEngine();
+
+        var missing = engine.ExecuteCommand(new ReadFileCommand("missing.txt"), Actor.Terminal);
+        var invalid = engine.ExecuteCommand(new ReadFileCommand(""), Actor.Terminal);
+
+        Assert.False(missing.IsSuccess);
+        Assert.Equal("path-not-found", missing.RejectionCode);
+        Assert.False(invalid.IsSuccess);
+        Assert.Equal("invalid-path", invalid.RejectionCode);
+        Assert.Empty(engine.Commit().Events);
     }
 
     [Fact]

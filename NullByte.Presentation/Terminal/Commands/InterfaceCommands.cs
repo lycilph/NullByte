@@ -1,3 +1,5 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Settings;
 
@@ -5,10 +7,13 @@ namespace NullByte.Presentation.Terminal.Commands;
 
 public sealed class InterfaceCommands
 {
+    private readonly IGame game;
     private readonly IInterfaceSelection? selection;
 
-    public InterfaceCommands(IInterfaceSelection? selection)
+    public InterfaceCommands(IGame game, IInterfaceSelection? selection)
     {
+        ArgumentNullException.ThrowIfNull(game);
+        this.game = game;
         this.selection = selection;
     }
 
@@ -16,8 +21,8 @@ public sealed class InterfaceCommands
     [
         new(
             "interface",
-            "  interface [blue|enhanced] List or switch the presentation interface",
-            static () => true,
+            "  interface [classic|enhanced] List or switch the presentation interface",
+            IsInterfaceAvailable,
             ExecuteAsync,
             [new TerminalArgumentCompletion(components.InterfaceOptions)])
     ];
@@ -33,10 +38,10 @@ public sealed class InterfaceCommands
             return ListInterfaces();
 
         if (arguments.Count != 2)
-            return [TerminalFormat.Error("Usage: interface [blue|enhanced]")];
+            return [TerminalFormat.Error("Usage: interface [classic|enhanced]")];
 
         if (!InterfaceKinds.TryParse(arguments[1], out var kind))
-            return [TerminalFormat.Error($"Unknown interface: '{arguments[1]}'. Use 'blue' or 'enhanced'.")];
+            return [TerminalFormat.Error($"Unknown interface: '{arguments[1]}'. Use 'classic' or 'enhanced'.")];
 
         var result = await selection.SelectAsync(kind, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
@@ -46,6 +51,10 @@ public sealed class InterfaceCommands
             $"Interface set to {InterfaceKinds.ToDisplayName(kind)}.",
             TerminalEntryKind.System)];
     }
+
+    private bool IsInterfaceAvailable() =>
+        game.Current.Hardware?.PresentationUnlockIds.Any(id =>
+            string.Equals(id, PresentationUnlockIds.EnhancedInterface, StringComparison.Ordinal)) == true;
 
     private IReadOnlyList<TerminalEntry> ListInterfaces()
     {

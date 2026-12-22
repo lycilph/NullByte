@@ -29,16 +29,16 @@
                     <TextBlock Text="Interface"
                                Style="{StaticResource HeadingTextStyle}"
                                Margin="0,0,0,4" />
-                    <TextBlock Text="Choose the interface used by this session. The blue interface is always available."
+                    <TextBlock Text="Choose the interface used by this session. The classic interface is always available."
                                Style="{StaticResource SecondaryTextStyle}"
                                TextWrapping="Wrap"
                                Margin="0,0,0,16" />
 
                     <RadioButton GroupName="Interface"
-                                 Content="Blue"
-                                 IsChecked="{Binding IsBlueSelected, Mode=OneWay}"
-                                 IsEnabled="{Binding IsBlueOptionEnabled}"
-                                 Command="{Binding SelectBlueCommand}"
+                                 Content="Classic"
+                                 IsChecked="{Binding IsClassicSelected, Mode=OneWay}"
+                                 IsEnabled="{Binding IsClassicOptionEnabled}"
+                                 Command="{Binding SelectClassicCommand}"
                                  Foreground="{DynamicResource PrimaryTextBrush}"
                                  FontFamily="Consolas"
                                  FontSize="13"

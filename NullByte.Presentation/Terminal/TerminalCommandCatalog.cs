@@ -83,7 +83,7 @@ public sealed class TerminalCommandCatalog
         var factions = new FactionCommands(game);
         var augmentations = new AugmentationCommands(game);
         var hardware = new HardwareCommands(game);
-        var interfaces = new InterfaceCommands(interfaceSelection);
+        var interfaces = new InterfaceCommands(game, interfaceSelection);
         var simulation = new SimulationCommands(game);
         var components = new TerminalCompletionComponents();
 

@@ -28,8 +28,8 @@
     <Grid>
         <Grid Visibility="{Binding Startup.IsShellVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
               IsHitTestVisible="{Binding Startup.IsShellVisible}">
-            <views:BlueShellView x:Name="BlueShell"
-                                 Visibility="{Binding IsBlueShell, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <views:ClassicShellView x:Name="ClassicShell"
+                                 Visibility="{Binding IsClassicShell, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <Grid Visibility="{Binding IsEnhancedShell, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:EnhancedShellView x:Name="EnhancedShell" DataContext="{Binding Enhanced}" />
             </Grid>

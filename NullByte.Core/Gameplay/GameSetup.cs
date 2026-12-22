@@ -137,6 +137,11 @@ public sealed record GameSetup
             SYSTEM: NB-0001 initialized.
             Operator connection established.
             """;
+        const string hardwareAdvert = """
+            ADVERT: Kestrel-IX — premium operator cyberdeck.
+            Built for long sessions and heavy network work.
+            Browse the hardware catalogue from your terminal to order yours.
+            """;
         const string helloScript = """
             using NullByte.ScriptApi;
 
@@ -178,6 +183,7 @@ public sealed record GameSetup
                 new InitialFile("home", "readme.txt", readme),
                 new InitialFile("home", "notes/boot.txt", bootNote),
                 new InitialFile("home", "scripts/hello.cs", helloScript),
+                new InitialFile(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath, hardwareAdvert),
                 new InitialFile("n00dles", "hello.cs", helloScript)
             ],
             RandomSeed = 0

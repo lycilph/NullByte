@@ -41,7 +41,7 @@ public sealed class InterfaceSelectionServiceTests
     }
 
     [Fact]
-    public void Constructor_StoredEnhancedWithoutUnlock_FallsBackToBlueAndNormalizesSettings()
+    public void Constructor_StoredEnhancedWithoutUnlock_FallsBackToClassicAndNormalizesSettings()
     {
         using var directory = new TemporaryDirectory();
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
@@ -53,10 +53,10 @@ public sealed class InterfaceSelectionServiceTests
             settings,
             new ImmediateDispatcher());
 
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
-        Assert.Equal(InterfaceKind.Blue, selection.StoredPreference);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
         Assert.False(selection.IsEnhancedUnlocked);
-        Assert.Equal(InterfaceKinds.Blue, settings.Load().Interface);
+        Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
         var enhanced = selection.GetOptions().Single(option => option.Kind == InterfaceKind.Enhanced);
         Assert.False(enhanced.IsAvailable);
         Assert.False(enhanced.IsCurrent);
@@ -79,9 +79,9 @@ public sealed class InterfaceSelectionServiceTests
 
         Assert.False(result.IsSuccess);
         Assert.Contains("Kestrel-IX", result.Message, StringComparison.Ordinal);
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
-        Assert.Equal(InterfaceKind.Blue, selection.StoredPreference);
-        Assert.Equal(InterfaceKinds.Blue, settings.Load().Interface);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
+        Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
         Assert.Equal(0, changes);
     }
 
@@ -100,24 +100,24 @@ public sealed class InterfaceSelectionServiceTests
 
         game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
         Assert.True(selection.IsEnhancedUnlocked);
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
         Assert.Single(changes);
 
         var enhanced = await selection.SelectAsync(InterfaceKind.Enhanced, TestCancellation);
         Assert.True(enhanced.IsSuccess);
         Assert.Equal(InterfaceKind.Enhanced, selection.EffectiveInterface);
         Assert.Equal(InterfaceKinds.Enhanced, settings.Load().Interface);
-        Assert.Equal([InterfaceKind.Blue, InterfaceKind.Enhanced], changes);
+        Assert.Equal([InterfaceKind.Classic, InterfaceKind.Enhanced], changes);
 
-        var blue = await selection.SelectAsync(InterfaceKind.Blue, TestCancellation);
-        Assert.True(blue.IsSuccess);
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
-        Assert.Equal(InterfaceKinds.Blue, settings.Load().Interface);
-        Assert.Equal([InterfaceKind.Blue, InterfaceKind.Enhanced, InterfaceKind.Blue], changes);
+        var classic = await selection.SelectAsync(InterfaceKind.Classic, TestCancellation);
+        Assert.True(classic.IsSuccess);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
+        Assert.Equal([InterfaceKind.Classic, InterfaceKind.Enhanced, InterfaceKind.Classic], changes);
     }
 
     [Fact]
-    public async Task SessionReplacement_LockedGame_FallsBackToBlueAndNormalizesSettings()
+    public async Task SessionReplacement_LockedGame_FallsBackToClassicAndNormalizesSettings()
     {
         using var directory = new TemporaryDirectory();
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
@@ -136,23 +136,23 @@ public sealed class InterfaceSelectionServiceTests
         var locked = new FakeGame();
         session.Replace(locked);
 
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
-        Assert.Equal(InterfaceKind.Blue, selection.StoredPreference);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
         Assert.False(selection.IsEnhancedUnlocked);
-        Assert.Equal(InterfaceKinds.Blue, settings.Load().Interface);
-        Assert.Equal([InterfaceKind.Blue], changes);
+        Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
+        Assert.Equal([InterfaceKind.Classic], changes);
 
         var unlocked = new FakeGame();
         unlocked.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
         session.Replace(unlocked);
 
         Assert.True(selection.IsEnhancedUnlocked);
-        Assert.Equal(InterfaceKind.Blue, selection.StoredPreference);
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
     }
 
     [Fact]
-    public async Task Constructor_InvalidSettingsFile_DefaultsBlueAndAllowsExplicitSwitch()
+    public async Task Constructor_InvalidSettingsFile_DefaultsClassicAndAllowsExplicitSwitch()
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "settings.json");
@@ -165,7 +165,7 @@ public sealed class InterfaceSelectionServiceTests
             game,
             settings,
             new ImmediateDispatcher());
-        Assert.Equal(InterfaceKind.Blue, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
 
         var result = await selection.SelectAsync(InterfaceKind.Enhanced, TestCancellation);
 

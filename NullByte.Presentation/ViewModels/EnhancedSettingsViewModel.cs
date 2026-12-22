@@ -23,7 +23,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         selection.Changed += OnSelectionChanged;
     }
 
-    public bool IsBlueSelected => selection.EffectiveInterface == InterfaceKind.Blue;
+    public bool IsClassicSelected => selection.EffectiveInterface == InterfaceKind.Classic;
 
     public bool IsEnhancedSelected => selection.EffectiveInterface == InterfaceKind.Enhanced;
 
@@ -33,11 +33,11 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         ? string.Empty
         : "Requires the Kestrel-IX cyberdeck to unlock the Enhanced interface.";
 
-    public bool CanSelectBlue => !IsBusy && !IsBlueSelected;
+    public bool CanSelectClassic => !IsBusy && !IsClassicSelected;
 
     public bool CanSelectEnhanced => !IsBusy && IsEnhancedUnlocked && !IsEnhancedSelected;
 
-    public bool IsBlueOptionEnabled => !IsBusy;
+    public bool IsClassicOptionEnabled => !IsBusy;
 
     public bool IsEnhancedOptionEnabled => !IsBusy && IsEnhancedUnlocked;
 
@@ -50,13 +50,13 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     partial void OnIsBusyChanged(bool value)
     {
-        OnPropertyChanged(nameof(IsBlueOptionEnabled));
+        OnPropertyChanged(nameof(IsClassicOptionEnabled));
         OnPropertyChanged(nameof(IsEnhancedOptionEnabled));
         RefreshCommands();
     }
 
-    [RelayCommand(CanExecute = nameof(CanSelectBlue))]
-    private Task SelectBlueAsync() => SelectAsync(InterfaceKind.Blue);
+    [RelayCommand(CanExecute = nameof(CanSelectClassic))]
+    private Task SelectClassicAsync() => SelectAsync(InterfaceKind.Classic);
 
     [RelayCommand(CanExecute = nameof(CanSelectEnhanced))]
     private Task SelectEnhancedAsync() => SelectAsync(InterfaceKind.Enhanced);
@@ -94,20 +94,20 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     private void Refresh()
     {
-        OnPropertyChanged(nameof(IsBlueSelected));
+        OnPropertyChanged(nameof(IsClassicSelected));
         OnPropertyChanged(nameof(IsEnhancedSelected));
         OnPropertyChanged(nameof(IsEnhancedUnlocked));
         OnPropertyChanged(nameof(EnhancedLockHint));
-        OnPropertyChanged(nameof(IsBlueOptionEnabled));
+        OnPropertyChanged(nameof(IsClassicOptionEnabled));
         OnPropertyChanged(nameof(IsEnhancedOptionEnabled));
         RefreshCommands();
     }
 
     private void RefreshCommands()
     {
-        OnPropertyChanged(nameof(CanSelectBlue));
+        OnPropertyChanged(nameof(CanSelectClassic));
         OnPropertyChanged(nameof(CanSelectEnhanced));
-        SelectBlueCommand.NotifyCanExecuteChanged();
+        SelectClassicCommand.NotifyCanExecuteChanged();
         SelectEnhancedCommand.NotifyCanExecuteChanged();
     }
 }

@@ -5,7 +5,7 @@ namespace NullByte.Presentation.Settings;
 
 /// <summary>
 /// Presentation-only settings adapter stored separately from gameplay save snapshots.
-/// Writes are atomic and missing/unreadable/invalid files safely default to blue.
+/// Writes are atomic and missing/unreadable/invalid files safely default to classic.
 /// </summary>
 public sealed class SettingsService : ISettingsService
 {

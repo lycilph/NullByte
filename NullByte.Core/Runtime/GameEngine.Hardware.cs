@@ -25,6 +25,13 @@ internal sealed partial class GameEngine
                 "That hardware does not exist.");
         }
 
+        if (!state.Progression.IsUnlocked(UnlockIds.HardwareCommand))
+        {
+            return CommandResult<HardwarePurchaseResult>.Rejected(
+                "unlock-required",
+                "Hardware purchasing is locked until you find a hardware advert.");
+        }
+
         var availability = HardwareRules.GetAvailability(definition, state.Hardware, state.Player.Money);
         switch (availability)
         {
