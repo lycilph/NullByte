@@ -84,6 +84,7 @@ public sealed class ContentLoaderTests
         Assert.Equal(3.2d, setup.Balance.GrowDurationMultiplier);
         Assert.Equal(4.0d, setup.Balance.WeakenDurationMultiplier);
         Assert.Equal(1.0d, setup.Balance.BackdoorDurationMultiplier);
+        Assert.Equal(2.0d, setup.Balance.AnalyzeDurationSeconds);
         Assert.Equal(0.03d, setup.Balance.ServerBaseGrowthIncrement);
         Assert.Equal(1.0035d, setup.Balance.ServerMaximumGrowthRate);
         Assert.Equal(1.0d, setup.Balance.ServerGrowthMultiplier);

@@ -279,6 +279,8 @@ internal sealed record BalanceDocument
 
     public required double BackdoorDurationMultiplier { get; init; }
 
+    public required double AnalyzeDurationSeconds { get; init; }
+
     public required double ServerBaseGrowthIncrement { get; init; }
 
     public required double ServerMaximumGrowthRate { get; init; }

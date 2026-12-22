@@ -38,6 +38,7 @@ public sealed record BalanceConfig
     public required double GrowDurationMultiplier { get; init; }
     public required double WeakenDurationMultiplier { get; init; }
     public required double BackdoorDurationMultiplier { get; init; }
+    public required double AnalyzeDurationSeconds { get; init; }
     public required double ServerBaseGrowthIncrement { get; init; }
     public required double ServerMaximumGrowthRate { get; init; }
     public required double ServerGrowthMultiplier { get; init; }
@@ -82,6 +83,9 @@ public sealed record BalanceConfig
         ValidatePositive(nameof(GrowDurationMultiplier), GrowDurationMultiplier);
         ValidatePositive(nameof(WeakenDurationMultiplier), WeakenDurationMultiplier);
         ValidatePositive(nameof(BackdoorDurationMultiplier), BackdoorDurationMultiplier);
+        ValidatePositive(nameof(AnalyzeDurationSeconds), AnalyzeDurationSeconds);
+        if (AnalyzeDurationSeconds > TimeSpan.MaxValue.TotalSeconds)
+            throw new ArgumentOutOfRangeException(nameof(AnalyzeDurationSeconds), "Analyze duration must fit in a TimeSpan.");
         ValidateNonNegative(nameof(ServerBaseGrowthIncrement), ServerBaseGrowthIncrement);
         ValidateAtLeastOne(nameof(ServerMaximumGrowthRate), ServerMaximumGrowthRate);
         ValidatePositive(nameof(ServerGrowthMultiplier), ServerGrowthMultiplier);

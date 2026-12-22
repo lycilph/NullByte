@@ -10,8 +10,6 @@ namespace NullByte.Core.Runtime;
 
 internal sealed partial class GameEngine
 {
-    private static readonly TimeSpan AnalyzeDuration = TimeSpan.FromSeconds(2);
-
     private CommandResult<AnalyzeStartResult> Handle(AnalyzeCommand command, Actor actor)
     {
         ServerState? target;
@@ -37,14 +35,15 @@ internal sealed partial class GameEngine
                 $"Server '{target.Hostname}' has not been discovered.");
         }
 
+        var duration = TimeSpan.FromSeconds(state.Balance.AnalyzeDurationSeconds);
         var operation = state.Operations.Start(
             OperationType.Analyze,
             target.Hostname,
             1,
-            AnalyzeDuration,
+            duration,
             actor);
         return CommandResult<AnalyzeStartResult>.Success(
-            new AnalyzeStartResult(operation.Id, target.Hostname, AnalyzeDuration));
+            new AnalyzeStartResult(operation.Id, target.Hostname, duration));
     }
 
     private CommandResult<ScanResult> Handle(ScanCommand command, Actor actor)

@@ -441,6 +441,7 @@ public sealed class ContentLoader
         GrowDurationMultiplier = balance.GrowDurationMultiplier,
         WeakenDurationMultiplier = balance.WeakenDurationMultiplier,
         BackdoorDurationMultiplier = balance.BackdoorDurationMultiplier,
+        AnalyzeDurationSeconds = balance.AnalyzeDurationSeconds,
         ServerBaseGrowthIncrement = balance.ServerBaseGrowthIncrement,
         ServerMaximumGrowthRate = balance.ServerMaximumGrowthRate,
         ServerGrowthMultiplier = balance.ServerGrowthMultiplier

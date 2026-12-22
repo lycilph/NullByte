@@ -310,6 +310,28 @@ public sealed class NetworkServerModelTests
     }
 
     [Fact]
+    public void AnalyzeCommand_ConfiguredBalanceDuration_ControlsOperationTiming()
+    {
+        var setup = TestSetup.Starter with
+        {
+            Balance = TestBalance.Default with { AnalyzeDurationSeconds = 3.5 }
+        };
+        var engine = CreateAtKiosk(setup);
+
+        var started = ExecuteSuccess(engine, new AnalyzeCommand(), Actor.Terminal);
+        Assert.Equal(TimeSpan.FromSeconds(3.5), started.Duration);
+        engine.Commit();
+
+        TestGame.RunSteps(engine, StepsFor(TimeSpan.FromSeconds(3)));
+        Assert.Empty(engine.Commit().Events);
+
+        TestGame.RunSteps(engine, StepsFor(TimeSpan.FromSeconds(3.5)) - StepsFor(TimeSpan.FromSeconds(3)));
+        var completed = engine.Commit();
+        var analyze = Assert.IsType<AnalyzeCompleted>(Assert.Single(completed.Events));
+        Assert.Equal(started.OperationId, analyze.OperationId);
+    }
+
+    [Fact]
     public void AnalyzeCommand_DiscoveredServer_WorksWithoutConnectionAndReadsStateAtCompletion()
     {
         var engine = TestGame.CreateUnlockedEngine(TestSetup.Starter with { RandomSeed = 0 });

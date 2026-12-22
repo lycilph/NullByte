@@ -34,6 +34,7 @@
   "growDurationMultiplier": 3.2,
   "weakenDurationMultiplier": 4.0,
   "backdoorDurationMultiplier": 1.0,
+  "analyzeDurationSeconds": 2.0,
   "serverBaseGrowthIncrement": 0.03,
   "serverMaximumGrowthRate": 1.0035,
   "serverGrowthMultiplier": 1.0

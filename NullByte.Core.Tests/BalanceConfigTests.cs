@@ -27,6 +27,9 @@ public sealed class BalanceConfigTests
             ("zero grow duration multiplier", TestBalance.Default with { GrowDurationMultiplier = 0d }),
             ("zero weaken duration multiplier", TestBalance.Default with { WeakenDurationMultiplier = 0d }),
             ("zero backdoor duration multiplier", TestBalance.Default with { BackdoorDurationMultiplier = 0d }),
+            ("zero analyze duration", TestBalance.Default with { AnalyzeDurationSeconds = 0d }),
+            ("non-finite analyze duration", TestBalance.Default with { AnalyzeDurationSeconds = double.PositiveInfinity }),
+            ("analyze duration exceeding TimeSpan", TestBalance.Default with { AnalyzeDurationSeconds = TimeSpan.MaxValue.TotalSeconds + 1d }),
             ("negative server growth increment", TestBalance.Default with { ServerBaseGrowthIncrement = -0.1d }),
             ("maximum growth rate below one", TestBalance.Default with { ServerMaximumGrowthRate = 0.5d }),
             ("zero server growth multiplier", TestBalance.Default with { ServerGrowthMultiplier = 0d })

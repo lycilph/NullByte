@@ -41,6 +41,7 @@ internal static class TestBalance
         GrowDurationMultiplier = 3.2,
         WeakenDurationMultiplier = 4.0,
         BackdoorDurationMultiplier = 1.0,
+        AnalyzeDurationSeconds = 2.0,
         ServerBaseGrowthIncrement = 0.03,
         ServerMaximumGrowthRate = 1.0035,
         ServerGrowthMultiplier = 1.0
