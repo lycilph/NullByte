@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Projection;
 using System.ComponentModel;
 using System.Globalization;
 
@@ -10,10 +11,7 @@ namespace NullByte.Presentation.ViewModels;
 
 public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisposable
 {
-    private readonly IGame game;
-    private readonly IDispatcher dispatcher;
-    private readonly IDisposable subscription;
-    private int disposed;
+    private readonly ViewProjection projection;
 
     public EnhancedWorkspaceViewModel(
         IGame game,
@@ -26,16 +24,17 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
-        this.game = game;
-        this.dispatcher = dispatcher;
         Terminal = terminal;
         Activity = activity;
         Journal = new EnhancedJournalViewModel(game, dispatcher);
         HasUnseenJournalEntries = Journal.HasUnseenEntries;
         Journal.PropertyChanged += OnJournalPropertyChanged;
         Activity.PropertyChanged += OnActivityPropertyChanged;
-        subscription = game.Views.Subscribe(_ => dispatcher.Post(UpdateElapsed));
-        UpdateElapsed();
+        projection = ViewProjection.Bind(
+            game,
+            dispatcher,
+            _ => game.Clock.Elapsed,
+            elapsed => ElapsedTimeDisplay = FormatElapsed(elapsed));
     }
 
     public TerminalViewModel Terminal { get; }
@@ -60,9 +59,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
 
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
-            return;
-        subscription.Dispose();
+        projection.Dispose();
         Journal.PropertyChanged -= OnJournalPropertyChanged;
         Activity.PropertyChanged -= OnActivityPropertyChanged;
         Journal.Dispose();
@@ -76,13 +73,6 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
     {
         IsTerminalTabActive = false;
         await Journal.MarkSeenAsync();
-    }
-
-    private void UpdateElapsed()
-    {
-        if (Volatile.Read(ref disposed) != 0)
-            return;
-        ElapsedTimeDisplay = FormatElapsed(game.Clock.Elapsed);
     }
 
     private void OnJournalPropertyChanged(object? sender, PropertyChangedEventArgs e)

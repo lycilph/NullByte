@@ -146,9 +146,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Terminal.IsBlocked = Activity?.IsBlocking == true;
     }
 
-    private void OnInterfaceSelectionChanged()
-    {
-        var next = InterfaceSelection?.EffectiveInterface ?? InterfaceKind.Classic;
-        dispatcher.Post(() => ActiveInterface = next);
-    }
+    private void OnInterfaceSelectionChanged() =>
+        ActiveInterface = InterfaceSelection?.EffectiveInterface ?? InterfaceKind.Classic;
 }

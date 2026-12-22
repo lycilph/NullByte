@@ -41,7 +41,7 @@ public sealed class InterfaceSelectionServiceTests
     }
 
     [Fact]
-    public void Constructor_StoredEnhancedWithoutUnlock_FallsBackToClassicAndNormalizesSettings()
+    public async Task Constructor_StoredEnhancedWithoutUnlock_FallsBackToClassicAndNormalizesSettings()
     {
         using var directory = new TemporaryDirectory();
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
@@ -52,6 +52,7 @@ public sealed class InterfaceSelectionServiceTests
             game,
             settings,
             new ImmediateDispatcher());
+        await selection.FlushWritesAsync().WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 
         Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
         Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
@@ -135,6 +136,7 @@ public sealed class InterfaceSelectionServiceTests
 
         var locked = new FakeGame();
         session.Replace(locked);
+        await selection.FlushWritesAsync().WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 
         Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
         Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
@@ -171,5 +173,135 @@ public sealed class InterfaceSelectionServiceTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(InterfaceKinds.Enhanced, settings.Load().Interface);
+    }
+
+    [Fact]
+    public async Task Views_WhenLockedNormalizesPreference_PersistsOffTheViewCallback()
+    {
+        var settings = new BlockingSettingsService();
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        var dispatcher = new QueuedDispatcher();
+        using var selection = new InterfaceSelectionService(
+            game,
+            settings,
+            dispatcher,
+            InterfaceKinds.Enhanced);
+        Assert.Equal(InterfaceKind.Enhanced, selection.EffectiveInterface);
+        Assert.Equal(0, settings.SaveCalls);
+
+        game.Publish(FakeGame.CreateView());
+        dispatcher.RunAll();
+        await settings.FirstSaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
+        Assert.Equal(1, settings.SaveCalls);
+
+        settings.ReleaseFirstSave.TrySetResult(null);
+        await selection.FlushWritesAsync().WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        Assert.Equal(InterfaceKinds.Classic, settings.SavedPreference);
+    }
+
+    [Fact]
+    public async Task SelectAsync_WhileNormalizationWritePending_PersistsSelectionAfterEarlierWrite()
+    {
+        var settings = new BlockingSettingsService();
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        using var selection = new InterfaceSelectionService(
+            game,
+            settings,
+            new ImmediateDispatcher(),
+            InterfaceKinds.Enhanced);
+
+        game.Publish(FakeGame.CreateView());
+        await settings.FirstSaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+
+        var select = selection.SelectAsync(InterfaceKind.Enhanced, TestCancellation);
+        settings.ReleaseFirstSave.TrySetResult(null);
+        var result = await select.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await selection.FlushWritesAsync().WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(InterfaceKind.Enhanced, selection.EffectiveInterface);
+        Assert.Equal(2, settings.SaveCalls);
+        Assert.Equal(InterfaceKinds.Enhanced, settings.SavedPreference);
+    }
+
+    [Fact]
+    public async Task SelectAsync_WhenSwitchingOnQueuedDispatcher_RaisesChangedThroughDispatcher()
+    {
+        var settings = new BlockingSettingsService();
+        settings.ReleaseFirstSave.TrySetResult(null);
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        var dispatcher = new QueuedDispatcher();
+        using var selection = new InterfaceSelectionService(game, settings, dispatcher);
+        var changes = 0;
+        selection.Changed += () => changes++;
+
+        var result = await selection.SelectAsync(InterfaceKind.Enhanced, TestCancellation);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(InterfaceKind.Enhanced, selection.EffectiveInterface);
+        Assert.Equal(0, changes);
+
+        dispatcher.RunAll();
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task SelectAsync_WhenSettingsWriteFails_RejectsAndKeepsCurrentState()
+    {
+        var settings = new BlockingSettingsService { ThrowOnSave = true };
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        using var selection = new InterfaceSelectionService(
+            game,
+            settings,
+            new ImmediateDispatcher());
+
+        var result = await selection.SelectAsync(InterfaceKind.Enhanced, TestCancellation);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("Unable to save interface preference", result.Message, StringComparison.Ordinal);
+        Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+        Assert.Equal(InterfaceKind.Classic, selection.StoredPreference);
+    }
+
+    private sealed class BlockingSettingsService : ISettingsService
+    {
+        private int saveCalls;
+        private string? savedPreference;
+
+        public bool ThrowOnSave { get; init; }
+
+        public int SaveCalls => Volatile.Read(ref saveCalls);
+
+        public string? SavedPreference => Volatile.Read(ref savedPreference);
+
+        public TaskCompletionSource<object?> FirstSaveStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<object?> ReleaseFirstSave { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public PresentationSettings Load() => new();
+
+        public void Save(PresentationSettings settings)
+        {
+            var call = Interlocked.Increment(ref saveCalls);
+            if (ThrowOnSave)
+                throw new IOException("Settings write failed.");
+            if (call == 1)
+            {
+                FirstSaveStarted.TrySetResult(null);
+                if (!ReleaseFirstSave.Task.Wait(TimeSpan.FromSeconds(5)))
+                    throw new TimeoutException("The first settings write was not released.");
+            }
+
+            Volatile.Write(ref savedPreference, settings.Interface);
+        }
     }
 }

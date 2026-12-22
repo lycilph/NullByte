@@ -2,14 +2,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.Contracts;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Projection;
 using System.Globalization;
-using System.Reactive.Linq;
 
 namespace NullByte.Presentation.ViewModels;
 
 public sealed partial class OperationsViewModel : ObservableObject, IDisposable
 {
-    private readonly IDisposable subscription;
+    private readonly ViewProjection projection;
 
     [ObservableProperty]
     public partial string OperationsText { get; set; } = string.Empty;
@@ -19,13 +19,14 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
-        subscription = game.Views
-            .Select(view => view.Operations)
-            .Subscribe(operations => dispatcher.Post(() => Apply(operations)));
-        Apply(game.Current.Operations);
+        projection = ViewProjection.Bind(
+            game,
+            dispatcher,
+            static view => view.Operations,
+            Apply);
     }
 
-    public void Dispose() => subscription.Dispose();
+    public void Dispose() => projection.Dispose();
 
     private void Apply(OperationsView operations)
     {

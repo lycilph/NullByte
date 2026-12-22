@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Projection;
 
 namespace NullByte.Presentation.Activities;
 
@@ -15,11 +16,9 @@ namespace NullByte.Presentation.Activities;
 public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 {
     private readonly IGame game;
-    private readonly IDispatcher dispatcher;
-    private readonly IDisposable subscription;
+    private ViewProjection? projection;
     private (ActivityKind Kind, string PrimaryId, string SecondaryId, FactionWorkKind WorkKind)? signature;
     private int lookupVersion;
-    private int disposed;
 
     public ActivityPresenter(IGame game, IDispatcher dispatcher)
     {
@@ -27,9 +26,11 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         this.game = game;
-        this.dispatcher = dispatcher;
-        subscription = game.Views.Subscribe(view => dispatcher.Post(() => Apply(view)));
-        Apply(game.Current);
+        projection = ViewProjection.Bind(game, dispatcher, static view => view, Apply);
+        // Bind applies Current before the field assignment completes, so async name
+        // lookups are started only after the projection lifetime is available.
+        if (game.Current.Activity is { } activity)
+            StartNameLookup(activity);
     }
 
     [ObservableProperty]
@@ -68,10 +69,8 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
-            return;
         lookupVersion++;
-        subscription.Dispose();
+        projection?.Dispose();
     }
 
     private bool CanFocus() => HasActivity && IsBackground && !IsBusy;
@@ -126,9 +125,6 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 
     private void Apply(GameView view)
     {
-        if (Volatile.Read(ref disposed) != 0)
-            return;
-
         var activity = view.Activity;
         HasActivity = activity is not null;
         if (activity is null)
@@ -160,14 +156,26 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         if (activity.Kind == ActivityKind.FactionWork)
         {
             ActivityLabel = ActivityDisplay.FactionWorkLabel(activity.FactionId);
-            var generation = ++lookupVersion;
-            _ = ResolveFactionNameAsync(activity.FactionId, generation);
+            if (projection is not null)
+                StartNameLookup(activity);
             return;
         }
 
         ActivityLabel = ActivityDisplay.StudyLabel(activity.CourseId, activity.FacilityId);
-        var studyGeneration = ++lookupVersion;
-        _ = ResolveStudyNamesAsync(activity.CourseId, activity.FacilityId, studyGeneration);
+        if (projection is not null)
+            StartNameLookup(activity);
+    }
+
+    private void StartNameLookup(ActivityView activity)
+    {
+        var generation = ++lookupVersion;
+        if (activity.Kind == ActivityKind.FactionWork)
+        {
+            _ = ResolveFactionNameAsync(activity.FactionId, generation);
+            return;
+        }
+
+        _ = ResolveStudyNamesAsync(activity.CourseId, activity.FacilityId, generation);
     }
 
     private async Task ResolveStudyNamesAsync(string courseId, string facilityId, int generation)
@@ -177,9 +185,9 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
             var names = await ActivityDisplay
                 .ResolveStudyNamesAsync(game, courseId, facilityId, CancellationToken.None)
                 .ConfigureAwait(false);
-            dispatcher.Post(() =>
+            projection?.TryPost(() =>
             {
-                if (Volatile.Read(ref disposed) != 0 || generation != lookupVersion)
+                if (generation != lookupVersion)
                     return;
 
                 ActivityLabel = ActivityDisplay.StudyLabel(names.CourseName, names.FacilityName);
@@ -198,9 +206,9 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
             var factionName = await ActivityDisplay
                 .ResolveFactionNameAsync(game, factionId, CancellationToken.None)
                 .ConfigureAwait(false);
-            dispatcher.Post(() =>
+            projection?.TryPost(() =>
             {
-                if (Volatile.Read(ref disposed) != 0 || generation != lookupVersion)
+                if (generation != lookupVersion)
                     return;
 
                 ActivityLabel = ActivityDisplay.FactionWorkLabel(factionName);

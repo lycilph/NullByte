@@ -5,6 +5,7 @@ using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Projection;
 using System.Globalization;
 
 namespace NullByte.Presentation.ViewModels;
@@ -12,10 +13,8 @@ namespace NullByte.Presentation.ViewModels;
 public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
-    private readonly IDispatcher dispatcher;
     private readonly ISaveGameService? saves;
-    private readonly IDisposable subscription;
-    private int disposed;
+    private readonly ViewProjection projection;
 
     [ObservableProperty]
     public partial string MoneyDisplay { get; set; } = "$0.00";
@@ -53,21 +52,14 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         this.game = game;
-        this.dispatcher = dispatcher;
         this.saves = saves;
         Activity = activity;
-        subscription = game.Views.Subscribe(view => dispatcher.Post(() => Apply(view)));
-        Apply(game.Current);
+        projection = ViewProjection.Bind(game, dispatcher, static view => view, Apply);
     }
 
     public ActivityPresenter Activity { get; }
 
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
-            return;
-        subscription.Dispose();
-    }
+    public void Dispose() => projection.Dispose();
 
     private bool CanQuickSave() => !IsQuickSaving && saves is not null;
 
@@ -96,9 +88,6 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
 
     private void Apply(GameView view)
     {
-        if (Volatile.Read(ref disposed) != 0)
-            return;
-
         MoneyDisplay = string.Create(CultureInfo.InvariantCulture, $"${view.Player.Money:N2}");
         ServerCount = view.Player.DiscoveredServerCount;
         HackingLevel = view.Player.HackingLevel;

@@ -23,6 +23,25 @@ public sealed class StatusBarViewModelTests
     }
 
     [Fact]
+    public void Dispose_WithQueuedViewUpdate_DropsThePendingUpdate()
+    {
+        var game = new FakeGame();
+        var dispatcher = new QueuedDispatcher();
+        using var viewModel = new StatusBarViewModel(game, dispatcher);
+        var status = viewModel.PlayerStatus;
+        var clock = viewModel.ClockStatus;
+        game.Publish(
+            FakeGame.CreateView(new PlayerView(99m, "n00dles", "home", string.Empty, 5, 10d)),
+            new GameClock(TimeSpan.FromMinutes(5), 2d, false));
+
+        viewModel.Dispose();
+        dispatcher.RunAll();
+
+        Assert.Equal(status, viewModel.PlayerStatus);
+        Assert.Equal(clock, viewModel.ClockStatus);
+    }
+
+    [Fact]
     public void Publish_WhenPausedWithHourElapsed_FormatsPausedClock()
     {
         var game = new FakeGame();

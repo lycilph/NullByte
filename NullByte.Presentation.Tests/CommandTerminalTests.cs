@@ -458,7 +458,7 @@ public sealed class CommandTerminalTests
         // The script is still waiting for its timed hack, so the terminal remains usable.
         var status = await terminal.ExecuteAsync("status", TestCancellation);
         Assert.Contains(status, entry => entry.Text == "Location: n00dles:/");
-        Assert.Equal("Hello from n00dles: $0.", (await hello.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation)).Text);
+        Assert.Equal("Hello from n00dles: $0.", (await hello.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation)).Text);
 
         var duration = await startedOperation.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         fakeTime.Advance(duration + TimeSpan.FromMilliseconds(50));
