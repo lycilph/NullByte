@@ -14,13 +14,20 @@ internal sealed class ScriptApiAdapter : IScriptApi
     private readonly Actor actor;
     private readonly Action<string> output;
     private readonly CancellationToken cancellationToken;
+    private readonly HackOperationWaiter hackWaiter;
 
-    public ScriptApiAdapter(IGame game, Actor actor, Action<string> output, CancellationToken cancellationToken)
+    public ScriptApiAdapter(
+        IGame game,
+        Actor actor,
+        Action<string> output,
+        CancellationToken cancellationToken,
+        HackOperationWaiter hackWaiter)
     {
         this.game = game;
         this.actor = actor;
         this.output = output;
         this.cancellationToken = cancellationToken;
+        this.hackWaiter = hackWaiter;
     }
 
     public void Print(string message)
@@ -47,70 +54,33 @@ internal sealed class ScriptApiAdapter : IScriptApi
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Subscribe before dispatching the command so a fast completion can never be missed.
-        var gate = new Lock();
-        var bufferedCompletions = new Dictionary<long, HackCompleted>();
-        var bufferedCancellations = new HashSet<long>();
-        long? operationId = null;
-        var completion = new TaskCompletionSource<HackCompleted>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        using var subscription = game.Events.Subscribe(gameEvent =>
+        var outcome = await hackWaiter
+            .WaitAsync(actor, new HackCommand(threads), cancellationToken)
+            .ConfigureAwait(false);
+        switch (outcome)
         {
-            lock (gate)
-            {
-                if (gameEvent is HackCompleted hack)
-                {
-                    if (operationId is null)
-                        bufferedCompletions[hack.OperationId] = hack;
-                    else if (hack.OperationId == operationId)
-                        completion.TrySetResult(hack);
-                }
-                else if (gameEvent is OperationCanceled canceled)
-                {
-                    if (operationId is null)
-                        bufferedCancellations.Add(canceled.OperationId);
-                    else if (canceled.OperationId == operationId)
-                        completion.TrySetCanceled();
-                }
-            }
-        });
-        using var registration = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
-
-        var startResult = await game.SendAsync(new HackCommand(threads), actor, cancellationToken).ConfigureAwait(false);
-        if (!startResult.IsSuccess)
-        {
-            throw new ScriptApiException(
-                startResult.RejectionCode ?? "hack-rejected",
-                startResult.Message ?? "Hack command was rejected.");
+            case HackOperationOutcome.Rejected rejected:
+                throw new ScriptApiException(
+                    rejected.Code ?? "hack-rejected",
+                    rejected.Message ?? "Hack command was rejected.");
+            case HackOperationOutcome.Canceled canceled:
+                cancellationToken.ThrowIfCancellationRequested();
+                throw new ScriptApiException(
+                    "operation-canceled",
+                    $"Operation #{canceled.Started.OperationId} was canceled.");
+            case HackOperationOutcome.Completed completed:
+                var started = completed.Started;
+                var hack = completed.Event;
+                return new ScriptHackResult(
+                    started.OperationId,
+                    started.TargetHostname,
+                    started.Duration,
+                    hack.Succeeded,
+                    hack.MoneyStolen,
+                    hack.SecurityAfter,
+                    hack.ExperienceGained);
+            default:
+                throw new InvalidOperationException("Unexpected hack operation outcome.");
         }
-
-        var started = startResult.Value!;
-        lock (gate)
-        {
-            operationId = started.OperationId;
-            if (bufferedCompletions.Remove(started.OperationId, out var alreadyCompleted))
-                completion.TrySetResult(alreadyCompleted);
-            else if (bufferedCancellations.Contains(started.OperationId))
-                completion.TrySetCanceled();
-        }
-
-        HackCompleted completed;
-        try
-        {
-            completed = await completion.Task.ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new ScriptApiException("operation-canceled", $"Operation #{started.OperationId} was canceled.");
-        }
-
-        return new ScriptHackResult(
-            started.OperationId,
-            started.TargetHostname,
-            started.Duration,
-            completed.Succeeded,
-            completed.MoneyStolen,
-            completed.SecurityAfter,
-            completed.ExperienceGained);
     }
 }
