@@ -221,6 +221,54 @@
                                 </TextBlock>
                             </StackPanel>
                         </Border>
+
+                        <Border Style="{StaticResource DebugCardStyle}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="SET HACKING LEVEL"
+                                           Style="{StaticResource DebugSecondaryStyle}"
+                                           Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding PlayerHackingDisplay}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="18"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,10" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="HackingLevelBox"
+                                             Grid.Column="0"
+                                             Style="{StaticResource DebugTextBoxStyle}"
+                                             Text="{Binding HackingLevelToSet, UpdateSourceTrigger=PropertyChanged}"
+                                             VerticalContentAlignment="Center">
+                                        <TextBox.InputBindings>
+                                            <KeyBinding Key="Enter" Command="{Binding SetHackingLevelCommand}" />
+                                        </TextBox.InputBindings>
+                                    </TextBox>
+                                    <Button Grid.Column="1"
+                                            Margin="8,0,0,0"
+                                            Content="Set level"
+                                            Command="{Binding SetHackingLevelCommand}"
+                                            Style="{StaticResource DebugAccentButtonStyle}" />
+                                </Grid>
+                                <TextBlock Text="{Binding HackingLevelStatus}"
+                                           Margin="0,8,0,0"
+                                           TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource DebugSecondaryStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HackingLevelStatus}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 
@@ -227,6 +228,68 @@ public sealed class HackingGameplayTests
         Assert.Equal(first.Events.Length, second.Events.Length);
         for (var index = 0; index < first.Events.Length; index++)
             Assert.Equal(first.Events[index], second.Events[index]);
+    }
+
+    [Fact]
+    public void SetHackingLevelCommand_HigherLevel_SetsThresholdPlusOneExperienceAndEmitsSkillLevelGained()
+    {
+        var engine = TestGame.CreateEngine();
+        var expectedExperience =
+            HackingFormulas.CalculateExperienceForLevel(5, BalanceConfig.Default) + 1d;
+
+        var result = engine.ExecuteCommand(new SetHackingLevelCommand(5), Actor.Ui);
+        var publication = engine.Commit();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(5, result.Value!.HackingLevel);
+        Assert.Equal(expectedExperience, result.Value.HackingExperience);
+        Assert.Equal(5, publication.View.Player.HackingLevel);
+        Assert.Equal(expectedExperience, publication.View.Player.HackingExperience);
+        var gained = Assert.IsType<SkillLevelGained>(Assert.Single(publication.Events));
+        Assert.Equal("hacking", gained.Skill);
+        Assert.Equal(1, gained.PreviousLevel);
+        Assert.Equal(5, gained.NewLevel);
+    }
+
+    [Fact]
+    public void SetHackingLevelCommand_LowerLevel_SetsExperienceWithoutSkillLevelGained()
+    {
+        var engine = TestGame.CreateEngine(GameSetup.Starter with
+        {
+            StartingHackingExperience =
+                HackingFormulas.CalculateExperienceForLevel(10, BalanceConfig.Default) + 5d
+        });
+        var expectedExperience =
+            HackingFormulas.CalculateExperienceForLevel(3, BalanceConfig.Default) + 1d;
+
+        var result = engine.ExecuteCommand(new SetHackingLevelCommand(3), Actor.Ui);
+        var publication = engine.Commit();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(3, result.Value!.HackingLevel);
+        Assert.Equal(expectedExperience, result.Value.HackingExperience);
+        Assert.Equal(3, publication.View.Player.HackingLevel);
+        Assert.Equal(expectedExperience, publication.View.Player.HackingExperience);
+        Assert.Empty(publication.Events);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MaxValue)]
+    public void SetHackingLevelCommand_InvalidOrUnrepresentableLevel_IsRejectedWithoutMutation(int level)
+    {
+        var engine = TestGame.CreateEngine();
+        var originalExperience = engine.Current.Player.HackingExperience;
+
+        var result = engine.ExecuteCommand(new SetHackingLevelCommand(level), Actor.Ui);
+        var publication = engine.Commit();
+
+        Assert.False(result.IsSuccess);
+        Assert.NotNull(result.RejectionCode);
+        Assert.Empty(publication.Events);
+        Assert.Equal(originalExperience, publication.View.Player.HackingExperience);
+        Assert.Equal(1, publication.View.Player.HackingLevel);
     }
 
     [Fact]

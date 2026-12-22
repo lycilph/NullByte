@@ -95,6 +95,7 @@ internal sealed partial class GameEngine
         return command switch
         {
             EarnMoneyCommand earnMoney => UnsafeTypeCast<TResult>(Handle(earnMoney, actor)),
+            SetHackingLevelCommand setHackingLevel => UnsafeTypeCast<TResult>(Handle(setHackingLevel, actor)),
             ScanCommand scan => UnsafeTypeCast<TResult>(Handle(scan, actor)),
             ConnectCommand connect => UnsafeTypeCast<TResult>(Handle(connect, actor)),
             HomeCommand home => UnsafeTypeCast<TResult>(Handle(home, actor)),

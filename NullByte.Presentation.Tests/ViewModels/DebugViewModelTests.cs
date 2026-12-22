@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -36,14 +37,15 @@ public sealed class DebugViewModelTests
     }
 
     [Fact]
-    public void Views_UpdatePlayerMoneyDisplay()
+    public void Views_UpdatePlayerMoneyAndHackingDisplays()
     {
         var game = new FakeGame();
         using var viewModel = new DebugViewModel(game, new ImmediateDispatcher());
 
-        game.Publish(FakeGame.CreateView(new PlayerView(42.25m, "home", "home", string.Empty, 1, 0d)));
+        game.Publish(FakeGame.CreateView(new PlayerView(42.25m, "home", "home", string.Empty, 7, 123.5d)));
 
         Assert.Equal("$42.25", viewModel.PlayerMoneyDisplay);
+        Assert.Equal("Level 7 · 123.5 XP", viewModel.PlayerHackingDisplay);
     }
 
     [Fact]
@@ -125,15 +127,95 @@ public sealed class DebugViewModelTests
     }
 
     [Fact]
+    public async Task SetHackingLevel_ValidLevel_SubmitsUiCommandAndReportsResult()
+    {
+        var game = new FakeGame();
+        game.SendHandler = (command, _) =>
+        {
+            var level = Assert.IsType<SetHackingLevelCommand>(command).Level;
+            return Task.FromResult<object?>(
+                CommandResult<SetHackingLevelResult>.Success(new SetHackingLevelResult(level, 987.5d)));
+        };
+        using var viewModel = new DebugViewModel(game, new ImmediateDispatcher());
+        viewModel.HackingLevelToSet = "42";
+
+        await viewModel.SetHackingLevelCommand.ExecuteAsync(null);
+
+        var (command, actor) = Assert.Single(game.SentCommands);
+        var setLevel = Assert.IsType<SetHackingLevelCommand>(command);
+        Assert.Equal(42, setLevel.Level);
+        Assert.Equal(Actor.Ui, actor);
+        Assert.Equal("Level 42 · 987.5 XP", viewModel.PlayerHackingDisplay);
+        Assert.Equal("Hacking level set to 42.", viewModel.HackingLevelStatus);
+        Assert.False(viewModel.IsSettingHackingLevel);
+        Assert.True(viewModel.SetHackingLevelCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task SetHackingLevel_WhileInFlight_DisablesCommand()
+    {
+        var pending = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var game = new FakeGame { SendHandler = (_, _) => pending.Task };
+        using var viewModel = new DebugViewModel(game, new ImmediateDispatcher());
+
+        var setLevel = viewModel.SetHackingLevelCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.IsSettingHackingLevel);
+        Assert.False(viewModel.SetHackingLevelCommand.CanExecute(null));
+        pending.SetResult(CommandResult<SetHackingLevelResult>.Success(new SetHackingLevelResult(100, 1d)));
+        await setLevel;
+        Assert.False(viewModel.IsSettingHackingLevel);
+        Assert.True(viewModel.SetHackingLevelCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("abc")]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    [InlineData("99999999999999999999")]
+    public async Task SetHackingLevel_InvalidLevel_IsDisabledAndSubmitsNothing(string level)
+    {
+        var game = new FakeGame();
+        using var viewModel = new DebugViewModel(game, new ImmediateDispatcher());
+        viewModel.HackingLevelToSet = level;
+
+        Assert.False(viewModel.SetHackingLevelCommand.CanExecute(null));
+        await viewModel.SetHackingLevelCommand.ExecuteAsync(null);
+        Assert.Empty(game.SentCommands);
+    }
+
+    [Fact]
+    public async Task SetHackingLevel_Rejected_ReportsMessageAndAllowsRetry()
+    {
+        var game = new FakeGame
+        {
+            SendHandler = (_, _) => Task.FromResult<object?>(
+                CommandResult<SetHackingLevelResult>.Rejected("hacking-level-too-high", "That hacking level is too high."))
+        };
+        using var viewModel = new DebugViewModel(game, new ImmediateDispatcher());
+        viewModel.HackingLevelToSet = "999999";
+
+        await viewModel.SetHackingLevelCommand.ExecuteAsync(null);
+
+        Assert.Equal("That hacking level is too high.", viewModel.HackingLevelStatus);
+        Assert.True(viewModel.SetHackingLevelCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void Dispose_StopsApplyingViewUpdates()
     {
         var game = new FakeGame();
         var viewModel = new DebugViewModel(game, new ImmediateDispatcher());
-        var original = viewModel.PlayerMoneyDisplay;
+        var originalMoney = viewModel.PlayerMoneyDisplay;
+        var originalHacking = viewModel.PlayerHackingDisplay;
         viewModel.Dispose();
 
-        game.Publish(FakeGame.CreateView(new PlayerView(99m, "home", "home", string.Empty, 1, 0d)));
+        game.Publish(FakeGame.CreateView(new PlayerView(99m, "home", "home", string.Empty, 9, 500d)));
 
-        Assert.Equal(original, viewModel.PlayerMoneyDisplay);
+        Assert.Equal(originalMoney, viewModel.PlayerMoneyDisplay);
+        Assert.Equal(originalHacking, viewModel.PlayerHackingDisplay);
     }
 }
