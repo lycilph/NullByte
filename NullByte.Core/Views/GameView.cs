@@ -15,9 +15,27 @@ public sealed record GameView(
     ActivityView? Activity = null,
     HardwareView? Hardware = null);
 
-public sealed record ProgressionView(ImmutableArray<string> Unlocked);
+public sealed record ProgressionView(
+    ImmutableArray<string> Unlocked,
+    ImmutableArray<UnlockView> Unlocks = default);
 
-public sealed record NarrativeView(ImmutableArray<NarrativeEntryView> Entries);
+public sealed record UnlockView(string Id, string Name, string Description, bool IsUnlocked);
+
+public sealed record NarrativeView(
+    ImmutableArray<NarrativeEntryView> Entries,
+    ImmutableArray<DialogueSceneView> QueuedDialogueScenes = default,
+    ImmutableArray<string> CompletedDialogueEntries = default,
+    ImmutableArray<string> Discoveries = default);
+
+public sealed record DialogueSceneView(
+    string EntryId,
+    string Title,
+    string NodeId,
+    string Text,
+    ImmutableArray<DialogueReplyView> Replies,
+    bool CanComplete);
+
+public sealed record DialogueReplyView(string Id, string Text);
 
 public sealed record NarrativeEntryView(
     long EntryId,

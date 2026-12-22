@@ -58,7 +58,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 7", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 8", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -150,7 +150,8 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             [
                 "permanentCompletedRules", "runCompletedRules", "permanentUnlocks", "runUnlocks",
-                "nextEntryId", "entries"
+                "nextEntryId", "entries", "discoveries", "queuedDialogueScenes",
+                "completedDialogueEntries", "dialogueChoices"
             ],
             PropertyNames(root.GetProperty("progression")));
     }

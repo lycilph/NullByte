@@ -20,6 +20,23 @@ public sealed class ContentLoaderTests
         var setup = new ContentLoader().LoadDefault();
 
         Assert.Equal(4, setup.Content.NarrativeEntries.Length);
+        Assert.Single(setup.Content.Discoveries);
+        Assert.Single(setup.Content.Dialogues);
+        Assert.Equal(3, setup.Content.Unlocks.Length);
+        Assert.Equal(3, setup.Content.JournalGuideEntries.Length);
+        var bootstrapDiscovery = Assert.Single(setup.Content.Discoveries);
+        Assert.Equal(GameContent.BootstrapDiscoveryId, bootstrapDiscovery.Id);
+        Assert.Contains("{Hostname}", bootstrapDiscovery.TextTemplate, StringComparison.Ordinal);
+        var bootstrapDialogue = Assert.Single(setup.Content.Dialogues);
+        Assert.Equal(GameContent.BootstrapDialogueId, bootstrapDialogue.Id);
+        Assert.Equal("start", bootstrapDialogue.RootNodeId);
+        Assert.Equal(3, bootstrapDialogue.Nodes.Length);
+        Assert.Equal(["query", "ignore"], bootstrapDialogue.Nodes[0].Replies.Select(reply => reply.Id));
+        Assert.Empty(bootstrapDialogue.Nodes[1].Replies);
+        Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.DialogueCommand);
+        Assert.Contains(
+            setup.Content.JournalGuideEntries,
+            entry => entry.Id == "guide.dialogue" && entry.RequiredUnlockIds.Contains(UnlockIds.DialogueCommand));
         Assert.Equal(2, setup.Content.Facilities.Length);
         Assert.Equal(3, setup.Content.Courses.Length);
         Assert.Single(setup.Content.Companies);
@@ -303,7 +320,9 @@ public sealed class ContentLoaderTests
     public void Load_NullEntry_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.WriteFile("narrative.json", """{ "entries": [ null ] }""");
+        content.WriteFile(
+            "narrative.json",
+            """{ "entries": [ null ], "discoveries": [], "dialogues": [], "unlocks": [], "journalGuideEntries": [] }""");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
@@ -482,6 +501,68 @@ public sealed class ContentLoaderTests
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
         Assert.Contains("Required ports", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingNarrativeCompletionCollection_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document => document.Remove("dialogues"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("dialogues", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_DialogueWithUnknownNextNode_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+            document["dialogues"]!.AsArray()[0]!["nodes"]!.AsArray()[0]!["replies"]!.AsArray()[0]!["nextNodeId"] = "missing");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("unknown node", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_GuideEntryWithUnknownUnlock_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+            document["journalGuideEntries"]!.AsArray()[0]!["requiredUnlockIds"]!.AsArray()[0] = "unlocks.missing");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("unknown unlock", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_DuplicateUnlockId_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+        {
+            var unlocks = document["unlocks"]!.AsArray();
+            unlocks.Add(unlocks[0]!.DeepClone());
+        });
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("Duplicate unlock", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingDiscoveryTextTemplate_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+            document["discoveries"]!.AsArray()[0]!.AsObject().Remove("textTemplate"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

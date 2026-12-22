@@ -17,6 +17,7 @@ internal static class ProgressionRules
     public const string FirstScanId = "rules.first-scan";
     public const string ReadHardwareAdvertId = "rules.read-hardware-advert";
     public const string HardwarePurchasedId = "rules.hardware-purchased";
+    public const string BootstrapLogId = "rules.bootstrap-log";
     public const string EvaluateFactionInvitationsId = "rules.evaluate-faction-invitations";
 
     public static ImmutableArray<ProgressionRule> All { get; } =
@@ -49,6 +50,16 @@ internal static class ProgressionRules
             static gameEvent => gameEvent is HardwarePurchased hardware,
             null,
             [new LogEntryEffect(GameContent.HardwarePurchasedEntryId)]),
+        new ProgressionRule(
+            BootstrapLogId,
+            ProgressionScope.Permanent,
+            static gameEvent => gameEvent is FileRead file &&
+                string.Equals(file.Hostname, GameContent.BootstrapLogHostname, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(file.Path, GameContent.BootstrapLogPath, StringComparison.OrdinalIgnoreCase),
+            static state => state.Player.HasDiscovered("n00dles"),
+            [new RecordDiscoveryEffect(GameContent.BootstrapDiscoveryId),
+             new QueueDialogueSceneEffect(GameContent.BootstrapDialogueId),
+             new GrantUnlockEffect(UnlockIds.DialogueCommand)]),
         new ProgressionRule(
             EvaluateFactionInvitationsId,
             ProgressionScope.Run,

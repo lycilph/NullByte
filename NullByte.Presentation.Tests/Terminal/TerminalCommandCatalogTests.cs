@@ -21,7 +21,7 @@ public sealed class TerminalCommandCatalogTests
                 "hack", "grow", "weaken", "backdoor", "cancel", "ops",
                 "programs", "openport",
                 "study", "company", "crime", "focus", "activity", "stop",
-                "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal",
+                "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal", "guide", "dialogue",
                 "factions", "augmentations", "install", "hardware", "interface",
                 "save", "load", "speed", "pause", "resume"
             ],
@@ -35,7 +35,7 @@ public sealed class TerminalCommandCatalogTests
             setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
-                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand]
+                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand, UnlockIds.DialogueCommand]
             });
         await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
         await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
@@ -75,7 +75,9 @@ public sealed class TerminalCommandCatalogTests
                 "  rm [-r] <path>       Delete a file or directory",
                 "  write <path> [text]  Create or replace a file",
                 "  run <path>           Run a C# script from the current server",
-                "  journal              Show narrative entries and mark them seen",
+                "  journal [guide]      Show narrative entries and mark them seen",
+                "  guide                Show journal guide entries from unlocked features",
+                "  dialogue [entry [reply|complete]]  Review queued dialogue scenes or choose a reply",
                 "  factions             Show factions, invitations and standing",
                 "  augmentations        List installed, queued and available augmentations",
                 "  install              Install queued augmentations and start a new run",

@@ -97,7 +97,7 @@ public sealed class TerminalCommandCatalog
         descriptors.AddRange(activities.CreateDescriptors(components));
         descriptors.AddRange(files.CreateDescriptors(components));
         descriptors.AddRange(script.CreateDescriptors(components));
-        descriptors.AddRange(narrative.CreateDescriptors());
+        descriptors.AddRange(narrative.CreateDescriptors(components));
         descriptors.AddRange(factions.CreateDescriptors(components));
         descriptors.AddRange(augmentations.CreateDescriptors(components));
         descriptors.AddRange(hardware.CreateDescriptors(components));

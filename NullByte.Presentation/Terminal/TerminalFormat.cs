@@ -25,6 +25,15 @@ public static class TerminalFormat
         NarrativeEntryAdded narrative => new TerminalEntry(
             $"Narrative: {narrative.Text}",
             TerminalEntryKind.System),
+        DiscoveryRecorded discovery => new TerminalEntry(
+            $"Discovery recorded: {discovery.DiscoveryId}.",
+            TerminalEntryKind.System),
+        DialogueSceneQueued dialogue => new TerminalEntry(
+            $"Dialogue scene queued: {dialogue.EntryId}.",
+            TerminalEntryKind.System),
+        DialogueEntryCompleted completed => new TerminalEntry(
+            $"Dialogue entry completed: {completed.EntryId}.",
+            TerminalEntryKind.System),
         ActivityStopped { Reason: ActivityStopReason.InsufficientFunds } => new TerminalEntry(
             "Activity stopped: insufficient funds.",
             TerminalEntryKind.System),

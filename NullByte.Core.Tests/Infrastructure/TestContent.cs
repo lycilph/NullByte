@@ -51,6 +51,75 @@ internal static class TestContent
                 GameContent.HardwarePurchasedEntryId,
                 "With the new hardware, you can now change the UI interface with <interface>.")
         ],
+        Discoveries =
+        [
+            new DiscoveryDefinition(
+                GameContent.BootstrapDiscoveryId,
+                "Bootstrap log recovered from {Hostname}:{Path}. An earlier initialization left a message before yours.")
+        ],
+        Dialogues =
+        [
+            new DialogueEntryDefinition(
+                GameContent.BootstrapDialogueId,
+                "Earlier initialization",
+                "start",
+                [
+                    new DialogueNodeDefinition(
+                        "start",
+                        "A recovered bootstrap fragment asks: who initialized you?",
+                        [
+                            new DialogueReplyDefinition(
+                                "query",
+                                "Search the fragment for a signature.",
+                                "query-result"),
+                            new DialogueReplyDefinition(
+                                "ignore",
+                                "Set the fragment aside for now.",
+                                "ignore-result")
+                        ]),
+                    new DialogueNodeDefinition(
+                        "query-result",
+                        "No signature is present. Only the same checksum written before your own boot.",
+                        []),
+                    new DialogueNodeDefinition(
+                        "ignore-result",
+                        "The fragment waits quietly in your records.",
+                        [])
+                ])
+        ],
+        Unlocks =
+        [
+            new UnlockDefinition(
+                UnlockIds.RemoteConnect,
+                "Remote connection",
+                "Connect to discovered servers."),
+            new UnlockDefinition(
+                UnlockIds.HardwareCommand,
+                "Hardware catalogue",
+                "Browse and purchase hardware upgrades from the terminal."),
+            new UnlockDefinition(
+                UnlockIds.DialogueCommand,
+                "Dialogue channel",
+                "Review queued dialogue scenes and choose replies.")
+        ],
+        JournalGuideEntries =
+        [
+            new JournalGuideEntryDefinition(
+                "guide.remote-connect",
+                "NETWORK CONNECTION",
+                "Use connect <host> to move between discovered hosts. Use home to return to your home server.",
+                [UnlockIds.RemoteConnect]),
+            new JournalGuideEntryDefinition(
+                "guide.hardware",
+                "HARDWARE",
+                "Use hardware to inspect the catalogue and hardware buy <hardware> to purchase upgrades.",
+                [UnlockIds.HardwareCommand]),
+            new JournalGuideEntryDefinition(
+                "guide.dialogue",
+                "DIALOGUE",
+                "Use dialogue to review queued scenes, dialogue <entry> <reply> to choose a reply, and dialogue <entry> complete to finish a scene.",
+                [UnlockIds.DialogueCommand])
+        ],
         Facilities =
         [
             new FacilityDefinition("rothman-university", "Rothman University", 1d, 1m),

@@ -116,6 +116,8 @@ internal sealed partial class GameEngine
             DeletePathCommand deletePath => UnsafeTypeCast<TResult>(Handle(deletePath, actor)),
             ApplyRuleCommand applyRule => UnsafeTypeCast<TResult>(Handle(applyRule, actor)),
             MarkNarrativeSeenCommand markSeen => UnsafeTypeCast<TResult>(Handle(markSeen, actor)),
+            ChooseDialogueReplyCommand chooseReply => UnsafeTypeCast<TResult>(Handle(chooseReply, actor)),
+            CompleteDialogueEntryCommand completeDialogue => UnsafeTypeCast<TResult>(Handle(completeDialogue, actor)),
             StartStudyCommand startStudy => UnsafeTypeCast<TResult>(Handle(startStudy, actor)),
             StartCrimeCommand startCrime => UnsafeTypeCast<TResult>(Handle(startCrime, actor)),
             StopActivityCommand stopActivity => UnsafeTypeCast<TResult>(Handle(stopActivity, actor)),
@@ -138,6 +140,7 @@ internal sealed partial class GameEngine
         return query switch
         {
             GetMoneyQuery getMoney => UnsafeQueryCast<TResult>(Handle(getMoney)),
+            GetJournalGuideQuery journalGuide => UnsafeQueryCast<TResult>(Handle(journalGuide)),
             GetPlayerProfileQuery playerProfile => UnsafeQueryCast<TResult>(Handle(playerProfile)),
             GetNetworkOverviewQuery networkOverview => UnsafeQueryCast<TResult>(Handle(networkOverview)),
             GetServerDetailsQuery serverDetails => UnsafeQueryCast<TResult>(Handle(serverDetails)),
@@ -244,7 +247,40 @@ internal sealed partial class GameEngine
                 entry.Seen))
             .ToImmutableArray();
 
-        var progression = new ProgressionView(state.Progression.EffectiveUnlocks);
+        var queuedDialogueScenes = state.Progression.QueuedDialogueScenes
+            .Select(scene =>
+            {
+                var entry = state.Content.FindDialogueEntry(scene.EntryId);
+                var node = entry is null ? null : ProgressionState.FindNode(entry, scene.NodeId);
+                if (entry is null || node is null)
+                    throw new InvalidOperationException($"Queued dialogue scene '{scene.EntryId}' references missing content.");
+                var replies = node.Replies
+                    .Select(reply => new DialogueReplyView(reply.Id, reply.Text))
+                    .ToImmutableArray();
+                return new DialogueSceneView(
+                    entry.Id,
+                    entry.Title,
+                    node.Id,
+                    node.Text,
+                    replies,
+                    replies.IsEmpty);
+            })
+            .ToImmutableArray();
+
+        var progression = new ProgressionView(
+            state.Progression.EffectiveUnlocks,
+            state.Content.Unlocks
+                .Select(unlock => new UnlockView(
+                    unlock.Id,
+                    unlock.Name,
+                    unlock.Description,
+                    state.Progression.IsUnlocked(unlock.Id)))
+                .ToImmutableArray());
+        var narrative = new NarrativeView(
+            narrativeEntries,
+            queuedDialogueScenes,
+            state.Progression.EffectiveCompletedDialogueEntries,
+            state.Progression.EffectiveDiscoveries);
         var hardware = new HardwareView(
             state.Hardware.EffectiveOwned,
             HardwareRules.GetPresentationUnlocks(state.Content, state.Hardware));
@@ -274,7 +310,7 @@ internal sealed partial class GameEngine
             player,
             new OperationsView(operations),
             progression,
-            new NarrativeView(narrativeEntries),
+            narrative,
             activity,
             hardware);
     }
