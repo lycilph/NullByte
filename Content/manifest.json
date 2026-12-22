@@ -6,5 +6,6 @@
   "augmentations": "augmentations.json",
   "hardware": "hardware.json",
   "balance": "balance.json",
-  "network": "network.json"
+  "network": "network.json",
+  "programs": "programs.json"
 }

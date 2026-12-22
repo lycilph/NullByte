@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Gameplay.Network;
 
 namespace NullByte.Presentation.Content;
 
@@ -20,6 +21,8 @@ internal sealed record ContentManifest
     public required string Balance { get; init; }
 
     public required string Network { get; init; }
+
+    public required string Programs { get; init; }
 }
 
 internal sealed record NarrativeContentDocument
@@ -265,6 +268,24 @@ internal sealed record BalanceDocument
     public required double AugmentationQueuePriceGrowth { get; init; }
 
     public required double RepeatableAugmentationCostGrowth { get; init; }
+
+    public required double GrowSecurityIncrease { get; init; }
+
+    public required double WeakenSecurityDecrease { get; init; }
+
+    public required double GrowDurationMultiplier { get; init; }
+
+    public required double WeakenDurationMultiplier { get; init; }
+
+    public required double BackdoorDurationMultiplier { get; init; }
+
+    public required double AnalyzeDurationSeconds { get; init; }
+
+    public required double ServerBaseGrowthIncrement { get; init; }
+
+    public required double ServerMaximumGrowthRate { get; init; }
+
+    public required double ServerGrowthMultiplier { get; init; }
 }
 
 internal sealed record NetworkContentDocument
@@ -297,6 +318,12 @@ internal sealed record ServerDocument
     public required double GrowthParameter { get; init; }
 
     public required double RamGb { get; init; }
+
+    public required ServerPort[] Ports { get; init; }
+
+    public required int RequiredPorts { get; init; }
+
+    public required bool StartingRootAccess { get; init; }
 }
 
 internal sealed record ConnectionDocument
@@ -313,4 +340,29 @@ internal sealed record FileDocument
     public required string Path { get; init; }
 
     public required string Content { get; init; }
+}
+
+internal sealed record ProgramContentDocument
+{
+    public required ProgramDocument[] Programs { get; init; }
+}
+
+internal sealed record ProgramDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public required decimal Price { get; init; }
+
+    public required ProgramEffectDocument[] Effects { get; init; }
+}
+
+internal sealed record ProgramEffectDocument
+{
+    public required string Kind { get; init; }
+
+    public ServerPort? Port { get; init; }
 }

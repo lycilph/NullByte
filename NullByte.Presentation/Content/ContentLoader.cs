@@ -1,7 +1,9 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Programs;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
@@ -65,6 +67,7 @@ public sealed class ContentLoader
         var hardwareFile = ResolveFile(root, manifest.Hardware, "hardware");
         var balanceFile = ResolveFile(root, manifest.Balance, "balance");
         var networkFile = ResolveFile(root, manifest.Network, "network");
+        var programsFile = ResolveFile(root, manifest.Programs, "programs");
 
         var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.FullPath, narrativeFile.RelativePath);
         var activities = ReadJson<ActivityContentDocument>(activitiesFile.FullPath, activitiesFile.RelativePath);
@@ -77,7 +80,8 @@ public sealed class ContentLoader
             Crimes = MapCrimes(activities, activitiesFile.RelativePath),
             Factions = MapFactions(ReadJson<FactionContentDocument>(factionsFile.FullPath, factionsFile.RelativePath), factionsFile.RelativePath),
             Augmentations = MapAugmentations(ReadJson<AugmentationContentDocument>(augmentationsFile.FullPath, augmentationsFile.RelativePath), augmentationsFile.RelativePath),
-            Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.FullPath, hardwareFile.RelativePath), hardwareFile.RelativePath)
+            Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.FullPath, hardwareFile.RelativePath), hardwareFile.RelativePath),
+            Programs = MapPrograms(ReadJson<ProgramContentDocument>(programsFile.FullPath, programsFile.RelativePath), programsFile.RelativePath)
         };
         var balance = MapBalance(ReadJson<BalanceDocument>(balanceFile.FullPath, balanceFile.RelativePath));
         var network = ReadJson<NetworkContentDocument>(networkFile.FullPath, networkFile.RelativePath);
@@ -362,6 +366,44 @@ public sealed class ContentLoader
         };
     }
 
+    private static ImmutableArray<ProgramDefinition> MapPrograms(ProgramContentDocument document, string file)
+    {
+        var programs = RequireCollection(document.Programs, file, "programs");
+        return programs
+            .Select(program => MapProgram(program, file))
+            .ToImmutableArray();
+    }
+
+    private static ProgramDefinition MapProgram(ProgramDocument? program, string file)
+    {
+        if (program is null)
+            throw Invalid(file, "programs cannot contain null entries.");
+
+        var effects = RequireCollection(program.Effects, file, "programs[].effects")
+            .Select(effect => MapProgramEffect(effect, file))
+            .ToImmutableArray();
+        return new ProgramDefinition(
+            RequireString(program.Id, file, "programs[].id"),
+            RequireString(program.Name, file, "programs[].name"),
+            RequireString(program.Description, file, "programs[].description"),
+            program.Price,
+            effects);
+    }
+
+    private static ProgramEffect MapProgramEffect(ProgramEffectDocument? effect, string file)
+    {
+        if (effect is null)
+            throw Invalid(file, "programs[].effects cannot contain null entries.");
+
+        return effect.Kind switch
+        {
+            "openPort" when effect.Port is null =>
+                throw Invalid(file, "Program effect 'openPort' requires 'port'."),
+            "openPort" => new OpenServerPortEffect(effect.Port!.Value),
+            _ => throw Invalid(file, $"Unknown program effect kind '{effect.Kind}'.")
+        };
+    }
+
     private static BalanceConfig MapBalance(BalanceDocument balance) => new()
     {
         HackChanceSkillFactor = balance.HackChanceSkillFactor,
@@ -393,7 +435,16 @@ public sealed class ContentLoader
         AugmentationPriceMultiplier = balance.AugmentationPriceMultiplier,
         AugmentationReputationMultiplier = balance.AugmentationReputationMultiplier,
         AugmentationQueuePriceGrowth = balance.AugmentationQueuePriceGrowth,
-        RepeatableAugmentationCostGrowth = balance.RepeatableAugmentationCostGrowth
+        RepeatableAugmentationCostGrowth = balance.RepeatableAugmentationCostGrowth,
+        GrowSecurityIncrease = balance.GrowSecurityIncrease,
+        WeakenSecurityDecrease = balance.WeakenSecurityDecrease,
+        GrowDurationMultiplier = balance.GrowDurationMultiplier,
+        WeakenDurationMultiplier = balance.WeakenDurationMultiplier,
+        BackdoorDurationMultiplier = balance.BackdoorDurationMultiplier,
+        AnalyzeDurationSeconds = balance.AnalyzeDurationSeconds,
+        ServerBaseGrowthIncrement = balance.ServerBaseGrowthIncrement,
+        ServerMaximumGrowthRate = balance.ServerMaximumGrowthRate,
+        ServerGrowthMultiplier = balance.ServerGrowthMultiplier
     };
 
     private static ImmutableArray<ServerDefinition> MapServers(ServerDocument[]? servers, string file)
@@ -409,7 +460,10 @@ public sealed class ContentLoader
                 server?.BaseDifficulty ?? 0d,
                 server?.RequiredHackingLevel ?? 0,
                 server?.GrowthParameter ?? 0d,
-                server?.RamGb ?? 0d))
+                server?.RamGb ?? 0d,
+                RequireCollection(server?.Ports, file, "servers[].ports").ToImmutableArray(),
+                server?.RequiredPorts ?? 0,
+                server?.StartingRootAccess ?? false))
             .ToImmutableArray();
     }
 

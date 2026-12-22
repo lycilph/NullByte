@@ -42,7 +42,7 @@ public sealed class TerminalCompletionViewModelTests
         Assert.True(handled);
         Assert.Equal("P", viewModel.Input);
         Assert.True(viewModel.IsCompletionOpen);
-        Assert.Equal(["pause", "pwd"], viewModel.CompletionCandidates);
+        Assert.Equal(["pause", "programs", "pwd"], viewModel.CompletionCandidates);
         Assert.Equal("pause", viewModel.HighlightedCandidate);
     }
 

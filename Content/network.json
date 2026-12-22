@@ -10,7 +10,10 @@
       "baseDifficulty": 0.0,
       "requiredHackingLevel": 1,
       "growthParameter": 0.0,
-      "ramGb": 8.0
+      "ramGb": 8.0,
+      "ports": [],
+      "requiredPorts": 0,
+      "startingRootAccess": true
     },
     {
       "hostname": "n00dles",
@@ -21,7 +24,10 @@
       "baseDifficulty": 3.0,
       "requiredHackingLevel": 1,
       "growthParameter": 28.0,
-      "ramGb": 4.0
+      "ramGb": 4.0,
+      "ports": [],
+      "requiredPorts": 0,
+      "startingRootAccess": true
     },
     {
       "hostname": "kiosk-04",
@@ -32,7 +38,10 @@
       "baseDifficulty": 5.0,
       "requiredHackingLevel": 3,
       "growthParameter": 25.0,
-      "ramGb": 4.0
+      "ramGb": 4.0,
+      "ports": ["ssh"],
+      "requiredPorts": 1,
+      "startingRootAccess": false
     },
     {
       "hostname": "campus-wifi",
@@ -43,7 +52,10 @@
       "baseDifficulty": 7.0,
       "requiredHackingLevel": 5,
       "growthParameter": 22.0,
-      "ramGb": 8.0
+      "ramGb": 8.0,
+      "ports": [],
+      "requiredPorts": 0,
+      "startingRootAccess": false
     },
     {
       "hostname": "foodnstuff",
@@ -54,7 +66,10 @@
       "baseDifficulty": 8.0,
       "requiredHackingLevel": 8,
       "growthParameter": 25.0,
-      "ramGb": 8.0
+      "ramGb": 8.0,
+      "ports": [],
+      "requiredPorts": 0,
+      "startingRootAccess": false
     }
   ],
   "connections": [

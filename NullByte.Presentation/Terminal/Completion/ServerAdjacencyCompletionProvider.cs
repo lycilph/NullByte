@@ -22,9 +22,16 @@ public sealed class ServerAdjacencyCompletionProvider : ITerminalCompletionProvi
             if (summary is null)
                 return [];
 
-            return summary.ConnectedDiscoveredServers
-                .Where(hostname => !string.Equals(hostname, current, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
+            var candidates = new SortedSet<string>(
+                summary.ConnectedDiscoveredServers,
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var server in overview.Servers)
+            {
+                if (server.HasBackdoor)
+                    candidates.Add(server.Hostname);
+            }
+            candidates.Remove(current);
+            return candidates.ToArray();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -2,35 +2,37 @@ using NullByte.Core.Contracts;
 
 namespace NullByte.Core.Gameplay.Operations;
 
-public abstract record HackOperationOutcome
+public abstract record OperationWaitOutcome<TStarted>
+    where TStarted : IOperationStart
 {
-    public sealed record Rejected(string? Code, string? Message) : HackOperationOutcome;
+    public sealed record Rejected(string? Code, string? Message) : OperationWaitOutcome<TStarted>;
 
-    public sealed record Completed(HackResult Started, HackCompleted Event) : HackOperationOutcome;
+    public sealed record Completed(TStarted Started, GameEvent Event) : OperationWaitOutcome<TStarted>;
 
-    public sealed record Canceled(HackResult Started, OperationCanceled Event) : HackOperationOutcome;
+    public sealed record Canceled(TStarted Started, OperationCanceled Event) : OperationWaitOutcome<TStarted>;
 }
 
 /// <summary>
-/// Starts a timed hack and waits for its matching completion or cancellation event.
+/// Starts a timed operation and waits for its matching completion or cancellation event.
 /// Subscriptions are established before the command is sent so fast and pre-identifier
 /// events cannot be missed. Caller cancellation only cancels the wait; operation
-/// cancellation is reported as a <see cref="HackOperationOutcome.Canceled"/> outcome.
+/// cancellation is reported as a <see cref="OperationWaitOutcome{TStarted}.Canceled"/> outcome.
 /// </summary>
-public sealed class HackOperationWaiter
+public sealed class OperationWaiter
 {
     private readonly IGame game;
 
-    public HackOperationWaiter(IGame game)
+    public OperationWaiter(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
     }
 
-    public async Task<HackOperationOutcome> WaitAsync(
+    public async Task<OperationWaitOutcome<TStarted>> WaitAsync<TStarted>(
         Actor actor,
-        HackCommand command,
+        ICommand<TStarted> command,
         CancellationToken cancellationToken = default)
+        where TStarted : IOperationStart
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -41,14 +43,14 @@ public sealed class HackOperationWaiter
 
         using var subscription = game.Events.Subscribe(gameEvent =>
         {
-            if (gameEvent is not (HackCompleted or OperationCanceled))
+            if (gameEvent is not IOperationEvent operationEvent)
                 return;
 
             lock (gate)
             {
                 if (operationId is null)
                     bufferedEvents.Add(gameEvent);
-                else if (IsOperationEvent(gameEvent, operationId.Value))
+                else if (operationEvent.OperationId == operationId.Value)
                     resolution.TrySetResult(gameEvent);
             }
         });
@@ -56,7 +58,7 @@ public sealed class HackOperationWaiter
         var startResult = await game.SendAsync(command, actor, cancellationToken).ConfigureAwait(false);
         if (!startResult.IsSuccess)
         {
-            return new HackOperationOutcome.Rejected(
+            return new OperationWaitOutcome<TStarted>.Rejected(
                 startResult.RejectionCode,
                 startResult.Message);
         }
@@ -67,7 +69,8 @@ public sealed class HackOperationWaiter
             operationId = started.OperationId;
             foreach (var gameEvent in bufferedEvents)
             {
-                if (IsOperationEvent(gameEvent, started.OperationId))
+                if (gameEvent is IOperationEvent operationEvent &&
+                    operationEvent.OperationId == started.OperationId)
                 {
                     resolution.TrySetResult(gameEvent);
                     break;
@@ -80,16 +83,10 @@ public sealed class HackOperationWaiter
         var resolved = await resolution.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         return resolved switch
         {
-            HackCompleted completed => new HackOperationOutcome.Completed(started, completed),
-            OperationCanceled canceled => new HackOperationOutcome.Canceled(started, canceled),
+            OperationCanceled canceled => new OperationWaitOutcome<TStarted>.Canceled(started, canceled),
+            IOperationEvent operationEvent when operationEvent.OperationId == started.OperationId =>
+                new OperationWaitOutcome<TStarted>.Completed(started, resolved),
             _ => throw new InvalidOperationException("Unexpected operation completion event.")
         };
     }
-
-    private static bool IsOperationEvent(GameEvent gameEvent, long operationId) => gameEvent switch
-    {
-        HackCompleted hack => hack.OperationId == operationId,
-        OperationCanceled canceled => canceled.OperationId == operationId,
-        _ => false
-    };
 }

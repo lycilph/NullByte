@@ -11,6 +11,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using NullByte.Core.Views;
@@ -96,6 +97,13 @@ internal sealed partial class GameEngine
             ScanCommand scan => UnsafeTypeCast<TResult>(Handle(scan, actor)),
             ConnectCommand connect => UnsafeTypeCast<TResult>(Handle(connect, actor)),
             HomeCommand home => UnsafeTypeCast<TResult>(Handle(home, actor)),
+            GrowCommand grow => UnsafeTypeCast<TResult>(Handle(grow, actor)),
+            WeakenCommand weaken => UnsafeTypeCast<TResult>(Handle(weaken, actor)),
+            BackdoorCommand backdoor => UnsafeTypeCast<TResult>(Handle(backdoor, actor)),
+            AnalyzeCommand analyze => UnsafeTypeCast<TResult>(Handle(analyze, actor)),
+            NukeCommand nuke => UnsafeTypeCast<TResult>(Handle(nuke, actor)),
+            OpenServerPortCommand openPort => UnsafeTypeCast<TResult>(Handle(openPort, actor)),
+            PurchaseProgramCommand purchaseProgram => UnsafeTypeCast<TResult>(Handle(purchaseProgram, actor)),
             HackCommand hack => UnsafeTypeCast<TResult>(Handle(hack, actor)),
             CancelOperationCommand cancel => UnsafeTypeCast<TResult>(Handle(cancel, actor)),
             CancelOwnedOperationsCommand cancelOwned => UnsafeTypeCast<TResult>(Handle(cancelOwned, actor)),
@@ -139,6 +147,7 @@ internal sealed partial class GameEngine
             GetFactionsQuery factions => UnsafeQueryCast<TResult>(Handle(factions)),
             GetAugmentationCatalogQuery augmentationCatalog => UnsafeQueryCast<TResult>(Handle(augmentationCatalog)),
             GetHardwareCatalogQuery hardwareCatalog => UnsafeQueryCast<TResult>(Handle(hardwareCatalog)),
+            GetProgramCatalogQuery programCatalog => UnsafeQueryCast<TResult>(Handle(programCatalog)),
             GetSaveSnapshotQuery saveSnapshot => UnsafeQueryCast<TResult>(Handle(saveSnapshot)),
             _ => throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.")
         };

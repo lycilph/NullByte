@@ -2,7 +2,9 @@ using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
 
@@ -337,6 +339,15 @@ internal static class TestContent
                 HardwareOwnershipScope.Permanent,
                 [],
                 [new UnlockPresentationEffect(PresentationUnlockIds.EnhancedInterface)])
+        ],
+        Programs =
+        [
+            new ProgramDefinition(
+                GameContent.BruteSshProgramId,
+                "BruteSSH",
+                "Cracks weak SSH credentials and opens an SSH port on the current server.",
+                1_000m,
+                [new OpenServerPortEffect(ServerPort.Ssh)])
         ]
     };
 

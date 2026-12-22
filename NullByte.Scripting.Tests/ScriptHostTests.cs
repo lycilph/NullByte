@@ -184,6 +184,37 @@ public sealed class ScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_Grow_WaitsForCompletionOwnedByScriptActor()
+    {
+        var fakeTime = new FakeTimeProvider();
+        using var runtime = TestRuntime.Create(fakeTime);
+        await ConnectN00dlesAsync(runtime, TestCancellation);
+        var host = new ScriptHost(runtime);
+        var output = new List<string>();
+        const string source = """
+            using NullByte.ScriptApi;
+
+            var grow = await nb.GrowAsync(2);
+            nb.Print($"{grow.TargetHostname}:{grow.MoneyGrown > 0}:{grow.ExperienceGained > 0}");
+            """;
+
+        var run = host.RunAsync("script-grow", source, output.Add, TestCancellation);
+        var active = await WaitForActiveOperationAsync(runtime, TestCancellation);
+        Assert.Equal(Actor.Script("script-grow"), active.Owner);
+        Assert.Equal("grow", active.Type);
+        Assert.Equal(2, active.Threads);
+
+        fakeTime.Advance(active.Duration + TimeSpan.FromMilliseconds(50));
+        await runtime.QueryAsync(new GetPlayerProfileQuery(), TestCancellation);
+        var result = await run.WaitAsync(ScriptTimeout, TestCancellation);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(["n00dles:True:True"], output);
+        Assert.Empty(runtime.Current.Operations.Active);
+        Assert.Equal(0m, runtime.Current.Player.Money);
+    }
+
+    [Fact]
     public async Task RunAsync_Cancellation_CancelsOperationsOwnedByScript()
     {
         var fakeTime = new FakeTimeProvider();

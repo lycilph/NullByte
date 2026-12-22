@@ -405,7 +405,7 @@ public sealed class HardwareTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(6, snapshot.Version);
+        Assert.Equal(7, snapshot.Version);
         Assert.Equal([PermanentHardwareId], snapshot.Hardware.PermanentOwned);
         Assert.Equal([RunHardwareId], snapshot.Hardware.RunOwned);
 

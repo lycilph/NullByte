@@ -17,4 +17,22 @@ public interface IScriptApi
     /// Command rejections throw <see cref="ScriptApiException"/>.
     /// </summary>
     Task<ScriptHackResult> HackAsync(int threads = 1);
+
+    /// <summary>
+    /// Starts a grow against the current server and waits for its timed operation to complete or be canceled.
+    /// Command rejections throw <see cref="ScriptApiException"/>.
+    /// </summary>
+    Task<ScriptGrowResult> GrowAsync(int threads = 1);
+
+    /// <summary>
+    /// Starts a weaken against the current server and waits for its timed operation to complete or be canceled.
+    /// Command rejections throw <see cref="ScriptApiException"/>.
+    /// </summary>
+    Task<ScriptWeakenResult> WeakenAsync(int threads = 1);
+
+    /// <summary>
+    /// Starts a backdoor installation on the current server and waits for its timed operation to complete or be canceled.
+    /// Command rejections throw <see cref="ScriptApiException"/>.
+    /// </summary>
+    Task<ScriptBackdoorResult> BackdoorAsync();
 }

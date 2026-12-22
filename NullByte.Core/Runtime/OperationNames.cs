@@ -7,6 +7,10 @@ internal static class OperationNames
     public static string Get(OperationType type) => type switch
     {
         OperationType.Hack => "hack",
+        OperationType.Grow => "grow",
+        OperationType.Weaken => "weaken",
+        OperationType.Backdoor => "backdoor",
+        OperationType.Analyze => "analyze",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown operation type.")
     };
 }

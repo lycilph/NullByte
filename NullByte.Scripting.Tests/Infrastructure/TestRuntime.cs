@@ -13,7 +13,7 @@ internal static class TestRuntime
         new GameLoopOptions
         {
             FixedStep = FixedStep,
-            MaxStepsPerIteration = 256,
+            MaxStepsPerIteration = 1024,
             MaxBatchSize = 32
         },
         fakeTime,

@@ -14,20 +14,20 @@ internal sealed class ScriptApiAdapter : IScriptApi
     private readonly Actor actor;
     private readonly Action<string> output;
     private readonly CancellationToken cancellationToken;
-    private readonly HackOperationWaiter hackWaiter;
+    private readonly OperationWaiter operationWaiter;
 
     public ScriptApiAdapter(
         IGame game,
         Actor actor,
         Action<string> output,
         CancellationToken cancellationToken,
-        HackOperationWaiter hackWaiter)
+        OperationWaiter operationWaiter)
     {
         this.game = game;
         this.actor = actor;
         this.output = output;
         this.cancellationToken = cancellationToken;
-        this.hackWaiter = hackWaiter;
+        this.operationWaiter = operationWaiter;
     }
 
     public void Print(string message)
@@ -50,27 +50,12 @@ internal sealed class ScriptApiAdapter : IScriptApi
             profile.DiscoveredServers.ToArray());
     }
 
-    public async Task<ScriptHackResult> HackAsync(int threads = 1)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var outcome = await hackWaiter
-            .WaitAsync(actor, new HackCommand(threads), cancellationToken)
-            .ConfigureAwait(false);
-        switch (outcome)
-        {
-            case HackOperationOutcome.Rejected rejected:
-                throw new ScriptApiException(
-                    rejected.Code ?? "hack-rejected",
-                    rejected.Message ?? "Hack command was rejected.");
-            case HackOperationOutcome.Canceled canceled:
-                cancellationToken.ThrowIfCancellationRequested();
-                throw new ScriptApiException(
-                    "operation-canceled",
-                    $"Operation #{canceled.Started.OperationId} was canceled.");
-            case HackOperationOutcome.Completed completed:
-                var started = completed.Started;
-                var hack = completed.Event;
+    public Task<ScriptHackResult> HackAsync(int threads = 1) =>
+        RunOperationAsync(
+            new HackCommand(threads),
+            static (started, gameEvent) =>
+            {
+                var hack = (HackCompleted)gameEvent;
                 return new ScriptHackResult(
                     started.OperationId,
                     started.TargetHostname,
@@ -79,8 +64,71 @@ internal sealed class ScriptApiAdapter : IScriptApi
                     hack.MoneyStolen,
                     hack.SecurityAfter,
                     hack.ExperienceGained);
+            });
+
+    public Task<ScriptGrowResult> GrowAsync(int threads = 1) =>
+        RunOperationAsync(
+            new GrowCommand(threads),
+            static (started, gameEvent) =>
+            {
+                var grow = (GrowCompleted)gameEvent;
+                return new ScriptGrowResult(
+                    started.OperationId,
+                    started.TargetHostname,
+                    started.Duration,
+                    grow.MoneyGrown,
+                    grow.SecurityAfter,
+                    grow.ExperienceGained);
+            });
+
+    public Task<ScriptWeakenResult> WeakenAsync(int threads = 1) =>
+        RunOperationAsync(
+            new WeakenCommand(threads),
+            static (started, gameEvent) =>
+            {
+                var weaken = (WeakenCompleted)gameEvent;
+                return new ScriptWeakenResult(
+                    started.OperationId,
+                    started.TargetHostname,
+                    started.Duration,
+                    weaken.SecurityReduced,
+                    weaken.SecurityAfter,
+                    weaken.ExperienceGained);
+            });
+
+    public Task<ScriptBackdoorResult> BackdoorAsync() =>
+        RunOperationAsync(
+            new BackdoorCommand(),
+            static (started, _) => new ScriptBackdoorResult(
+                started.OperationId,
+                started.TargetHostname,
+                started.Duration));
+
+    private async Task<TResult> RunOperationAsync<TStarted, TResult>(
+        ICommand<TStarted> command,
+        Func<TStarted, GameEvent, TResult> map)
+        where TStarted : IOperationStart
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var outcome = await operationWaiter
+            .WaitAsync(actor, command, cancellationToken)
+            .ConfigureAwait(false);
+        switch (outcome)
+        {
+            case OperationWaitOutcome<TStarted>.Rejected rejected:
+                throw new ScriptApiException(
+                    rejected.Code ?? "operation-rejected",
+                    rejected.Message ?? "Operation command was rejected.");
+            case OperationWaitOutcome<TStarted>.Canceled canceled:
+                cancellationToken.ThrowIfCancellationRequested();
+                throw new ScriptApiException(
+                    "operation-canceled",
+                    $"Operation #{canceled.Started.OperationId} was canceled.");
+            case OperationWaitOutcome<TStarted>.Completed completed:
+                return map(completed.Started, completed.Event);
             default:
-                throw new InvalidOperationException("Unexpected hack operation outcome.");
+                throw new InvalidOperationException("Unexpected operation outcome.");
         }
     }
 }

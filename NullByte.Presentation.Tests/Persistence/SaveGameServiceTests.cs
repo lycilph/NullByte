@@ -1,10 +1,13 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Persistence;
@@ -55,7 +58,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 6", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 7", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -89,7 +92,7 @@ public sealed class SaveGameServiceTests
     }
 
     [Fact]
-    public async Task SaveGameService_Save_PreservesVersionFiveJsonShape()
+    public async Task SaveGameService_Save_PreservesCurrentJsonShape()
     {
         using var directory = new TemporaryDirectory();
         var time = new FakeTimeProvider();
@@ -109,7 +112,7 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             [
                 "version", "clock", "randomState", "player", "servers", "files", "directories",
-                "activity", "companies", "factions", "augmentations", "hardware", "progression"
+                "activity", "companies", "factions", "augmentations", "hardware", "programs", "progression"
             ],
             root.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.Equal(["elapsed", "speed", "isPaused"], PropertyNames(root.GetProperty("clock")));
@@ -119,7 +122,9 @@ public sealed class SaveGameServiceTests
                 "discoveredServers"
             ],
             PropertyNames(root.GetProperty("player")));
-        Assert.Equal(["hostname", "money", "security"], PropertyNames(root.GetProperty("servers")[0]));
+        Assert.Equal(
+            ["hostname", "money", "security", "openPorts", "hasRootAccess", "hasBackdoor"],
+            PropertyNames(root.GetProperty("servers")[0]));
         Assert.Equal(["hostname", "path", "content"], PropertyNames(root.GetProperty("files")[0]));
         Assert.Equal(["hostname", "path"], PropertyNames(root.GetProperty("directories")[0]));
         Assert.Equal(
@@ -141,12 +146,53 @@ public sealed class SaveGameServiceTests
             ["installed", "queued", "installCount"],
             PropertyNames(root.GetProperty("augmentations")));
         Assert.Equal(["permanentOwned", "runOwned"], PropertyNames(root.GetProperty("hardware")));
+        Assert.Equal(["owned"], PropertyNames(root.GetProperty("programs")));
         Assert.Equal(
             [
                 "permanentCompletedRules", "runCompletedRules", "permanentUnlocks", "runUnlocks",
                 "nextEntryId", "entries"
             ],
             PropertyNames(root.GetProperty("progression")));
+    }
+
+    [Fact]
+    public async Task SaveGameService_SaveThenLoad_RoundTripsProgramServerPortAndRootState()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        await original.SendAsync(new EarnMoneyCommand(1_000m), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new PurchaseProgramCommand("brutessh"), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new ConnectCommand("kiosk-04"), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new SetHackingLevelCommand(5), Actor.Ui, TestCancellation);
+        await original.SendAsync(new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new NukeCommand(), Actor.Terminal, TestCancellation);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        await service.SaveAsync(original, "network", TestCancellation);
+        var loadedGame = await service.LoadAsync("network", TestCancellation);
+        try
+        {
+            var loaded = (GameRuntime)loadedGame;
+            var catalog = await loaded.QueryAsync(new GetProgramCatalogQuery(), TestCancellation);
+            Assert.True(Assert.Single(catalog.Offers).IsOwned);
+            var details = await loaded.QueryAsync(new GetServerDetailsQuery("kiosk-04"), TestCancellation);
+            Assert.NotNull(details);
+            Assert.Equal([ServerPort.Ssh], details.OpenPorts);
+            Assert.True(details.HasRootAccess);
+            Assert.False(details.HasBackdoor);
+            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+            var savedKiosk = Assert.Single(loadedSnapshot.Servers, server => server.Hostname == "kiosk-04");
+            Assert.Equal([ServerPort.Ssh], savedKiosk.OpenPorts);
+            Assert.True(savedKiosk.HasRootAccess);
+            Assert.False(savedKiosk.HasBackdoor);
+            Assert.Equal([GameContent.BruteSshProgramId], loadedSnapshot.Programs.Owned);
+        }
+        finally
+        {
+            (loadedGame as IDisposable)?.Dispose();
+        }
     }
 
     [Fact]
@@ -366,5 +412,6 @@ public sealed class SaveGameServiceTests
         Assert.Equal(expected.Progression.NextEntryId, actual.Progression.NextEntryId);
         Assert.Equal(expected.Progression.Entries.ToArray(), actual.Progression.Entries.ToArray());
         Assert.Equal(expected.Activity, actual.Activity);
+        Assert.Equal(expected.Programs.Owned.ToArray(), actual.Programs.Owned.ToArray());
     }
 }

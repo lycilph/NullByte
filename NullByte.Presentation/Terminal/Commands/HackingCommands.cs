@@ -7,13 +7,13 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class HackingCommands
 {
     private readonly IGame game;
-    private readonly HackOperationWaiter hackWaiter;
+    private readonly OperationWaiter operationWaiter;
 
     public HackingCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
-        hackWaiter = new HackOperationWaiter(game);
+        operationWaiter = new OperationWaiter(game);
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
@@ -23,6 +23,21 @@ public sealed class HackingCommands
             "  hack [threads]       Start a timed hack against the current server",
             static () => true,
             HackAsync),
+        new(
+            "grow",
+            "  grow [threads]       Start a timed grow against the current server",
+            static () => true,
+            GrowAsync),
+        new(
+            "weaken",
+            "  weaken [threads]     Start a timed weaken against the current server",
+            static () => true,
+            WeakenAsync),
+        new(
+            "backdoor",
+            "  backdoor             Install a timed backdoor on the current server",
+            static () => true,
+            BackdoorAsync),
         new(
             "cancel",
             "  cancel [id]          Cancel one owned operation, or all when no id is given",
@@ -36,31 +51,74 @@ public sealed class HackingCommands
             (_, _) => Task.FromResult(Ops()))
     ];
 
-    public async Task<IReadOnlyList<TerminalEntry>> HackAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
-    {
-        if (arguments.Count > 2)
-            return [TerminalFormat.Error("Usage: hack [threads]")];
+    public Task<IReadOnlyList<TerminalEntry>> HackAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        RunTimedAsync<HackResult>(
+            arguments,
+            "Usage: hack [threads]",
+            threads => new HackCommand(threads),
+            cancellationToken,
+            outcome => outcome switch
+            {
+                OperationWaitOutcome<HackResult>.Rejected rejected =>
+                    [TerminalFormat.Error(rejected.Message ?? "Hack failed to start.")],
+                OperationWaitOutcome<HackResult>.Completed completed =>
+                    [TerminalFormat.HackCompletion((HackCompleted)completed.Event)],
+                OperationWaitOutcome<HackResult>.Canceled canceled =>
+                    [TerminalFormat.OperationCanceled(canceled.Event)],
+                _ => []
+            });
 
-        var threads = 1;
-        if (arguments.Count == 2 &&
-            !int.TryParse(arguments[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out threads))
-        {
-            return [TerminalFormat.Error("Threads must be an integer.")];
-        }
+    public Task<IReadOnlyList<TerminalEntry>> GrowAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        RunTimedAsync<GrowResult>(
+            arguments,
+            "Usage: grow [threads]",
+            threads => new GrowCommand(threads),
+            cancellationToken,
+            outcome => outcome switch
+            {
+                OperationWaitOutcome<GrowResult>.Rejected rejected =>
+                    [TerminalFormat.Error(rejected.Message ?? "Grow failed to start.")],
+                OperationWaitOutcome<GrowResult>.Completed completed =>
+                    [TerminalFormat.GrowCompletion((GrowCompleted)completed.Event)],
+                OperationWaitOutcome<GrowResult>.Canceled canceled =>
+                    [TerminalFormat.OperationCanceled(canceled.Event)],
+                _ => []
+            });
+
+    public Task<IReadOnlyList<TerminalEntry>> WeakenAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        RunTimedAsync<WeakenResult>(
+            arguments,
+            "Usage: weaken [threads]",
+            threads => new WeakenCommand(threads),
+            cancellationToken,
+            outcome => outcome switch
+            {
+                OperationWaitOutcome<WeakenResult>.Rejected rejected =>
+                    [TerminalFormat.Error(rejected.Message ?? "Weaken failed to start.")],
+                OperationWaitOutcome<WeakenResult>.Completed completed =>
+                    [TerminalFormat.WeakenCompletion((WeakenCompleted)completed.Event)],
+                OperationWaitOutcome<WeakenResult>.Canceled canceled =>
+                    [TerminalFormat.OperationCanceled(canceled.Event)],
+                _ => []
+            });
+
+    public async Task<IReadOnlyList<TerminalEntry>> BackdoorAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 1)
+            return [TerminalFormat.Error("Usage: backdoor")];
 
         cancellationToken.ThrowIfCancellationRequested();
-
-        var outcome = await hackWaiter
-            .WaitAsync(Actor.Terminal, new HackCommand(threads), cancellationToken)
+        var outcome = await operationWaiter
+            .WaitAsync(Actor.Terminal, new BackdoorCommand(), cancellationToken)
             .ConfigureAwait(false);
         return outcome switch
         {
-            HackOperationOutcome.Rejected rejected =>
-                [TerminalFormat.Error(rejected.Message ?? "Hack failed to start.")],
-            HackOperationOutcome.Completed completed =>
-                [TerminalFormat.HackCompletion(completed.Event)],
-            HackOperationOutcome.Canceled canceled =>
-                [new($"Hack on {canceled.Event.TargetHostname} canceled.", TerminalEntryKind.System)],
+            OperationWaitOutcome<BackdoorResult>.Rejected rejected =>
+                [TerminalFormat.Error(rejected.Message ?? "Backdoor failed to start.")],
+            OperationWaitOutcome<BackdoorResult>.Completed completed =>
+                [TerminalFormat.BackdoorCompletion((BackdoorCompleted)completed.Event)],
+            OperationWaitOutcome<BackdoorResult>.Canceled canceled =>
+                [TerminalFormat.OperationCanceled(canceled.Event)],
             _ => []
         };
     }
@@ -100,5 +158,47 @@ public sealed class HackingCommands
                 $"{(operation.Progress * 100).ToString("0", CultureInfo.InvariantCulture)}%)",
                 TerminalEntryKind.Output))
             .ToArray();
+    }
+
+    private async Task<IReadOnlyList<TerminalEntry>> RunTimedAsync<TStarted>(
+        IReadOnlyList<string> arguments,
+        string usage,
+        Func<int, ICommand<TStarted>> createCommand,
+        CancellationToken cancellationToken,
+        Func<OperationWaitOutcome<TStarted>, IReadOnlyList<TerminalEntry>> map)
+        where TStarted : IOperationStart
+    {
+        if (!TryParseThreads(arguments, usage, out var threads, out var error))
+            return error!;
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var outcome = await operationWaiter
+            .WaitAsync(Actor.Terminal, createCommand(threads), cancellationToken)
+            .ConfigureAwait(false);
+        return map(outcome);
+    }
+
+    private static bool TryParseThreads(
+        IReadOnlyList<string> arguments,
+        string usage,
+        out int threads,
+        out IReadOnlyList<TerminalEntry>? error)
+    {
+        threads = 1;
+        if (arguments.Count > 2)
+        {
+            error = [TerminalFormat.Error(usage)];
+            return false;
+        }
+
+        if (arguments.Count == 2 &&
+            !int.TryParse(arguments[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out threads))
+        {
+            error = [TerminalFormat.Error("Threads must be an integer.")];
+            return false;
+        }
+
+        error = null;
+        return true;
     }
 }

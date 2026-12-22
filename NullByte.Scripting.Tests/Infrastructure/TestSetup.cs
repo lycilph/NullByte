@@ -9,8 +9,8 @@ internal static class TestSetup
     {
         Servers =
         [
-            new ServerDefinition("home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d),
-            new ServerDefinition("n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d)
+            new ServerDefinition("home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
+            new ServerDefinition("n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true)
         ],
         Connections =
         [
@@ -48,7 +48,16 @@ internal static class TestSetup
             AugmentationPriceMultiplier = 1.0,
             AugmentationReputationMultiplier = 1.0,
             AugmentationQueuePriceGrowth = 1.9,
-            RepeatableAugmentationCostGrowth = 1.14
+            RepeatableAugmentationCostGrowth = 1.14,
+            GrowSecurityIncrease = 0.004,
+            WeakenSecurityDecrease = 0.05,
+            GrowDurationMultiplier = 3.2,
+            WeakenDurationMultiplier = 4.0,
+            BackdoorDurationMultiplier = 1.0,
+            AnalyzeDurationSeconds = 2.0,
+            ServerBaseGrowthIncrement = 0.03,
+            ServerMaximumGrowthRate = 1.0035,
+            ServerGrowthMultiplier = 1.0
         },
         Content = new GameContent()
     };

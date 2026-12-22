@@ -3,7 +3,6 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Skills;
-using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;
 
@@ -19,6 +18,12 @@ internal sealed partial class GameEngine
         var target = state.Network.Get(state.Player.CurrentServer);
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
             return CommandResult<HackResult>.Rejected("server-not-hackable", $"Server '{target.Hostname}' cannot be hacked.");
+        if (!target.HasRootAccess)
+        {
+            return CommandResult<HackResult>.Rejected(
+                "root-access-required",
+                $"Root access is required to hack {target.Hostname}.");
+        }
 
         var level = state.GetHackingLevel();
         if (level < target.RequiredHackingLevel)
@@ -34,6 +39,104 @@ internal sealed partial class GameEngine
             modifiers.Get(AugmentationModifier.HackingSpeed));
         var operation = state.Operations.Start(OperationType.Hack, target.Hostname, command.Threads, duration, actor);
         return CommandResult<HackResult>.Success(new HackResult(operation.Id, target.Hostname, duration));
+    }
+
+    private CommandResult<GrowResult> Handle(GrowCommand command, Actor actor)
+    {
+        if (command.Threads < 1 || command.Threads > MaxThreads)
+            return CommandResult<GrowResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
+
+        var target = state.Network.Get(state.Player.CurrentServer);
+        if (!target.HasRootAccess)
+        {
+            return CommandResult<GrowResult>.Rejected(
+                "root-access-required",
+                $"Root access is required to grow {target.Hostname}.");
+        }
+        if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0 || target.GrowthParameter <= 0)
+        {
+            return CommandResult<GrowResult>.Rejected(
+                "server-not-growable",
+                $"Server '{target.Hostname}' cannot be grown.");
+        }
+
+        var modifiers = state.GetAugmentationModifiers();
+        var duration = HackingFormulas.CalculateGrowDuration(
+            state.GetHackingLevel(),
+            target,
+            state.Balance,
+            modifiers.Get(AugmentationModifier.HackingSpeed));
+        var operation = state.Operations.Start(OperationType.Grow, target.Hostname, command.Threads, duration, actor);
+        return CommandResult<GrowResult>.Success(new GrowResult(operation.Id, target.Hostname, duration));
+    }
+
+    private CommandResult<WeakenResult> Handle(WeakenCommand command, Actor actor)
+    {
+        if (command.Threads < 1 || command.Threads > MaxThreads)
+            return CommandResult<WeakenResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
+
+        var target = state.Network.Get(state.Player.CurrentServer);
+        if (!target.HasRootAccess)
+        {
+            return CommandResult<WeakenResult>.Rejected(
+                "root-access-required",
+                $"Root access is required to weaken {target.Hostname}.");
+        }
+        if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
+        {
+            return CommandResult<WeakenResult>.Rejected(
+                "server-not-hackable",
+                $"Server '{target.Hostname}' cannot be weakened.");
+        }
+
+        var modifiers = state.GetAugmentationModifiers();
+        var duration = HackingFormulas.CalculateWeakenDuration(
+            state.GetHackingLevel(),
+            target,
+            state.Balance,
+            modifiers.Get(AugmentationModifier.HackingSpeed));
+        var operation = state.Operations.Start(OperationType.Weaken, target.Hostname, command.Threads, duration, actor);
+        return CommandResult<WeakenResult>.Success(new WeakenResult(operation.Id, target.Hostname, duration));
+    }
+
+    private CommandResult<BackdoorResult> Handle(BackdoorCommand command, Actor actor)
+    {
+        var target = state.Network.Get(state.Player.CurrentServer);
+        if (target.HasBackdoor)
+        {
+            return CommandResult<BackdoorResult>.Rejected(
+                "backdoor-already-installed",
+                $"{target.Hostname} already has a backdoor.");
+        }
+        if (!target.HasRootAccess)
+        {
+            return CommandResult<BackdoorResult>.Rejected(
+                "root-access-required",
+                $"Root access is required to install a backdoor on {target.Hostname}.");
+        }
+        if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
+        {
+            return CommandResult<BackdoorResult>.Rejected(
+                "server-not-hackable",
+                $"Server '{target.Hostname}' cannot be backdoored.");
+        }
+
+        var modifiers = state.GetAugmentationModifiers();
+        var level = state.GetHackingLevel();
+        if (level < target.RequiredHackingLevel)
+        {
+            return CommandResult<BackdoorResult>.Rejected(
+                "hacking-level-too-low",
+                $"Hacking level {target.RequiredHackingLevel} is required to backdoor {target.Hostname}.");
+        }
+
+        var duration = HackingFormulas.CalculateBackdoorDuration(
+            level,
+            target,
+            state.Balance,
+            modifiers.Get(AugmentationModifier.HackingSpeed));
+        var operation = state.Operations.Start(OperationType.Backdoor, target.Hostname, 1, duration, actor);
+        return CommandResult<BackdoorResult>.Success(new BackdoorResult(operation.Id, target.Hostname, duration));
     }
 
     private CommandResult<bool> Handle(CancelOperationCommand command, Actor actor)
@@ -96,6 +199,18 @@ internal sealed partial class GameEngine
             case OperationType.Hack:
                 ResolveHack(operation);
                 break;
+            case OperationType.Grow:
+                ResolveGrow(operation);
+                break;
+            case OperationType.Weaken:
+                ResolveWeaken(operation);
+                break;
+            case OperationType.Backdoor:
+                ResolveBackdoor(operation);
+                break;
+            case OperationType.Analyze:
+                ResolveAnalyze(operation);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(operation), operation.Type, "Unknown operation type.");
         }
@@ -150,9 +265,66 @@ internal sealed partial class GameEngine
             stolen,
             target.Security,
             experienceGained));
+        EmitSkillLevelGain(levelBefore);
+    }
 
-        var levelAfter = state.GetHackingLevel();
-        if (levelAfter > levelBefore)
-            Emit(new SkillLevelGained(SkillIds.Hacking, levelBefore, levelAfter));
+    private void ResolveGrow(OperationState operation)
+    {
+        var target = state.Network.Get(operation.TargetHostname);
+        var balance = state.Balance;
+        var modifiers = state.GetAugmentationModifiers();
+        var levelBefore = state.GetHackingLevel();
+        var moneyGrown = target.AddMoney(HackingFormulas.CalculateGrowAmount(target, operation.Threads, balance));
+        target.IncreaseSecurity(HackingFormulas.CalculateGrowSecurityIncrease(operation.Threads, balance));
+        var experience = HackingFormulas.CalculateHackExperience(
+            target.BaseDifficulty,
+            operation.Threads,
+            balance,
+            modifiers.Get(AugmentationModifier.HackingExperience));
+        state.Player.AddExperience(SkillIds.Hacking, experience);
+        Emit(new GrowCompleted(
+            operation.Id,
+            target.Hostname,
+            moneyGrown,
+            target.Security,
+            experience));
+        EmitSkillLevelGain(levelBefore);
+    }
+
+    private void ResolveWeaken(OperationState operation)
+    {
+        var target = state.Network.Get(operation.TargetHostname);
+        var balance = state.Balance;
+        var modifiers = state.GetAugmentationModifiers();
+        var levelBefore = state.GetHackingLevel();
+        var securityReduced = target.DecreaseSecurity(
+            HackingFormulas.CalculateWeakenSecurityDecrease(operation.Threads, balance));
+        var experience = HackingFormulas.CalculateHackExperience(
+            target.BaseDifficulty,
+            operation.Threads,
+            balance,
+            modifiers.Get(AugmentationModifier.HackingExperience));
+        state.Player.AddExperience(SkillIds.Hacking, experience);
+        Emit(new WeakenCompleted(
+            operation.Id,
+            target.Hostname,
+            securityReduced,
+            target.Security,
+            experience));
+        EmitSkillLevelGain(levelBefore);
+    }
+
+    private void ResolveBackdoor(OperationState operation)
+    {
+        var target = state.Network.Get(operation.TargetHostname);
+        target.InstallBackdoor();
+        Emit(new BackdoorCompleted(operation.Id, target.Hostname));
+    }
+
+    private void EmitSkillLevelGain(int previousLevel)
+    {
+        var newLevel = state.GetHackingLevel();
+        if (newLevel > previousLevel)
+            Emit(new SkillLevelGained(SkillIds.Hacking, previousLevel, newLevel));
     }
 }
