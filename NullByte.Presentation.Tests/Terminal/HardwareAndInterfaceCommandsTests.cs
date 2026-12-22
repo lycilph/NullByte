@@ -1,8 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
-using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Settings;
@@ -28,7 +26,7 @@ public sealed class HardwareAndInterfaceCommandsTests
     {
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            setup: GameSetup.Starter with
+            setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
                 InitialUnlocks = [UnlockIds.RemoteConnect]
@@ -122,7 +120,7 @@ public sealed class HardwareAndInterfaceCommandsTests
             loopOptions: StepOptions,
             useSession: true,
             settings: settings,
-            setup: GameSetup.Starter with
+            setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
                 InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand]

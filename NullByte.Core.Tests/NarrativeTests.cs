@@ -95,7 +95,7 @@ public sealed class NarrativeTests
     [Fact]
     public void ExecuteCommand_ApplyRuleWithMissingContent_IsRejectedAndNotCompleted()
     {
-        var setup = GameSetup.Starter with { Content = new GameContent() };
+        var setup = TestSetup.Starter with { Content = new GameContent() };
         var engine = TestGame.CreateEngine(setup);
         var command = new ApplyRuleCommand(ProgressionRules.FirstSuccessfulHackId, SuccessfulHack("n00dles"));
 
@@ -114,7 +114,7 @@ public sealed class NarrativeTests
     [Fact]
     public void ExecuteCommand_ApplyRuleTemplateWithUnknownToken_PreservesTokenAndRendersHostname()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -138,7 +138,7 @@ public sealed class NarrativeTests
     [Fact]
     public void GameSetup_DuplicateNarrativeEntryIds_Throws()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -414,10 +414,10 @@ public sealed class NarrativeTests
     public async Task GameRuntime_FailedHackWithRuleService_AddsNoNarrativeEntry()
     {
         var fakeTime = new FakeTimeProvider();
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             RandomSeed = 0,
-            Balance = BalanceConfig.Default with { HackingChanceMultiplier = 0 }
+            Balance = TestBalance.Default with { HackingChanceMultiplier = 0 }
         };
         using var runtime = CreateNarrativeRuntime(fakeTime, setup);
         using var rules = new ProgressionRuleService(runtime);
@@ -456,7 +456,7 @@ public sealed class NarrativeTests
     }
 
     private static GameRuntime CreateNarrativeRuntime(FakeTimeProvider fakeTime, GameSetup? setup = null) => new(
-        TestGame.WithRemoteConnect(setup ?? (GameSetup.Starter with { RandomSeed = 0 })),
+        TestGame.WithRemoteConnect(setup ?? (TestSetup.Starter with { RandomSeed = 0 })),
         new GameLoopOptions
         {
             FixedStep = TimeSpan.FromMilliseconds(50),

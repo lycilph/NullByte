@@ -1,6 +1,5 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Economy;
@@ -8,8 +7,8 @@ using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
-using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Terminal;
+using NullByte.Presentation.Tests.Infrastructure;
 
 namespace NullByte.Presentation.Tests.Terminal;
 
@@ -61,9 +60,9 @@ public sealed class FactionAugmentationCommandsTests
     [Fact]
     public async Task ExecuteAsync_Augmentations_BuyAndInstall_UpdatesStateAndStartsNewRun()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
-            Balance = BalanceConfig.Default with
+            Balance = TestSetup.Starter.Balance with
             {
                 FactionWorkReputationPerSecond = 200d,
                 FactionReputationSkillDivisor = 1d
@@ -118,11 +117,11 @@ public sealed class FactionAugmentationCommandsTests
     [Fact]
     public async Task ExecuteAsync_Install_CancelsAndAwaitsActiveScriptOperations()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             RandomSeed = 0,
             InitialUnlocks = [UnlockIds.RemoteConnect],
-            Balance = BalanceConfig.Default with
+            Balance = TestSetup.Starter.Balance with
             {
                 FactionWorkReputationPerSecond = 200d,
                 FactionReputationSkillDivisor = 1d

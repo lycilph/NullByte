@@ -1,9 +1,7 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Presentation.Persistence;
-using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 
 namespace NullByte.Presentation.Tests.Terminal;
@@ -32,7 +30,7 @@ public sealed class TerminalCommandCatalogTests
     public async Task RenderHelp_WhenAllCommandsUnlocked_RendersCurrentWordingAndOrder()
     {
         using var host = TerminalTestHost.Create(
-            setup: GameSetup.Starter with
+            setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
                 InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand]

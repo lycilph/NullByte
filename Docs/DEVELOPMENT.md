@@ -37,6 +37,8 @@ Tests live with the owning project: `NullByte.Core.Tests`, `NullByte.Scripting.T
 
 Shared test setup, fakes and builders live in each test project's `Infrastructure/` folder. Keep one-off setup local. Test names follow `MethodName_StateUnderTest_ExpectedBehavior`. Prefer deterministic fake time over sleeps.
 
+Authored content lives under the repository-root `Content/` folder with a `manifest.json` and section JSON files. The Presentation project copies `Content/**/*.json` to its output `Content/` directory, and `NullByte.Presentation/Content/ContentLoader` loads and validates the pack into Core `GameSetup`/`GameContent`/`BalanceConfig`. JSON is authoritative: Core has no in-code starter content, starter setup or default balance values. Core tests keep a shared in-code fixture in `Infrastructure/`; Presentation tests load the checked-in content through `ContentLoader` (copied to their output directory) and use temporary content copies for failure tests.
+
 ## Conventions
 
 - Nullable reference types and implicit usings are enabled. Target framework is `net11.0` (Presentation: `net11.0-windows`).

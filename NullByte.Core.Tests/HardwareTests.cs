@@ -19,11 +19,11 @@ public sealed class HardwareTests
     private const string PermanentHardwareId = "permanent-upgrade";
     private const string PrerequisiteHardwareId = "prerequisite-upgrade";
 
-    private static readonly GameContent HardwareContent = GameContent.Starter with
+    private static readonly GameContent HardwareContent = TestContent.Starter with
     {
         Hardware =
         [
-            .. GameContent.Starter.Hardware,
+            .. TestContent.Starter.Hardware,
             new HardwareDefinition(
                 RunHardwareId,
                 "Run Upgrade",
@@ -57,12 +57,12 @@ public sealed class HardwareTests
         ]
     };
 
-    private static GameSetup Setup() => GameSetup.Starter with
+    private static GameSetup Setup() => TestSetup.Starter with
     {
         RandomSeed = 42,
         Content = HardwareContent,
         InitialUnlocks = [UnlockIds.HardwareCommand],
-        Balance = BalanceConfig.Default with
+        Balance = TestBalance.Default with
         {
             FactionWorkReputationPerSecond = 2_000d,
             FactionReputationSkillDivisor = 1d
@@ -79,7 +79,7 @@ public sealed class HardwareTests
     [Fact]
     public void GameContent_Starter_DefinesKestrelIxAsPermanentPremiumCyberdeck()
     {
-        var hardware = GameContent.Starter.FindHardware(GameContent.KestrelIxHardwareId);
+        var hardware = TestContent.Starter.FindHardware(GameContent.KestrelIxHardwareId);
 
         Assert.NotNull(hardware);
         Assert.Equal("kestrel-ix", hardware!.Id);
@@ -96,7 +96,7 @@ public sealed class HardwareTests
     [Fact]
     public void PurchaseHardware_BeforeUnlock_IsRejectedWithoutMutationOrEvents()
     {
-        var setup = GameSetup.Starter with { RandomSeed = 42, Content = HardwareContent };
+        var setup = TestSetup.Starter with { RandomSeed = 42, Content = HardwareContent };
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(500m), Actor.Terminal);
         engine.Commit();
@@ -259,7 +259,7 @@ public sealed class HardwareTests
     [Fact]
     public void PurchaseHardware_MultipleEffects_AppliesInDeclaredOrderAndGrantsScopeUnlocks()
     {
-        var content = GameContent.Starter with
+        var content = TestContent.Starter with
         {
             Hardware =
             [
@@ -277,7 +277,7 @@ public sealed class HardwareTests
                     ])
             ]
         };
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
             Content = content,
@@ -319,7 +319,7 @@ public sealed class HardwareTests
     {
         const string grantHardwareId = "grant-already";
         const string unlockId = "unlocks.already";
-        var content = GameContent.Starter with
+        var content = TestContent.Starter with
         {
             Hardware =
             [
@@ -333,7 +333,7 @@ public sealed class HardwareTests
                     [new GrantProgressionUnlockEffect(unlockId)])
             ]
         };
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
             Content = content,
@@ -561,8 +561,8 @@ public sealed class HardwareTests
         var hardware = caseName == "duplicate-id"
             ? new HardwareDefinition[] { definition, definition }
             : new[] { definition };
-        var content = GameContent.Starter with { Hardware = [.. hardware] };
-        var setup = GameSetup.Starter with { Content = content };
+        var content = TestContent.Starter with { Hardware = [.. hardware] };
+        var setup = TestSetup.Starter with { Content = content };
 
         Assert.ThrowsAny<ArgumentException>(() => TestGame.CreateEngine(setup));
     }
@@ -571,7 +571,7 @@ public sealed class HardwareTests
     public void GetHardwareCatalogQuery_DefinitionWithDefaultPrerequisites_IsAvailableAndPurchasable()
     {
         const string defaultPrerequisiteHardwareId = "default-prerequisites";
-        var content = GameContent.Starter with
+        var content = TestContent.Starter with
         {
             Hardware =
             [
@@ -585,7 +585,7 @@ public sealed class HardwareTests
                     [new UnlockPresentationEffect("presentation.default-prerequisites")])
             ]
         };
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
             Content = content,

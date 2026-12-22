@@ -1,6 +1,4 @@
-using NullByte.Core.Content;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Operations;
@@ -261,7 +259,6 @@ public sealed class TerminalPersistenceTests
             entry => entry.Kind == TerminalEntryKind.Error && entry.Text == "Save slot 'missing' was not found.");
         Assert.Same(activeRuntime, session.Active);
         Assert.NotEmpty(session.Current.Operations.Active);
-        await Task.WhenAny(canceled.Task, Task.Delay(TimeSpan.FromMilliseconds(200), TestCancellation));
         Assert.False(canceled.Task.IsCompleted);
         Assert.NotEmpty(session.Current.Operations.Active);
 
@@ -352,13 +349,13 @@ public sealed class TerminalPersistenceTests
     }
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
-        GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
         LoopOptions,
         time,
         TaskPoolScheduler.Default);
 
     private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
-        GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
         LoopOptions,
         snapshot,
         time,

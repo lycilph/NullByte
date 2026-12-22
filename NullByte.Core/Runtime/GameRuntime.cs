@@ -31,15 +31,6 @@ public sealed class GameRuntime : IGame, IDisposable
     private int disposed;
     private volatile bool stopping;
 
-    public GameRuntime() : this(GameLoopOptions.Default)
-    {
-    }
-
-    public GameRuntime(GameLoopOptions options)
-        : this(GameSetup.Starter, options)
-    {
-    }
-
     public GameRuntime(GameSetup setup)
         : this(setup, GameLoopOptions.Default)
     {
@@ -52,11 +43,6 @@ public sealed class GameRuntime : IGame, IDisposable
 
     public GameRuntime(GameSetup setup, GameLoopOptions options, GameSnapshot snapshot)
         : this(setup, options, snapshot, TimeProvider.System, TaskPoolScheduler.Default)
-    {
-    }
-
-    internal GameRuntime(GameLoopOptions options, TimeProvider timeProvider, IScheduler scheduler)
-        : this(GameSetup.Starter, options, null, false, timeProvider, scheduler)
     {
     }
 

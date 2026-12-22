@@ -15,11 +15,11 @@ internal static class TestGame
     };
 
     public static GameEngine CreateEngine(GameSetup? setup = null) =>
-        new(Options, setup ?? GameSetup.Starter);
+        new(Options, setup ?? TestSetup.Starter);
 
     public static GameSetup WithRemoteConnect(GameSetup? setup = null)
     {
-        var resolved = setup ?? GameSetup.Starter;
+        var resolved = setup ?? TestSetup.Starter;
         if (resolved.InitialUnlocks.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal)))
             return resolved;
         return resolved with { InitialUnlocks = [.. resolved.InitialUnlocks, UnlockIds.RemoteConnect] };
@@ -29,7 +29,7 @@ internal static class TestGame
         CreateEngine(WithRemoteConnect(setup));
 
     public static GameEngine CreateRestoredEngine(GameSnapshot snapshot, GameSetup? setup = null) =>
-        new(Options, setup ?? GameSetup.Starter, snapshot);
+        new(Options, setup ?? TestSetup.Starter, snapshot);
 
     public static void RunSteps(GameEngine engine, int steps)
     {

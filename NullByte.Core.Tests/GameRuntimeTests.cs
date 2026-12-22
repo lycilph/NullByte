@@ -21,7 +21,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task SendAsync_EarnMoneyFromCallerThread_UpdatesCurrentOnOwnerThread()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         var callerThreadId = Environment.CurrentManagedThreadId;
 
         var result = await runtime.SendAsync(new EarnMoneyCommand(10m, "test"), Actor.Ui, TestCancellation);
@@ -35,7 +35,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task QueryAsync_GetMoney_ReturnsCurrentBalance()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         await runtime.SendAsync(new EarnMoneyCommand(4.25m), Actor.Ui, TestCancellation);
 
         var balance = await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
@@ -46,7 +46,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task Views_WhenCommandCompletes_DeliversSnapshotOffLoopThread()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         var received = new TaskCompletionSource<(GameView View, int ThreadId)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Views.Subscribe(view =>
@@ -62,7 +62,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task Events_WhenCommandEmitsEvent_DeliversSequencedEventOffLoopThread()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         var received = new TaskCompletionSource<(GameEvent Event, int ThreadId)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.Subscribe(gameEvent =>
@@ -80,7 +80,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task SendAsync_CancelledBeforeEnqueue_ReturnsCancelledTaskWithoutMutation()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
@@ -92,7 +92,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task Dispose_StopsLoopAndCompletesStreams()
     {
-        var runtime = new GameRuntime(TestOptions);
+        var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         var viewsCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var eventsCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         runtime.Views.Subscribe(_ => { }, () => viewsCompleted.TrySetResult(true));
@@ -113,6 +113,7 @@ public sealed class GameRuntimeTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
+            TestSetup.Starter,
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -145,6 +146,7 @@ public sealed class GameRuntimeTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
+            TestSetup.Starter,
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -172,7 +174,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task SendAsync_MoreCommandsThanBatchSize_ExecutesFifoAcrossBatches()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         var tasks = new List<Task<CommandResult<decimal>>>();
         for (var amount = 1; amount <= 5; amount++)
             tasks.Add(runtime.SendAsync(new EarnMoneyCommand(amount), Actor.Ui, TestCancellation));
@@ -185,7 +187,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task QueryAsync_QueuedAfterCommand_ObservesAcceptedMutation()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
 
         var send = runtime.SendAsync(new EarnMoneyCommand(5m), Actor.Ui, TestCancellation);
         var balance = await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation)
@@ -198,7 +200,7 @@ public sealed class GameRuntimeTests
     [Fact]
     public async Task SendAsync_WhenEventObserverBlocks_CompletesWithoutWaitingForObserver()
     {
-        using var runtime = new GameRuntime(TestOptions);
+        using var runtime = new GameRuntime(TestSetup.Starter, TestOptions);
         using var gate = new ManualResetEventSlim(false);
         using var entered = new ManualResetEventSlim(false);
         using var subscription = runtime.Events.Subscribe(_ =>

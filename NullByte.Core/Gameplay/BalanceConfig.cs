@@ -3,36 +3,91 @@ namespace NullByte.Core.Gameplay;
 /// <summary>Balance values for the implemented hacking, skill and timing rules.</summary>
 public sealed record BalanceConfig
 {
-    public static BalanceConfig Default { get; } = new();
+    public required double HackChanceSkillFactor { get; init; }
+    public required double HackingChanceMultiplier { get; init; }
+    public required double HackBalanceFactor { get; init; }
+    public required double HackingMoneyMultiplier { get; init; }
+    public required double HackSecurityIncrease { get; init; }
+    public required double HackTimeMultiplier { get; init; }
+    public required double HackDifficultyFactor { get; init; }
+    public required double HackDifficultyBase { get; init; }
+    public required double HackSkillBase { get; init; }
+    public required double SkillLogarithmMultiplier { get; init; }
+    public required double SkillExperienceOffset { get; init; }
+    public required double SkillLevelOffset { get; init; }
+    public required double BaseHackingExperience { get; init; }
+    public required double FailedHackExperienceFactor { get; init; }
+    public required double HackingExperienceDifficultyFactor { get; init; }
+    public required double HackingExperienceMultiplier { get; init; }
+    public required double UnfocusedRewardFactor { get; init; }
+    public required decimal ClassCostMultiplier { get; init; }
+    public required double ClassExperienceMultiplier { get; init; }
+    public required double FactionWorkReputationPerSecond { get; init; }
+    public required double FactionReputationSkillDivisor { get; init; }
+    public required double FactionWorkExperiencePerSecond { get; init; }
+    public required double FactionReputationMultiplier { get; init; }
+    public required double FavorReputationBonusPerPoint { get; init; }
+    public required double FavorReputationBase { get; init; }
+    public required double FavorReputationGrowth { get; init; }
+    public required double AugmentationPriceMultiplier { get; init; }
+    public required double AugmentationReputationMultiplier { get; init; }
+    public required double AugmentationQueuePriceGrowth { get; init; }
+    public required double RepeatableAugmentationCostGrowth { get; init; }
 
-    public double HackChanceSkillFactor { get; init; } = 1.75;
-    public double HackingChanceMultiplier { get; init; } = 1.0;
-    public double HackBalanceFactor { get; init; } = 240.0;
-    public double HackingMoneyMultiplier { get; init; } = 1.0;
-    public double HackSecurityIncrease { get; init; } = 0.002;
-    public double HackTimeMultiplier { get; init; } = 1.0;
-    public double HackDifficultyFactor { get; init; } = 2.5;
-    public double HackDifficultyBase { get; init; } = 500.0;
-    public double HackSkillBase { get; init; } = 50.0;
-    public double SkillLogarithmMultiplier { get; init; } = 32.0;
-    public double SkillExperienceOffset { get; init; } = 534.6;
-    public double SkillLevelOffset { get; init; } = 200.0;
-    public double BaseHackingExperience { get; init; } = 3.0;
-    public double FailedHackExperienceFactor { get; init; } = 0.25;
-    public double HackingExperienceDifficultyFactor { get; init; } = 0.3;
-    public double HackingExperienceMultiplier { get; init; } = 1.0;
-    public double UnfocusedRewardFactor { get; init; } = 0.8;
-    public decimal ClassCostMultiplier { get; init; } = 1.0m;
-    public double ClassExperienceMultiplier { get; init; } = 1.0;
-    public double FactionWorkReputationPerSecond { get; init; } = 10.0;
-    public double FactionReputationSkillDivisor { get; init; } = 975.0;
-    public double FactionWorkExperiencePerSecond { get; init; } = 1.0;
-    public double FactionReputationMultiplier { get; init; } = 1.0;
-    public double FavorReputationBonusPerPoint { get; init; } = 0.01;
-    public double FavorReputationBase { get; init; } = 500.0;
-    public double FavorReputationGrowth { get; init; } = 1.02;
-    public double AugmentationPriceMultiplier { get; init; } = 1.0;
-    public double AugmentationReputationMultiplier { get; init; } = 1.0;
-    public double AugmentationQueuePriceGrowth { get; init; } = 1.9;
-    public double RepeatableAugmentationCostGrowth { get; init; } = 1.14;
+    public void Validate()
+    {
+        ValidateFinite(nameof(HackChanceSkillFactor), HackChanceSkillFactor);
+        ValidateFinite(nameof(HackingChanceMultiplier), HackingChanceMultiplier);
+        ValidatePositive(nameof(HackBalanceFactor), HackBalanceFactor);
+        ValidateFinite(nameof(HackingMoneyMultiplier), HackingMoneyMultiplier);
+        ValidateFinite(nameof(HackSecurityIncrease), HackSecurityIncrease);
+        ValidatePositive(nameof(HackTimeMultiplier), HackTimeMultiplier);
+        ValidateFinite(nameof(HackDifficultyFactor), HackDifficultyFactor);
+        ValidateFinite(nameof(HackDifficultyBase), HackDifficultyBase);
+        ValidateFinite(nameof(HackSkillBase), HackSkillBase);
+        ValidatePositive(nameof(SkillLogarithmMultiplier), SkillLogarithmMultiplier);
+        ValidateFinite(nameof(SkillExperienceOffset), SkillExperienceOffset);
+        ValidateFinite(nameof(SkillLevelOffset), SkillLevelOffset);
+        ValidateFinite(nameof(BaseHackingExperience), BaseHackingExperience);
+        ValidateFinite(nameof(FailedHackExperienceFactor), FailedHackExperienceFactor);
+        ValidateFinite(nameof(HackingExperienceDifficultyFactor), HackingExperienceDifficultyFactor);
+        ValidateFinite(nameof(HackingExperienceMultiplier), HackingExperienceMultiplier);
+        ValidateFinite(nameof(UnfocusedRewardFactor), UnfocusedRewardFactor);
+        if (UnfocusedRewardFactor > 1d)
+            throw new ArgumentOutOfRangeException(nameof(UnfocusedRewardFactor), "Unfocused reward factor cannot exceed one.");
+        if (ClassCostMultiplier < 0m)
+            throw new ArgumentOutOfRangeException(nameof(ClassCostMultiplier), "Class cost multiplier must be non-negative.");
+        ValidateNonNegative(nameof(ClassExperienceMultiplier), ClassExperienceMultiplier);
+        ValidateNonNegative(nameof(FactionWorkReputationPerSecond), FactionWorkReputationPerSecond);
+        ValidatePositive(nameof(FactionReputationSkillDivisor), FactionReputationSkillDivisor);
+        ValidateNonNegative(nameof(FactionWorkExperiencePerSecond), FactionWorkExperiencePerSecond);
+        ValidateNonNegative(nameof(FactionReputationMultiplier), FactionReputationMultiplier);
+        ValidateNonNegative(nameof(FavorReputationBonusPerPoint), FavorReputationBonusPerPoint);
+        ValidatePositive(nameof(FavorReputationBase), FavorReputationBase);
+        ValidateAtLeastOne(nameof(FavorReputationGrowth), FavorReputationGrowth);
+        ValidateNonNegative(nameof(AugmentationPriceMultiplier), AugmentationPriceMultiplier);
+        ValidateNonNegative(nameof(AugmentationReputationMultiplier), AugmentationReputationMultiplier);
+        ValidateAtLeastOne(nameof(AugmentationQueuePriceGrowth), AugmentationQueuePriceGrowth);
+        ValidateAtLeastOne(nameof(RepeatableAugmentationCostGrowth), RepeatableAugmentationCostGrowth);
+    }
+
+    private static void ValidateFinite(string name, double value)
+    {
+        if (!double.IsFinite(value) || value < 0d)
+            throw new ArgumentOutOfRangeException(name, $"{name} must be finite and non-negative.");
+    }
+
+    private static void ValidateNonNegative(string name, double value) => ValidateFinite(name, value);
+
+    private static void ValidatePositive(string name, double value)
+    {
+        if (!double.IsFinite(value) || value <= 0d)
+            throw new ArgumentOutOfRangeException(name, $"{name} must be finite and positive.");
+    }
+
+    private static void ValidateAtLeastOne(string name, double value)
+    {
+        if (!double.IsFinite(value) || value < 1d)
+            throw new ArgumentOutOfRangeException(name, $"{name} must be finite and at least one.");
+    }
 }

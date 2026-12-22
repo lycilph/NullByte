@@ -1,5 +1,4 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
@@ -319,13 +318,13 @@ public sealed class SaveGameServiceTests
         element.EnumerateObject().Select(property => property.Name).ToArray();
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
-        GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
         LoopOptions,
         time,
         TaskPoolScheduler.Default);
 
     private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
-        GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
         LoopOptions,
         snapshot,
         time,

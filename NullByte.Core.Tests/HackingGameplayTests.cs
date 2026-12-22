@@ -95,7 +95,7 @@ public sealed class HackingGameplayTests
     [Fact]
     public void HackCommand_CompletionWithSuccessfulRoll_StealsMoneyAddsExperienceAndSecurity()
     {
-        var engine = CreateAtN00dles(GameSetup.Starter with { RandomSeed = 0 });
+        var engine = CreateAtN00dles(TestSetup.Starter with { RandomSeed = 0 });
         var started = engine.ExecuteCommand(new HackCommand(), Actor.Terminal);
         Assert.True(started.IsSuccess);
         engine.Commit();
@@ -119,7 +119,7 @@ public sealed class HackingGameplayTests
     [Fact]
     public void HackCommand_CompletionWithFailedRoll_LeavesMoneyAndSecurityUnchanged()
     {
-        var engine = CreateAtN00dles(GameSetup.Starter with { RandomSeed = 2 });
+        var engine = CreateAtN00dles(TestSetup.Starter with { RandomSeed = 2 });
         var started = engine.ExecuteCommand(new HackCommand(), Actor.Terminal);
         Assert.True(started.IsSuccess);
         engine.Commit();
@@ -140,8 +140,8 @@ public sealed class HackingGameplayTests
     [Fact]
     public void HackCommand_CompletionThatCrossesLevelThreshold_EmitsSkillLevelGained()
     {
-        var threshold = HackingFormulas.CalculateExperienceForLevel(2, BalanceConfig.Default);
-        var setup = GameSetup.Starter with { RandomSeed = 0, StartingHackingExperience = threshold - 1 };
+        var threshold = HackingFormulas.CalculateExperienceForLevel(2, TestBalance.Default);
+        var setup = TestSetup.Starter with { RandomSeed = 0, StartingHackingExperience = threshold - 1 };
         var engine = CreateAtN00dles(setup);
         var started = engine.ExecuteCommand(new HackCommand(), Actor.Terminal);
         Assert.True(started.IsSuccess);
@@ -212,7 +212,7 @@ public sealed class HackingGameplayTests
     {
         GamePublication Run()
         {
-            var engine = CreateAtN00dles(GameSetup.Starter with { RandomSeed = 7 });
+            var engine = CreateAtN00dles(TestSetup.Starter with { RandomSeed = 7 });
             var started = engine.ExecuteCommand(new HackCommand(), Actor.Terminal);
             engine.Commit();
             TestGame.RunSteps(engine, StepsFor(started.Value!.Duration));
@@ -235,7 +235,7 @@ public sealed class HackingGameplayTests
     {
         var engine = TestGame.CreateEngine();
         var expectedExperience =
-            HackingFormulas.CalculateExperienceForLevel(5, BalanceConfig.Default) + 1d;
+            HackingFormulas.CalculateExperienceForLevel(5, TestBalance.Default) + 1d;
 
         var result = engine.ExecuteCommand(new SetHackingLevelCommand(5), Actor.Ui);
         var publication = engine.Commit();
@@ -254,13 +254,13 @@ public sealed class HackingGameplayTests
     [Fact]
     public void SetHackingLevelCommand_LowerLevel_SetsExperienceWithoutSkillLevelGained()
     {
-        var engine = TestGame.CreateEngine(GameSetup.Starter with
+        var engine = TestGame.CreateEngine(TestSetup.Starter with
         {
             StartingHackingExperience =
-                HackingFormulas.CalculateExperienceForLevel(10, BalanceConfig.Default) + 5d
+                HackingFormulas.CalculateExperienceForLevel(10, TestBalance.Default) + 5d
         });
         var expectedExperience =
-            HackingFormulas.CalculateExperienceForLevel(3, BalanceConfig.Default) + 1d;
+            HackingFormulas.CalculateExperienceForLevel(3, TestBalance.Default) + 1d;
 
         var result = engine.ExecuteCommand(new SetHackingLevelCommand(3), Actor.Ui);
         var publication = engine.Commit();

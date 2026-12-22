@@ -1,0 +1,76 @@
+{
+  "factions": [
+    {
+      "id": "test-lab",
+      "name": "Test Lab",
+      "description": "A small research collective that welcomes new operators and provides a place to test faction work and augmentations.",
+      "requirements": {
+        "hackingLevel": 0,
+        "money": 0.0,
+        "installedAugmentations": 0
+      },
+      "enemies": [],
+      "workKinds": ["hacking"]
+    },
+    {
+      "id": "ghostline",
+      "name": "Ghostline",
+      "description": "A loose network of runtimes that trade in access. It admires anyone who gets into a host unseen.",
+      "requirements": {
+        "hackingLevel": 3,
+        "money": 5000.0,
+        "installedAugmentations": 0
+      },
+      "enemies": [],
+      "workKinds": ["hacking"]
+    },
+    {
+      "id": "nightwatch",
+      "name": "Nightwatch",
+      "description": "Former network auditors who watch the watchers. They take an interest in capable operators.",
+      "requirements": {
+        "hackingLevel": 5,
+        "money": 25000.0,
+        "installedAugmentations": 0
+      },
+      "enemies": ["redline"],
+      "workKinds": ["hacking"]
+    },
+    {
+      "id": "redline",
+      "name": "Redline",
+      "description": "Couriers, breakers and bodyguards. They deal in people who can take a hit and be gone before the alarm.",
+      "requirements": {
+        "hackingLevel": 0,
+        "money": 100000.0,
+        "installedAugmentations": 0
+      },
+      "enemies": ["nightwatch"],
+      "workKinds": ["hacking"]
+    },
+    {
+      "id": "blackice-circle",
+      "name": "Blackice Circle",
+      "description": "A closed circle of operators who learned to live inside blackice. They want proof that you can too.",
+      "requirements": {
+        "hackingLevel": 8,
+        "money": 0.0,
+        "installedAugmentations": 1
+      },
+      "enemies": [],
+      "workKinds": ["hacking"]
+    },
+    {
+      "id": "null-order",
+      "name": "Null Order",
+      "description": "They claim the null host was never built, only found. Membership asks for a record of earlier runs.",
+      "requirements": {
+        "hackingLevel": 14,
+        "money": 2000000.0,
+        "installedAugmentations": 4
+      },
+      "enemies": [],
+      "workKinds": ["hacking"]
+    }
+  ]
+}

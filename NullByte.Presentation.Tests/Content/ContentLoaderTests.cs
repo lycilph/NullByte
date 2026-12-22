@@ -1,0 +1,336 @@
+using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Presentation.Content;
+using NullByte.Presentation.Tests.Infrastructure;
+using System.IO;
+using System.Text.Json.Nodes;
+
+namespace NullByte.Presentation.Tests.Content;
+
+public sealed class ContentLoaderTests
+{
+    [Fact]
+    public void Load_CheckedInContent_ParsesCatalogBalanceAndNetwork()
+    {
+        var setup = new ContentLoader().LoadDefault();
+
+        Assert.Equal(4, setup.Content.NarrativeEntries.Length);
+        Assert.Equal(2, setup.Content.StudyFacilities.Length);
+        Assert.Equal(2, setup.Content.StudyCourses.Length);
+        Assert.Equal(6, setup.Content.Factions.Length);
+        Assert.Equal(15, setup.Content.Augmentations.Length);
+        Assert.Single(setup.Content.Hardware);
+
+        Assert.Equal(
+            "First successful breach on {TargetHostname}. Something is listening back.",
+            setup.Content.FindNarrativeEntry(GameContent.FirstHackEntryId)!.TextTemplate);
+        var algorithms = setup.Content.FindStudyCourse("algorithms")!;
+        Assert.Equal(40m, algorithms.CostPerSecond);
+        Assert.Empty(algorithms.AllowedFacilityIds);
+        Assert.Equal(1d, setup.Content.FindStudyFacility("rothman-university")!.ExperienceMultiplier);
+
+        var ghostline = setup.Content.FindFaction(GameContent.GhostlineFactionId)!;
+        Assert.Equal(3, ghostline.Requirements.HackingLevel);
+        Assert.Equal(5_000m, ghostline.Requirements.Money);
+        Assert.Equal([FactionWorkKind.Hacking], ghostline.WorkKinds);
+
+        var cacheOptimizer = setup.Content.FindAugmentation("cache-optimizer")!;
+        Assert.Equal(120_000m, cacheOptimizer.BasePrice);
+        Assert.Equal(1.10d, cacheOptimizer.Effects[AugmentationModifier.HackingMoney]);
+        Assert.Equal(["neural-overclock"], cacheOptimizer.Prerequisites);
+        Assert.True(setup.Content.FindAugmentation(GameContent.NeurofluxGovernorAugmentationId)!.Repeatable);
+
+        var hardware = Assert.Single(setup.Content.Hardware);
+        Assert.Equal(GameContent.KestrelIxHardwareId, hardware.Id);
+        Assert.Equal(HardwareOwnershipScope.Permanent, hardware.OwnershipScope);
+        var effect = Assert.IsType<UnlockPresentationEffect>(Assert.Single(hardware.Effects));
+        Assert.Equal(PresentationUnlockIds.EnhancedInterface, effect.FeatureId);
+
+        Assert.Equal(1.75d, setup.Balance.HackChanceSkillFactor);
+        Assert.Equal(1.9d, setup.Balance.AugmentationQueuePriceGrowth);
+        Assert.Equal(1.14d, setup.Balance.RepeatableAugmentationCostGrowth);
+        Assert.Equal(0.8d, setup.Balance.UnfocusedRewardFactor);
+
+        Assert.Equal("home", setup.HomeHostname);
+        Assert.Equal(5, setup.Servers.Length);
+        Assert.Equal(4, setup.Connections.Length);
+        Assert.Equal(5, setup.Files.Length);
+        Assert.Equal(28d, setup.Servers.Single(server => server.Hostname == "n00dles").GrowthParameter);
+        Assert.Contains(setup.Files, file =>
+            file.Hostname == "home" &&
+            file.Path == "readme.txt" &&
+            file.Content.Contains("NullByte starter node", StringComparison.Ordinal));
+        Assert.Contains(setup.Files, file =>
+            file.Hostname == GameContent.HardwareAdvertHostname &&
+            file.Path == GameContent.HardwareAdvertPath &&
+            file.Content.Contains("Kestrel-IX", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Load_MissingContentDirectory_ThrowsContentLoadException()
+    {
+        using var directory = new TemporaryDirectory();
+        var missing = Path.Combine(directory.Path, "missing");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(missing));
+
+        Assert.Contains("not found", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingManifest_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.DeleteFile("manifest.json");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("manifest.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_UnsupportedFormatVersion_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 2);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("format version 2", exception.Message, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<string> PathEscapeCases => new()
+    {
+        "../outside.json",
+        "nested/../../outside.json",
+        "C:/outside.json"
+    };
+
+    [Theory]
+    [MemberData(nameof(PathEscapeCases))]
+    public void Load_ManifestPathEscapesContentDirectory_ThrowsContentLoadException(string path)
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("manifest.json", manifest => manifest["narrative"] = path);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("path", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ManifestPathInsideSubdirectory_Loads()
+    {
+        using var content = new TemporaryContent();
+        content.WriteFile("nested/narrative.json", File.ReadAllText(content.FilePath("narrative.json")));
+        content.EditJson("manifest.json", manifest => manifest["narrative"] = "nested/narrative.json");
+
+        var setup = new ContentLoader().Load(content.Path);
+
+        Assert.Equal(4, setup.Content.NarrativeEntries.Length);
+    }
+
+    [Fact]
+    public void Load_MissingReferencedFile_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.DeleteFile("narrative.json");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MalformedJson_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.WriteFile("narrative.json", "{ not json");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_UnknownProperty_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+            document["entries"]!.AsArray()[0]!.AsObject()["unexpectedProperty"] = "value");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_DuplicateProperty_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.WriteFile(
+            "narrative.json",
+            """
+            {
+              "entries": [],
+              "entries": []
+            }
+            """);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingRequiredProperty_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+            document["entries"]!.AsArray()[0]!.AsObject().Remove("textTemplate"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingCollection_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document => document.Remove("entries"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("entries", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_NullEntry_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.WriteFile("narrative.json", """{ "entries": [ null ] }""");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("null entries", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_DuplicateNarrativeEntryId_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+        {
+            var entries = document["entries"]!.AsArray();
+            var duplicate = entries[0]!.DeepClone();
+            entries.Add(duplicate);
+        });
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("Duplicate narrative entry", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_DanglingFactionEnemy_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("factions.json", document =>
+            document["factions"]!.AsArray()[1]!["enemies"] = new JsonArray("missing"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("unknown enemy", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_UnknownAugmentationModifier_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("augmentations.json", document =>
+        {
+            var effects = document["augmentations"]!.AsArray()[0]!["effects"]!.AsObject();
+            var factor = effects["hackingSkill"]!.GetValue<double>();
+            effects.Remove("hackingSkill");
+            effects["unknownModifier"] = factor;
+        });
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("Unknown augmentation effect modifier", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_UnknownHardwareEffectKind_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("hardware.json", document =>
+            document["hardware"]!.AsArray()[0]!["effects"]!.AsArray()[0]!["kind"] = "unknown");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("Unknown hardware effect kind", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_HardwareEffectWithUnexpectedProperty_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("hardware.json", document =>
+            document["hardware"]!.AsArray()[0]!["effects"]!.AsArray()[0]!["unlockId"] = "unlocks.extra");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("unexpected property", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_UnknownEnumString_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("hardware.json", document =>
+            document["hardware"]!.AsArray()[0]!["ownershipScope"] = "invalid");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("hardware.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_NumericEnumValue_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("hardware.json", document =>
+            document["hardware"]!.AsArray()[0]!["ownershipScope"] = 0);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("hardware.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingBalanceProperty_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("balance.json", document => document.Remove("hackBalanceFactor"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("balance.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_InvalidBalanceValue_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("balance.json", document => document["hackBalanceFactor"] = 0d);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("HackBalanceFactor", exception.Message, StringComparison.Ordinal);
+    }
+}

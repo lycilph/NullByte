@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Runtime;
+using NullByte.Core.Tests.Infrastructure;
 
 namespace NullByte.Core.Tests;
 
@@ -16,7 +17,7 @@ public sealed class GameEngineTests
     [Fact]
     public void ExecuteCommand_EarnMoney_MutatesStateAndEmitsSequencedEventAtCommit()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
 
         var result = engine.ExecuteCommand(new EarnMoneyCommand(25m, "test"), Actor.System);
 
@@ -38,7 +39,7 @@ public sealed class GameEngineTests
     [Fact]
     public void ExecuteCommand_InvalidAmount_IsRejectedWithoutMutationOrEvent()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
 
         var result = engine.ExecuteCommand(new EarnMoneyCommand(0m), Actor.System);
 
@@ -54,7 +55,7 @@ public sealed class GameEngineTests
     [Fact]
     public void ExecuteCommand_EarnMoneyOverflow_IsRejectedWithoutMutationOrEvent()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
         engine.ExecuteCommand(new EarnMoneyCommand(decimal.MaxValue - 10m), Actor.System);
         engine.Commit();
 
@@ -72,7 +73,7 @@ public sealed class GameEngineTests
     [Fact]
     public void ExecuteQuery_GetMoney_ReturnsCurrentBalance()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
         engine.ExecuteCommand(new EarnMoneyCommand(12.5m), Actor.System);
 
         var balance = engine.ExecuteQuery(new GetMoneyQuery());
@@ -83,7 +84,7 @@ public sealed class GameEngineTests
     [Fact]
     public void Commit_MultipleEvents_NumbersThemInEmissionOrder()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
         engine.ExecuteCommand(new EarnMoneyCommand(10m, "first"), Actor.Ui);
         engine.Commit();
         engine.ExecuteCommand(new EarnMoneyCommand(5m, "second"), Actor.Ui);
@@ -98,7 +99,7 @@ public sealed class GameEngineTests
     [Fact]
     public void Advance_ElapsedBelowFixedStep_AccumulatesWithoutAdvancingClock()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
 
         var steps = engine.Advance(TimeSpan.FromMilliseconds(49));
 
@@ -109,7 +110,7 @@ public sealed class GameEngineTests
     [Fact]
     public void Advance_AccumulatedElapsed_RunsWholeFixedSteps()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
 
         Assert.Equal(0, engine.Advance(TimeSpan.FromMilliseconds(30)));
         Assert.Equal(1, engine.Advance(TimeSpan.FromMilliseconds(20)));
@@ -122,7 +123,7 @@ public sealed class GameEngineTests
     [Fact]
     public void Advance_LargeElapsed_IsBoundedByMaxStepsAndAccumulatedTime()
     {
-        var engine = new GameEngine(TestOptions);
+        var engine = new GameEngine(TestOptions, TestSetup.Starter);
 
         var steps = engine.Advance(TimeSpan.FromSeconds(10));
 

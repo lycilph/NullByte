@@ -20,10 +20,10 @@ public sealed class FactionAugmentationPersistenceTests
         return result.Value!;
     }
 
-    private static GameSetup CreateSetup() => GameSetup.Starter with
+    private static GameSetup CreateSetup() => TestSetup.Starter with
     {
         RandomSeed = 42,
-        Balance = BalanceConfig.Default with
+        Balance = TestBalance.Default with
         {
             FactionWorkReputationPerSecond = 20_000d,
             FactionReputationSkillDivisor = 1d

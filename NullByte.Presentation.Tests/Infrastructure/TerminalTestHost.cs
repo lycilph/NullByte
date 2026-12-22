@@ -65,7 +65,7 @@ internal sealed class TerminalTestHost : IDisposable
         bool useRules = false)
     {
         time ??= new FakeTimeProvider();
-        setup ??= GameSetup.Starter with
+        setup ??= TestSetup.Starter with
         {
             RandomSeed = 0,
             InitialUnlocks = connectUnlocked ? [UnlockIds.RemoteConnect] : []

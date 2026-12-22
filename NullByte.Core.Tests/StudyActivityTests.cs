@@ -7,7 +7,6 @@ using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
-using NullByte.Core.Views;
 
 namespace NullByte.Core.Tests;
 
@@ -82,9 +81,9 @@ public sealed class StudyActivityTests
     [Fact]
     public void GetStudyCatalogQuery_BalanceOverrides_ApplyCostAndExperienceMultipliers()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
-            Balance = BalanceConfig.Default with
+            Balance = TestBalance.Default with
             {
                 ClassCostMultiplier = 2m,
                 ClassExperienceMultiplier = 3d
@@ -107,7 +106,7 @@ public sealed class StudyActivityTests
     [Fact]
     public void GetStudyCatalogQuery_EmptyContent_ReturnsEmptyCatalog()
     {
-        var engine = CreateStudyEngine(setup: GameSetup.Starter with { Content = new GameContent() });
+        var engine = CreateStudyEngine(setup: TestSetup.Starter with { Content = new GameContent() });
 
         var catalog = engine.ExecuteQuery(new GetStudyCatalogQuery());
 
@@ -253,7 +252,7 @@ public sealed class StudyActivityTests
                 new StudyCourseDefinition("free-course", "Free Course", 0m, 1d)
             ]
         };
-        var engine = CreateStudyEngine(setup: GameSetup.Starter with { Content = content });
+        var engine = CreateStudyEngine(setup: TestSetup.Starter with { Content = content });
         Assert.True(engine.ExecuteCommand(new StartStudyCommand("free-course"), Actor.Terminal).IsSuccess);
         engine.Commit();
 
@@ -302,9 +301,9 @@ public sealed class StudyActivityTests
     [Fact]
     public void Advance_CustomBalanceMultipliers_ApplyToAdvancement()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
-            Balance = BalanceConfig.Default with
+            Balance = TestBalance.Default with
             {
                 UnfocusedRewardFactor = 0.5d,
                 ClassCostMultiplier = 2.5m,
@@ -360,8 +359,8 @@ public sealed class StudyActivityTests
     [Fact]
     public void Advance_LevelThresholdCrossed_EmitsSkillLevelGainedWithFinalLevel()
     {
-        var threshold = HackingFormulas.CalculateExperienceForLevel(2, BalanceConfig.Default);
-        var setup = GameSetup.Starter with { StartingHackingExperience = threshold - 0.001d };
+        var threshold = HackingFormulas.CalculateExperienceForLevel(2, TestBalance.Default);
+        var setup = TestSetup.Starter with { StartingHackingExperience = threshold - 0.001d };
         var engine = CreateStudyEngine(setup: setup);
         Assert.True(engine.ExecuteCommand(new StartStudyCommand("computer-science"), Actor.Terminal).IsSuccess);
         engine.Commit();
@@ -379,8 +378,8 @@ public sealed class StudyActivityTests
     [Fact]
     public void Advance_MultipleStepsInOneAdvance_AccumulatesProgressAndOrdersEvents()
     {
-        var threshold = HackingFormulas.CalculateExperienceForLevel(2, BalanceConfig.Default);
-        var setup = GameSetup.Starter with { StartingHackingExperience = threshold - 0.01d };
+        var threshold = HackingFormulas.CalculateExperienceForLevel(2, TestBalance.Default);
+        var setup = TestSetup.Starter with { StartingHackingExperience = threshold - 0.01d };
         var engine = CreateStudyEngine(setup: setup);
         Assert.True(engine.ExecuteCommand(new StartStudyCommand("algorithms"), Actor.Terminal).IsSuccess);
         engine.Commit();
@@ -517,7 +516,7 @@ public sealed class StudyActivityTests
     [Fact]
     public void GameSnapshot_CapturesAndRestoresActiveStudyExactlyAndContinues()
     {
-        var setup = GameSetup.Starter;
+        var setup = TestSetup.Starter;
         var original = CreateStudyEngine(setup: setup);
         Assert.True(original.ExecuteCommand(new StartStudyCommand("algorithms"), Actor.Terminal).IsSuccess);
         Assert.True(original.ExecuteCommand(new SetActivityModeCommand(ActivityMode.Background), Actor.Terminal).IsSuccess);
@@ -619,7 +618,7 @@ public sealed class StudyActivityTests
     [Fact]
     public void GameSetup_StudyContentValidation_RejectsInvalidDefinitions()
     {
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -631,7 +630,7 @@ public sealed class StudyActivityTests
             }
         }));
 
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -640,7 +639,7 @@ public sealed class StudyActivityTests
             }
         }));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -648,7 +647,7 @@ public sealed class StudyActivityTests
             }
         }));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -656,7 +655,7 @@ public sealed class StudyActivityTests
             }
         }));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -665,7 +664,7 @@ public sealed class StudyActivityTests
             }
         }));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
