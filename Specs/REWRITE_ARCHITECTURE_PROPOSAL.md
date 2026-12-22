@@ -328,6 +328,17 @@ public sealed record EvaluateFactionInvitationsEffect : RuleEffect;
 
 Each stage should end with the affected tests passing and the application runnable; later stages port remaining gameplay onto the same loop, command, view and event contracts.
 
+### Pre-content-port validation slices (planned)
+
+Before porting the full `v0.8.5` content set, validate the remaining content-shape assumptions with four thin vertical slices. Each slice loads only a tiny representative JSON sample through the Presentation content adapter, uses the normal loop/command/query/view/event contracts, and includes save/load, snapshot validation and prestige/reset checks with deterministic tests.
+
+1. **JSON content loading and validation:** load a minimal manifest and a representative subset of each needed content shape from JSON into immutable Core catalogs, with file/ID/field validation diagnostics and no fallback to `GameContent.Starter`.
+2. **Generalized skills and activities:** one non-hacking course, one company career/rank with promotion, and one crime with success/failure outcomes and multi-skill XP, plus one requirement reading a non-hacking skill or company reputation. Validate generalized skill state, activity state/views, modifiers, employment as run state, events and persistence.
+3. **Network server model, operations and programs:** one server with a required port, one port-opening program, root/backdoor state and a grow/weaken/hack cycle. Validate generalized timed operations, server bounds, root/port gating, program ownership/effects, persistence and at least one operation through the terminal and `ScriptApi`.
+4. **Narrative completion and flat-unlock conversion:** one file-derived discovery, one queued dialogue scene with choices/completion, content-driven unlock gating of a command/UI feature, and one state-dependent rule condition. Validate the missing rule effects, dialogue state, run/permanent boundaries and save/load across a queued scene.
+
+The full content port from tag `v0.8.5` starts only after these four slices pass. Port the network, activities, factions, augmentations, balance, progression and narrative content into the validated schemas then; botnet/cloud systems and full scripting parity remain separate decisions if they are in scope.
+
 ## 13. Risks and trade-offs
 
 - Rx delivery is off-thread and has weaker back-pressure/isolation guarantees than the current custom stream; slow subscribers can lag or apply narrative effects later. This is accepted for simplicity.
