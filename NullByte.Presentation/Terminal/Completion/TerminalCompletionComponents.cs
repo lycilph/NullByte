@@ -16,6 +16,9 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider ServerAdjacency { get; } =
         new ServerAdjacencyCompletionProvider();
 
+    public ITerminalCompletionProvider DiscoveredServers { get; } =
+        new DiscoveredServerCompletionProvider();
+
     public ITerminalCompletionProvider TerminalOperationIds { get; } =
         new TerminalOperationCompletionProvider();
 

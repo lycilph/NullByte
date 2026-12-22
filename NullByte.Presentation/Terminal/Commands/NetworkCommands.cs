@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Progression;
+using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
 
@@ -21,6 +22,12 @@ public sealed class NetworkCommands
             "  scan                 Discover servers connected to the current server",
             static () => true,
             (_, cancellationToken) => ScanAsync(cancellationToken)),
+        new(
+            "analyze",
+            "  analyze [server]     Show details for a discovered server",
+            static () => true,
+            AnalyzeAsync,
+            [new TerminalArgumentCompletion(components.DiscoveredServers)]),
         new(
             "connect",
             "  connect <server>     Connect to a discovered adjacent server",
@@ -55,6 +62,76 @@ public sealed class NetworkCommands
             entries.Add(new($"Newly discovered: {string.Join(", ", scan.NewlyDiscovered)}", TerminalEntryKind.System));
         else
             entries.Add(new("No new servers discovered.", TerminalEntryKind.System));
+        return entries;
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> AnalyzeAsync(
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken)
+    {
+        if (arguments.Count > 2)
+            return [TerminalFormat.Error("Usage: analyze [server]")];
+        if (arguments.Count == 2 && string.IsNullOrWhiteSpace(arguments[1]))
+            return [TerminalFormat.Error("Usage: analyze [server]")];
+
+        var hostname = arguments.Count == 2
+            ? arguments[1].Trim()
+            : game.Current.Player.CurrentServer;
+        var details = await game
+            .QueryAsync(new GetServerDetailsQuery(hostname), cancellationToken)
+            .ConfigureAwait(false);
+        if (details is null)
+        {
+            return
+            [
+                TerminalFormat.Error(
+                    $"Server '{hostname}' was not found or has not been discovered.")
+            ];
+        }
+
+        var entries = new List<TerminalEntry>
+        {
+            new($"Server: {details.Hostname}", TerminalEntryKind.Output),
+            new($"Root access: {(details.HasRootAccess ? "Yes" : "No")}", TerminalEntryKind.Output),
+            new($"Backdoor: {(details.HasBackdoor ? "Installed" : "Not installed")}", TerminalEntryKind.Output),
+            new($"Ports [required {details.RequiredPorts}]:", TerminalEntryKind.Output)
+        };
+
+        if (details.SupportedPorts.IsDefaultOrEmpty)
+        {
+            entries.Add(new("  none", TerminalEntryKind.Output));
+        }
+        else
+        {
+            foreach (var port in details.SupportedPorts.OrderBy(port => port))
+            {
+                var isOpen = !details.OpenPorts.IsDefaultOrEmpty && details.OpenPorts.Contains(port);
+                entries.Add(new(
+                    $"  {port.ToString().ToLowerInvariant()}: {(isOpen ? "Open" : "Closed")}",
+                    TerminalEntryKind.Output));
+            }
+        }
+
+        entries.Add(new(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"Money: ${details.Money:N0} / ${details.MaximumMoney:N0}"),
+            TerminalEntryKind.Output));
+        entries.Add(new(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"Security: {details.Security:0.00} / {details.MinimumSecurity:0.00}"),
+            TerminalEntryKind.Output));
+        entries.Add(new($"Hacking level required: {details.RequiredHackingLevel}", TerminalEntryKind.Output));
+        entries.Add(new(
+            string.Create(CultureInfo.InvariantCulture, $"Growth: {details.GrowthParameter:0.00}"),
+            TerminalEntryKind.Output));
+        entries.Add(new(
+            string.Create(CultureInfo.InvariantCulture, $"Base difficulty: {details.BaseDifficulty:0.00}"),
+            TerminalEntryKind.Output));
+        entries.Add(new(
+            string.Create(CultureInfo.InvariantCulture, $"RAM: {details.RamGb:0.00} GB"),
+            TerminalEntryKind.Output));
         return entries;
     }
 

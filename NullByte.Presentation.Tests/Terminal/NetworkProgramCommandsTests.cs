@@ -14,6 +14,53 @@ public sealed class NetworkProgramCommandsTests
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task ExecuteAsync_Analyze_ReportsCurrentAndDiscoveredServerDetails()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        var home = await host.Terminal.ExecuteAsync("analyze", TestCancellation);
+        Assert.Contains(home, entry => entry.Text == "Server: home");
+        Assert.Contains(home, entry => entry.Text == "Root access: Yes");
+        Assert.Contains(home, entry => entry.Text == "Backdoor: Not installed");
+        Assert.Contains(home, entry => entry.Text == "Ports [required 0]:");
+        Assert.Contains(home, entry => entry.Text == "  none");
+        Assert.Contains(home, entry => entry.Text == "Money: $0 / $0");
+        Assert.Contains(home, entry => entry.Text == "Security: 1.00 / 1.00");
+        Assert.Contains(home, entry => entry.Text == "Hacking level required: 1");
+        Assert.Contains(home, entry => entry.Text == "RAM: 8.00 GB");
+
+        await host.Terminal.ExecuteAsync("scan", TestCancellation);
+        var kiosk = await host.Terminal.ExecuteAsync("analyze kiosk-04", TestCancellation);
+        Assert.Contains(kiosk, entry => entry.Text == "Server: kiosk-04");
+        Assert.Contains(kiosk, entry => entry.Text == "Root access: No");
+        Assert.Contains(kiosk, entry => entry.Text == "Backdoor: Not installed");
+        Assert.Contains(kiosk, entry => entry.Text == "Ports [required 1]:");
+        Assert.Contains(kiosk, entry => entry.Text == "  ssh: Closed");
+        Assert.Contains(kiosk, entry => entry.Text == "Money: $60,000 / $120,000");
+        Assert.Contains(kiosk, entry => entry.Text == "Security: 5.00 / 2.00");
+        Assert.Contains(kiosk, entry => entry.Text == "Hacking level required: 3");
+        Assert.Contains(kiosk, entry => entry.Text == "Growth: 25.00");
+        Assert.Contains(kiosk, entry => entry.Text == "Base difficulty: 5.00");
+        Assert.Contains(kiosk, entry => entry.Text == "RAM: 4.00 GB");
+
+        await host.Terminal.ExecuteAsync("connect kiosk-04", TestCancellation);
+        await host.Game.SendAsync(new EarnMoneyCommand(1_000m), Actor.Terminal, TestCancellation);
+        await host.Terminal.ExecuteAsync("programs buy brutessh", TestCancellation);
+        await host.Terminal.ExecuteAsync("openport ssh", TestCancellation);
+        await host.Game.SendAsync(new SetHackingLevelCommand(5), Actor.Ui, TestCancellation);
+        await host.Terminal.ExecuteAsync("nuke", TestCancellation);
+        var rooted = await host.Terminal.ExecuteAsync("analyze", TestCancellation);
+        Assert.Contains(rooted, entry => entry.Text == "Server: kiosk-04");
+        Assert.Contains(rooted, entry => entry.Text == "Root access: Yes");
+        Assert.Contains(rooted, entry => entry.Text == "  ssh: Open");
+
+        var missing = await host.Terminal.ExecuteAsync("analyze missing", TestCancellation);
+        Assert.Contains(missing, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("not", StringComparison.OrdinalIgnoreCase));
+        var usage = await host.Terminal.ExecuteAsync("analyze a b", TestCancellation);
+        Assert.Contains(usage, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("Usage", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ExecuteAsync_ProgramsPortsRootAndTimedActions_CompleteNetworkCycle()
     {
         var time = new FakeTimeProvider();

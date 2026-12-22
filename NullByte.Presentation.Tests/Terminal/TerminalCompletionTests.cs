@@ -221,6 +221,23 @@ public sealed class TerminalCompletionTests
     }
 
     [Fact]
+    public async Task ArgumentCompletion_Analyze_OffersAllDiscoveredServers()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        Assert.Equal(["home"], await CandidatesAsync(host, "analyze"));
+        await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
+        Assert.Equal(
+            ["campus-wifi", "home", "kiosk-04", "n00dles"],
+            await CandidatesAsync(host, "analyze"));
+        await host.Game.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
+        await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
+        Assert.Equal(
+            ["campus-wifi", "foodnstuff", "home", "kiosk-04", "n00dles"],
+            await CandidatesAsync(host, "analyze"));
+    }
+
+    [Fact]
     public async Task ArgumentCompletion_ProgramsAndOpenPort_UseCatalogAndCurrentServerPorts()
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
