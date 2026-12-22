@@ -16,6 +16,8 @@ public sealed record GameContent
 
     public const string HardwareAdvertHostname = "n00dles";
     public const string HardwareAdvertPath = "advert/new-cyberdeck.msg";
+    public const string BootstrapLogHostname = "home";
+    public const string BootstrapLogPath = "notes/boot.txt";
 
     public const string TestLabFactionId = "test-lab";
     public const string GhostlineFactionId = "ghostline";
@@ -27,6 +29,9 @@ public sealed record GameContent
     public const string TestAugmentationId = "test-augmentation";
     public const string NeurofluxGovernorAugmentationId = "neuroflux-governor";
 
+    public const string BootstrapDiscoveryId = "discoveries.bootstrap-log";
+    public const string BootstrapDialogueId = "dialogues.bootstrap-log";
+
     public const string KestrelIxHardwareId = "kestrel-ix";
 
     public const string OmnitechCompanyId = "omnitech";
@@ -34,6 +39,14 @@ public sealed record GameContent
     public const string BruteSshProgramId = "brutessh";
 
     public ImmutableArray<NarrativeEntryDefinition> NarrativeEntries { get; init; } = [];
+
+    public ImmutableArray<DiscoveryDefinition> Discoveries { get; init; } = [];
+
+    public ImmutableArray<DialogueEntryDefinition> Dialogues { get; init; } = [];
+
+    public ImmutableArray<UnlockDefinition> Unlocks { get; init; } = [];
+
+    public ImmutableArray<JournalGuideEntryDefinition> JournalGuideEntries { get; init; } = [];
 
     public ImmutableArray<FacilityDefinition> Facilities { get; init; } = [];
 
@@ -54,6 +67,27 @@ public sealed record GameContent
     public NarrativeEntryDefinition? FindNarrativeEntry(string id) =>
         NarrativeEntries.FirstOrDefault(entry =>
             entry is not null && string.Equals(entry.Id, id, StringComparison.Ordinal));
+
+    public DiscoveryDefinition? FindDiscovery(string id) =>
+        string.IsNullOrWhiteSpace(id)
+            ? null
+            : Discoveries.FirstOrDefault(discovery =>
+                discovery is not null &&
+                string.Equals(discovery.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public DialogueEntryDefinition? FindDialogueEntry(string id) =>
+        string.IsNullOrWhiteSpace(id)
+            ? null
+            : Dialogues.FirstOrDefault(entry =>
+                entry is not null &&
+                string.Equals(entry.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public UnlockDefinition? FindUnlock(string id) =>
+        string.IsNullOrWhiteSpace(id)
+            ? null
+            : Unlocks.FirstOrDefault(unlock =>
+                unlock is not null &&
+                string.Equals(unlock.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public FacilityDefinition? FindFacility(string id) =>
         string.IsNullOrWhiteSpace(id)
@@ -118,6 +152,7 @@ public sealed record GameContent
                 throw new ArgumentException($"Narrative entry '{entry.Id}' requires a text template.", nameof(NarrativeEntries));
         }
 
+        ValidateNarrativeDiscoveryAndDialogueContent();
         ValidateFacilitiesAndCourses();
         var companyIds = ValidateCompaniesAndCollectIds();
         ValidateCrimes();
@@ -126,6 +161,147 @@ public sealed record GameContent
         ValidateAugmentationContent();
         ValidateHardwareContent();
         ValidateProgramContent();
+        ValidateUnlockAndGuideContent();
+    }
+
+    private void ValidateNarrativeDiscoveryAndDialogueContent()
+    {
+        if (Discoveries.IsDefault)
+            throw new ArgumentException("Discoveries cannot be default.", nameof(Discoveries));
+        if (Dialogues.IsDefault)
+            throw new ArgumentException("Dialogues cannot be default.", nameof(Dialogues));
+
+        var discoveryIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var discovery in Discoveries)
+        {
+            if (discovery is null)
+                throw new ArgumentException("Discoveries cannot contain null values.", nameof(Discoveries));
+            if (string.IsNullOrWhiteSpace(discovery.Id) || discovery.Id != discovery.Id.Trim())
+                throw new ArgumentException("Discovery IDs must be non-empty and trimmed.", nameof(Discoveries));
+            if (!discoveryIds.Add(discovery.Id))
+                throw new ArgumentException($"Duplicate discovery ID '{discovery.Id}'.", nameof(Discoveries));
+            if (discovery.TextTemplate is null)
+                throw new ArgumentException($"Discovery '{discovery.Id}' requires a text template.", nameof(Discoveries));
+        }
+
+        var dialogueIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in Dialogues)
+        {
+            if (entry is null)
+                throw new ArgumentException("Dialogues cannot contain null values.", nameof(Dialogues));
+            if (string.IsNullOrWhiteSpace(entry.Id) || entry.Id != entry.Id.Trim())
+                throw new ArgumentException("Dialogue entry IDs must be non-empty and trimmed.", nameof(Dialogues));
+            if (!dialogueIds.Add(entry.Id))
+                throw new ArgumentException($"Duplicate dialogue entry ID '{entry.Id}'.", nameof(Dialogues));
+            if (string.IsNullOrWhiteSpace(entry.Title))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' requires a title.", nameof(Dialogues));
+            if (string.IsNullOrWhiteSpace(entry.RootNodeId) || entry.RootNodeId != entry.RootNodeId.Trim())
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' requires a root node ID.", nameof(Dialogues));
+            if (entry.Nodes.IsDefaultOrEmpty)
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' requires at least one node.", nameof(Dialogues));
+
+            var nodeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var repliesByNode = new List<(string NodeId, ImmutableArray<DialogueReplyDefinition> Replies)>();
+            foreach (var node in entry.Nodes)
+            {
+                if (node is null)
+                    throw new ArgumentException($"Dialogue entry '{entry.Id}' contains a null node.", nameof(Dialogues));
+                if (string.IsNullOrWhiteSpace(node.Id) || node.Id != node.Id.Trim())
+                    throw new ArgumentException($"Dialogue entry '{entry.Id}' node IDs must be non-empty and trimmed.", nameof(Dialogues));
+                if (!nodeIds.Add(node.Id))
+                    throw new ArgumentException($"Dialogue entry '{entry.Id}' contains duplicate node ID '{node.Id}'.", nameof(Dialogues));
+                if (node.Text is null)
+                    throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' requires text.", nameof(Dialogues));
+                if (node.Replies.IsDefault)
+                    throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' requires a replies collection.", nameof(Dialogues));
+                repliesByNode.Add((node.Id, node.Replies));
+            }
+
+            if (!nodeIds.Contains(entry.RootNodeId))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' references missing root node '{entry.RootNodeId}'.", nameof(Dialogues));
+
+            var allReplyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (nodeId, replies) in repliesByNode)
+            {
+                var replyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var reply in replies)
+                {
+                    if (reply is null)
+                        throw new ArgumentException($"Dialogue node '{nodeId}' contains a null reply.", nameof(Dialogues));
+                    if (string.IsNullOrWhiteSpace(reply.Id) || reply.Id != reply.Id.Trim())
+                        throw new ArgumentException($"Dialogue node '{nodeId}' reply IDs must be non-empty and trimmed.", nameof(Dialogues));
+                    if (!replyIds.Add(reply.Id))
+                        throw new ArgumentException($"Dialogue node '{nodeId}' contains duplicate reply ID '{reply.Id}'.", nameof(Dialogues));
+                    if (!allReplyIds.Add(reply.Id))
+                        throw new ArgumentException($"Dialogue entry '{entry.Id}' contains duplicate reply ID '{reply.Id}'.", nameof(Dialogues));
+                    if (string.IsNullOrWhiteSpace(reply.Text))
+                        throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' requires text.", nameof(Dialogues));
+                    if (string.IsNullOrWhiteSpace(reply.NextNodeId) || reply.NextNodeId != reply.NextNodeId.Trim())
+                        throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' requires a next node ID.", nameof(Dialogues));
+                    if (!nodeIds.Contains(reply.NextNodeId))
+                    {
+                        throw new ArgumentException(
+                            $"Dialogue node '{nodeId}' reply '{reply.Id}' references unknown node '{reply.NextNodeId}'.",
+                            nameof(Dialogues));
+                    }
+                }
+            }
+        }
+    }
+
+    private void ValidateUnlockAndGuideContent()
+    {
+        if (Unlocks.IsDefault)
+            throw new ArgumentException("Unlocks cannot be default.", nameof(Unlocks));
+        if (JournalGuideEntries.IsDefault)
+            throw new ArgumentException("Journal guide entries cannot be default.", nameof(JournalGuideEntries));
+
+        var unlockIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var unlock in Unlocks)
+        {
+            if (unlock is null)
+                throw new ArgumentException("Unlocks cannot contain null values.", nameof(Unlocks));
+            if (string.IsNullOrWhiteSpace(unlock.Id) || unlock.Id != unlock.Id.Trim())
+                throw new ArgumentException("Unlock IDs must be non-empty and trimmed.", nameof(Unlocks));
+            if (!unlockIds.Add(unlock.Id))
+                throw new ArgumentException($"Duplicate unlock ID '{unlock.Id}'.", nameof(Unlocks));
+            if (string.IsNullOrWhiteSpace(unlock.Name))
+                throw new ArgumentException($"Unlock '{unlock.Id}' requires a name.", nameof(Unlocks));
+            if (string.IsNullOrWhiteSpace(unlock.Description))
+                throw new ArgumentException($"Unlock '{unlock.Id}' requires a description.", nameof(Unlocks));
+        }
+
+        var guideIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in JournalGuideEntries)
+        {
+            if (entry is null)
+                throw new ArgumentException("Journal guide entries cannot contain null values.", nameof(JournalGuideEntries));
+            if (string.IsNullOrWhiteSpace(entry.Id) || entry.Id != entry.Id.Trim())
+                throw new ArgumentException("Journal guide entry IDs must be non-empty and trimmed.", nameof(JournalGuideEntries));
+            if (!guideIds.Add(entry.Id))
+                throw new ArgumentException($"Duplicate journal guide entry ID '{entry.Id}'.", nameof(JournalGuideEntries));
+            if (string.IsNullOrWhiteSpace(entry.Title))
+                throw new ArgumentException($"Journal guide entry '{entry.Id}' requires a title.", nameof(JournalGuideEntries));
+            if (string.IsNullOrWhiteSpace(entry.Content))
+                throw new ArgumentException($"Journal guide entry '{entry.Id}' requires content.", nameof(JournalGuideEntries));
+            if (entry.RequiredUnlockIds.IsDefault)
+                throw new ArgumentException($"Journal guide entry '{entry.Id}' requires an unlock ID collection.", nameof(JournalGuideEntries));
+
+            var required = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var unlockId in entry.RequiredUnlockIds)
+            {
+                if (string.IsNullOrWhiteSpace(unlockId))
+                    throw new ArgumentException($"Journal guide entry '{entry.Id}' contains an empty unlock ID.", nameof(JournalGuideEntries));
+                if (!required.Add(unlockId))
+                    throw new ArgumentException($"Journal guide entry '{entry.Id}' contains duplicate unlock ID '{unlockId}'.", nameof(JournalGuideEntries));
+                if (!unlockIds.Contains(unlockId))
+                {
+                    throw new ArgumentException(
+                        $"Journal guide entry '{entry.Id}' references unknown unlock '{unlockId}'.",
+                        nameof(JournalGuideEntries));
+                }
+            }
+        }
     }
 
     private void ValidateProgramContent()

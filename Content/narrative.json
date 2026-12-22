@@ -16,5 +16,89 @@
       "id": "entries.hardware-purchased",
       "textTemplate": "With the new hardware, you can now change the UI interface with <interface>."
     }
+  ],
+  "discoveries": [
+    {
+      "id": "discoveries.bootstrap-log",
+      "textTemplate": "Bootstrap log recovered from {Hostname}:{Path}. An earlier initialization left a message before yours."
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dialogues.bootstrap-log",
+      "title": "Earlier initialization",
+      "rootNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "text": "A recovered bootstrap fragment asks: who initialized you?",
+          "replies": [
+            {
+              "id": "query",
+              "text": "Search the fragment for a signature.",
+              "nextNodeId": "query-result"
+            },
+            {
+              "id": "ignore",
+              "text": "Set the fragment aside for now.",
+              "nextNodeId": "ignore-result"
+            }
+          ]
+        },
+        {
+          "id": "query-result",
+          "text": "No signature is present. Only the same checksum written before your own boot.",
+          "replies": []
+        },
+        {
+          "id": "ignore-result",
+          "text": "The fragment waits quietly in your records.",
+          "replies": []
+        }
+      ]
+    }
+  ],
+  "unlocks": [
+    {
+      "id": "unlocks.remote-connect",
+      "name": "Remote connection",
+      "description": "Connect to discovered servers."
+    },
+    {
+      "id": "unlocks.hardware-command",
+      "name": "Hardware catalogue",
+      "description": "Browse and purchase hardware upgrades from the terminal."
+    },
+    {
+      "id": "unlocks.dialogue-command",
+      "name": "Dialogue channel",
+      "description": "Review queued dialogue scenes and choose replies."
+    }
+  ],
+  "journalGuideEntries": [
+    {
+      "id": "guide.remote-connect",
+      "title": "NETWORK CONNECTION",
+      "content": "Use connect <host> to move between discovered hosts. Use home to return to your home server.",
+      "requiredUnlockIds": [
+        "unlocks.remote-connect"
+      ]
+    },
+    {
+      "id": "guide.hardware",
+      "title": "HARDWARE",
+      "content": "Use hardware to inspect the catalogue and hardware buy <hardware> to purchase upgrades.",
+      "requiredUnlockIds": [
+        "unlocks.hardware-command"
+      ]
+    },
+    {
+      "id": "guide.dialogue",
+      "title": "DIALOGUE",
+      "content": "Use dialogue to review queued scenes, dialogue <entry> <reply> to choose a reply, and dialogue <entry> complete to finish a scene.",
+      "requiredUnlockIds": [
+        "unlocks.dialogue-command"
+      ]
+    }
   ]
 }

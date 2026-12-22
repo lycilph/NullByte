@@ -74,6 +74,10 @@ public sealed class ContentLoader
         var content = new GameContent
         {
             NarrativeEntries = MapNarrative(narrative, narrativeFile.RelativePath),
+            Discoveries = MapDiscoveries(narrative, narrativeFile.RelativePath),
+            Dialogues = MapDialogues(narrative, narrativeFile.RelativePath),
+            Unlocks = MapUnlocks(narrative, narrativeFile.RelativePath),
+            JournalGuideEntries = MapJournalGuideEntries(narrative, narrativeFile.RelativePath),
             Facilities = MapFacilities(activities, activitiesFile.RelativePath),
             Courses = MapCourses(activities, activitiesFile.RelativePath),
             Companies = MapCompanies(activities, activitiesFile.RelativePath),
@@ -157,6 +161,83 @@ public sealed class ContentLoader
             .Select(entry => new NarrativeEntryDefinition(
                 RequireString(entry?.Id, file, "entries[].id"),
                 RequireString(entry?.TextTemplate, file, "entries[].textTemplate")))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<DiscoveryDefinition> MapDiscoveries(NarrativeContentDocument document, string file)
+    {
+        var discoveries = RequireCollection(document.Discoveries, file, "discoveries");
+        return discoveries
+            .Select(discovery => new DiscoveryDefinition(
+                RequireString(discovery?.Id, file, "discoveries[].id"),
+                RequireString(discovery?.TextTemplate, file, "discoveries[].textTemplate")))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<DialogueEntryDefinition> MapDialogues(NarrativeContentDocument document, string file)
+    {
+        var dialogues = RequireCollection(document.Dialogues, file, "dialogues");
+        return dialogues
+            .Select(entry =>
+            {
+                if (entry is null)
+                    throw Invalid(file, "dialogues cannot contain null entries.");
+                var nodes = RequireCollection(entry.Nodes, file, "dialogues[].nodes")
+                    .Select(node =>
+                    {
+                        if (node is null)
+                            throw Invalid(file, "dialogues[].nodes cannot contain null entries.");
+                        var replies = RequireCollection(node.Replies, file, "dialogues[].nodes[].replies")
+                            .Select(reply =>
+                            {
+                                if (reply is null)
+                                    throw Invalid(file, "dialogues[].nodes[].replies cannot contain null entries.");
+                                return new DialogueReplyDefinition(
+                                    RequireString(reply.Id, file, "dialogues[].nodes[].replies[].id"),
+                                    RequireString(reply.Text, file, "dialogues[].nodes[].replies[].text"),
+                                    RequireString(reply.NextNodeId, file, "dialogues[].nodes[].replies[].nextNodeId"));
+                            })
+                            .ToImmutableArray();
+                        return new DialogueNodeDefinition(
+                            RequireString(node.Id, file, "dialogues[].nodes[].id"),
+                            RequireString(node.Text, file, "dialogues[].nodes[].text"),
+                            replies);
+                    })
+                    .ToImmutableArray();
+                return new DialogueEntryDefinition(
+                    RequireString(entry.Id, file, "dialogues[].id"),
+                    RequireString(entry.Title, file, "dialogues[].title"),
+                    RequireString(entry.RootNodeId, file, "dialogues[].rootNodeId"),
+                    nodes);
+            })
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<UnlockDefinition> MapUnlocks(NarrativeContentDocument document, string file)
+    {
+        var unlocks = RequireCollection(document.Unlocks, file, "unlocks");
+        return unlocks
+            .Select(unlock => new UnlockDefinition(
+                RequireString(unlock?.Id, file, "unlocks[].id"),
+                RequireString(unlock?.Name, file, "unlocks[].name"),
+                RequireString(unlock?.Description, file, "unlocks[].description")))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<JournalGuideEntryDefinition> MapJournalGuideEntries(
+        NarrativeContentDocument document,
+        string file)
+    {
+        var entries = RequireCollection(document.JournalGuideEntries, file, "journalGuideEntries");
+        return entries
+            .Select(entry => new JournalGuideEntryDefinition(
+                RequireString(entry?.Id, file, "journalGuideEntries[].id"),
+                RequireString(entry?.Title, file, "journalGuideEntries[].title"),
+                RequireString(entry?.Content, file, "journalGuideEntries[].content"),
+                RequireCollection(
+                    entry?.RequiredUnlockIds,
+                    file,
+                    "journalGuideEntries[].requiredUnlockIds").ToImmutableArray()))
             .ToImmutableArray();
     }
 

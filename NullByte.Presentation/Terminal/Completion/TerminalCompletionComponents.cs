@@ -61,6 +61,12 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider HardwareSubcommands { get; } =
         new StaticCompletionProvider(["buy"]);
 
+    public ITerminalCompletionProvider QueuedDialogueEntries { get; } =
+        new QueuedDialogueEntryCompletionProvider();
+
+    public ITerminalCompletionProvider DialogueActions { get; } =
+        new DialogueActionCompletionProvider();
+
     public ITerminalCompletionProvider InterfaceOptions { get; } =
         new StaticCompletionProvider(["classic", "enhanced"]);
 

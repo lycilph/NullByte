@@ -6,7 +6,10 @@ internal sealed record PermanentProgression(
     ImmutableArray<string> CompletedRules,
     ImmutableArray<string> Unlocks,
     long NextEntryId,
-    ImmutableArray<PermanentNarrativeEntry> Entries);
+    ImmutableArray<PermanentNarrativeEntry> Entries,
+    ImmutableArray<string> Discoveries,
+    ImmutableArray<string> CompletedDialogueEntries,
+    ImmutableArray<DialogueChoiceState> DialogueChoices);
 
 internal sealed record PermanentNarrativeEntry(
     long Id,

@@ -28,6 +28,14 @@ internal sealed record ContentManifest
 internal sealed record NarrativeContentDocument
 {
     public required NarrativeEntryDocument[] Entries { get; init; }
+
+    public required DiscoveryDocument[] Discoveries { get; init; }
+
+    public required DialogueEntryDocument[] Dialogues { get; init; }
+
+    public required UnlockDocument[] Unlocks { get; init; }
+
+    public required JournalGuideEntryDocument[] JournalGuideEntries { get; init; }
 }
 
 internal sealed record NarrativeEntryDocument
@@ -35,6 +43,62 @@ internal sealed record NarrativeEntryDocument
     public required string Id { get; init; }
 
     public required string TextTemplate { get; init; }
+}
+
+internal sealed record DiscoveryDocument
+{
+    public required string Id { get; init; }
+
+    public required string TextTemplate { get; init; }
+}
+
+internal sealed record DialogueEntryDocument
+{
+    public required string Id { get; init; }
+
+    public required string Title { get; init; }
+
+    public required string RootNodeId { get; init; }
+
+    public required DialogueNodeDocument[] Nodes { get; init; }
+}
+
+internal sealed record DialogueNodeDocument
+{
+    public required string Id { get; init; }
+
+    public required string Text { get; init; }
+
+    public required DialogueReplyDocument[] Replies { get; init; }
+}
+
+internal sealed record DialogueReplyDocument
+{
+    public required string Id { get; init; }
+
+    public required string Text { get; init; }
+
+    public required string NextNodeId { get; init; }
+}
+
+internal sealed record UnlockDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+}
+
+internal sealed record JournalGuideEntryDocument
+{
+    public required string Id { get; init; }
+
+    public required string Title { get; init; }
+
+    public required string Content { get; init; }
+
+    public required string[] RequiredUnlockIds { get; init; }
 }
 
 internal sealed record ActivityContentDocument
