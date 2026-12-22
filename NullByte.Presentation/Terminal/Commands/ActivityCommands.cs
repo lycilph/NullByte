@@ -1,6 +1,5 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Factions;
 using NullByte.Presentation.Activities;
 using System.Globalization;
 

@@ -5,7 +5,6 @@ using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Tests.Infrastructure;
-using System.ComponentModel;
 
 namespace NullByte.Presentation.Tests.Activities;
 
