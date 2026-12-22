@@ -1,0 +1,240 @@
+<UserControl x:Class="NullByte.Presentation.Views.TerminalSurface"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:terminal="clr-namespace:NullByte.Presentation.Terminal"
+             xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:MainWindowViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0"
+                Background="{DynamicResource TerminalOutputBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+            <ScrollViewer x:Name="OutputScroll"
+                          Padding="6"
+                          VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Terminal.Lines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}"
+                                       FontFamily="Consolas"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       Margin="2,1">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.Error}">
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.System}">
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static terminal:TerminalEntryKind.Input}">
+                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="0,8,0,0">
+            <Grid x:Name="TerminalInputRow">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding FocusedActivity.IsBlocking}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="InputBox"
+                         Grid.Column="0"
+                         IsEnabled="{Binding Terminal.IsInputEnabled}"
+                         Text="{Binding Terminal.Input, UpdateSourceTrigger=PropertyChanged}"
+                         PreviewKeyDown="OnInputPreviewKeyDown"
+                         PreviewTextInput="OnInputPreviewTextInput"
+                         SelectionChanged="OnInputSelectionChanged"
+                         Background="{DynamicResource TerminalInputBackgroundBrush}"
+                         Foreground="{DynamicResource PrimaryTextBrush}"
+                         CaretBrush="{DynamicResource PrimaryTextBrush}"
+                         SelectionBrush="{DynamicResource TerminalSelectionBrush}"
+                         BorderBrush="{DynamicResource PanelBorderBrush}"
+                         BorderThickness="1"
+                         FontFamily="Consolas"
+                         FontSize="14"
+                         Padding="8,6">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding Terminal.SubmitCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button Grid.Column="1"
+                        Margin="8,0,0,0"
+                        Padding="16,6"
+                        Content="Run"
+                        Command="{Binding Terminal.SubmitCommand}"
+                        Focusable="False" />
+            </Grid>
+
+            <Border x:Name="FocusedActivityPanel"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource AccentBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="10,8">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding FocusedActivity.IsBlocking}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding FocusedActivity.Heading}"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="{Binding FocusedActivity.ActivityLabel}"
+                                   FontFamily="Consolas"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding FocusedActivity.Details}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding FocusedActivity.Status}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource DangerBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FocusedActivity.Status}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="12,0,0,0">
+                        <Button x:Name="BackgroundButton"
+                                Content="BACKGROUND"
+                                Padding="14,6"
+                                MinWidth="110"
+                                FontFamily="Consolas"
+                                FontSize="12"
+                                Command="{Binding FocusedActivity.BackgroundCommand}" />
+                        <Button x:Name="StopButton"
+                                Content="STOP"
+                                Padding="14,6"
+                                MinWidth="80"
+                                Margin="8,0,0,0"
+                                FontFamily="Consolas"
+                                FontSize="12"
+                                Foreground="{DynamicResource AccentForegroundBrush}"
+                                Background="{DynamicResource AccentBrush}"
+                                BorderThickness="0"
+                                Command="{Binding FocusedActivity.StopCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Popup x:Name="CompletionPopup"
+               PlacementTarget="{Binding ElementName=InputBox}"
+               Placement="Top"
+               VerticalOffset="-2"
+               Width="{Binding PlacementTarget.ActualWidth, RelativeSource={RelativeSource Self}}"
+               DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+               StaysOpen="True"
+               AllowsTransparency="True"
+               Focusable="False">
+            <Border Background="{DynamicResource TerminalCompletionBackgroundBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="1">
+                <ListBox x:Name="CompletionList"
+                         ItemsSource="{Binding Terminal.CompletionCandidates}"
+                         SelectedItem="{Binding Terminal.HighlightedCandidate, Mode=OneWay}"
+                         MaxHeight="180"
+                         Background="Transparent"
+                         Foreground="{DynamicResource PrimaryTextBrush}"
+                         BorderThickness="0"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         Focusable="False"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         MouseLeftButtonUp="OnCompletionListMouseLeftButtonUp">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Focusable" Value="False" />
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Row"
+                                                Background="Transparent"
+                                                Padding="8,4">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource TerminalCompletionHoverBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource TerminalCompletionHighlightBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

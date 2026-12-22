@@ -56,7 +56,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 4", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 5", json, StringComparison.Ordinal);
         Assert.Contains("\"hackingExperience\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);

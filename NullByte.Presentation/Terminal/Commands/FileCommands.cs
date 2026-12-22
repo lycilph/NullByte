@@ -110,14 +110,10 @@ public sealed class FileCommands
         if (arguments.Count != 2)
             return [TerminalFormat.Error("Usage: cat <path>")];
 
-        var player = game.Current.Player;
-        if (!VirtualPath.TryResolveFile(player.CurrentDirectory, arguments[1], out var path, out var error))
-            return [TerminalFormat.Error(error)];
-
-        var file = await game.QueryAsync(new GetFileContentQuery(player.CurrentServer, path), cancellationToken);
-        return file is null
-            ? [TerminalFormat.Error($"File '{TerminalFormat.Path(path)}' does not exist.")]
-            : [new(file.Content, TerminalEntryKind.Output)];
+        var result = await game.SendAsync(new ReadFileCommand(arguments[1]), Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new(result.Value!.Content, TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "Unable to read file.")];
     }
 
     public async Task<IReadOnlyList<TerminalEntry>> MakeDirectoryAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)

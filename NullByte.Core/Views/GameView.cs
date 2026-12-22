@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
@@ -11,7 +12,8 @@ public sealed record GameView(
     OperationsView Operations,
     ProgressionView Progression,
     NarrativeView Narrative,
-    ActivityView? Activity = null);
+    ActivityView? Activity = null,
+    HardwareView? Hardware = null);
 
 public sealed record ProgressionView(ImmutableArray<string> Unlocked);
 
@@ -30,7 +32,10 @@ public sealed record PlayerView(
     string HomeServer,
     string CurrentDirectory,
     int HackingLevel,
-    double HackingExperience);
+    double HackingExperience,
+    double HackingLevelStartExperience = 0d,
+    double HackingExperienceForNextLevel = 0d,
+    int DiscoveredServerCount = 0);
 
 public sealed record OperationsView(ImmutableArray<OperationView> Active);
 

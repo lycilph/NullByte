@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal.Commands;
 
@@ -66,7 +67,8 @@ public sealed class TerminalCommandCatalog
         IGame game,
         ScriptRunner scripts,
         ISaveGameService? saveService = null,
-        Action? exitApplication = null)
+        Action? exitApplication = null,
+        IInterfaceSelection? interfaceSelection = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
@@ -80,6 +82,8 @@ public sealed class TerminalCommandCatalog
         var narrative = new NarrativeCommands(game);
         var factions = new FactionCommands(game);
         var augmentations = new AugmentationCommands(game);
+        var hardware = new HardwareCommands(game);
+        var interfaces = new InterfaceCommands(game, interfaceSelection);
         var simulation = new SimulationCommands(game);
         var components = new TerminalCompletionComponents();
 
@@ -94,6 +98,8 @@ public sealed class TerminalCommandCatalog
         descriptors.AddRange(narrative.CreateDescriptors());
         descriptors.AddRange(factions.CreateDescriptors(components));
         descriptors.AddRange(augmentations.CreateDescriptors(components));
+        descriptors.AddRange(hardware.CreateDescriptors(components));
+        descriptors.AddRange(interfaces.CreateDescriptors(components));
         descriptors.AddRange(SaveCommands.CreateDescriptors(game as IGameSession, saveService, scripts, components));
         descriptors.AddRange(simulation.CreateDescriptors());
         catalog = new TerminalCommandCatalog(descriptors);

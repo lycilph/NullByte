@@ -25,6 +25,23 @@ internal sealed partial class GameEngine
         return CommandResult<string>.Success(resolved);
     }
 
+    private CommandResult<FileContentView> Handle(ReadFileCommand command, Actor actor)
+    {
+        if (!VirtualPath.TryResolveFile(state.Player.CurrentDirectory, command.Path, out var resolved, out var error))
+            return CommandResult<FileContentView>.Rejected("invalid-path", error);
+
+        var hostname = state.Player.CurrentServer;
+        if (!state.Files.TryReadFile(hostname, resolved, out var content))
+        {
+            return CommandResult<FileContentView>.Rejected(
+                "path-not-found",
+                $"File '/{resolved}' does not exist.");
+        }
+
+        Emit(new FileRead(hostname, resolved));
+        return CommandResult<FileContentView>.Success(new FileContentView(hostname, resolved, content));
+    }
+
     private CommandResult<string> Handle(WriteFileCommand command, Actor actor)
     {
         if (command.Content is null)

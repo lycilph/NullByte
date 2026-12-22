@@ -1,0 +1,91 @@
+<UserControl x:Class="NullByte.Presentation.Views.EnhancedSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EnhancedSettingsViewModel}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Resources/EnhancedStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="4" MaxWidth="720" HorizontalAlignment="Stretch">
+            <TextBlock Text="Settings"
+                       Style="{StaticResource TitleTextStyle}"
+                       Margin="0,0,0,8" />
+            <TextBlock Text="Configure NullByte's presentation. Interface changes are free and never affect gameplay."
+                       Style="{StaticResource SecondaryTextStyle}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,20" />
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20">
+                <StackPanel>
+                    <TextBlock Text="Interface"
+                               Style="{StaticResource HeadingTextStyle}"
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="Choose the interface used by this session. The classic interface is always available."
+                               Style="{StaticResource SecondaryTextStyle}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,16" />
+
+                    <RadioButton GroupName="Interface"
+                                 Content="Classic"
+                                 IsChecked="{Binding IsClassicSelected, Mode=OneWay}"
+                                 IsEnabled="{Binding IsClassicOptionEnabled}"
+                                 Command="{Binding SelectClassicCommand}"
+                                 Foreground="{DynamicResource PrimaryTextBrush}"
+                                 FontFamily="Consolas"
+                                 FontSize="13"
+                                 Margin="0,0,0,10" />
+
+                    <RadioButton GroupName="Interface"
+                                 Content="Enhanced"
+                                 IsChecked="{Binding IsEnhancedSelected, Mode=OneWay}"
+                                 IsEnabled="{Binding IsEnhancedOptionEnabled}"
+                                 Command="{Binding SelectEnhancedCommand}"
+                                 Foreground="{DynamicResource PrimaryTextBrush}"
+                                 FontFamily="Consolas"
+                                 FontSize="13" />
+
+                    <TextBlock Text="{Binding EnhancedLockHint}"
+                               Foreground="{DynamicResource WarningBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Margin="22,6,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EnhancedLockHint}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <TextBlock Text="{Binding Status}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Margin="0,12,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

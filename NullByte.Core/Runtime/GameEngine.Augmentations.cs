@@ -142,6 +142,7 @@ internal sealed partial class GameEngine
             newInstalledLevels.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             installCount);
         nextState.Factions.RestoreFavor(newFavor);
+        nextState.Hardware.CarryPermanentFrom(state.Hardware);
         nextState.Progression.CarryPermanentFrom(state.Progression);
         nextState.Files.ReplaceHost(homeServer, homeDirectories, homeFiles);
         nextState.Speed = state.Speed;

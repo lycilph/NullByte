@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Scripting;
 using System.Reactive.Linq;
@@ -18,12 +19,18 @@ public sealed class CommandTerminal : ITerminal, IDisposable
         IGame game,
         ScriptHost scriptRunner,
         ISaveGameService? saveService = null,
-        Action? exitApplication = null)
+        Action? exitApplication = null,
+        IInterfaceSelection? interfaceSelection = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scriptRunner);
         this.scriptRunner = new ScriptRunner(scriptRunner);
-        Catalog = TerminalCommandCatalog.Create(game, this.scriptRunner, saveService, exitApplication);
+        Catalog = TerminalCommandCatalog.Create(
+            game,
+            this.scriptRunner,
+            saveService,
+            exitApplication,
+            interfaceSelection);
         dispatcher = new TerminalCommandDispatcher(Catalog);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)

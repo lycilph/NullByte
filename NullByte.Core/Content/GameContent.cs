@@ -1,5 +1,7 @@
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Content;
@@ -8,6 +10,11 @@ public sealed record GameContent
 {
     public const string FirstHackEntryId = "entries.first-hack";
     public const string FirstScanEntryId = "entries.first-scan";
+    public const string HardwareAdvertEntryId = "entries.hardware-advert";
+    public const string HardwarePurchasedEntryId = "entries.hardware-purchased";
+
+    public const string HardwareAdvertHostname = "n00dles";
+    public const string HardwareAdvertPath = "advert/new-cyberdeck.msg";
 
     public const string TestLabFactionId = "test-lab";
     public const string GhostlineFactionId = "ghostline";
@@ -19,6 +26,8 @@ public sealed record GameContent
     public const string TestAugmentationId = "test-augmentation";
     public const string NeurofluxGovernorAugmentationId = "neuroflux-governor";
 
+    public const string KestrelIxHardwareId = "kestrel-ix";
+
     public static GameContent Starter { get; } = new()
     {
         NarrativeEntries =
@@ -28,7 +37,13 @@ public sealed record GameContent
                 "First successful breach on {TargetHostname}. Something is listening back."),
             new NarrativeEntryDefinition(
                 FirstScanEntryId,
-                "You have opened the door to a wider world, you can now <connect> to other servers.")
+                "You have opened the door to a wider world, you can now <connect> to other servers."),
+            new NarrativeEntryDefinition(
+                HardwareAdvertEntryId,
+                "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."),
+            new NarrativeEntryDefinition(
+                HardwarePurchasedEntryId,
+                "With the new hardware, you can now change the UI interface with <interface>.")
         ],
         StudyFacilities =
         [
@@ -250,6 +265,17 @@ public sealed record GameContent
                     (AugmentationModifier.HackingExperience, 1.01d),
                     (AugmentationModifier.FactionReputation, 1.01d)),
                 Repeatable: true)
+        ],
+        Hardware =
+        [
+            new HardwareDefinition(
+                KestrelIxHardwareId,
+                "Kestrel-IX",
+                "A premium operator cyberdeck built for long sessions and heavy network work, with a workspace designed for serious operators.",
+                250_000m,
+                HardwareOwnershipScope.Permanent,
+                [],
+                [new UnlockPresentationEffect(PresentationUnlockIds.EnhancedInterface)])
         ]
     };
 
@@ -262,6 +288,8 @@ public sealed record GameContent
     public ImmutableArray<FactionDefinition> Factions { get; init; } = [];
 
     public ImmutableArray<AugmentationDefinition> Augmentations { get; init; } = [];
+
+    public ImmutableArray<HardwareDefinition> Hardware { get; init; } = [];
 
     public NarrativeEntryDefinition? FindNarrativeEntry(string id) =>
         NarrativeEntries.FirstOrDefault(entry =>
@@ -291,6 +319,12 @@ public sealed record GameContent
             : Augmentations.FirstOrDefault(augmentation =>
                 string.Equals(augmentation.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    public HardwareDefinition? FindHardware(string id) =>
+        string.IsNullOrWhiteSpace(id)
+            ? null
+            : Hardware.FirstOrDefault(hardware =>
+                string.Equals(hardware.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+
     internal void Validate()
     {
         var entryIds = new HashSet<string>(StringComparer.Ordinal);
@@ -309,6 +343,7 @@ public sealed record GameContent
         ValidateStudyContent();
         ValidateFactionContent();
         ValidateAugmentationContent();
+        ValidateHardwareContent();
     }
 
     private void ValidateStudyContent()
@@ -515,6 +550,91 @@ public sealed record GameContent
                 {
                     throw new ArgumentException(
                         $"Augmentation '{augmentation.Id}' references unknown prerequisite '{prerequisiteId}'.", nameof(Augmentations));
+                }
+            }
+        }
+    }
+
+    private void ValidateHardwareContent()
+    {
+        var hardwareIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var hardware in Hardware)
+        {
+            if (hardware is null)
+                throw new ArgumentException("Hardware cannot contain null values.", nameof(Hardware));
+            if (string.IsNullOrWhiteSpace(hardware.Id) || hardware.Id != hardware.Id.Trim())
+                throw new ArgumentException("Hardware IDs must be non-empty and trimmed.", nameof(Hardware));
+            if (!hardwareIds.Add(hardware.Id))
+                throw new ArgumentException($"Duplicate hardware ID '{hardware.Id}'.", nameof(Hardware));
+            if (string.IsNullOrWhiteSpace(hardware.Name))
+                throw new ArgumentException($"Hardware '{hardware.Id}' requires a name.", nameof(Hardware));
+            if (string.IsNullOrWhiteSpace(hardware.Description))
+                throw new ArgumentException($"Hardware '{hardware.Id}' requires a description.", nameof(Hardware));
+            if (hardware.Price < 0m)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(Hardware),
+                    $"Hardware '{hardware.Id}' price cannot be negative.");
+            }
+            if (!Enum.IsDefined(hardware.OwnershipScope))
+                throw new ArgumentException($"Hardware '{hardware.Id}' has an unknown ownership scope.", nameof(Hardware));
+            if (hardware.Effects.IsDefaultOrEmpty)
+                throw new ArgumentException($"Hardware '{hardware.Id}' requires at least one effect.", nameof(Hardware));
+
+            foreach (var effect in hardware.Effects)
+            {
+                switch (effect)
+                {
+                    case null:
+                        throw new ArgumentException(
+                            $"Hardware '{hardware.Id}' contains a null effect.",
+                            nameof(Hardware));
+                    case UnlockPresentationEffect unlockPresentation:
+                        if (string.IsNullOrWhiteSpace(unlockPresentation.FeatureId))
+                        {
+                            throw new ArgumentException(
+                                $"Hardware '{hardware.Id}' requires a non-empty presentation feature ID.",
+                                nameof(Hardware));
+                        }
+                        break;
+                    case GrantProgressionUnlockEffect grantUnlock:
+                        if (string.IsNullOrWhiteSpace(grantUnlock.UnlockId))
+                        {
+                            throw new ArgumentException(
+                                $"Hardware '{hardware.Id}' requires a non-empty progression unlock ID.",
+                                nameof(Hardware));
+                        }
+                        break;
+                    default:
+                        throw new ArgumentException(
+                            $"Hardware '{hardware.Id}' has an unsupported effect type.",
+                            nameof(Hardware));
+                }
+            }
+        }
+
+        foreach (var hardware in Hardware)
+        {
+            var prerequisites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (hardware.Prerequisites.IsDefault)
+                continue;
+            foreach (var prerequisiteId in hardware.Prerequisites)
+            {
+                if (string.IsNullOrWhiteSpace(prerequisiteId))
+                    throw new ArgumentException($"Hardware '{hardware.Id}' contains an empty prerequisite ID.", nameof(Hardware));
+                if (string.Equals(prerequisiteId, hardware.Id, StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException($"Hardware '{hardware.Id}' cannot require itself.", nameof(Hardware));
+                if (!prerequisites.Add(prerequisiteId))
+                {
+                    throw new ArgumentException(
+                        $"Hardware '{hardware.Id}' contains duplicate prerequisite '{prerequisiteId}'.",
+                        nameof(Hardware));
+                }
+                if (!hardwareIds.Contains(prerequisiteId))
+                {
+                    throw new ArgumentException(
+                        $"Hardware '{hardware.Id}' references unknown prerequisite '{prerequisiteId}'.",
+                        nameof(Hardware));
                 }
             }
         }

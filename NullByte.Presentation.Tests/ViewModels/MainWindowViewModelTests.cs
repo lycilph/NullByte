@@ -1,6 +1,10 @@
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Views;
+using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
@@ -116,6 +120,68 @@ public sealed class MainWindowViewModelTests
         Assert.True(handled);
         Assert.True(viewModel.Terminal.IsCompletionOpen);
         Assert.Equal(["slot-1", "slot-2"], viewModel.Terminal.CompletionCandidates);
+    }
+
+    [Fact]
+    public async Task AttachGame_WithInterfaceSelection_SwitchesShellWhilePreservingSharedTerminalState()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(hardware: new HardwareView(
+            ["kestrel-ix"],
+            [PresentationUnlockIds.EnhancedInterface])));
+        var terminal = new FakeTerminal
+        {
+            ExecuteHandler = (_, _) => Task.FromResult<IReadOnlyList<TerminalEntry>>(
+                [new TerminalEntry("command output", TerminalEntryKind.Output)])
+        };
+        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
+        using var selection = new InterfaceSelectionService(
+            game,
+            settings,
+            new ImmediateDispatcher());
+        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
+
+        viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]), interfaceSelection: selection);
+
+        Assert.Equal(InterfaceKind.Classic, viewModel.ActiveInterface);
+        Assert.True(viewModel.IsClassicShell);
+        Assert.False(viewModel.IsEnhancedShell);
+        Assert.NotNull(viewModel.Enhanced);
+        Assert.Same(viewModel.Terminal, viewModel.Enhanced!.Workspace.Terminal);
+        Assert.Same(viewModel.FocusedActivity, viewModel.Enhanced.Workspace.FocusedActivity);
+
+        viewModel.Terminal!.Input = "status";
+        await viewModel.Terminal.SubmitCommand.ExecuteAsync(null);
+        viewModel.Terminal.Input = "draft";
+        var terminalViewModel = viewModel.Terminal;
+        var lines = terminalViewModel.Lines.ToArray();
+        var history = terminal.History.Entries.ToArray();
+
+        var enhanced = await selection.SelectAsync(
+            InterfaceKind.Enhanced,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(enhanced.IsSuccess);
+        Assert.Equal(InterfaceKind.Enhanced, viewModel.ActiveInterface);
+        Assert.False(viewModel.IsClassicShell);
+        Assert.True(viewModel.IsEnhancedShell);
+        Assert.Same(terminalViewModel, viewModel.Terminal);
+        Assert.Same(terminalViewModel, viewModel.Enhanced!.Workspace.Terminal);
+        Assert.Equal("draft", viewModel.Terminal!.Input);
+        Assert.Equal(lines, viewModel.Terminal.Lines);
+        Assert.Equal(history, terminal.History.Entries);
+
+        var classic = await selection.SelectAsync(
+            InterfaceKind.Classic,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(classic.IsSuccess);
+        Assert.Equal(InterfaceKind.Classic, viewModel.ActiveInterface);
+        Assert.True(viewModel.IsClassicShell);
+        Assert.Same(terminalViewModel, viewModel.Terminal);
+        Assert.Equal("draft", viewModel.Terminal!.Input);
+        Assert.Equal(lines, viewModel.Terminal.Lines);
     }
 
     [Fact]

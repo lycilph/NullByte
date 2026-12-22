@@ -11,6 +11,8 @@ public sealed record MakeDirectoryCommand(string Path) : ICommand<string>;
 
 public sealed record DeletePathCommand(string Path, bool Recursive = false) : ICommand<string>;
 
+public sealed record ReadFileCommand(string Path) : ICommand<FileContentView>;
+
 public sealed record GetDirectoryListingQuery(string Hostname, string Directory) : IQuery<DirectoryListingView?>;
 
 public sealed record GetFileContentQuery(string Hostname, string Path) : IQuery<FileContentView?>;
@@ -22,3 +24,5 @@ public sealed record FileCreated(string Hostname, string Path, bool IsDirectory)
 public sealed record FileModified(string Hostname, string Path) : GameEvent;
 
 public sealed record FileDeleted(string Hostname, string Path, bool IsDirectory) : GameEvent;
+
+public sealed record FileRead(string Hostname, string Path) : GameEvent;

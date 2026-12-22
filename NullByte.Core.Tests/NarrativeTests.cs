@@ -2,6 +2,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Progression;
@@ -295,6 +296,26 @@ public sealed class NarrativeTests
         var sent = Assert.Single(game.Sent);
         var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
         Assert.Equal(ProgressionRules.FirstScanId, command.RuleId);
+        Assert.Same(triggering, command.TriggeringEvent);
+        Assert.Equal(Actor.System, sent.Actor);
+    }
+
+    [Fact]
+    public void ProgressionRuleService_DefaultRulesSubmitReadHardwareAdvertForMatchingFileRead()
+    {
+        var game = new RecordingGame();
+        using var service = new ProgressionRuleService(game);
+        var otherFile = new FileRead(GameContent.HardwareAdvertHostname, "advert/other.msg");
+        var triggering = new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath);
+
+        game.Publish(otherFile);
+        Assert.Empty(game.Sent);
+
+        game.Publish(triggering);
+
+        var sent = Assert.Single(game.Sent);
+        var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
+        Assert.Equal(ProgressionRules.ReadHardwareAdvertId, command.RuleId);
         Assert.Same(triggering, command.TriggeringEvent);
         Assert.Equal(Actor.System, sent.Actor);
     }
