@@ -59,6 +59,40 @@ internal sealed class FactionState
     public ImmutableDictionary<string, double> ReputationSnapshot =>
         reputation.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
 
+    internal static void ValidateSnapshot(SnapshotFactions? factions, SnapshotValidationContext context)
+    {
+        if (factions is null)
+            throw new ArgumentException("Save snapshot is missing faction state.");
+        if (factions.Factions.IsDefault)
+            throw new ArgumentException("Save snapshot is missing faction state.");
+
+        var content = context.Content;
+        var definitions = content.Factions.ToDictionary(
+            faction => faction.Id,
+            StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var faction in factions.Factions)
+        {
+            if (faction is null)
+                throw new ArgumentException("Save snapshot contains a null faction entry.");
+            if (string.IsNullOrWhiteSpace(faction.Id))
+                throw new ArgumentException("Save snapshot faction entries require an ID.");
+            if (!definitions.TryGetValue(faction.Id, out var definition))
+                throw new ArgumentException($"Save snapshot references unknown faction '{faction.Id}'.");
+            if (!seen.Add(faction.Id))
+                throw new ArgumentException($"Save snapshot contains duplicate faction '{faction.Id}'.");
+            if (faction.IsInvited && faction.IsJoined)
+                throw new ArgumentException($"Save snapshot faction '{faction.Id}' cannot be both invited and joined.");
+            if (!double.IsFinite(faction.Reputation) || faction.Reputation < 0d)
+                throw new ArgumentException($"Saved reputation for faction '{definition.Id}' must be finite and non-negative.");
+            if (!double.IsFinite(faction.Favor) || faction.Favor < 0d)
+                throw new ArgumentException($"Saved favor for faction '{definition.Id}' must be finite and non-negative.");
+        }
+
+        if (seen.Count != definitions.Count)
+            throw new ArgumentException("Save snapshot is missing state for one or more factions.");
+    }
+
     public SnapshotFactions Capture(GameContent content)
     {
         ArgumentNullException.ThrowIfNull(content);

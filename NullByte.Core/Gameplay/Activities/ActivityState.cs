@@ -108,6 +108,56 @@ internal sealed class ActivityState
 
     public void Stop() => IsActive = false;
 
+    internal static void ValidateSnapshot(SnapshotActivity? activity, SnapshotValidationContext context)
+    {
+        if (activity is null)
+            return;
+        if (!Enum.IsDefined(activity.Kind))
+            throw new ArgumentException("Saved activity kind is invalid.");
+        if (!Enum.IsDefined(activity.Mode))
+            throw new ArgumentException("Saved activity mode is invalid.");
+        if (activity.Elapsed < TimeSpan.Zero)
+            throw new ArgumentException("Saved activity elapsed time cannot be negative.");
+        if (activity.MoneySpent < 0m)
+            throw new ArgumentException("Saved activity money spent cannot be negative.");
+        if (!double.IsFinite(activity.HackingExperienceGained) || activity.HackingExperienceGained < 0d)
+            throw new ArgumentException("Saved activity experience gained must be finite and non-negative.");
+        if (!double.IsFinite(activity.FactionReputationGained) || activity.FactionReputationGained < 0d)
+            throw new ArgumentException("Saved activity faction reputation gained must be finite and non-negative.");
+
+        var content = context.Content;
+        if (activity.Kind == ActivityKind.FactionWork)
+        {
+            if (string.IsNullOrWhiteSpace(activity.FactionId))
+                throw new ArgumentException("Saved faction work requires a faction ID.");
+            var faction = content.FindFaction(activity.FactionId);
+            if (faction is null)
+                throw new ArgumentException($"Saved activity references unknown faction '{activity.FactionId}'.");
+            if (!Enum.IsDefined(activity.WorkKind) ||
+                (faction.WorkKinds.IsDefaultOrEmpty is false && !faction.WorkKinds.Contains(activity.WorkKind)))
+            {
+                throw new ArgumentException(
+                    $"Saved activity work kind '{activity.WorkKind}' is not offered by faction '{faction.Id}'.");
+            }
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(activity.CourseId) || string.IsNullOrWhiteSpace(activity.FacilityId))
+            throw new ArgumentException("Saved activity requires course and facility IDs.");
+        var course = content.FindStudyCourse(activity.CourseId);
+        if (course is null)
+            throw new ArgumentException($"Saved activity references unknown course '{activity.CourseId}'.");
+        var facility = content.FindStudyFacility(activity.FacilityId);
+        if (facility is null)
+            throw new ArgumentException($"Saved activity references unknown facility '{activity.FacilityId}'.");
+        if (!course.AllowedFacilityIds.IsDefaultOrEmpty &&
+            !course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                $"Saved activity facility '{facility.Id}' is not allowed for course '{course.Id}'.");
+        }
+    }
+
     public SnapshotActivity? Capture() => IsActive
         ? new SnapshotActivity(
             Kind,
