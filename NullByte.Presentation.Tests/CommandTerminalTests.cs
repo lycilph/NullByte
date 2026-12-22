@@ -464,7 +464,7 @@ public sealed class CommandTerminalTests
         fakeTime.Advance(duration + TimeSpan.FromMilliseconds(50));
         await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
 
-        await hacked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await hacked.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         Assert.Empty(runtime.Current.Operations.Active);
     }
 
