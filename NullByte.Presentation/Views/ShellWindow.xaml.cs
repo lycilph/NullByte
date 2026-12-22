@@ -7,16 +7,22 @@ namespace NullByte.Presentation;
 
 public partial class ShellWindow : Window
 {
+    private static readonly Uri ClassicThemeUri = new("/NullByte;component/Resources/ClassicTheme.xaml", UriKind.Relative);
+    private static readonly Uri EnhancedThemeUri = new("/NullByte;component/Resources/EnhancedTheme.xaml", UriKind.Relative);
+
     private MainWindowViewModel? viewModel;
+    private ResourceDictionary? activeTheme;
 
     public ShellWindow()
     {
         InitializeComponent();
+        UpdateActiveTheme();
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
         Activated += OnActivated;
         PreviewKeyDown += OnStartupPreviewKeyDown;
         PreviewMouseDown += OnStartupPreviewMouseDown;
+        DebugPanel.Dismissed += OnDebugPanelDismissed;
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -33,6 +39,7 @@ public partial class ShellWindow : Window
         viewModel = newViewModel;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.Startup.Dismissed += OnStartupDismissed;
+        UpdateActiveTheme();
     }
 
     private void DetachViewModel(MainWindowViewModel? oldViewModel)
@@ -43,14 +50,37 @@ public partial class ShellWindow : Window
         oldViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         oldViewModel.Startup.Dismissed -= OnStartupDismissed;
         viewModel = null;
+        UpdateActiveTheme();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is not (nameof(MainWindowViewModel.ActiveInterface) or nameof(MainWindowViewModel.Enhanced)))
             return;
+
+        UpdateActiveTheme();
         if (viewModel?.Startup.IsShellVisible == true)
             FocusActiveShell();
+    }
+
+    private void OnDebugPanelDismissed(object? sender, EventArgs e)
+    {
+        if (viewModel?.Startup is { IsShellVisible: true, IsOverlayVisible: false })
+            FocusActiveShell();
+    }
+
+    private void UpdateActiveTheme()
+    {
+        var source = viewModel?.IsEnhancedShell == true ? EnhancedThemeUri : ClassicThemeUri;
+        if (activeTheme?.Source == source)
+            return;
+
+        var next = new ResourceDictionary { Source = source };
+        if (activeTheme is null)
+            Resources.MergedDictionaries.Add(next);
+        else
+            Resources.MergedDictionaries[Resources.MergedDictionaries.IndexOf(activeTheme)] = next;
+        activeTheme = next;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -67,6 +97,12 @@ public partial class ShellWindow : Window
 
     private void FocusActiveShell()
     {
+        if (viewModel?.Debug?.IsPanelVisible == true)
+        {
+            DebugPanel.FocusPanel();
+            return;
+        }
+
         if (viewModel?.IsEnhancedShell == true)
             EnhancedShell.FocusActiveSurface();
         else

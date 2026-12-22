@@ -25,6 +25,9 @@
             </Style.Triggers>
         </Style>
     </Window.Style>
+    <Window.InputBindings>
+        <KeyBinding Key="B" Modifiers="Control" Command="{Binding ToggleDebugPanelCommand}" />
+    </Window.InputBindings>
     <Grid>
         <Grid Visibility="{Binding Startup.IsShellVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
               IsHitTestVisible="{Binding Startup.IsShellVisible}">
@@ -33,6 +36,7 @@
             <Grid Visibility="{Binding IsEnhancedShell, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:EnhancedShellView x:Name="EnhancedShell" DataContext="{Binding Enhanced}" />
             </Grid>
+            <views:DebugPanel x:Name="DebugPanel" DataContext="{Binding Debug}" />
         </Grid>
 
         <startup:StartupOverlay DataContext="{Binding Startup}" />

@@ -1,10 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
+using System.ComponentModel;
 using System.Reactive.Disposables;
 
 namespace NullByte.Presentation.ViewModels;
@@ -20,6 +22,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(dispatcher);
         Startup = startup;
         this.dispatcher = dispatcher;
+        Startup.PropertyChanged += OnStartupPropertyChanged;
     }
 
     public StartupViewModel Startup { get; }
@@ -35,6 +38,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial TerminalViewModel? Terminal { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ToggleDebugPanelCommand))]
+    public partial DebugViewModel? Debug { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsClassicShell))]
@@ -80,6 +87,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             IsBlocked = FocusedActivity.IsBlocking
         };
         subscriptions.Add(Terminal);
+        Debug = new DebugViewModel(game, dispatcher);
+        subscriptions.Add(Debug);
 
         if (interfaceSelection is not null)
         {
@@ -99,11 +108,32 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        Startup.PropertyChanged -= OnStartupPropertyChanged;
         if (InterfaceSelection is not null)
             InterfaceSelection.Changed -= OnInterfaceSelectionChanged;
         if (FocusedActivity is not null)
             FocusedActivity.BlockingChanged -= OnFocusedActivityBlockingChanged;
         subscriptions.Dispose();
+    }
+
+    private bool CanToggleDebugPanel() => Debug is not null && !Startup.IsOverlayVisible;
+
+    [RelayCommand(CanExecute = nameof(CanToggleDebugPanel))]
+    private void ToggleDebugPanel()
+    {
+        if (!CanToggleDebugPanel())
+            return;
+        Debug!.TogglePanelCommand.Execute(null);
+    }
+
+    private void OnStartupPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(StartupViewModel.IsOverlayVisible))
+            return;
+
+        if (Startup.IsOverlayVisible && Debug?.IsPanelVisible == true)
+            Debug.IsPanelVisible = false;
+        ToggleDebugPanelCommand.NotifyCanExecuteChanged();
     }
 
     private void OnFocusedActivityBlockingChanged(bool blocked)

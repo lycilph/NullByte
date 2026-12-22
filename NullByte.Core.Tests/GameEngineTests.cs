@@ -52,6 +52,24 @@ public sealed class GameEngineTests
     }
 
     [Fact]
+    public void ExecuteCommand_EarnMoneyOverflow_IsRejectedWithoutMutationOrEvent()
+    {
+        var engine = new GameEngine(TestOptions);
+        engine.ExecuteCommand(new EarnMoneyCommand(decimal.MaxValue - 10m), Actor.System);
+        engine.Commit();
+
+        var result = engine.ExecuteCommand(new EarnMoneyCommand(11m), Actor.System);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("money-overflow", result.RejectionCode);
+        Assert.NotNull(result.Message);
+
+        var publication = engine.Commit();
+        Assert.Empty(publication.Events);
+        Assert.Equal(decimal.MaxValue - 10m, publication.View.Player.Money);
+    }
+
+    [Fact]
     public void ExecuteQuery_GetMoney_ReturnsCurrentBalance()
     {
         var engine = new GameEngine(TestOptions);
