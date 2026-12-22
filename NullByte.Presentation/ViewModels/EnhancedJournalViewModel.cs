@@ -3,6 +3,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Projection;
 
 namespace NullByte.Presentation.ViewModels;
 
@@ -15,10 +16,8 @@ public sealed record EnhancedJournalEntry(
 public sealed partial class EnhancedJournalViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
-    private readonly IDispatcher dispatcher;
-    private readonly IDisposable subscription;
+    private readonly ViewProjection projection;
     private bool isMarking;
-    private int disposed;
 
     [ObservableProperty]
     public partial IReadOnlyList<EnhancedJournalEntry> Entries { get; set; } = [];
@@ -38,14 +37,12 @@ public sealed partial class EnhancedJournalViewModel : ObservableObject, IDispos
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         this.game = game;
-        this.dispatcher = dispatcher;
-        subscription = game.Views.Subscribe(view => dispatcher.Post(() => Apply(view.Narrative)));
-        Apply(game.Current.Narrative);
+        projection = ViewProjection.Bind(game, dispatcher, static view => view.Narrative, Apply);
     }
 
     public async Task MarkSeenAsync(CancellationToken cancellationToken = default)
     {
-        if (Volatile.Read(ref disposed) != 0 || isMarking)
+        if (projection.IsDisposed || isMarking)
             return;
 
         var unseen = game.Current.Narrative.Entries
@@ -56,7 +53,11 @@ public sealed partial class EnhancedJournalViewModel : ObservableObject, IDispos
             return;
 
         isMarking = true;
-        dispatcher.Post(() => Status = string.Empty);
+        if (!projection.TryPost(() => Status = string.Empty))
+        {
+            isMarking = false;
+            return;
+        }
         try
         {
             foreach (var entryId in unseen)
@@ -86,18 +87,10 @@ public sealed partial class EnhancedJournalViewModel : ObservableObject, IDispos
         }
     }
 
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
-            return;
-        subscription.Dispose();
-    }
+    public void Dispose() => projection.Dispose();
 
     private void Apply(NarrativeView narrative)
     {
-        if (Volatile.Read(ref disposed) != 0)
-            return;
-
         Entries = narrative.Entries.IsDefaultOrEmpty
             ? []
             : narrative.Entries
@@ -111,5 +104,5 @@ public sealed partial class EnhancedJournalViewModel : ObservableObject, IDispos
         HasUnseenEntries = Entries.Any(entry => entry.IsUnseen);
     }
 
-    private void SetStatus(string status) => dispatcher.Post(() => Status = status);
+    private void SetStatus(string status) => projection.TryPost(() => Status = status);
 }

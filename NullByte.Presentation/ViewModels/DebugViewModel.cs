@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Projection;
 using System.Globalization;
 
 namespace NullByte.Presentation.ViewModels;
@@ -13,8 +14,7 @@ namespace NullByte.Presentation.ViewModels;
 public sealed partial class DebugViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
-    private readonly IDisposable subscription;
-    private int disposed;
+    private readonly ViewProjection projection;
 
     public DebugViewModel(IGame game, IDispatcher dispatcher)
     {
@@ -22,8 +22,7 @@ public sealed partial class DebugViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         this.game = game;
-        subscription = game.Views.Subscribe(view => dispatcher.Post(() => Apply(view)));
-        Apply(game.Current);
+        projection = ViewProjection.Bind(game, dispatcher, static view => view, Apply);
     }
 
     [ObservableProperty]
@@ -75,30 +74,28 @@ public sealed partial class DebugViewModel : ObservableObject, IDisposable
         try
         {
             var result = await game.SendAsync(new EarnMoneyCommand(amount, "debug"), Actor.Ui);
-            if (Volatile.Read(ref disposed) != 0)
-                return;
-
-            if (result.IsSuccess)
+            projection.TryPost(() =>
             {
-                PlayerMoneyDisplay = FormatMoney(result.Value);
-                MoneyStatus = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Added {FormatMoney(amount)}. Balance: {FormatMoney(result.Value)}.");
-            }
-            else
-            {
-                MoneyStatus = result.Message ?? "Adding money was rejected.";
-            }
+                if (result.IsSuccess)
+                {
+                    PlayerMoneyDisplay = FormatMoney(result.Value);
+                    MoneyStatus = string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"Added {FormatMoney(amount)}. Balance: {FormatMoney(result.Value)}.");
+                }
+                else
+                {
+                    MoneyStatus = result.Message ?? "Adding money was rejected.";
+                }
+            });
         }
         catch (Exception exception)
         {
-            if (Volatile.Read(ref disposed) == 0)
-                MoneyStatus = exception.Message;
+            projection.TryPost(() => MoneyStatus = exception.Message);
         }
         finally
         {
-            if (Volatile.Read(ref disposed) == 0)
-                IsAddingMoney = false;
+            projection.TryPost(() => IsAddingMoney = false);
         }
     }
 
@@ -116,47 +113,38 @@ public sealed partial class DebugViewModel : ObservableObject, IDisposable
         try
         {
             var result = await game.SendAsync(new SetHackingLevelCommand(level), Actor.Ui);
-            if (Volatile.Read(ref disposed) != 0)
-                return;
-
-            if (result.IsSuccess)
+            projection.TryPost(() =>
             {
-                var updated = result.Value!;
-                PlayerHackingDisplay = FormatHackingLevel(
-                    updated.HackingLevel,
-                    updated.HackingExperience);
-                HackingLevelStatus = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Hacking level set to {updated.HackingLevel}.");
-            }
-            else
-            {
-                HackingLevelStatus = result.Message ?? "Setting hacking level was rejected.";
-            }
+                if (result.IsSuccess)
+                {
+                    var updated = result.Value!;
+                    PlayerHackingDisplay = FormatHackingLevel(
+                        updated.HackingLevel,
+                        updated.HackingExperience);
+                    HackingLevelStatus = string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"Hacking level set to {updated.HackingLevel}.");
+                }
+                else
+                {
+                    HackingLevelStatus = result.Message ?? "Setting hacking level was rejected.";
+                }
+            });
         }
         catch (Exception exception)
         {
-            if (Volatile.Read(ref disposed) == 0)
-                HackingLevelStatus = exception.Message;
+            projection.TryPost(() => HackingLevelStatus = exception.Message);
         }
         finally
         {
-            if (Volatile.Read(ref disposed) == 0)
-                IsSettingHackingLevel = false;
+            projection.TryPost(() => IsSettingHackingLevel = false);
         }
     }
 
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
-            return;
-        subscription.Dispose();
-    }
+    public void Dispose() => projection.Dispose();
 
     private void Apply(GameView view)
     {
-        if (Volatile.Read(ref disposed) != 0)
-            return;
         PlayerMoneyDisplay = FormatMoney(view.Player.Money);
         PlayerHackingDisplay = FormatHackingLevel(
             view.Player.HackingLevel,

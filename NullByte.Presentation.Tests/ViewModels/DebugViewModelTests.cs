@@ -205,6 +205,25 @@ public sealed class DebugViewModelTests
     }
 
     [Fact]
+    public async Task AddMoney_WhenDisposedWhileInFlight_DropsQueuedResult()
+    {
+        var pending = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var game = new FakeGame { SendHandler = (_, _) => pending.Task };
+        var dispatcher = new QueuedDispatcher();
+        var viewModel = new DebugViewModel(game, dispatcher);
+        var originalMoney = viewModel.PlayerMoneyDisplay;
+
+        var add = viewModel.AddMoneyCommand.ExecuteAsync(null);
+        pending.SetResult(CommandResult<decimal>.Success(250m));
+        await add;
+        viewModel.Dispose();
+        dispatcher.RunAll();
+
+        Assert.Equal(originalMoney, viewModel.PlayerMoneyDisplay);
+        Assert.Equal(string.Empty, viewModel.MoneyStatus);
+    }
+
+    [Fact]
     public void Dispose_StopsApplyingViewUpdates()
     {
         var game = new FakeGame();
