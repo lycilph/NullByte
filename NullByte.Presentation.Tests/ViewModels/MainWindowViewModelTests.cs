@@ -140,7 +140,10 @@ public sealed class MainWindowViewModelTests
             game,
             settings,
             new ImmediateDispatcher());
-        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
+        var startup = new StartupViewModel();
+        startup.Skip();
+        startup.Dismiss();
+        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
 
         viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]), interfaceSelection: selection);
 
@@ -150,6 +153,11 @@ public sealed class MainWindowViewModelTests
         Assert.NotNull(viewModel.Enhanced);
         Assert.Same(viewModel.Terminal, viewModel.Enhanced!.Workspace.Terminal);
         Assert.Same(viewModel.FocusedActivity, viewModel.Enhanced.Workspace.FocusedActivity);
+
+        viewModel.ToggleDebugPanelCommand.Execute(null);
+        var debug = viewModel.Debug;
+        Assert.NotNull(debug);
+        Assert.True(debug!.IsPanelVisible);
 
         viewModel.Terminal!.Input = "status";
         await viewModel.Terminal.SubmitCommand.ExecuteAsync(null);
@@ -168,6 +176,8 @@ public sealed class MainWindowViewModelTests
         Assert.True(viewModel.IsEnhancedShell);
         Assert.Same(terminalViewModel, viewModel.Terminal);
         Assert.Same(terminalViewModel, viewModel.Enhanced!.Workspace.Terminal);
+        Assert.Same(debug, viewModel.Debug);
+        Assert.True(viewModel.Debug!.IsPanelVisible);
         Assert.Equal("draft", viewModel.Terminal!.Input);
         Assert.Equal(lines, viewModel.Terminal.Lines);
         Assert.Equal(history, terminal.History.Entries);
@@ -182,6 +192,57 @@ public sealed class MainWindowViewModelTests
         Assert.Same(terminalViewModel, viewModel.Terminal);
         Assert.Equal("draft", viewModel.Terminal!.Input);
         Assert.Equal(lines, viewModel.Terminal.Lines);
+    }
+
+    [Fact]
+    public void ToggleDebugPanel_BeforeStartupDismisses_IsDisabledAndDoesNotOpenPanel()
+    {
+        var game = new FakeGame();
+        var startup = new StartupViewModel();
+        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
+        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
+
+        Assert.NotNull(viewModel.Debug);
+        Assert.False(viewModel.Debug!.IsPanelVisible);
+        Assert.False(viewModel.ToggleDebugPanelCommand.CanExecute(null));
+
+        viewModel.ToggleDebugPanelCommand.Execute(null);
+        Assert.False(viewModel.Debug.IsPanelVisible);
+    }
+
+    [Fact]
+    public void ToggleDebugPanel_AfterStartupDismisses_TogglesPanel()
+    {
+        var game = new FakeGame();
+        var startup = new StartupViewModel();
+        startup.Skip();
+        startup.Dismiss();
+        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
+        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
+
+        Assert.True(viewModel.ToggleDebugPanelCommand.CanExecute(null));
+        viewModel.ToggleDebugPanelCommand.Execute(null);
+        Assert.True(viewModel.Debug!.IsPanelVisible);
+        viewModel.ToggleDebugPanelCommand.Execute(null);
+        Assert.False(viewModel.Debug.IsPanelVisible);
+    }
+
+    [Fact]
+    public void StartupRestart_WhenDebugPanelOpen_HidesPanelAndDisablesToggle()
+    {
+        var game = new FakeGame();
+        var startup = new StartupViewModel();
+        startup.Skip();
+        startup.Dismiss();
+        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
+        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
+        viewModel.ToggleDebugPanelCommand.Execute(null);
+        Assert.True(viewModel.Debug!.IsPanelVisible);
+
+        startup.RestartCommand.Execute(null);
+
+        Assert.False(viewModel.Debug.IsPanelVisible);
+        Assert.False(viewModel.ToggleDebugPanelCommand.CanExecute(null));
     }
 
     [Fact]

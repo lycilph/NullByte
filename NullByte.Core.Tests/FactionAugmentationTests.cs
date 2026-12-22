@@ -8,6 +8,7 @@ using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
@@ -706,6 +707,15 @@ public sealed class FactionAugmentationTests
             BalanceConfig.Default,
             2d);
         Assert.Equal(expectedDuration, boostedHack.Value.Duration);
+
+        var targetLevel = expectedLevel + 3;
+        var setLevel = engine.ExecuteCommand(new SetHackingLevelCommand(targetLevel), Actor.Ui);
+        var setPublication = engine.Commit();
+        Assert.True(setLevel.IsSuccess);
+        Assert.Equal(targetLevel, setPublication.View.Player.HackingLevel);
+        Assert.Equal(
+            HackingFormulas.CalculateExperienceForLevel(targetLevel, BalanceConfig.Default, 2d) + 1d,
+            setPublication.View.Player.HackingExperience);
     }
 
     [Fact]

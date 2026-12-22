@@ -9,6 +9,8 @@ internal sealed partial class GameEngine
     {
         if (command.Amount <= 0m)
             return CommandResult<decimal>.Rejected("invalid-amount", "The earned amount must be positive.");
+        if (command.Amount > decimal.MaxValue - state.Player.Money)
+            return CommandResult<decimal>.Rejected("money-overflow", "The amount would exceed the maximum supported balance.");
 
         state.Player.Money += command.Amount;
         Emit(new MoneyEarned(command.Amount, state.Player.Money, command.Reason, actor));
