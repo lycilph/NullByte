@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using System.Collections.Immutable;
 
@@ -7,19 +8,26 @@ namespace NullByte.Core.Gameplay.Player;
 internal sealed class PlayerState
 {
     private readonly HashSet<string> discoveredServers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> skills = new(StringComparer.Ordinal);
 
     public PlayerState(string homeServer, string startingDirectory, double hackingExperience)
     {
         HomeServer = homeServer;
         CurrentServer = homeServer;
         CurrentDirectory = startingDirectory;
-        HackingExperience = hackingExperience;
+        foreach (var skillId in SkillIds.All)
+            skills[skillId] = 0d;
+        skills[SkillIds.Hacking] = hackingExperience;
         discoveredServers.Add(homeServer);
     }
 
     public decimal Money { get; set; }
 
-    public double HackingExperience { get; set; }
+    public double HackingExperience
+    {
+        get => GetExperience(SkillIds.Hacking);
+        set => SetExperience(SkillIds.Hacking, value);
+    }
 
     public string HomeServer { get; private set; }
 
@@ -29,12 +37,37 @@ internal sealed class PlayerState
 
     public IReadOnlyCollection<string> DiscoveredServers => discoveredServers.ToArray();
 
+    public double GetExperience(string skillId)
+    {
+        ValidateKnownSkill(skillId);
+        return skills[skillId];
+    }
+
+    public void AddExperience(string skillId, double amount)
+    {
+        ValidateKnownSkill(skillId);
+        if (!double.IsFinite(amount) || amount < 0d)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Skill experience must be finite and non-negative.");
+        skills[skillId] += amount;
+    }
+
+    public void SetExperience(string skillId, double amount)
+    {
+        ValidateKnownSkill(skillId);
+        if (!double.IsFinite(amount) || amount < 0d)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Skill experience must be finite and non-negative.");
+        skills[skillId] = amount;
+    }
+
+    public int GetLevel(string skillId, BalanceConfig balance, double skillMultiplier = 1d) =>
+        SkillRules.CalculateLevel(GetExperience(skillId), balance, skillMultiplier);
+
+    public int GetHackingLevel(BalanceConfig balance, double skillMultiplier = 1d) =>
+        GetLevel(SkillIds.Hacking, balance, skillMultiplier);
+
     public bool HasDiscovered(string hostname) => discoveredServers.Contains(hostname);
 
     public bool Discover(string hostname) => discoveredServers.Add(hostname);
-
-    public int GetHackingLevel(BalanceConfig balance, double skillMultiplier = 1d) =>
-        HackingFormulas.CalculateLevel(HackingExperience, balance, skillMultiplier);
 
     internal static void ValidateSnapshot(SnapshotPlayer? player, SnapshotValidationContext context)
     {
@@ -43,8 +76,20 @@ internal sealed class PlayerState
 
         if (player.Money < 0m)
             throw new ArgumentException("Saved player money cannot be negative.");
-        if (!double.IsFinite(player.HackingExperience) || player.HackingExperience < 0d)
-            throw new ArgumentException("Saved hacking experience must be finite and non-negative.");
+        if (player.Skills is null)
+            throw new ArgumentException("Save snapshot is missing skill state.");
+        foreach (var skillId in player.Skills.Keys)
+        {
+            if (!SkillIds.IsKnown(skillId))
+                throw new ArgumentException($"Save snapshot references unknown skill '{skillId}'.");
+        }
+        foreach (var skillId in SkillIds.All)
+        {
+            if (!player.Skills.TryGetValue(skillId, out var experience))
+                throw new ArgumentException($"Save snapshot is missing skill '{skillId}'.");
+            if (!double.IsFinite(experience) || experience < 0d)
+                throw new ArgumentException($"Saved {SkillIds.GetDisplayName(skillId)} experience must be finite and non-negative.");
+        }
         if (!context.TryGetServerDefinition(player.HomeServer, out _) ||
             !string.Equals(player.HomeServer, context.Setup.HomeHostname, StringComparison.OrdinalIgnoreCase))
         {
@@ -86,7 +131,7 @@ internal sealed class PlayerState
 
     public SnapshotPlayer Capture() => new(
         Money,
-        HackingExperience,
+        skills.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
         HomeServer,
         CurrentServer,
         CurrentDirectory,
@@ -99,12 +144,19 @@ internal sealed class PlayerState
         ArgumentNullException.ThrowIfNull(snapshot);
 
         Money = snapshot.Money;
-        HackingExperience = snapshot.HackingExperience;
+        foreach (var skillId in SkillIds.All)
+            skills[skillId] = snapshot.Skills.GetValueOrDefault(skillId);
         HomeServer = snapshot.HomeServer;
         CurrentServer = snapshot.CurrentServer;
         CurrentDirectory = snapshot.CurrentDirectory;
         discoveredServers.Clear();
         foreach (var hostname in snapshot.DiscoveredServers)
             discoveredServers.Add(hostname);
+    }
+
+    private static void ValidateKnownSkill(string skillId)
+    {
+        if (!SkillIds.IsKnown(skillId))
+            throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.");
     }
 }

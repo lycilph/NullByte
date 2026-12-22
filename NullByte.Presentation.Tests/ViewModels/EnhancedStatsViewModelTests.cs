@@ -14,18 +14,23 @@ public sealed class EnhancedStatsViewModelTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
-    private static StudyCatalogView Catalog() => new(
+    private static ActivityCatalogView Catalog() => new(
         [
-            new StudyFacilityView("rothman-university", "Rothman University", 1d, 1m)
+            new FacilityView("rothman-university", "Rothman University", 1d, 1m)
         ],
         [
-            new StudyCourseView(
+            new CourseView(
                 "algorithms",
                 "Algorithms",
                 40m,
                 [],
-                [new StudyOfferView("rothman-university", 40m, 2d)])
-        ]);
+                [new CourseOfferView(
+                    "rothman-university",
+                    40m,
+                    System.Collections.Immutable.ImmutableDictionary<string, double>.Empty.Add("hacking", 2d))])
+        ],
+        [],
+        []);
 
     [Fact]
     public void Views_UpdateMoneyServersHackingAndExposeSharedActivityPresenter()
@@ -33,7 +38,7 @@ public sealed class EnhancedStatsViewModelTests
         var game = new FakeGame();
         game.QueryHandler = query => query switch
         {
-            GetStudyCatalogQuery => Catalog(),
+            GetActivityCatalogQuery => Catalog(),
             _ => null
         };
         var player = new PlayerView(1234.5m, "n00dles", "home", "scripts", 3, 12.5d, 10d, 20d, 3);
@@ -44,7 +49,7 @@ public sealed class EnhancedStatsViewModelTests
             ActivityMode.Background,
             TimeSpan.FromSeconds(65),
             12.5m,
-            3.25d);
+            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d));
         game.Publish(FakeGame.CreateView(player: player, activity: activity));
         var dispatcher = new ImmediateDispatcher();
         using var activityPresenter = new ActivityPresenter(game, dispatcher);

@@ -156,8 +156,8 @@ public sealed class FactionAugmentationTests
     public void JoinFactionCommand_EnemyMembership_IsRejectedWithoutMutation()
     {
         var content = FactionContentWith(
-            new FactionDefinition("alpha", "Alpha", "Alpha faction.", new FactionRequirements(), ["beta"], [FactionWorkKind.Hacking]),
-            new FactionDefinition("beta", "Beta", "Beta faction.", new FactionRequirements(), ["alpha"], [FactionWorkKind.Hacking]));
+            new FactionDefinition("alpha", "Alpha", "Alpha faction.", TestContent.Requirements(), ["beta"], [FactionWorkKind.Hacking]),
+            new FactionDefinition("beta", "Beta", "Beta faction.", TestContent.Requirements(), ["alpha"], [FactionWorkKind.Hacking]));
         var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
         ExecuteSuccess(engine, new JoinFactionCommand("alpha"), Actor.Terminal);
         engine.Commit();
@@ -205,7 +205,7 @@ public sealed class FactionAugmentationTests
         Assert.Equal(ActivityMode.Focused, activity.Mode);
         Assert.Equal(TimeSpan.Zero, activity.Elapsed);
         Assert.Equal(0d, activity.FactionReputationGained);
-        Assert.Equal(0d, activity.HackingExperienceGained);
+        Assert.Equal(0d, activity.ExperienceGained.GetValueOrDefault("hacking"));
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class FactionAugmentationTests
         Assert.Equal(0.05d, publication.View.Player.HackingExperience, 8);
         Assert.NotNull(publication.View.Activity);
         Assert.Equal(TimeSpan.FromMilliseconds(50), publication.View.Activity.Elapsed);
-        Assert.Equal(0.05d, publication.View.Activity.HackingExperienceGained, 8);
+        Assert.Equal(0.05d, publication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 8);
         Assert.Equal(expectedReputation, publication.View.Activity.FactionReputationGained, 10);
         Assert.Equal(0m, publication.View.Player.Money);
         var view = engine.ExecuteQuery(new GetFactionsQuery());
@@ -379,7 +379,7 @@ public sealed class FactionAugmentationTests
         {
             Factions =
             [
-                new FactionDefinition("lab", "Lab", "Test lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking])
+                new FactionDefinition("lab", "Lab", "Test lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
             ],
             Augmentations =
             [
@@ -432,7 +432,7 @@ public sealed class FactionAugmentationTests
         {
             Factions =
             [
-                new FactionDefinition("lab", "Lab", "Test lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking])
+                new FactionDefinition("lab", "Lab", "Test lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
             ],
             Augmentations =
             [
@@ -655,7 +655,7 @@ public sealed class FactionAugmentationTests
         {
             Factions =
             [
-                new FactionDefinition("lab", "Lab", "Test lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking])
+                new FactionDefinition("lab", "Lab", "Test lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
             ],
             Augmentations =
             [
@@ -667,13 +667,13 @@ public sealed class FactionAugmentationTests
                         (AugmentationModifier.HackingSpeed, 2d)),
                     Repeatable: false)
             ],
-            StudyFacilities =
+            Facilities =
             [
-                new StudyFacilityDefinition("school", "School", 1d, 1m)
+                new FacilityDefinition("school", "School", 1d, 1m)
             ],
-            StudyCourses =
+            Courses =
             [
-                new StudyCourseDefinition("course", "Course", 0m, 1d)
+                new CourseDefinition("course", "Course", 0m, TestContent.HackingRates(1d))
             ]
         };
         var startingExperience = HackingFormulas.CalculateExperienceForLevel(5, TestBalance.Default);
@@ -701,8 +701,8 @@ public sealed class FactionAugmentationTests
         var expectedLevel = HackingFormulas.CalculateLevel(startingExperience, TestBalance.Default, 2d);
         Assert.Equal(expectedLevel, publication.View.Player.HackingLevel);
         Assert.True(publication.View.Player.HackingLevel > 5);
-        var study = engine.ExecuteQuery(new GetStudyCatalogQuery());
-        Assert.Equal(2d, Assert.Single(Assert.Single(study.Courses).Offers).HackingExperiencePerSecond, 6);
+        var study = engine.ExecuteQuery(new GetActivityCatalogQuery());
+        Assert.Equal(2d, Assert.Single(Assert.Single(study.Courses).Offers).ExperiencePerSecond.GetValueOrDefault("hacking"), 6);
 
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
@@ -857,8 +857,8 @@ public sealed class FactionAugmentationTests
             {
                 Factions =
                 [
-                    new FactionDefinition("lab", "Lab", "Lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking]),
-                    new FactionDefinition("LAB", "Lab 2", "Lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking])
+                    new FactionDefinition("lab", "Lab", "Lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking]),
+                    new FactionDefinition("LAB", "Lab 2", "Lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
                 ]
             }
         }));
@@ -868,7 +868,7 @@ public sealed class FactionAugmentationTests
             {
                 Factions =
                 [
-                    new FactionDefinition("lab", "Lab", "Lab.", new FactionRequirements(), ["missing"], [FactionWorkKind.Hacking])
+                    new FactionDefinition("lab", "Lab", "Lab.", TestContent.Requirements(), ["missing"], [FactionWorkKind.Hacking])
                 ]
             }
         }));
@@ -878,7 +878,7 @@ public sealed class FactionAugmentationTests
             {
                 Factions =
                 [
-                    new FactionDefinition("lab", "Lab", "Lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking])
+                    new FactionDefinition("lab", "Lab", "Lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
                 ],
                 Augmentations =
                 [
@@ -892,7 +892,7 @@ public sealed class FactionAugmentationTests
             {
                 Factions =
                 [
-                    new FactionDefinition("lab", "Lab", "Lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking])
+                    new FactionDefinition("lab", "Lab", "Lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
                 ],
                 Augmentations =
                 [
@@ -906,7 +906,7 @@ public sealed class FactionAugmentationTests
             {
                 Factions =
                 [
-                    new FactionDefinition("lab", "Lab", "Lab.", new FactionRequirements(), [], [FactionWorkKind.Hacking])
+                    new FactionDefinition("lab", "Lab", "Lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
                 ],
                 Augmentations =
                 [

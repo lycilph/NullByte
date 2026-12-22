@@ -50,14 +50,14 @@ public sealed class RunResetTests
                     "lab",
                     "Lab",
                     "Lab.",
-                    new FactionRequirements(),
+                    TestContent.Requirements(),
                     [],
                     [FactionWorkKind.Hacking]),
                 new FactionDefinition(
                     "veterans",
                     "Veterans",
                     "Veterans.",
-                    new FactionRequirements(InstalledAugmentations: 1),
+                    TestContent.Requirements(installed: 1),
                     [],
                     [FactionWorkKind.Hacking])
             ],

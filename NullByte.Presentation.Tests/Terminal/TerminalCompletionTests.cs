@@ -153,7 +153,7 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Equal(["algorithms", "computer-science"], await CandidatesAsync(host, "study"));
+        Assert.Equal(["algorithms", "computer-science", "management"], await CandidatesAsync(host, "study"));
         Assert.Equal(
             ["rothman-university", "summit-university"],
             await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["algorithms"]));
@@ -183,6 +183,26 @@ public sealed class TerminalCompletionTests
 
         Assert.Empty(await CandidatesAsync(host, "study"));
         Assert.Empty(await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["algorithms"]));
+    }
+
+    [Fact]
+    public async Task ArgumentCompletion_CompanyAndCrime_ReturnCatalogCandidates()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        Assert.Equal(["apply", "work"], await CandidatesAsync(host, "company"));
+        Assert.Equal(
+            ["omnitech"],
+            await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["apply"]));
+        Assert.Empty(await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["work"]));
+        Assert.True((await host.Game.SendAsync(
+            new NullByte.Core.Gameplay.Companies.ApplyForCompanyCommand("omnitech"),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        Assert.Equal(
+            ["omnitech"],
+            await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["work"]));
+        Assert.Equal(["mug"], await CandidatesAsync(host, "crime"));
     }
 
     [Fact]

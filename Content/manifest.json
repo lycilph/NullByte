@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "narrative": "narrative.json",
-  "study": "study.json",
+  "activities": "activities.json",
   "factions": "factions.json",
   "augmentations": "augmentations.json",
   "hardware": "hardware.json",

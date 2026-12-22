@@ -1,0 +1,102 @@
+{
+  "facilities": [
+    {
+      "id": "rothman-university",
+      "name": "Rothman University",
+      "experienceMultiplier": 1.0,
+      "costMultiplier": 1.0
+    },
+    {
+      "id": "summit-university",
+      "name": "Summit University",
+      "experienceMultiplier": 2.0,
+      "costMultiplier": 3.0
+    }
+  ],
+  "courses": [
+    {
+      "id": "computer-science",
+      "name": "Computer Science",
+      "costPerSecond": 0.0,
+      "experiencePerSecond": { "hacking": 0.5 },
+      "allowedFacilityIds": ["rothman-university"]
+    },
+    {
+      "id": "algorithms",
+      "name": "Algorithms",
+      "costPerSecond": 40.0,
+      "experiencePerSecond": { "hacking": 2.0 },
+      "allowedFacilityIds": []
+    },
+    {
+      "id": "management",
+      "name": "Management",
+      "costPerSecond": 20.0,
+      "experiencePerSecond": { "charisma": 1.5 },
+      "allowedFacilityIds": []
+    }
+  ],
+  "companies": [
+    {
+      "id": "omnitech",
+      "name": "Omnitech Solutions",
+      "description": "A mid-sized systems contractor that hires careful operators for dull, sensitive work.",
+      "ranks": [
+        {
+          "id": "intern",
+          "name": "Intern",
+          "salaryPerSecond": 20.0,
+          "reputationPerSecond": 5.0,
+          "experiencePerSecond": { "hacking": 2.0, "charisma": 4.0 },
+          "requirements": {
+            "skills": {},
+            "money": 0.0,
+            "installedAugmentations": 0,
+            "companyId": "",
+            "companyReputation": 0.0
+          }
+        },
+        {
+          "id": "analyst",
+          "name": "Analyst",
+          "salaryPerSecond": 45.0,
+          "reputationPerSecond": 8.0,
+          "experiencePerSecond": { "hacking": 3.0, "charisma": 8.0 },
+          "requirements": {
+            "skills": { "charisma": 2 },
+            "money": 0.0,
+            "installedAugmentations": 0,
+            "companyId": "",
+            "companyReputation": 0.0
+          }
+        },
+        {
+          "id": "senior-analyst",
+          "name": "Senior Analyst",
+          "salaryPerSecond": 90.0,
+          "reputationPerSecond": 12.0,
+          "experiencePerSecond": { "hacking": 4.0, "charisma": 12.0 },
+          "requirements": {
+            "skills": { "charisma": 4 },
+            "money": 0.0,
+            "installedAugmentations": 0,
+            "companyId": "omnitech",
+            "companyReputation": 20.0
+          }
+        }
+      ]
+    }
+  ],
+  "crimes": [
+    {
+      "id": "mug",
+      "name": "Mug",
+      "description": "Jump a passerby in a quiet alley and take what they are carrying. Quick, risky and louder than it looks.",
+      "durationSeconds": 1.0,
+      "successChance": 0.6,
+      "moneyReward": 150.0,
+      "successExperience": { "hacking": 6.0, "charisma": 3.0 },
+      "failureExperience": { "hacking": 1.5, "charisma": 0.75 }
+    }
+  ]
+}

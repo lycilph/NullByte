@@ -1,8 +1,10 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Skills;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal;
@@ -18,16 +20,19 @@ public static class TerminalFormat
     public static TerminalEntry? Notification(GameEvent gameEvent) => gameEvent switch
     {
         SkillLevelGained skill => new TerminalEntry(
-            $"Hacking level increased to {skill.NewLevel}.",
+            $"{SkillIds.GetDisplayName(skill.Skill)} level increased to {skill.NewLevel}.",
             TerminalEntryKind.System),
         NarrativeEntryAdded narrative => new TerminalEntry(
             $"Narrative: {narrative.Text}",
             TerminalEntryKind.System),
         ActivityStopped { Reason: ActivityStopReason.InsufficientFunds } => new TerminalEntry(
-            "Study stopped: insufficient funds.",
+            "Activity stopped: insufficient funds.",
             TerminalEntryKind.System),
         FactionInvited invited => new TerminalEntry(
             $"Faction invitation received: {invited.FactionId}.",
+            TerminalEntryKind.System),
+        CompanyPromoted promoted => new TerminalEntry(
+            $"Promoted to {promoted.NewRankId} at {promoted.CompanyId}.",
             TerminalEntryKind.System),
         _ => null
     };

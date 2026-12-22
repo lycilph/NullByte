@@ -55,8 +55,8 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 5", json, StringComparison.Ordinal);
-        Assert.Contains("\"hackingExperience\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 6", json, StringComparison.Ordinal);
+        Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
         Assert.Equal(141m, original.Current.Player.Money);
@@ -109,13 +109,13 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             [
                 "version", "clock", "randomState", "player", "servers", "files", "directories",
-                "activity", "factions", "augmentations", "hardware", "progression"
+                "activity", "companies", "factions", "augmentations", "hardware", "progression"
             ],
             root.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.Equal(["elapsed", "speed", "isPaused"], PropertyNames(root.GetProperty("clock")));
         Assert.Equal(
             [
-                "money", "hackingExperience", "homeServer", "currentServer", "currentDirectory",
+                "money", "skills", "homeServer", "currentServer", "currentDirectory",
                 "discoveredServers"
             ],
             PropertyNames(root.GetProperty("player")));
@@ -125,9 +125,14 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             [
                 "kind", "courseId", "facilityId", "mode", "elapsed", "moneySpent",
-                "hackingExperienceGained", "factionId", "workKind", "factionReputationGained"
+                "experienceGained", "factionId", "workKind", "factionReputationGained",
+                "companyId", "rankId", "crimeId", "moneyEarned", "companyReputationGained"
             ],
             PropertyNames(root.GetProperty("activity")));
+        Assert.Equal(["companies"], PropertyNames(root.GetProperty("companies")));
+        Assert.Equal(
+            ["id", "reputation", "isEmployed", "rankId"],
+            PropertyNames(root.GetProperty("companies").GetProperty("companies")[0]));
         Assert.Equal(["factions"], PropertyNames(root.GetProperty("factions")));
         Assert.Equal(
             ["id", "isInvited", "isJoined", "reputation", "favor"],
@@ -336,7 +341,7 @@ public sealed class SaveGameServiceTests
         Assert.Equal(expected.Clock, actual.Clock);
         Assert.Equal(expected.RandomState, actual.RandomState);
         Assert.Equal(expected.Player.Money, actual.Player.Money);
-        Assert.Equal(expected.Player.HackingExperience, actual.Player.HackingExperience);
+        Assert.Equal(expected.Player.Skills.GetValueOrDefault("hacking"), actual.Player.Skills.GetValueOrDefault("hacking"));
         Assert.Equal(expected.Player.HomeServer, actual.Player.HomeServer);
         Assert.Equal(expected.Player.CurrentServer, actual.Player.CurrentServer);
         Assert.Equal(expected.Player.CurrentDirectory, actual.Player.CurrentDirectory);

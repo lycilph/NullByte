@@ -17,7 +17,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 {
     private readonly IGame game;
     private ViewProjection? projection;
-    private (ActivityKind Kind, string PrimaryId, string SecondaryId, FactionWorkKind WorkKind)? signature;
+    private (ActivityKind Kind, string PrimaryId, string SecondaryId)? signature;
     private int lookupVersion;
 
     public ActivityPresenter(IGame game, IDispatcher dispatcher)
@@ -145,37 +145,61 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         Heading = ActivityDisplay.Heading(activity.Kind);
         Details = ActivityDisplay.Details(activity);
 
-        var current = activity.Kind == ActivityKind.FactionWork
-            ? (activity.Kind, activity.FactionId, string.Empty, activity.WorkKind)
-            : (activity.Kind, activity.CourseId, activity.FacilityId, activity.WorkKind);
+        var current = activity.Kind switch
+        {
+            ActivityKind.FactionWork => (activity.Kind, activity.FactionId, string.Empty),
+            ActivityKind.CompanyWork => (activity.Kind, activity.CompanyId, activity.RankId),
+            ActivityKind.Crime => (activity.Kind, activity.CrimeId, string.Empty),
+            _ => (activity.Kind, activity.CourseId, activity.FacilityId)
+        };
         if (signature == current)
             return;
 
         signature = current;
         Status = string.Empty;
-        if (activity.Kind == ActivityKind.FactionWork)
+        switch (activity.Kind)
         {
-            ActivityLabel = ActivityDisplay.FactionWorkLabel(activity.FactionId);
-            if (projection is not null)
-                StartNameLookup(activity);
-            return;
+            case ActivityKind.FactionWork:
+                ActivityLabel = ActivityDisplay.FactionWorkLabel(activity.FactionId);
+                if (projection is not null)
+                    StartNameLookup(activity);
+                return;
+            case ActivityKind.CompanyWork:
+                ActivityLabel = ActivityDisplay.CompanyWorkLabel(activity.RankId, activity.CompanyId);
+                if (projection is not null)
+                    StartNameLookup(activity);
+                return;
+            case ActivityKind.Crime:
+                ActivityLabel = ActivityDisplay.CrimeLabel(activity.CrimeId);
+                if (projection is not null)
+                    StartNameLookup(activity);
+                return;
+            default:
+                ActivityLabel = ActivityDisplay.StudyLabel(activity.CourseId, activity.FacilityId);
+                if (projection is not null)
+                    StartNameLookup(activity);
+                return;
         }
-
-        ActivityLabel = ActivityDisplay.StudyLabel(activity.CourseId, activity.FacilityId);
-        if (projection is not null)
-            StartNameLookup(activity);
     }
 
     private void StartNameLookup(ActivityView activity)
     {
         var generation = ++lookupVersion;
-        if (activity.Kind == ActivityKind.FactionWork)
+        switch (activity.Kind)
         {
-            _ = ResolveFactionNameAsync(activity.FactionId, generation);
-            return;
+            case ActivityKind.FactionWork:
+                _ = ResolveFactionNameAsync(activity.FactionId, generation);
+                return;
+            case ActivityKind.CompanyWork:
+                _ = ResolveCompanyNamesAsync(activity.CompanyId, activity.RankId, generation);
+                return;
+            case ActivityKind.Crime:
+                _ = ResolveCrimeNameAsync(activity.CrimeId, generation);
+                return;
+            default:
+                _ = ResolveStudyNamesAsync(activity.CourseId, activity.FacilityId, generation);
+                return;
         }
-
-        _ = ResolveStudyNamesAsync(activity.CourseId, activity.FacilityId, generation);
     }
 
     private async Task ResolveStudyNamesAsync(string courseId, string facilityId, int generation)
@@ -217,6 +241,48 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         catch (Exception)
         {
             // The faction ID remains as a fallback label when catalog lookup is unavailable.
+        }
+    }
+
+    private async Task ResolveCompanyNamesAsync(string companyId, string rankId, int generation)
+    {
+        try
+        {
+            var names = await ActivityDisplay
+                .ResolveCompanyNamesAsync(game, companyId, rankId, CancellationToken.None)
+                .ConfigureAwait(false);
+            projection?.TryPost(() =>
+            {
+                if (generation != lookupVersion)
+                    return;
+
+                ActivityLabel = ActivityDisplay.CompanyWorkLabel(names.RankName, names.CompanyName);
+            });
+        }
+        catch (Exception)
+        {
+            // The IDs remain as fallback labels when catalog lookup is unavailable.
+        }
+    }
+
+    private async Task ResolveCrimeNameAsync(string crimeId, int generation)
+    {
+        try
+        {
+            var crimeName = await ActivityDisplay
+                .ResolveCrimeNameAsync(game, crimeId, CancellationToken.None)
+                .ConfigureAwait(false);
+            projection?.TryPost(() =>
+            {
+                if (generation != lookupVersion)
+                    return;
+
+                ActivityLabel = ActivityDisplay.CrimeLabel(crimeName);
+            });
+        }
+        catch (Exception)
+        {
+            // The crime ID remains as a fallback label when catalog lookup is unavailable.
         }
     }
 }

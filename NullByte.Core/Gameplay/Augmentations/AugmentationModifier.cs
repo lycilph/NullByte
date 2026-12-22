@@ -7,5 +7,7 @@ public enum AugmentationModifier
     HackingChance,
     HackingSpeed,
     HackingMoney,
-    FactionReputation
+    FactionReputation,
+    CharismaSkill,
+    CharismaExperience
 }

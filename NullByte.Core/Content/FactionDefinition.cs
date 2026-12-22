@@ -7,6 +7,6 @@ public sealed record FactionDefinition(
     string Id,
     string Name,
     string Description,
-    FactionRequirements Requirements,
+    ProgressionRequirements Requirements,
     ImmutableArray<string> Enemies,
     ImmutableArray<FactionWorkKind> WorkKinds);

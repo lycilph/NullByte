@@ -18,7 +18,7 @@ public sealed class StudyFacilityCompletionProvider : ITerminalCompletionProvide
         try
         {
             var catalog = await context.Game
-                .QueryAsync(new GetStudyCatalogQuery(), cancellationToken)
+                .QueryAsync(new GetActivityCatalogQuery(), cancellationToken)
                 .ConfigureAwait(false);
             var courseInput = request.PrecedingArguments[0];
             var course = catalog.Courses.FirstOrDefault(candidate =>

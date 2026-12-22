@@ -2,6 +2,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
@@ -9,6 +10,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Runtime;
@@ -30,6 +32,7 @@ internal sealed class GameState
             Files.CreateDirectory(setup.HomeHostname, setup.StartingDirectory);
         Operations = new OperationsState();
         Activities = new ActivityState();
+        Companies = new CompanyState();
         Factions = new FactionState();
         Augmentations = new AugmentationState();
         Hardware = new HardwareState();
@@ -56,6 +59,8 @@ internal sealed class GameState
         Operations = new OperationsState();
         Activities = new ActivityState();
         Activities.Restore(snapshot.Activity);
+        Companies = new CompanyState();
+        Companies.Restore(snapshot.Companies);
         Factions = new FactionState();
         Factions.Restore(snapshot.Factions);
         Augmentations = new AugmentationState();
@@ -83,6 +88,8 @@ internal sealed class GameState
 
     public ActivityState Activities { get; }
 
+    public CompanyState Companies { get; }
+
     public FactionState Factions { get; }
 
     public AugmentationState Augmentations { get; }
@@ -100,8 +107,13 @@ internal sealed class GameState
     public AugmentationModifiers GetAugmentationModifiers() =>
         AugmentationModifiers.Calculate(Content, Augmentations);
 
-    public int GetHackingLevel() =>
-        Player.GetHackingLevel(Balance, GetAugmentationModifiers().Get(AugmentationModifier.HackingSkill));
+    public int GetSkillLevel(string skillId) =>
+        GetSkillLevel(skillId, GetAugmentationModifiers());
+
+    public int GetSkillLevel(string skillId, AugmentationModifiers modifiers) =>
+        SkillRules.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, modifiers);
+
+    public int GetHackingLevel() => GetSkillLevel(SkillIds.Hacking);
 
     public GameSnapshot CaptureSnapshot(TimeSpan elapsed) => new()
     {
@@ -113,6 +125,7 @@ internal sealed class GameState
         Files = Files.CaptureFiles(),
         Directories = Files.CaptureDirectories(),
         Activity = Activities.Capture(),
+        Companies = Companies.Capture(Content),
         Factions = Factions.Capture(Content),
         Augmentations = Augmentations.Capture(),
         Hardware = Hardware.Capture(),

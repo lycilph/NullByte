@@ -35,7 +35,44 @@ public sealed record PlayerView(
     double HackingExperience,
     double HackingLevelStartExperience = 0d,
     double HackingExperienceForNextLevel = 0d,
-    int DiscoveredServerCount = 0);
+    int DiscoveredServerCount = 0,
+    ImmutableArray<SkillView> Skills = default)
+{
+    public bool Equals(PlayerView? other) =>
+        other is not null &&
+        Money == other.Money &&
+        CurrentServer == other.CurrentServer &&
+        HomeServer == other.HomeServer &&
+        CurrentDirectory == other.CurrentDirectory &&
+        HackingLevel == other.HackingLevel &&
+        HackingExperience.Equals(other.HackingExperience) &&
+        HackingLevelStartExperience.Equals(other.HackingLevelStartExperience) &&
+        HackingExperienceForNextLevel.Equals(other.HackingExperienceForNextLevel) &&
+        DiscoveredServerCount == other.DiscoveredServerCount &&
+        Skills.SequenceEqual(other.Skills);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Money);
+        hash.Add(CurrentServer);
+        hash.Add(HomeServer);
+        hash.Add(CurrentDirectory);
+        hash.Add(HackingLevel);
+        hash.Add(HackingExperience);
+        hash.Add(HackingLevelStartExperience);
+        hash.Add(HackingExperienceForNextLevel);
+        hash.Add(DiscoveredServerCount);
+        return hash.ToHashCode();
+    }
+}
+
+public sealed record SkillView(
+    string Id,
+    int Level,
+    double Experience,
+    double LevelStartExperience,
+    double ExperienceForNextLevel);
 
 public sealed record OperationsView(ImmutableArray<OperationView> Active);
 
@@ -56,7 +93,48 @@ public sealed record ActivityView(
     ActivityMode Mode,
     TimeSpan Elapsed,
     decimal MoneySpent,
-    double HackingExperienceGained,
+    ImmutableDictionary<string, double> ExperienceGained,
     string FactionId = "",
     FactionWorkKind WorkKind = FactionWorkKind.Hacking,
-    double FactionReputationGained = 0d);
+    double FactionReputationGained = 0d,
+    string CompanyId = "",
+    string RankId = "",
+    string CrimeId = "",
+    decimal MoneyEarned = 0m,
+    double CompanyReputationGained = 0d)
+{
+    public bool Equals(ActivityView? other) =>
+        other is not null &&
+        Kind == other.Kind &&
+        CourseId == other.CourseId &&
+        FacilityId == other.FacilityId &&
+        Mode == other.Mode &&
+        Elapsed == other.Elapsed &&
+        MoneySpent == other.MoneySpent &&
+        ExperienceGained.Count == other.ExperienceGained.Count &&
+        ExperienceGained.All(pair =>
+            other.ExperienceGained.TryGetValue(pair.Key, out var value) && value.Equals(pair.Value)) &&
+        FactionId == other.FactionId &&
+        WorkKind == other.WorkKind &&
+        FactionReputationGained.Equals(other.FactionReputationGained) &&
+        CompanyId == other.CompanyId &&
+        RankId == other.RankId &&
+        CrimeId == other.CrimeId &&
+        MoneyEarned == other.MoneyEarned &&
+        CompanyReputationGained.Equals(other.CompanyReputationGained);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Kind);
+        hash.Add(CourseId);
+        hash.Add(FacilityId);
+        hash.Add(Mode);
+        hash.Add(Elapsed);
+        hash.Add(MoneySpent);
+        hash.Add(FactionId);
+        hash.Add(WorkKind);
+        hash.Add(FactionReputationGained);
+        return hash.ToHashCode();
+    }
+}

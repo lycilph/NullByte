@@ -3,12 +3,35 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Infrastructure;
 
 internal static class TestContent
 {
+    public static ImmutableDictionary<string, double> HackingRates(double rate) =>
+        ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, rate);
+
+    public static ImmutableDictionary<string, double> CharismaRates(double rate) =>
+        ImmutableDictionary<string, double>.Empty.Add(SkillIds.Charisma, rate);
+
+    public static ProgressionRequirements Requirements(
+        int hacking = 0,
+        decimal money = 0m,
+        int installed = 0,
+        int charisma = 0,
+        string companyId = "",
+        double companyReputation = 0d)
+    {
+        var skills = ImmutableDictionary<string, int>.Empty;
+        if (hacking > 0)
+            skills = skills.Add(SkillIds.Hacking, hacking);
+        if (charisma > 0)
+            skills = skills.Add(SkillIds.Charisma, charisma);
+        return new ProgressionRequirements(skills, money, installed, companyId, companyReputation);
+    }
+
     public static GameContent Starter { get; } = new()
     {
         NarrativeEntries =
@@ -26,24 +49,81 @@ internal static class TestContent
                 GameContent.HardwarePurchasedEntryId,
                 "With the new hardware, you can now change the UI interface with <interface>.")
         ],
-        StudyFacilities =
+        Facilities =
         [
-            new StudyFacilityDefinition("rothman-university", "Rothman University", 1d, 1m),
-            new StudyFacilityDefinition("summit-university", "Summit University", 2d, 3m)
+            new FacilityDefinition("rothman-university", "Rothman University", 1d, 1m),
+            new FacilityDefinition("summit-university", "Summit University", 2d, 3m)
         ],
-        StudyCourses =
+        Courses =
         [
-            new StudyCourseDefinition(
+            new CourseDefinition(
                 "computer-science",
                 "Computer Science",
                 0m,
-                0.5d,
+                ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, 0.5d),
                 ["rothman-university"]),
-            new StudyCourseDefinition(
+            new CourseDefinition(
                 "algorithms",
                 "Algorithms",
                 40m,
-                2d)
+                ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, 2d)),
+            new CourseDefinition(
+                "management",
+                "Management",
+                20m,
+                ImmutableDictionary<string, double>.Empty.Add(SkillIds.Charisma, 1.5d))
+        ],
+        Companies =
+        [
+            new CompanyDefinition(
+                GameContent.OmnitechCompanyId,
+                "Omnitech Solutions",
+                "A mid-sized systems contractor that hires careful operators for dull, sensitive work.",
+                [
+                    new CompanyRankDefinition(
+                        "intern",
+                        "Intern",
+                        20m,
+                        5d,
+                        ImmutableDictionary<string, double>.Empty
+                            .Add(SkillIds.Hacking, 2d)
+                            .Add(SkillIds.Charisma, 4d),
+                        Requirements()),
+                    new CompanyRankDefinition(
+                        "analyst",
+                        "Analyst",
+                        45m,
+                        8d,
+                        ImmutableDictionary<string, double>.Empty
+                            .Add(SkillIds.Hacking, 3d)
+                            .Add(SkillIds.Charisma, 8d),
+                        Requirements(charisma: 2)),
+                    new CompanyRankDefinition(
+                        "senior-analyst",
+                        "Senior Analyst",
+                        90m,
+                        12d,
+                        ImmutableDictionary<string, double>.Empty
+                            .Add(SkillIds.Hacking, 4d)
+                            .Add(SkillIds.Charisma, 12d),
+                        Requirements(charisma: 4, companyId: GameContent.OmnitechCompanyId, companyReputation: 20d))
+                ])
+        ],
+        Crimes =
+        [
+            new CrimeDefinition(
+                GameContent.MugCrimeId,
+                "Mug",
+                "Jump a passerby in a quiet alley and take what they are carrying.",
+                TimeSpan.FromSeconds(1),
+                0.6d,
+                150m,
+                ImmutableDictionary<string, double>.Empty
+                    .Add(SkillIds.Hacking, 6d)
+                    .Add(SkillIds.Charisma, 3d),
+                ImmutableDictionary<string, double>.Empty
+                    .Add(SkillIds.Hacking, 1.5d)
+                    .Add(SkillIds.Charisma, 0.75d))
         ],
         Factions =
         [
@@ -51,42 +131,42 @@ internal static class TestContent
                 GameContent.TestLabFactionId,
                 "Test Lab",
                 "A small research collective that welcomes new operators and provides a place to test faction work and augmentations.",
-                new FactionRequirements(),
+                Requirements(),
                 [],
                 [FactionWorkKind.Hacking]),
             new FactionDefinition(
                 GameContent.GhostlineFactionId,
                 "Ghostline",
                 "A loose network of runtimes that trade in access. It admires anyone who gets into a host unseen.",
-                new FactionRequirements(HackingLevel: 3, Money: 5_000m),
+                Requirements(hacking: 3, money: 5_000m),
                 [],
                 [FactionWorkKind.Hacking]),
             new FactionDefinition(
                 GameContent.NightwatchFactionId,
                 "Nightwatch",
                 "Former network auditors who watch the watchers. They take an interest in capable operators.",
-                new FactionRequirements(HackingLevel: 5, Money: 25_000m),
+                Requirements(hacking: 5, money: 25_000m),
                 [GameContent.RedlineFactionId],
                 [FactionWorkKind.Hacking]),
             new FactionDefinition(
                 GameContent.RedlineFactionId,
                 "Redline",
                 "Couriers, breakers and bodyguards. They deal in people who can take a hit and be gone before the alarm.",
-                new FactionRequirements(Money: 100_000m),
+                Requirements(charisma: 2, money: 100_000m),
                 [GameContent.NightwatchFactionId],
                 [FactionWorkKind.Hacking]),
             new FactionDefinition(
                 GameContent.BlackiceCircleFactionId,
                 "Blackice Circle",
                 "A closed circle of operators who learned to live inside blackice. They want proof that you can too.",
-                new FactionRequirements(HackingLevel: 8, InstalledAugmentations: 1),
+                Requirements(hacking: 8, installed: 1),
                 [],
                 [FactionWorkKind.Hacking]),
             new FactionDefinition(
                 GameContent.NullOrderFactionId,
                 "Null Order",
                 "They claim the null host was never built, only found. Membership asks for a record of earlier runs.",
-                new FactionRequirements(HackingLevel: 14, Money: 2_000_000m, InstalledAugmentations: 4),
+                Requirements(hacking: 14, money: 2_000_000m, installed: 4),
                 [],
                 [FactionWorkKind.Hacking])
         ],

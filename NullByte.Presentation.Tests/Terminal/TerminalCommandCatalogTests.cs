@@ -18,7 +18,7 @@ public sealed class TerminalCommandCatalogTests
         Assert.Equal(
             [
                 "help", "exit", "status", "scan", "connect", "home", "hack", "cancel", "ops",
-                "study", "focus", "activity", "stop",
+                "study", "company", "crime", "focus", "activity", "stop",
                 "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal",
                 "factions", "augmentations", "install", "hardware", "interface",
                 "save", "load", "speed", "pause", "resume"
@@ -53,6 +53,8 @@ public sealed class TerminalCommandCatalogTests
                 "  cancel [id]          Cancel one owned operation, or all when no id is given",
                 "  ops                  List active operations",
                 "  study [course] [facility]  List study courses or start one",
+                "  company [apply|work] [company]  List companies or work for one",
+                "  crime [crime]        List crimes or start one",
                 "  focus                Return the active activity to focused mode",
                 "  activity             Show the active activity",
                 "  stop                 Stop the active activity",

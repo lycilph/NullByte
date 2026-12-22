@@ -84,7 +84,7 @@ public sealed class EnhancedShellViewModelTests
                 ActivityMode.Focused,
                 TimeSpan.Zero,
                 0m,
-                0d)));
+                System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
 
             Assert.True(shell.IsWorkspacePage);
             Assert.False(shell.IsSettingsPage);

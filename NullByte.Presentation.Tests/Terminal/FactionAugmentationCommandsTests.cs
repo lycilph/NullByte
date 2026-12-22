@@ -50,7 +50,7 @@ public sealed class FactionAugmentationCommandsTests
         Assert.Equal(ActivityMode.Focused, host.Game.Current.Activity.Mode);
         Assert.Equal("Active faction work: hacking for Test Lab", activity[0].Text);
         Assert.Equal("Mode: Focused", activity[1].Text);
-        Assert.StartsWith("Elapsed: 00:00 | Reputation: 0 | Hacking XP: 0", activity[2].Text);
+        Assert.StartsWith("Elapsed: 00:00 | Reputation: 0 | 0 XP", activity[2].Text);
         Assert.Equal("Only hacking work is available.", Assert.Single(badWork).Text);
         Assert.Equal(TerminalEntryKind.Error, Assert.Single(badWork).Kind);
         Assert.Equal("Usage: factions info <faction>", Assert.Single(usage).Text);
