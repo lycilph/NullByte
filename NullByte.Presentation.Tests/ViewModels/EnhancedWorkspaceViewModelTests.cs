@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Views;
+using NullByte.Presentation.Activities;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
@@ -10,7 +11,7 @@ namespace NullByte.Presentation.Tests.ViewModels;
 
 public sealed class EnhancedWorkspaceViewModelTests
 {
-    private static (EnhancedWorkspaceViewModel Workspace, TerminalViewModel Terminal, FocusedActivityViewModel Focused) Create(
+    private static (EnhancedWorkspaceViewModel Workspace, TerminalViewModel Terminal, ActivityPresenter Activity) Create(
         FakeGame game)
     {
         var terminal = new TerminalViewModel(
@@ -18,13 +19,13 @@ public sealed class EnhancedWorkspaceViewModelTests
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),
             new TerminalCompletionContext(game));
-        var focused = new FocusedActivityViewModel(game, new ImmediateDispatcher());
+        var activity = new ActivityPresenter(game, new ImmediateDispatcher());
         var workspace = new EnhancedWorkspaceViewModel(
             game,
             terminal,
-            focused,
+            activity,
             new ImmediateDispatcher());
-        return (workspace, terminal, focused);
+        return (workspace, terminal, activity);
     }
 
     [Fact]
@@ -35,16 +36,16 @@ public sealed class EnhancedWorkspaceViewModelTests
             Clock = new GameClock(TimeSpan.FromSeconds(65), 1d, false)
         };
 
-        var (workspace, terminal, focused) = Create(game);
+        var (workspace, terminal, activity) = Create(game);
         using var _ = workspace;
         using var _terminal = terminal;
-        using var _focused = focused;
+        using var _activity = activity;
 
         Assert.True(workspace.IsTerminalTabActive);
         Assert.False(workspace.IsJournalTabActive);
         Assert.Equal("01:05", workspace.ElapsedTimeDisplay);
         Assert.Same(terminal, workspace.Terminal);
-        Assert.Same(focused, workspace.FocusedActivity);
+        Assert.Same(activity, workspace.Activity);
 
         game.Publish(
             FakeGame.CreateView(),
@@ -62,10 +63,10 @@ public sealed class EnhancedWorkspaceViewModelTests
             new NarrativeEntryView(1, "entries.first", "First entry.", ProgressionScope.Permanent, false)
         ]));
         game.SendHandler = (_, _) => Task.FromResult<object?>(CommandResult<bool>.Success(true));
-        var (workspace, terminal, focused) = Create(game);
+        var (workspace, terminal, activity) = Create(game);
         using var _ = workspace;
         using var _terminal = terminal;
-        using var _focused = focused;
+        using var _activity = activity;
 
         Assert.True(workspace.HasUnseenJournalEntries);
 
@@ -83,13 +84,13 @@ public sealed class EnhancedWorkspaceViewModelTests
     }
 
     [Fact]
-    public async Task FocusedActivity_WhenBlocking_DisablesTabSwitchingAndReturnsToTerminalTab()
+    public async Task Activity_WhenBlocking_DisablesTabSwitchingAndReturnsToTerminalTab()
     {
         var game = new FakeGame();
-        var (workspace, terminal, focused) = Create(game);
+        var (workspace, terminal, activity) = Create(game);
         using var _ = workspace;
         using var _terminal = terminal;
-        using var _focused = focused;
+        using var _activity = activity;
         await workspace.ShowJournalTabCommand.ExecuteAsync(null);
         Assert.True(workspace.IsJournalTabActive);
 
@@ -113,9 +114,9 @@ public sealed class EnhancedWorkspaceViewModelTests
     public void Dispose_StopsApplyingSessionUpdates()
     {
         var game = new FakeGame();
-        var (workspace, terminal, focused) = Create(game);
+        var (workspace, terminal, activity) = Create(game);
         using var _terminal = terminal;
-        using var _focused = focused;
+        using var _activity = activity;
         var elapsed = workspace.ElapsedTimeDisplay;
 
         workspace.Dispose();

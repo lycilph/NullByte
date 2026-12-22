@@ -143,7 +143,7 @@
             <views:TerminalSurface x:Name="TerminalSurface"
                                    Visibility="{Binding IsTerminalTabActive, Converter={StaticResource BoolToVisibilityConverter}}"
                                    Terminal="{Binding Terminal}"
-                                   FocusedActivity="{Binding FocusedActivity}" />
+                                   Activity="{Binding Activity}" />
             <Grid Visibility="{Binding IsJournalTabActive, Converter={StaticResource BoolToVisibilityConverter}}">
                 <views:EnhancedJournalView DataContext="{Binding Journal}" />
             </Grid>

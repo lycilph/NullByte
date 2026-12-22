@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Activities;
 using NullByte.Presentation.Infrastructure;
 using System.ComponentModel;
 using System.Globalization;
@@ -17,29 +18,29 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
     public EnhancedWorkspaceViewModel(
         IGame game,
         TerminalViewModel terminal,
-        FocusedActivityViewModel focusedActivity,
+        ActivityPresenter activity,
         IDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
-        ArgumentNullException.ThrowIfNull(focusedActivity);
+        ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         this.game = game;
         this.dispatcher = dispatcher;
         Terminal = terminal;
-        FocusedActivity = focusedActivity;
+        Activity = activity;
         Journal = new EnhancedJournalViewModel(game, dispatcher);
         HasUnseenJournalEntries = Journal.HasUnseenEntries;
         Journal.PropertyChanged += OnJournalPropertyChanged;
-        FocusedActivity.PropertyChanged += OnFocusedActivityPropertyChanged;
+        Activity.PropertyChanged += OnActivityPropertyChanged;
         subscription = game.Views.Subscribe(_ => dispatcher.Post(UpdateElapsed));
         UpdateElapsed();
     }
 
     public TerminalViewModel Terminal { get; }
 
-    public FocusedActivityViewModel FocusedActivity { get; }
+    public ActivityPresenter Activity { get; }
 
     public EnhancedJournalViewModel Journal { get; }
 
@@ -49,7 +50,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
 
     public bool IsJournalTabActive => !IsTerminalTabActive;
 
-    public bool CanSwitchTabs => !FocusedActivity.IsBlocking;
+    public bool CanSwitchTabs => !Activity.IsBlocking;
 
     [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00";
@@ -63,7 +64,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
             return;
         subscription.Dispose();
         Journal.PropertyChanged -= OnJournalPropertyChanged;
-        FocusedActivity.PropertyChanged -= OnFocusedActivityPropertyChanged;
+        Activity.PropertyChanged -= OnActivityPropertyChanged;
         Journal.Dispose();
     }
 
@@ -90,11 +91,11 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
             HasUnseenJournalEntries = Journal.HasUnseenEntries;
     }
 
-    private void OnFocusedActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(FocusedActivityViewModel.IsBlocking))
+        if (e.PropertyName != nameof(ActivityPresenter.IsBlocking))
             return;
-        if (FocusedActivity.IsBlocking && !IsTerminalTabActive)
+        if (Activity.IsBlocking && !IsTerminalTabActive)
             IsTerminalTabActive = true;
         OnPropertyChanged(nameof(CanSwitchTabs));
         ShowTerminalTabCommand.NotifyCanExecuteChanged();

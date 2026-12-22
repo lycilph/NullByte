@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Views;
+using NullByte.Presentation.Activities;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
@@ -26,15 +27,15 @@ public sealed class EnhancedShellViewModelTests
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),
             new TerminalCompletionContext(game));
-        var focused = new FocusedActivityViewModel(game, new ImmediateDispatcher());
+        var activity = new ActivityPresenter(game, new ImmediateDispatcher());
         var shell = new EnhancedShellViewModel(
             game,
             terminalViewModel,
-            focused,
+            activity,
             selection,
             saves: null,
             new ImmediateDispatcher());
-        return (shell, game, selection, [shell, selection, terminalViewModel, focused]);
+        return (shell, game, selection, [shell, selection, terminalViewModel, activity]);
     }
 
     [Fact]
@@ -68,7 +69,7 @@ public sealed class EnhancedShellViewModelTests
     }
 
     [Fact]
-    public void FocusedActivity_WhenBlocking_DisablesSettingsAndReturnsToWorkspace()
+    public void Activity_WhenBlocking_DisablesSettingsAndReturnsToWorkspace()
     {
         using var directory = new TemporaryDirectory();
         var (shell, game, _, disposables) = Create(directory);

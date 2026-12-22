@@ -30,6 +30,8 @@ public sealed class FakeGame : IGame
 
     public Func<object, object?>? QueryHandler { get; set; }
 
+    public Func<object, CancellationToken, Task<object?>>? AsyncQueryHandler { get; set; }
+
     public void Publish(GameView view, GameClock? clock = null)
     {
         Current = view;
@@ -50,12 +52,18 @@ public sealed class FakeGame : IGame
         return (CommandResult<TResult>)result!;
     }
 
-    public Task<TResult> QueryAsync<TResult>(
+    public async Task<TResult> QueryAsync<TResult>(
         IQuery<TResult> query,
         CancellationToken cancellationToken = default)
     {
-        if (QueryHandler?.Invoke(query) is TResult result)
-            return Task.FromResult(result);
+        if (AsyncQueryHandler is not null)
+        {
+            var result = await AsyncQueryHandler(query, cancellationToken);
+            return (TResult)result!;
+        }
+
+        if (QueryHandler?.Invoke(query) is TResult syncResult)
+            return syncResult;
         throw new NotSupportedException();
     }
 

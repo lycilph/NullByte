@@ -1,3 +1,4 @@
+using NullByte.Presentation.Activities;
 using NullByte.Presentation.ViewModels;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -16,14 +17,14 @@ public partial class TerminalSurface : UserControl
         typeof(TerminalSurface),
         new PropertyMetadata(null, OnTerminalChanged));
 
-    public static readonly DependencyProperty FocusedActivityProperty = DependencyProperty.Register(
-        nameof(FocusedActivity),
-        typeof(FocusedActivityViewModel),
+    public static readonly DependencyProperty ActivityProperty = DependencyProperty.Register(
+        nameof(Activity),
+        typeof(ActivityPresenter),
         typeof(TerminalSurface),
-        new PropertyMetadata(null, OnFocusedActivityChanged));
+        new PropertyMetadata(null, OnActivityChanged));
 
     private TerminalViewModel? terminal;
-    private FocusedActivityViewModel? focusedActivity;
+    private ActivityPresenter? activity;
     private Window? hookedWindow;
 
     public TerminalSurface()
@@ -40,15 +41,15 @@ public partial class TerminalSurface : UserControl
         set => SetValue(TerminalProperty, value);
     }
 
-    public FocusedActivityViewModel? FocusedActivity
+    public ActivityPresenter? Activity
     {
-        get => (FocusedActivityViewModel?)GetValue(FocusedActivityProperty);
-        set => SetValue(FocusedActivityProperty, value);
+        get => (ActivityPresenter?)GetValue(ActivityProperty);
+        set => SetValue(ActivityProperty, value);
     }
 
     public void FocusActiveSurface()
     {
-        if (focusedActivity?.IsBlocking == true)
+        if (activity?.IsBlocking == true)
             FocusFocusedPanel();
         else
             FocusInputAtEnd();
@@ -61,11 +62,11 @@ public partial class TerminalSurface : UserControl
         surface.HookTerminal(e.NewValue as TerminalViewModel);
     }
 
-    private static void OnFocusedActivityChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    private static void OnActivityChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         var surface = (TerminalSurface)sender;
-        surface.UnhookFocusedActivity();
-        surface.HookFocusedActivity(e.NewValue as FocusedActivityViewModel);
+        surface.UnhookActivity();
+        surface.HookActivity(e.NewValue as ActivityPresenter);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -81,7 +82,7 @@ public partial class TerminalSurface : UserControl
                 hookedWindow.Activated += OnWindowActivated;
         }
 
-        if (IsVisible && terminal is { IsBlocked: false } && focusedActivity?.IsBlocking != true)
+        if (IsVisible && terminal is { IsBlocked: false } && activity?.IsBlocking != true)
             FocusActiveSurface();
     }
 
@@ -135,27 +136,27 @@ public partial class TerminalSurface : UserControl
         UpdateCompletionPopup();
     }
 
-    private void HookFocusedActivity(FocusedActivityViewModel? newFocusedActivity)
+    private void HookActivity(ActivityPresenter? newActivity)
     {
-        if (newFocusedActivity is null)
+        if (newActivity is null)
             return;
 
-        focusedActivity = newFocusedActivity;
-        focusedActivity.PropertyChanged += OnFocusedActivityPropertyChanged;
+        activity = newActivity;
+        activity.PropertyChanged += OnActivityPropertyChanged;
     }
 
-    private void UnhookFocusedActivity()
+    private void UnhookActivity()
     {
-        if (focusedActivity is null)
+        if (activity is null)
             return;
 
-        focusedActivity.PropertyChanged -= OnFocusedActivityPropertyChanged;
-        focusedActivity = null;
+        activity.PropertyChanged -= OnActivityPropertyChanged;
+        activity = null;
     }
 
-    private void OnFocusedActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(FocusedActivityViewModel.IsBlocking))
+        if (e.PropertyName == nameof(ActivityPresenter.IsBlocking))
             FocusActiveSurface();
     }
 

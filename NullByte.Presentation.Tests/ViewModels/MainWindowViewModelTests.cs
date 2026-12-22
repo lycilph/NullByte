@@ -29,7 +29,7 @@ public sealed class MainWindowViewModelTests
 
         Assert.NotNull(viewModel.Status);
         Assert.NotNull(viewModel.Operations);
-        Assert.NotNull(viewModel.FocusedActivity);
+        Assert.NotNull(viewModel.Activity);
         Assert.NotNull(viewModel.Terminal);
         Assert.Single(viewModel.Terminal!.Lines);
 
@@ -41,7 +41,7 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public void AttachGame_FocusedActivityView_TogglesTerminalBlocking()
+    public void AttachGame_ActivityView_TogglesTerminalBlocking()
     {
         var game = new FakeGame();
         using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
@@ -59,19 +59,19 @@ public sealed class MainWindowViewModelTests
             0d);
         game.Publish(FakeGame.CreateView(activity: activity));
 
-        Assert.True(viewModel.FocusedActivity!.IsBlocking);
+        Assert.True(viewModel.Activity!.IsBlocking);
         Assert.True(viewModel.Terminal.IsBlocked);
         Assert.False(viewModel.Terminal.IsInputEnabled);
 
         game.Publish(FakeGame.CreateView(activity: activity with { Mode = ActivityMode.Background }));
 
-        Assert.False(viewModel.FocusedActivity.IsBlocking);
+        Assert.False(viewModel.Activity.IsBlocking);
         Assert.False(viewModel.Terminal.IsBlocked);
         Assert.True(viewModel.Terminal.IsInputEnabled);
     }
 
     [Fact]
-    public void AttachGame_FocusedActivityAlreadyCurrent_BlocksTerminalImmediately()
+    public void AttachGame_ActivityAlreadyCurrent_BlocksTerminalImmediately()
     {
         var game = new FakeGame();
         game.Publish(FakeGame.CreateView(activity: new ActivityView(
@@ -86,7 +86,7 @@ public sealed class MainWindowViewModelTests
 
         viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
 
-        Assert.True(viewModel.FocusedActivity!.IsBlocking);
+        Assert.True(viewModel.Activity!.IsBlocking);
         Assert.True(viewModel.Terminal!.IsBlocked);
         Assert.False(viewModel.Terminal.IsInputEnabled);
     }
@@ -152,7 +152,7 @@ public sealed class MainWindowViewModelTests
         Assert.False(viewModel.IsEnhancedShell);
         Assert.NotNull(viewModel.Enhanced);
         Assert.Same(viewModel.Terminal, viewModel.Enhanced!.Workspace.Terminal);
-        Assert.Same(viewModel.FocusedActivity, viewModel.Enhanced.Workspace.FocusedActivity);
+        Assert.Same(viewModel.Activity, viewModel.Enhanced.Workspace.Activity);
 
         viewModel.ToggleDebugPanelCommand.Execute(null);
         var debug = viewModel.Debug;
