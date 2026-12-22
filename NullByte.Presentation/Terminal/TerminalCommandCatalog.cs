@@ -81,7 +81,7 @@ public sealed class TerminalCommandCatalog
         var script = new ScriptCommands(game, scripts);
         var narrative = new NarrativeCommands(game);
         var factions = new FactionCommands(game);
-        var augmentations = new AugmentationCommands(game, scripts);
+        var augmentations = new AugmentationCommands(game);
         var hardware = new HardwareCommands(game);
         var interfaces = new InterfaceCommands(game, interfaceSelection);
         var simulation = new SimulationCommands(game);

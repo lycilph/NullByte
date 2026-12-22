@@ -788,6 +788,7 @@ public sealed class FactionAugmentationTests
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         var hack = ExecuteSuccess(engine, new HackCommand(), Actor.Terminal);
+        var scriptHack = ExecuteSuccess(engine, new HackCommand(), Actor.Script("worker"));
         engine.Commit();
 
         var result = engine.ExecuteCommand(new InstallAugmentationsCommand(), Actor.Terminal);
@@ -801,6 +802,14 @@ public sealed class FactionAugmentationTests
                 var canceled = Assert.IsType<OperationCanceled>(gameEvent);
                 Assert.Equal(hack.OperationId, canceled.OperationId);
                 Assert.Equal("n00dles", canceled.TargetHostname);
+                Assert.Equal(Actor.Terminal, canceled.Owner);
+            },
+            gameEvent =>
+            {
+                var canceled = Assert.IsType<OperationCanceled>(gameEvent);
+                Assert.Equal(scriptHack.OperationId, canceled.OperationId);
+                Assert.Equal("n00dles", canceled.TargetHostname);
+                Assert.Equal(Actor.Script("worker"), canceled.Owner);
             },
             gameEvent => Assert.IsType<AugmentationInstalled>(gameEvent),
             gameEvent => Assert.IsType<PrestigeCompleted>(gameEvent),

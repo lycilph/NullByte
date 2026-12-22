@@ -8,14 +8,11 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class AugmentationCommands
 {
     private readonly IGame game;
-    private readonly ScriptRunner scripts;
 
-    public AugmentationCommands(IGame game, ScriptRunner scripts)
+    public AugmentationCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
-        ArgumentNullException.ThrowIfNull(scripts);
         this.game = game;
-        this.scripts = scripts;
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
@@ -64,15 +61,6 @@ public sealed class AugmentationCommands
     {
         if (arguments.Count != 1)
             return [TerminalFormat.Error("Usage: install")];
-
-        var before = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken)
-            .ConfigureAwait(false);
-        if (before.Queued.IsDefaultOrEmpty)
-            return [TerminalFormat.Error("No augmentations are queued for installation.")];
-
-        // Cancel running scripts and await them so no script or script-owned operation
-        // crosses the prestige reset boundary.
-        await scripts.CancelAllAsync().ConfigureAwait(false);
 
         var result = await game.SendAsync(new InstallAugmentationsCommand(), Actor.Terminal, cancellationToken)
             .ConfigureAwait(false);
