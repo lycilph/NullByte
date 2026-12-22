@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.Network;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Views;
@@ -19,7 +20,9 @@ public sealed record NetworkOverviewView(
 public sealed record NetworkServerSummaryView(
     string Hostname,
     ImmutableArray<string> ConnectedDiscoveredServers,
-    bool IsCurrent);
+    bool IsCurrent,
+    bool HasRootAccess = false,
+    bool HasBackdoor = false);
 
 public sealed record ServerDetailsView(
     string Hostname,
@@ -32,7 +35,12 @@ public sealed record ServerDetailsView(
     double GrowthParameter,
     double RamGb,
     bool IsCurrent,
-    ImmutableArray<string> ConnectedDiscoveredServers);
+    ImmutableArray<string> ConnectedDiscoveredServers,
+    ImmutableArray<ServerPort> SupportedPorts = default,
+    ImmutableArray<ServerPort> OpenPorts = default,
+    int RequiredPorts = 0,
+    bool HasRootAccess = false,
+    bool HasBackdoor = false);
 
 public sealed record DirectoryEntryView(string Name, bool IsDirectory);
 

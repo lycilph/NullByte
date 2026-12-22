@@ -1,5 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Network;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay;
@@ -13,7 +14,10 @@ public sealed record ServerDefinition(
     double BaseDifficulty,
     int RequiredHackingLevel,
     double GrowthParameter,
-    double RamGb);
+    double RamGb,
+    ImmutableArray<ServerPort> SupportedPorts = default,
+    int RequiredPorts = 0,
+    bool StartingRootAccess = false);
 
 public sealed record NetworkLink(string From, string To);
 
@@ -113,8 +117,9 @@ public sealed record GameSetup
         if (server.StartingMoney < 0 || server.MaximumMoney < 0 || server.StartingMoney > server.MaximumMoney)
             throw new ArgumentOutOfRangeException(nameof(server), "Server money must be non-negative and no greater than its maximum.");
         if (!double.IsFinite(server.MinimumSecurity) || server.MinimumSecurity < 0 ||
-            !double.IsFinite(server.StartingSecurity) || server.StartingSecurity < server.MinimumSecurity)
-            throw new ArgumentOutOfRangeException(nameof(server), "Server security must be finite and at least the minimum security.");
+            !double.IsFinite(server.StartingSecurity) || server.StartingSecurity < server.MinimumSecurity ||
+            server.StartingSecurity > 100)
+            throw new ArgumentOutOfRangeException(nameof(server), "Server security must be finite, at least the minimum security and at most 100.");
         if (!double.IsFinite(server.BaseDifficulty) || server.BaseDifficulty < 0)
             throw new ArgumentOutOfRangeException(nameof(server), "Server base difficulty must be finite and non-negative.");
         if (server.RequiredHackingLevel < 1)
@@ -123,5 +128,21 @@ public sealed record GameSetup
             throw new ArgumentOutOfRangeException(nameof(server), "Growth parameter must be finite and non-negative.");
         if (!double.IsFinite(server.RamGb) || server.RamGb <= 0)
             throw new ArgumentOutOfRangeException(nameof(server), "Server RAM must be finite and positive.");
+        if (server.RequiredPorts < 0)
+            throw new ArgumentOutOfRangeException(nameof(server), "Required ports cannot be negative.");
+
+        var supportedPorts = new HashSet<ServerPort>();
+        if (!server.SupportedPorts.IsDefault)
+        {
+            foreach (var port in server.SupportedPorts)
+            {
+                if (!Enum.IsDefined(port))
+                    throw new ArgumentException($"Server '{server.Hostname}' has an unknown port.", nameof(server));
+                if (!supportedPorts.Add(port))
+                    throw new ArgumentException($"Server '{server.Hostname}' contains duplicate port '{port}'.", nameof(server));
+            }
+        }
+        if (server.RequiredPorts > supportedPorts.Count)
+            throw new ArgumentOutOfRangeException(nameof(server), "Required ports cannot exceed supported ports.");
     }
 }

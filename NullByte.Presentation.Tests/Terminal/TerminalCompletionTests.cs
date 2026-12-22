@@ -1,7 +1,9 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
@@ -216,6 +218,25 @@ public sealed class TerminalCompletionTests
         using var host = TerminalTestHost.Create(connectUnlocked: true, useSession: true, saves: saves);
 
         Assert.Empty(await CandidatesAsync(host, "save"));
+    }
+
+    [Fact]
+    public async Task ArgumentCompletion_ProgramsAndOpenPort_UseCatalogAndCurrentServerPorts()
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+
+        Assert.Equal(["buy"], await CandidatesAsync(host, "programs"));
+        Assert.Equal(
+            ["brutessh"],
+            await CandidatesAsync(host, "programs", argumentIndex: 1, preceding: ["buy"]));
+        Assert.Empty(await CandidatesAsync(host, "openport"));
+        await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
+        await host.Game.SendAsync(new ConnectCommand("kiosk-04"), Actor.Terminal, TestCancellation);
+        Assert.Equal(["ssh"], await CandidatesAsync(host, "openport"));
+        await host.Game.SendAsync(new EarnMoneyCommand(1_000m), Actor.Terminal, TestCancellation);
+        await host.Game.SendAsync(new PurchaseProgramCommand("brutessh"), Actor.Terminal, TestCancellation);
+        await host.Game.SendAsync(new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal, TestCancellation);
+        Assert.Empty(await CandidatesAsync(host, "openport"));
     }
 
     private static async Task HostSendHackAsync(TerminalTestHost host, Actor actor)

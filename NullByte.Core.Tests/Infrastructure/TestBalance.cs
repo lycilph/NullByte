@@ -35,6 +35,14 @@ internal static class TestBalance
         AugmentationPriceMultiplier = 1.0,
         AugmentationReputationMultiplier = 1.0,
         AugmentationQueuePriceGrowth = 1.9,
-        RepeatableAugmentationCostGrowth = 1.14
+        RepeatableAugmentationCostGrowth = 1.14,
+        GrowSecurityIncrease = 0.004,
+        WeakenSecurityDecrease = 0.05,
+        GrowDurationMultiplier = 3.2,
+        WeakenDurationMultiplier = 4.0,
+        BackdoorDurationMultiplier = 1.0,
+        ServerBaseGrowthIncrement = 0.03,
+        ServerMaximumGrowthRate = 1.0035,
+        ServerGrowthMultiplier = 1.0
     };
 }

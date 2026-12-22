@@ -9,6 +9,7 @@ internal sealed record PermanentState(
     int InstallCount,
     ImmutableDictionary<string, double> FactionFavor,
     ImmutableArray<string> PermanentHardwareIds,
+    ImmutableArray<string> ProgramIds,
     PermanentProgression Progression,
     ImmutableArray<SnapshotFile> HomeFiles,
     ImmutableArray<SnapshotDirectory> HomeDirectories);

@@ -9,6 +9,7 @@ using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
@@ -19,7 +20,7 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -47,6 +48,8 @@ public sealed record GameSnapshot
 
     public SnapshotHardware Hardware { get; init; } = null!;
 
+    public SnapshotPrograms Programs { get; init; } = null!;
+
     public SnapshotProgression Progression { get; init; } = null!;
 
     internal void Validate(GameSetup setup)
@@ -67,6 +70,7 @@ public sealed record GameSnapshot
         FactionState.ValidateSnapshot(Factions, context);
         AugmentationState.ValidateSnapshot(Augmentations, context);
         HardwareState.ValidateSnapshot(Hardware, context);
+        ProgramState.ValidateSnapshot(Programs, context);
     }
 }
 

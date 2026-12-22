@@ -17,7 +17,9 @@ public sealed class TerminalCommandCatalogTests
 
         Assert.Equal(
             [
-                "help", "exit", "status", "scan", "connect", "home", "hack", "cancel", "ops",
+                "help", "exit", "status", "scan", "connect", "home", "nuke",
+                "hack", "grow", "weaken", "backdoor", "cancel", "ops",
+                "programs", "openport",
                 "study", "company", "crime", "focus", "activity", "stop",
                 "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal",
                 "factions", "augmentations", "install", "hardware", "interface",
@@ -49,9 +51,15 @@ public sealed class TerminalCommandCatalogTests
                 "  scan                 Discover servers connected to the current server",
                 "  connect <server>     Connect to a discovered adjacent server",
                 "  home                 Return to the home server",
+                "  nuke                 Gain root access on the current server when enough ports are open",
                 "  hack [threads]       Start a timed hack against the current server",
+                "  grow [threads]       Start a timed grow against the current server",
+                "  weaken [threads]     Start a timed weaken against the current server",
+                "  backdoor             Install a timed backdoor on the current server",
                 "  cancel [id]          Cancel one owned operation, or all when no id is given",
                 "  ops                  List active operations",
+                "  programs [buy <program>] List programs or purchase one",
+                "  openport <port>      Open a supported port using an owned program",
                 "  study [course] [facility]  List study courses or start one",
                 "  company [apply|work] [company]  List companies or work for one",
                 "  crime [crime]        List crimes or start one",

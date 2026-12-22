@@ -33,6 +33,14 @@ public sealed record BalanceConfig
     public required double AugmentationReputationMultiplier { get; init; }
     public required double AugmentationQueuePriceGrowth { get; init; }
     public required double RepeatableAugmentationCostGrowth { get; init; }
+    public required double GrowSecurityIncrease { get; init; }
+    public required double WeakenSecurityDecrease { get; init; }
+    public required double GrowDurationMultiplier { get; init; }
+    public required double WeakenDurationMultiplier { get; init; }
+    public required double BackdoorDurationMultiplier { get; init; }
+    public required double ServerBaseGrowthIncrement { get; init; }
+    public required double ServerMaximumGrowthRate { get; init; }
+    public required double ServerGrowthMultiplier { get; init; }
 
     public void Validate()
     {
@@ -69,6 +77,14 @@ public sealed record BalanceConfig
         ValidateNonNegative(nameof(AugmentationReputationMultiplier), AugmentationReputationMultiplier);
         ValidateAtLeastOne(nameof(AugmentationQueuePriceGrowth), AugmentationQueuePriceGrowth);
         ValidateAtLeastOne(nameof(RepeatableAugmentationCostGrowth), RepeatableAugmentationCostGrowth);
+        ValidateNonNegative(nameof(GrowSecurityIncrease), GrowSecurityIncrease);
+        ValidateNonNegative(nameof(WeakenSecurityDecrease), WeakenSecurityDecrease);
+        ValidatePositive(nameof(GrowDurationMultiplier), GrowDurationMultiplier);
+        ValidatePositive(nameof(WeakenDurationMultiplier), WeakenDurationMultiplier);
+        ValidatePositive(nameof(BackdoorDurationMultiplier), BackdoorDurationMultiplier);
+        ValidateNonNegative(nameof(ServerBaseGrowthIncrement), ServerBaseGrowthIncrement);
+        ValidateAtLeastOne(nameof(ServerMaximumGrowthRate), ServerMaximumGrowthRate);
+        ValidatePositive(nameof(ServerGrowthMultiplier), ServerGrowthMultiplier);
     }
 
     private static void ValidateFinite(string name, double value)

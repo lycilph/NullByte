@@ -61,6 +61,15 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider InterfaceOptions { get; } =
         new StaticCompletionProvider(["classic", "enhanced"]);
 
+    public ITerminalCompletionProvider ProgramIds { get; } =
+        new ProgramIdCompletionProvider();
+
+    public ITerminalCompletionProvider ProgramSubcommands { get; } =
+        new StaticCompletionProvider(["buy"]);
+
+    public ITerminalCompletionProvider ServerPorts { get; } =
+        new ServerPortCompletionProvider();
+
     public ITerminalCompletionProvider RmOptions { get; } =
         new StaticCompletionProvider(["-r", "--recursive"]);
 

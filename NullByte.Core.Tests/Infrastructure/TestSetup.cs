@@ -1,5 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Network;
 
 namespace NullByte.Core.Tests.Infrastructure;
 
@@ -47,9 +48,9 @@ internal static class TestSetup
         {
             Servers =
             [
-                new ServerDefinition("home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d),
-                new ServerDefinition("n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d),
-                new ServerDefinition("kiosk-04", 60_000m, 120_000m, 2d, 5d, 5d, 3, 25d, 4d),
+                new ServerDefinition("home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
+                new ServerDefinition("n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true),
+                new ServerDefinition("kiosk-04", 60_000m, 120_000m, 2d, 5d, 5d, 3, 25d, 4d, [ServerPort.Ssh], 1),
                 new ServerDefinition("campus-wifi", 100_000m, 200_000m, 3d, 7d, 7d, 5, 22d, 8d),
                 new ServerDefinition("foodnstuff", 100_000m, 250_000m, 3d, 6d, 8d, 8, 25d, 8d)
             ],

@@ -21,7 +21,15 @@ public sealed class BalanceConfigTests
             ("zero faction divisor", TestBalance.Default with { FactionReputationSkillDivisor = 0d }),
             ("favor growth below one", TestBalance.Default with { FavorReputationGrowth = 0.5d }),
             ("negative augmentation price multiplier", TestBalance.Default with { AugmentationPriceMultiplier = -1d }),
-            ("queue growth below one", TestBalance.Default with { AugmentationQueuePriceGrowth = 0.5d })
+            ("queue growth below one", TestBalance.Default with { AugmentationQueuePriceGrowth = 0.5d }),
+            ("negative grow security increase", TestBalance.Default with { GrowSecurityIncrease = -0.1d }),
+            ("non-finite weaken security decrease", TestBalance.Default with { WeakenSecurityDecrease = double.NaN }),
+            ("zero grow duration multiplier", TestBalance.Default with { GrowDurationMultiplier = 0d }),
+            ("zero weaken duration multiplier", TestBalance.Default with { WeakenDurationMultiplier = 0d }),
+            ("zero backdoor duration multiplier", TestBalance.Default with { BackdoorDurationMultiplier = 0d }),
+            ("negative server growth increment", TestBalance.Default with { ServerBaseGrowthIncrement = -0.1d }),
+            ("maximum growth rate below one", TestBalance.Default with { ServerMaximumGrowthRate = 0.5d }),
+            ("zero server growth multiplier", TestBalance.Default with { ServerGrowthMultiplier = 0d })
         };
 
         foreach (var (name, balance) in invalidBalances)

@@ -31,7 +31,12 @@ public sealed class NetworkCommands
             "home",
             "  home                 Return to the home server",
             static () => true,
-            (_, cancellationToken) => HomeAsync(cancellationToken))
+            (_, cancellationToken) => HomeAsync(cancellationToken)),
+        new(
+            "nuke",
+            "  nuke                 Gain root access on the current server when enough ports are open",
+            static () => true,
+            NukeAsync)
     ];
 
     public async Task<IReadOnlyList<TerminalEntry>> ScanAsync(CancellationToken cancellationToken)
@@ -70,6 +75,17 @@ public sealed class NetworkCommands
         return result.IsSuccess
             ? [new($"Returned to {result.Value}.", TerminalEntryKind.Output)]
             : [TerminalFormat.Error(result.Message ?? "Unable to return home.")];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> NukeAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 1)
+            return [TerminalFormat.Error("Usage: nuke")];
+
+        var result = await game.SendAsync(new NukeCommand(), Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new($"Root access granted on {result.Value!.Hostname}.", TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "Unable to gain root access.")];
     }
 
     private bool IsConnectAvailable() =>

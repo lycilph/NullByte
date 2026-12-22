@@ -2,7 +2,9 @@ using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Presentation.Content;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
@@ -65,16 +67,41 @@ public sealed class ContentLoaderTests
         var effect = Assert.IsType<UnlockPresentationEffect>(Assert.Single(hardware.Effects));
         Assert.Equal(PresentationUnlockIds.EnhancedInterface, effect.FeatureId);
 
+        var program = Assert.Single(setup.Content.Programs);
+        Assert.Equal(GameContent.BruteSshProgramId, program.Id);
+        Assert.Equal("BruteSSH", program.Name);
+        Assert.Equal(1_000m, program.Price);
+        Assert.False(string.IsNullOrWhiteSpace(program.Description));
+        var programEffect = Assert.IsType<OpenServerPortEffect>(Assert.Single(program.Effects));
+        Assert.Equal(ServerPort.Ssh, programEffect.Port);
+
         Assert.Equal(1.75d, setup.Balance.HackChanceSkillFactor);
         Assert.Equal(1.9d, setup.Balance.AugmentationQueuePriceGrowth);
         Assert.Equal(1.14d, setup.Balance.RepeatableAugmentationCostGrowth);
         Assert.Equal(0.8d, setup.Balance.UnfocusedRewardFactor);
+        Assert.Equal(0.004d, setup.Balance.GrowSecurityIncrease);
+        Assert.Equal(0.05d, setup.Balance.WeakenSecurityDecrease);
+        Assert.Equal(3.2d, setup.Balance.GrowDurationMultiplier);
+        Assert.Equal(4.0d, setup.Balance.WeakenDurationMultiplier);
+        Assert.Equal(1.0d, setup.Balance.BackdoorDurationMultiplier);
+        Assert.Equal(0.03d, setup.Balance.ServerBaseGrowthIncrement);
+        Assert.Equal(1.0035d, setup.Balance.ServerMaximumGrowthRate);
+        Assert.Equal(1.0d, setup.Balance.ServerGrowthMultiplier);
 
         Assert.Equal("home", setup.HomeHostname);
         Assert.Equal(5, setup.Servers.Length);
         Assert.Equal(4, setup.Connections.Length);
         Assert.Equal(5, setup.Files.Length);
         Assert.Equal(28d, setup.Servers.Single(server => server.Hostname == "n00dles").GrowthParameter);
+        var home = setup.Servers.Single(server => server.Hostname == "home");
+        Assert.True(home.StartingRootAccess);
+        Assert.Empty(home.SupportedPorts);
+        var n00dles = setup.Servers.Single(server => server.Hostname == "n00dles");
+        Assert.True(n00dles.StartingRootAccess);
+        var kiosk = setup.Servers.Single(server => server.Hostname == "kiosk-04");
+        Assert.Equal([ServerPort.Ssh], kiosk.SupportedPorts);
+        Assert.Equal(1, kiosk.RequiredPorts);
+        Assert.False(kiosk.StartingRootAccess);
         Assert.Contains(setup.Files, file =>
             file.Hostname == "home" &&
             file.Path == "readme.txt" &&
@@ -395,5 +422,76 @@ public sealed class ContentLoaderTests
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
         Assert.Contains("HackBalanceFactor", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingProgramsFile_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.DeleteFile("programs.json");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("programs.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_UnknownProgramEffectKind_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("programs.json", document =>
+            document["programs"]!.AsArray()[0]!["effects"]!.AsArray()[0]!["kind"] = "unknown");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("Unknown program effect kind", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ProgramPortEffectWithoutPort_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("programs.json", document =>
+            document["programs"]!.AsArray()[0]!["effects"]!.AsArray()[0]!.AsObject().Remove("port"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("requires 'port'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ProgramWithUnknownPort_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("programs.json", document =>
+            document["programs"]!.AsArray()[0]!["effects"]!.AsArray()[0]!["port"] = "telnet");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("programs.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ServerRequiredPortsExceedSupportedPorts_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("network.json", document =>
+            document["servers"]!.AsArray()[2]!["requiredPorts"] = 2);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("Required ports", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ServerMissingPortsFields_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("network.json", document =>
+            document["servers"]!.AsArray()[0]!.AsObject().Remove("ports"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
     }
 }

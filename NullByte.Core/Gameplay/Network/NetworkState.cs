@@ -51,6 +51,24 @@ internal sealed class NetworkState
             {
                 throw new ArgumentException($"Saved security for server '{server.Hostname}' is out of range.");
             }
+            if (server.OpenPorts.IsDefault)
+                throw new ArgumentException($"Save snapshot is missing open ports for server '{server.Hostname}'.");
+
+            var supported = definition.SupportedPorts.IsDefault
+                ? []
+                : definition.SupportedPorts.ToHashSet();
+            var openPorts = new HashSet<ServerPort>();
+            foreach (var port in server.OpenPorts)
+            {
+                if (!Enum.IsDefined(port))
+                    throw new ArgumentException($"Saved port for server '{server.Hostname}' is unknown.");
+                if (!supported.Contains(port))
+                    throw new ArgumentException($"Saved port '{port}' is not supported by server '{server.Hostname}'.");
+                if (!openPorts.Add(port))
+                    throw new ArgumentException($"Save snapshot contains duplicate port '{port}' for server '{server.Hostname}'.");
+            }
+            if (server.HasBackdoor && !server.HasRootAccess)
+                throw new ArgumentException($"Saved server '{server.Hostname}' has a backdoor without root access.");
         }
 
         if (seen.Count != definitions.Count)
@@ -60,13 +78,19 @@ internal sealed class NetworkState
     public ImmutableArray<SnapshotServer> Capture() =>
         servers.Values
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
-            .Select(server => new SnapshotServer(server.Hostname, server.Money, server.Security))
+            .Select(server => new SnapshotServer(
+                server.Hostname,
+                server.Money,
+                server.Security,
+                server.OpenPorts,
+                server.HasRootAccess,
+                server.HasBackdoor))
             .ToImmutableArray();
 
     public void Restore(ImmutableArray<SnapshotServer> snapshot)
     {
         foreach (var saved in snapshot)
-            Get(saved.Hostname).Restore(saved.Money, saved.Security);
+            Get(saved.Hostname).Restore(saved);
     }
 
     public ServerState? Find(string hostname) =>

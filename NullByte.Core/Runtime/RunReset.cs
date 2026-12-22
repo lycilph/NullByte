@@ -77,6 +77,7 @@ internal static class RunReset
             installCount,
             favor,
             current.Hardware.CapturePermanent(),
+            current.Programs.CapturePermanent(),
             current.Progression.CapturePermanent(),
             homeFiles,
             homeDirectories);
@@ -115,6 +116,7 @@ internal static class RunReset
         state.Augmentations.ReplacePermanent(permanent.InstalledAugmentations, permanent.InstallCount);
         state.Factions.ReplaceFavor(permanent.FactionFavor);
         state.Hardware.ReplacePermanent(permanent.PermanentHardwareIds);
+        state.Programs.ReplacePermanent(permanent.ProgramIds);
         state.Progression.ReplacePermanent(permanent.Progression);
         state.Files.ReplaceHost(state.Player.HomeServer, permanent.HomeDirectories, permanent.HomeFiles);
     }

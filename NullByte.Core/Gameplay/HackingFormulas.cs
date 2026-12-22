@@ -118,6 +118,91 @@ internal static class HackingFormulas
         return balance.HackSecurityIncrease * threads;
     }
 
+    public static TimeSpan CalculateGrowDuration(
+        int hackingLevel,
+        ServerState server,
+        BalanceConfig balance,
+        double speedMultiplier = 1d)
+    {
+        ArgumentNullException.ThrowIfNull(balance);
+        return ScaleDuration(
+            CalculateHackDuration(hackingLevel, server, balance, speedMultiplier),
+            balance.GrowDurationMultiplier);
+    }
+
+    public static TimeSpan CalculateWeakenDuration(
+        int hackingLevel,
+        ServerState server,
+        BalanceConfig balance,
+        double speedMultiplier = 1d)
+    {
+        ArgumentNullException.ThrowIfNull(balance);
+        return ScaleDuration(
+            CalculateHackDuration(hackingLevel, server, balance, speedMultiplier),
+            balance.WeakenDurationMultiplier);
+    }
+
+    public static TimeSpan CalculateBackdoorDuration(
+        int hackingLevel,
+        ServerState server,
+        BalanceConfig balance,
+        double speedMultiplier = 1d)
+    {
+        ArgumentNullException.ThrowIfNull(balance);
+        return ScaleDuration(
+            CalculateHackDuration(hackingLevel, server, balance, speedMultiplier),
+            balance.BackdoorDurationMultiplier);
+    }
+
+    public static decimal CalculateGrowAmount(ServerState server, int threads, BalanceConfig balance)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        ArgumentNullException.ThrowIfNull(balance);
+        if (threads < 1)
+            throw new ArgumentOutOfRangeException(nameof(threads));
+        if (threads > 1024)
+            throw new ArgumentOutOfRangeException(nameof(threads));
+        if (server.Money >= server.MaximumMoney || server.GrowthParameter <= 0d)
+            return 0m;
+
+        var security = Math.Max(server.Security, 1d);
+        var adjustedLog = Math.Min(
+            Math.Log(1d + balance.ServerBaseGrowthIncrement / security),
+            Math.Log(balance.ServerMaximumGrowthRate));
+        var growthLog = adjustedLog * (server.GrowthParameter / 100d)
+            * balance.ServerGrowthMultiplier * threads;
+        var factor = Math.Exp(growthLog);
+        var target = Math.Min(((double)server.Money + threads) * factor, (double)server.MaximumMoney);
+        var added = Math.Max(0d, target - (double)server.Money);
+        if (!double.IsFinite(added))
+            throw new InvalidOperationException("The calculated grow amount must be finite.");
+        return decimal.Round((decimal)added, 2, MidpointRounding.ToZero);
+    }
+
+    public static double CalculateGrowSecurityIncrease(int threads, BalanceConfig balance)
+    {
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentOutOfRangeException.ThrowIfLessThan(threads, 1);
+        return balance.GrowSecurityIncrease * threads;
+    }
+
+    public static double CalculateWeakenSecurityDecrease(int threads, BalanceConfig balance)
+    {
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentOutOfRangeException.ThrowIfLessThan(threads, 1);
+        return balance.WeakenSecurityDecrease * threads;
+    }
+
+    private static TimeSpan ScaleDuration(TimeSpan duration, double multiplier)
+    {
+        if (!double.IsFinite(multiplier) || multiplier <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(multiplier), "Duration multiplier must be finite and positive.");
+        var ticks = Math.Round(duration.Ticks * multiplier, MidpointRounding.AwayFromZero);
+        if (!double.IsFinite(ticks) || ticks <= 0d || ticks > TimeSpan.MaxValue.Ticks)
+            throw new InvalidOperationException("The scaled operation duration must be finite and positive.");
+        return TimeSpan.FromTicks((long)ticks);
+    }
+
     public static double CalculateHackExperience(
         double baseDifficulty,
         int threads,

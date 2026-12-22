@@ -1,5 +1,7 @@
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
 
@@ -29,6 +31,7 @@ public sealed record GameContent
 
     public const string OmnitechCompanyId = "omnitech";
     public const string MugCrimeId = "mug";
+    public const string BruteSshProgramId = "brutessh";
 
     public ImmutableArray<NarrativeEntryDefinition> NarrativeEntries { get; init; } = [];
 
@@ -45,6 +48,8 @@ public sealed record GameContent
     public ImmutableArray<AugmentationDefinition> Augmentations { get; init; } = [];
 
     public ImmutableArray<HardwareDefinition> Hardware { get; init; } = [];
+
+    public ImmutableArray<ProgramDefinition> Programs { get; init; } = [];
 
     public NarrativeEntryDefinition? FindNarrativeEntry(string id) =>
         NarrativeEntries.FirstOrDefault(entry =>
@@ -92,6 +97,12 @@ public sealed record GameContent
             : Hardware.FirstOrDefault(hardware =>
                 string.Equals(hardware.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    public ProgramDefinition? FindProgram(string id) =>
+        string.IsNullOrWhiteSpace(id)
+            ? null
+            : Programs.FirstOrDefault(program =>
+                string.Equals(program.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+
     public void Validate()
     {
         var entryIds = new HashSet<string>(StringComparer.Ordinal);
@@ -114,6 +125,66 @@ public sealed record GameContent
         ValidateCompanyRankRequirements(companyIds);
         ValidateAugmentationContent();
         ValidateHardwareContent();
+        ValidateProgramContent();
+    }
+
+    private void ValidateProgramContent()
+    {
+        if (Programs.IsDefault)
+            throw new ArgumentException("Programs cannot be default.", nameof(Programs));
+
+        var programIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var program in Programs)
+        {
+            if (program is null)
+                throw new ArgumentException("Programs cannot contain null values.", nameof(Programs));
+            if (string.IsNullOrWhiteSpace(program.Id) || program.Id != program.Id.Trim())
+                throw new ArgumentException("Program IDs must be non-empty and trimmed.", nameof(Programs));
+            if (!programIds.Add(program.Id))
+                throw new ArgumentException($"Duplicate program ID '{program.Id}'.", nameof(Programs));
+            if (string.IsNullOrWhiteSpace(program.Name))
+                throw new ArgumentException($"Program '{program.Id}' requires a name.", nameof(Programs));
+            if (string.IsNullOrWhiteSpace(program.Description))
+                throw new ArgumentException($"Program '{program.Id}' requires a description.", nameof(Programs));
+            if (program.Price < 0m)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(Programs),
+                    $"Program '{program.Id}' price cannot be negative.");
+            }
+            if (program.Effects.IsDefaultOrEmpty)
+                throw new ArgumentException($"Program '{program.Id}' requires at least one effect.", nameof(Programs));
+
+            var openedPorts = new HashSet<ServerPort>();
+            foreach (var effect in program.Effects)
+            {
+                switch (effect)
+                {
+                    case null:
+                        throw new ArgumentException(
+                            $"Program '{program.Id}' contains a null effect.",
+                            nameof(Programs));
+                    case OpenServerPortEffect openPort:
+                        if (!Enum.IsDefined(openPort.Port))
+                        {
+                            throw new ArgumentException(
+                                $"Program '{program.Id}' has an unknown port.",
+                                nameof(Programs));
+                        }
+                        if (!openedPorts.Add(openPort.Port))
+                        {
+                            throw new ArgumentException(
+                                $"Program '{program.Id}' contains duplicate port '{openPort.Port}'.",
+                                nameof(Programs));
+                        }
+                        break;
+                    default:
+                        throw new ArgumentException(
+                            $"Program '{program.Id}' has an unsupported effect type.",
+                            nameof(Programs));
+                }
+            }
+        }
     }
 
     private void ValidateFacilitiesAndCourses()

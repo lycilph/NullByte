@@ -4,7 +4,10 @@ namespace NullByte.Core.Gameplay.Operations;
 
 internal enum OperationType
 {
-    Hack
+    Hack,
+    Grow,
+    Weaken,
+    Backdoor
 }
 
 internal sealed class OperationState

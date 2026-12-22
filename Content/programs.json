@@ -1,0 +1,13 @@
+{
+  "programs": [
+    {
+      "id": "brutessh",
+      "name": "BruteSSH",
+      "description": "Cracks weak SSH credentials and opens an SSH port on the current server.",
+      "price": 1000.0,
+      "effects": [
+        { "kind": "openPort", "port": "ssh" }
+      ]
+    }
+  ]
+}

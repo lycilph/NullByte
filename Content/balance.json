@@ -28,5 +28,13 @@
   "augmentationPriceMultiplier": 1.0,
   "augmentationReputationMultiplier": 1.0,
   "augmentationQueuePriceGrowth": 1.9,
-  "repeatableAugmentationCostGrowth": 1.14
+  "repeatableAugmentationCostGrowth": 1.14,
+  "growSecurityIncrease": 0.004,
+  "weakenSecurityDecrease": 0.05,
+  "growDurationMultiplier": 3.2,
+  "weakenDurationMultiplier": 4.0,
+  "backdoorDurationMultiplier": 1.0,
+  "serverBaseGrowthIncrement": 0.03,
+  "serverMaximumGrowthRate": 1.0035,
+  "serverGrowthMultiplier": 1.0
 }

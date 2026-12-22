@@ -1,7 +1,12 @@
+using NullByte.Core.Persistence;
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Gameplay.Network;
 
 internal sealed class ServerState
 {
+    private readonly HashSet<ServerPort> openPorts = [];
+
     public ServerState(ServerDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -15,6 +20,11 @@ internal sealed class ServerState
         RequiredHackingLevel = definition.RequiredHackingLevel;
         GrowthParameter = definition.GrowthParameter;
         RamGb = definition.RamGb;
+        SupportedPorts = definition.SupportedPorts.IsDefault
+            ? []
+            : definition.SupportedPorts;
+        RequiredPorts = definition.RequiredPorts;
+        HasRootAccess = definition.StartingRootAccess;
     }
 
     public string Hostname { get; }
@@ -35,12 +45,65 @@ internal sealed class ServerState
 
     public double RamGb { get; }
 
+    public ImmutableArray<ServerPort> SupportedPorts { get; }
+
+    public int RequiredPorts { get; }
+
+    public ImmutableArray<ServerPort> OpenPorts =>
+        openPorts.OrderBy(port => port).ToImmutableArray();
+
+    public bool HasRootAccess { get; private set; }
+
+    public bool HasBackdoor { get; private set; }
+
     public HashSet<string> Connections { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    internal void Restore(decimal money, double security)
+    public bool HasPortOpen(ServerPort port) => openPorts.Contains(port);
+
+    public void OpenPort(ServerPort port)
     {
-        Money = money;
-        Security = security;
+        if (!Enum.IsDefined(port))
+            throw new ArgumentOutOfRangeException(nameof(port), port, "Unknown server port.");
+        if (!SupportedPorts.Contains(port))
+        {
+            throw new InvalidOperationException(
+                $"Port '{port}' is not supported by server '{Hostname}'.");
+        }
+        openPorts.Add(port);
+    }
+
+    public void GrantRootAccess() => HasRootAccess = true;
+
+    public void InstallBackdoor()
+    {
+        if (!HasRootAccess)
+            throw new InvalidOperationException("Root access is required to install a backdoor.");
+        HasBackdoor = true;
+    }
+
+    internal void Restore(SnapshotServer snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        Money = snapshot.Money;
+        Security = snapshot.Security;
+        openPorts.Clear();
+        if (!snapshot.OpenPorts.IsDefault)
+        {
+            foreach (var port in snapshot.OpenPorts)
+                openPorts.Add(port);
+        }
+        HasRootAccess = snapshot.HasRootAccess;
+        HasBackdoor = snapshot.HasBackdoor;
+    }
+
+    public decimal AddMoney(decimal amount)
+    {
+        if (amount < 0)
+            throw new ArgumentOutOfRangeException(nameof(amount));
+        var added = Math.Min(amount, MaximumMoney - Money);
+        Money += added;
+        return added;
     }
 
     public decimal RemoveMoney(decimal amount)
@@ -59,5 +122,14 @@ internal sealed class ServerState
         var increase = Math.Min(amount, 100 - Security);
         Security += increase;
         return increase;
+    }
+
+    public double DecreaseSecurity(double amount)
+    {
+        if (!double.IsFinite(amount) || amount < 0)
+            throw new ArgumentOutOfRangeException(nameof(amount));
+        var decrease = Math.Min(amount, Security - MinimumSecurity);
+        Security -= decrease;
+        return decrease;
     }
 }

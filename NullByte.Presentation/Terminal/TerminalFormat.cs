@@ -48,4 +48,23 @@ public static class TerminalFormat
             $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
             $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
             TerminalEntryKind.System);
+
+    public static TerminalEntry GrowCompletion(GrowCompleted grow) =>
+        new(
+            $"Grow complete on {grow.TargetHostname}: added ${grow.MoneyGrown.ToString("N2", CultureInfo.InvariantCulture)}, " +
+            $"security {grow.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
+            $"+{grow.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
+            TerminalEntryKind.Output);
+
+    public static TerminalEntry WeakenCompletion(WeakenCompleted weaken) =>
+        new(
+            $"Weaken complete on {weaken.TargetHostname}: removed {weaken.SecurityReduced.ToString("0.00", CultureInfo.InvariantCulture)} security " +
+            $"to {weaken.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
+            $"+{weaken.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
+            TerminalEntryKind.Output);
+
+    public static TerminalEntry BackdoorCompletion(BackdoorCompleted backdoor) =>
+        new(
+            $"Backdoor installed on {backdoor.TargetHostname}. You can now connect to it directly from anywhere.",
+            TerminalEntryKind.Output);
 }

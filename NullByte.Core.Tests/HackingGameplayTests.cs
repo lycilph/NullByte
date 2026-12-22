@@ -51,7 +51,17 @@ public sealed class HackingGameplayTests
     [Fact]
     public void HackCommand_RequiredLevelTooHigh_IsRejected()
     {
-        var engine = CreateAtN00dles();
+        var setup = TestSetup.Starter with
+        {
+            Servers =
+            [
+                .. TestSetup.Starter.Servers.Select(server =>
+                    server.Hostname == "foodnstuff"
+                        ? server with { StartingRootAccess = true }
+                        : server)
+            ]
+        };
+        var engine = CreateAtN00dles(setup);
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
         engine.ExecuteCommand(new ConnectCommand("foodnstuff"), Actor.Terminal);
         engine.Commit();
