@@ -43,7 +43,7 @@ internal sealed partial class GameEngine
                 "The operation is no longer active or is owned by another actor.");
 
         state.Operations.Remove(operation);
-        Emit(new OperationCanceled(operation.Id, OperationName(operation.Type), operation.TargetHostname, operation.Owner));
+        Emit(new OperationCanceled(operation.Id, OperationNames.Get(operation.Type), operation.TargetHostname, operation.Owner));
         return CommandResult<bool>.Success(true);
     }
 
@@ -51,7 +51,7 @@ internal sealed partial class GameEngine
     {
         var removed = state.Operations.RemoveOwned(actor);
         foreach (var operation in removed)
-            Emit(new OperationCanceled(operation.Id, OperationName(operation.Type), operation.TargetHostname, operation.Owner));
+            Emit(new OperationCanceled(operation.Id, OperationNames.Get(operation.Type), operation.TargetHostname, operation.Owner));
         return CommandResult<int>.Success(removed.Count);
     }
 

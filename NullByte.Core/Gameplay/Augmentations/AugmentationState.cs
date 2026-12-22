@@ -48,7 +48,7 @@ internal sealed class AugmentationState
         InstallCount = snapshot.InstallCount;
     }
 
-    public void RestoreInstalled(ImmutableDictionary<string, int> levels, int installCount)
+    public void ReplacePermanent(ImmutableDictionary<string, int> levels, int installCount)
     {
         ArgumentNullException.ThrowIfNull(levels);
         ArgumentOutOfRangeException.ThrowIfNegative(installCount);

@@ -36,13 +36,17 @@ internal sealed class HardwareState
             runOwned.Add(hardwareId);
     }
 
-    public void CarryPermanentFrom(HardwareState source)
+    public ImmutableArray<string> CapturePermanent() =>
+        permanentOwned.Order(StringComparer.Ordinal).ToImmutableArray();
+
+    public void ReplacePermanent(ImmutableArray<string> hardwareIds)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        if (hardwareIds.IsDefault)
+            throw new ArgumentException("Permanent hardware IDs cannot be default.", nameof(hardwareIds));
 
         permanentOwned.Clear();
         runOwned.Clear();
-        foreach (var hardwareId in source.permanentOwned)
+        foreach (var hardwareId in hardwareIds)
             permanentOwned.Add(hardwareId);
     }
 

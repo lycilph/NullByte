@@ -37,7 +37,6 @@ internal sealed class GameState
         foreach (var unlockId in setup.InitialUnlocks)
             Progression.Grant(ProgressionScope.Run, unlockId);
         Random = new DeterministicRandom(setup.RandomSeed);
-        FactionRules.InviteEligible(this);
     }
 
     public GameState(GameSetup setup, GameSnapshot snapshot)
