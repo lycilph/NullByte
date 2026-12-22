@@ -5,6 +5,8 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Terminal;
@@ -111,6 +113,77 @@ public sealed class FactionAugmentationCommandsTests
         Assert.Equal(TerminalEntryKind.Error, Assert.Single(installAgain).Kind);
         Assert.Equal("Usage: augmentations [buy <augmentation> [faction]]", Assert.Single(usage).Text);
         Assert.Equal("Usage: augmentations buy <augmentation> [faction]", Assert.Single(buyUsage).Text);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Install_CancelsAndAwaitsActiveScriptOperations()
+    {
+        var setup = GameSetup.Starter with
+        {
+            RandomSeed = 0,
+            InitialUnlocks = [UnlockIds.RemoteConnect],
+            Balance = BalanceConfig.Default with
+            {
+                FactionWorkReputationPerSecond = 200d,
+                FactionReputationSkillDivisor = 1d
+            }
+        };
+        using var host = TerminalTestHost.Create(loopOptions: StepOptions, setup: setup);
+        Assert.True((await host.Game.SendAsync(
+            new EarnMoneyCommand(5_000m, "test"),
+            Actor.System,
+            TestCancellation)).IsSuccess);
+        await host.Terminal.ExecuteAsync("factions join test-lab", TestCancellation);
+        Assert.True((await host.Game.SendAsync(
+            new StartFactionWorkCommand(GameContent.TestLabFactionId, FactionWorkKind.Hacking, ActivityMode.Background),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        host.Time.Advance(TimeSpan.FromMilliseconds(50));
+        await host.Game.QueryAsync(new GetMoneyQuery(), TestCancellation);
+        await host.Terminal.ExecuteAsync("stop", TestCancellation);
+        await host.Terminal.ExecuteAsync("augmentations buy test-augmentation", TestCancellation);
+        await host.Terminal.ExecuteAsync("scan", TestCancellation);
+        await host.Terminal.ExecuteAsync("connect n00dles", TestCancellation);
+
+        const string script = """
+            using NullByte.ScriptApi;
+            await nb.HackAsync(1);
+            """;
+        Assert.True((await host.Game.SendAsync(
+            new WriteFileCommand("hack.cs", script),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+
+        var scriptFinished = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var notifications = host.Terminal.Notifications.Subscribe(entry =>
+        {
+            if (entry.Text.StartsWith("Script ", StringComparison.Ordinal) &&
+                (entry.Text.EndsWith(" canceled.", StringComparison.Ordinal) ||
+                 entry.Text.Contains(" failed:", StringComparison.Ordinal)))
+            {
+                scriptFinished.TrySetResult(entry);
+            }
+        });
+        var activeOperation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var views = host.Game.Views.Subscribe(view =>
+        {
+            if (!view.Operations.Active.IsDefaultOrEmpty)
+                activeOperation.TrySetResult();
+        });
+        if (!host.Game.Current.Operations.Active.IsDefaultOrEmpty)
+            activeOperation.TrySetResult();
+
+        await host.Terminal.ExecuteAsync("run hack.cs", TestCancellation);
+        await activeOperation.Task.WaitAsync(TimeSpan.FromSeconds(30), TestCancellation);
+
+        var install = await host.Terminal.ExecuteAsync("install", TestCancellation);
+
+        Assert.True(scriptFinished.Task.IsCompletedSuccessfully);
+        var finished = await scriptFinished.Task.WaitAsync(TimeSpan.FromSeconds(30), TestCancellation);
+        Assert.Equal("Script script-1 canceled.", finished.Text);
+        Assert.Equal("Installed Test Augmentation.", install[0].Text);
+        Assert.Equal("A new run has started.", install[1].Text);
+        Assert.Empty(host.Game.Current.Operations.Active);
     }
 
     [Fact]
