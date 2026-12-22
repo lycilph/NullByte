@@ -77,7 +77,7 @@ public sealed class FakeGame : IGame
         new(
             player ?? new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
             new OperationsView(operations.IsDefault ? [] : operations),
-            new ProgressionView(unlocked.IsDefault ? [] : unlocked),
+            new UnlocksView(unlocked.IsDefault ? [] : unlocked),
             new NarrativeView(narrative.IsDefault ? [] : narrative),
             activity,
             hardware ?? new HardwareView([], []));

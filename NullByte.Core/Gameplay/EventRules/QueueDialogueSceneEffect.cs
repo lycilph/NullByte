@@ -1,3 +1,3 @@
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.EventRules;
 
 public sealed record QueueDialogueSceneEffect(string EntryId) : RuleEffect;

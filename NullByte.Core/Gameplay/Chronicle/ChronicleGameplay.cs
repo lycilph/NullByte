@@ -1,9 +1,7 @@
 using NullByte.Core.Contracts;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Gameplay.Progression;
-
-public sealed record ApplyRuleCommand(string RuleId, GameEvent TriggeringEvent) : ICommand<bool>;
+namespace NullByte.Core.Gameplay.Chronicle;
 
 public sealed record MarkNarrativeSeenCommand(long EntryId) : ICommand<bool>;
 
@@ -17,15 +15,13 @@ public sealed record JournalGuideView(ImmutableArray<JournalGuideEntryView> Entr
 
 public sealed record JournalGuideEntryView(string Id, string Title, string Content);
 
-public sealed record RuleApplied(string RuleId, ProgressionScope Scope) : GameEvent;
-
 public sealed record NarrativeEntryAdded(
     long EntryId,
     string DefinitionId,
     string Text,
-    ProgressionScope Scope) : GameEvent;
+    Lifetime Lifetime) : GameEvent;
 
-public sealed record UnlockGranted(string UnlockId, ProgressionScope Scope) : GameEvent;
+public sealed record UnlockGranted(string UnlockId, Lifetime Lifetime) : GameEvent;
 
 public sealed record DiscoveryRecorded(string DiscoveryId) : GameEvent;
 

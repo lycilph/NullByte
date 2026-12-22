@@ -2,11 +2,11 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.EventRules;
 
-internal sealed record ProgressionRule(
+internal sealed record EventRule(
     string Id,
-    ProgressionScope Scope,
+    Lifetime Lifetime,
     Func<GameEvent, bool> Matches,
     Func<GameState, bool>? CanApply,
     ImmutableArray<RuleEffect> Effects,

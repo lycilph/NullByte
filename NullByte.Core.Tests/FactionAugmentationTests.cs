@@ -9,7 +9,8 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
@@ -88,7 +89,7 @@ public sealed class FactionAugmentationTests
 
         var triggering = new MoneyEarned(5_000m, 5_000m, "test", Actor.Terminal);
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.EvaluateFactionInvitationsId, triggering),
+            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, triggering),
             Actor.System);
         var publication = engine.Commit();
 
@@ -99,8 +100,8 @@ public sealed class FactionAugmentationTests
             gameEvent =>
             {
                 var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(ProgressionRules.EvaluateFactionInvitationsId, applied.RuleId);
-                Assert.Equal(ProgressionScope.Run, applied.Scope);
+                Assert.Equal(EventRules.EvaluateFactionInvitationsId, applied.RuleId);
+                Assert.Equal(Lifetime.Run, applied.Lifetime);
             },
             gameEvent =>
             {
@@ -119,7 +120,7 @@ public sealed class FactionAugmentationTests
         var triggering = new MoneyEarned(0m, 0m, "test", Actor.Terminal);
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.EvaluateFactionInvitationsId, triggering),
+            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, triggering),
             Actor.System);
 
         Assert.True(result.IsSuccess);
@@ -580,7 +581,7 @@ public sealed class FactionAugmentationTests
         ExecuteSuccess(engine, new WriteFileCommand("drop.txt", "drop"), Actor.Terminal);
         ExecuteSuccess(
             engine,
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System);
         ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
         ExecuteSuccess(engine, new SetSimulationSpeedCommand(2), Actor.Terminal);
@@ -645,7 +646,7 @@ public sealed class FactionAugmentationTests
         var narrative = Assert.Single(publication.View.Narrative.Entries);
         Assert.Equal(GameContent.FirstScanEntryId, narrative.DefinitionId);
         Assert.True(narrative.Seen);
-        Assert.Contains(UnlockIds.RemoteConnect, publication.View.Progression.Unlocked);
+        Assert.Contains(UnlockIds.RemoteConnect, publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -745,7 +746,7 @@ public sealed class FactionAugmentationTests
             },
             fakeTime,
             TaskPoolScheduler.Default);
-        using var rules = new ProgressionRuleService(runtime);
+        using var rules = new EventRuleService(runtime);
         var invited = new TaskCompletionSource<FactionInvited>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.Subscribe(gameEvent =>
         {
@@ -821,30 +822,30 @@ public sealed class FactionAugmentationTests
     }
 
     [Fact]
-    public void ProgressionState_ReplacePermanent_KeepsPermanentDataAndFreshRunUnlocks()
+    public void ChronicleState_ReplacePermanent_KeepsPermanentDataAndFreshRunUnlocks()
     {
-        var source = new ProgressionState();
-        source.Complete(ProgressionScope.Permanent, "rules.permanent");
-        source.Complete(ProgressionScope.Run, "rules.run");
-        source.Grant(ProgressionScope.Permanent, "unlocks.permanent");
-        source.Grant(ProgressionScope.Run, "unlocks.run");
-        source.AddEntry(ProgressionScope.Permanent, "entries.permanent", "Permanent entry.");
-        var runEntry = source.AddEntry(ProgressionScope.Run, "entries.run", "Run entry.");
+        var source = new ChronicleState();
+        source.Complete(Lifetime.Permanent, "rules.permanent");
+        source.Complete(Lifetime.Run, "rules.run");
+        source.Grant(Lifetime.Permanent, "unlocks.permanent");
+        source.Grant(Lifetime.Run, "unlocks.run");
+        source.AddEntry(Lifetime.Permanent, "entries.permanent", "Permanent entry.");
+        var runEntry = source.AddEntry(Lifetime.Run, "entries.run", "Run entry.");
         Assert.Equal(2, runEntry.Id);
-        var target = new ProgressionState();
-        target.Grant(ProgressionScope.Run, "unlocks.initial");
+        var target = new ChronicleState();
+        target.Grant(Lifetime.Run, "unlocks.initial");
 
         target.ReplacePermanent(source.CapturePermanent());
 
-        Assert.True(target.IsCompleted(ProgressionScope.Permanent, "rules.permanent"));
-        Assert.False(target.IsCompleted(ProgressionScope.Run, "rules.run"));
+        Assert.True(target.IsCompleted(Lifetime.Permanent, "rules.permanent"));
+        Assert.False(target.IsCompleted(Lifetime.Run, "rules.run"));
         Assert.True(target.IsUnlocked("unlocks.permanent"));
         Assert.True(target.IsUnlocked("unlocks.initial"));
         Assert.False(target.IsUnlocked("unlocks.run"));
         var entry = Assert.Single(target.Entries);
-        Assert.Equal(ProgressionScope.Permanent, entry.Scope);
+        Assert.Equal(Lifetime.Permanent, entry.Lifetime);
         Assert.Equal("Permanent entry.", entry.Text);
-        var next = target.AddEntry(ProgressionScope.Run, "entries.next", "Next entry.");
+        var next = target.AddEntry(Lifetime.Run, "entries.next", "Next entry.");
         Assert.Equal(3, next.Id);
     }
 

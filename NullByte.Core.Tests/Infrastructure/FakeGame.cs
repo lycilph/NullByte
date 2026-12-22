@@ -12,7 +12,7 @@ internal sealed class FakeGame : IGame
     public GameView Current { get; } = new(
         new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
         new OperationsView([]),
-        new ProgressionView([]),
+        new UnlocksView([]),
         new NarrativeView([]));
 
     public IObservable<GameView> Views => Observable.Empty<GameView>();

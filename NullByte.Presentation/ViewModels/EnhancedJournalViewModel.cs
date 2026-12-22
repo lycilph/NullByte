@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Projection;
@@ -10,7 +11,7 @@ namespace NullByte.Presentation.ViewModels;
 public sealed record EnhancedJournalEntry(
     long EntryId,
     string Text,
-    ProgressionScope Scope,
+    Lifetime Lifetime,
     bool IsUnseen);
 
 public sealed partial class EnhancedJournalViewModel : ObservableObject, IDisposable
@@ -97,7 +98,7 @@ public sealed partial class EnhancedJournalViewModel : ObservableObject, IDispos
                 .Select(entry => new EnhancedJournalEntry(
                     entry.EntryId,
                     entry.Text,
-                    entry.Scope,
+                    entry.Lifetime,
                     !entry.Seen))
                 .ToArray();
         EntryCount = Entries.Count;

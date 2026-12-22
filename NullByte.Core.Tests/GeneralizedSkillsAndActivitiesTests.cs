@@ -8,7 +8,7 @@ using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
@@ -307,7 +307,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         engine.Commit();
 
         var before = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.EvaluateFactionInvitationsId, new MoneyEarned(100_000m, 100_000m, "test", Actor.System)),
+            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, new MoneyEarned(100_000m, 100_000m, "test", Actor.System)),
             Actor.System);
         Assert.True(before.IsSuccess);
         Assert.False(before.Value);
@@ -323,7 +323,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         engine.Commit();
 
         var applied = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.EvaluateFactionInvitationsId, new MoneyEarned(0m, 100_000m, "test", Actor.System)),
+            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, new MoneyEarned(0m, 100_000m, "test", Actor.System)),
             Actor.System);
         var publication = engine.Commit();
 
@@ -367,7 +367,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
 
         var applied = engine.ExecuteCommand(
             new ApplyRuleCommand(
-                ProgressionRules.EvaluateFactionInvitationsId,
+                EventRules.EvaluateFactionInvitationsId,
                 new MoneyEarned(0m, 0m, "test", Actor.System)),
             Actor.System);
         var publication = engine.Commit();
@@ -922,7 +922,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
                     "lab",
                     "Lab",
                     "Lab.",
-                    new ProgressionRequirements(unknownRates.ToImmutableDictionary(pair => pair.Key, pair => (int)pair.Value)),
+                    new Requirements(unknownRates.ToImmutableDictionary(pair => pair.Key, pair => (int)pair.Value)),
                     [],
                     [FactionWorkKind.Hacking])
             ]

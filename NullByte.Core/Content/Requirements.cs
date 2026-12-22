@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Content;
 
-public sealed record ProgressionRequirements(
+public sealed record Requirements(
     ImmutableDictionary<string, int> Skills,
     decimal Money = 0m,
     int InstalledAugmentations = 0,

@@ -1,19 +1,19 @@
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.Chronicle;
 
 public sealed record SnapshotNarrativeEntry(
     long Id,
     string DefinitionId,
     string Text,
-    ProgressionScope Scope,
+    Lifetime Lifetime,
     bool Seen);
 
 public sealed record SnapshotDialogueScene(string EntryId, string NodeId);
 
 public sealed record SnapshotDialogueChoice(string EntryId, string NodeId, string ReplyId);
 
-public sealed record SnapshotProgression(
+public sealed record SnapshotChronicle(
     ImmutableArray<string> PermanentCompletedRules,
     ImmutableArray<string> RunCompletedRules,
     ImmutableArray<string> PermanentUnlocks,

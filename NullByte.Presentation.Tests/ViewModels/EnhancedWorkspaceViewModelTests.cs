@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Terminal;
@@ -60,7 +61,7 @@ public sealed class EnhancedWorkspaceViewModelTests
         var game = new FakeGame();
         game.Publish(FakeGame.CreateView(narrative:
         [
-            new NarrativeEntryView(1, "entries.first", "First entry.", ProgressionScope.Permanent, false)
+            new NarrativeEntryView(1, "entries.first", "First entry.", Lifetime.Permanent, false)
         ]));
         game.SendHandler = (_, _) => Task.FromResult<object?>(CommandResult<bool>.Success(true));
         var (workspace, terminal, activity) = Create(game);

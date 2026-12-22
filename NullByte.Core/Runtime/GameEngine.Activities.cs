@@ -5,7 +5,7 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
 

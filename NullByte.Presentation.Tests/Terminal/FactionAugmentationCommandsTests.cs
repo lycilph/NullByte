@@ -5,7 +5,7 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;

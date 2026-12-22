@@ -3,14 +3,16 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using System.Reactive.Concurrency;
 
 namespace NullByte.Core.Tests;
 
-public sealed class ProgressionUnlockTests
+public sealed class UnlockTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
@@ -33,26 +35,26 @@ public sealed class ProgressionUnlockTests
         var triggering = new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath);
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.ReadHardwareAdvertId, triggering),
+            new ApplyRuleCommand(EventRules.ReadHardwareAdvertId, triggering),
             Actor.System);
 
         Assert.True(result.IsSuccess, result.Message);
         Assert.True(result.Value);
         var publication = engine.Commit();
-        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Progression.Unlocked);
+        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
         Assert.Collection(
             publication.Events,
             gameEvent =>
             {
                 var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(ProgressionRules.ReadHardwareAdvertId, applied.RuleId);
-                Assert.Equal(ProgressionScope.Permanent, applied.Scope);
+                Assert.Equal(EventRules.ReadHardwareAdvertId, applied.RuleId);
+                Assert.Equal(Lifetime.Permanent, applied.Lifetime);
             },
             gameEvent =>
             {
                 var granted = Assert.IsType<UnlockGranted>(gameEvent);
                 Assert.Equal(UnlockIds.HardwareCommand, granted.UnlockId);
-                Assert.Equal(ProgressionScope.Permanent, granted.Scope);
+                Assert.Equal(Lifetime.Permanent, granted.Lifetime);
             },
             gameEvent =>
             {
@@ -61,7 +63,7 @@ public sealed class ProgressionUnlockTests
                 Assert.Equal(
                     "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>.",
                     added.Text);
-                Assert.Equal(ProgressionScope.Permanent, added.Scope);
+                Assert.Equal(Lifetime.Permanent, added.Lifetime);
             });
     }
 
@@ -71,19 +73,19 @@ public sealed class ProgressionUnlockTests
         var engine = TestGame.CreateEngine();
         var triggering = new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath);
         Assert.True(engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.ReadHardwareAdvertId, triggering),
+            new ApplyRuleCommand(EventRules.ReadHardwareAdvertId, triggering),
             Actor.System).IsSuccess);
         engine.Commit();
 
         var repeated = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.ReadHardwareAdvertId, triggering),
+            new ApplyRuleCommand(EventRules.ReadHardwareAdvertId, triggering),
             Actor.System);
 
         Assert.True(repeated.IsSuccess);
         Assert.False(repeated.Value);
         var publication = engine.Commit();
         Assert.Empty(publication.Events);
-        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Progression.Unlocked);
+        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -92,26 +94,26 @@ public sealed class ProgressionUnlockTests
         var engine = TestGame.CreateEngine();
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System);
 
         Assert.True(result.IsSuccess);
         Assert.True(result.Value);
         var publication = engine.Commit();
-        Assert.Equal([UnlockIds.RemoteConnect], publication.View.Progression.Unlocked);
+        Assert.Equal([UnlockIds.RemoteConnect], publication.View.Unlocks.Unlocked);
         Assert.Collection(
             publication.Events,
             gameEvent =>
             {
                 var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(ProgressionRules.FirstScanId, applied.RuleId);
-                Assert.Equal(ProgressionScope.Permanent, applied.Scope);
+                Assert.Equal(EventRules.FirstScanId, applied.RuleId);
+                Assert.Equal(Lifetime.Permanent, applied.Lifetime);
             },
             gameEvent =>
             {
                 var granted = Assert.IsType<UnlockGranted>(gameEvent);
                 Assert.Equal(UnlockIds.RemoteConnect, granted.UnlockId);
-                Assert.Equal(ProgressionScope.Permanent, granted.Scope);
+                Assert.Equal(Lifetime.Permanent, granted.Lifetime);
             },
             gameEvent =>
             {
@@ -121,7 +123,7 @@ public sealed class ProgressionUnlockTests
                 Assert.Equal(
                     "You have opened the door to a wider world, you can now <connect> to other servers.",
                     added.Text);
-                Assert.Equal(ProgressionScope.Permanent, added.Scope);
+                Assert.Equal(Lifetime.Permanent, added.Lifetime);
             });
     }
 
@@ -130,19 +132,19 @@ public sealed class ProgressionUnlockTests
     {
         var engine = TestGame.CreateEngine();
         Assert.True(engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System).IsSuccess);
         engine.Commit();
 
         var repeated = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["kiosk-04"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["kiosk-04"])),
             Actor.System);
 
         Assert.True(repeated.IsSuccess);
         Assert.False(repeated.Value);
         var publication = engine.Commit();
         Assert.Empty(publication.Events);
-        Assert.Equal([UnlockIds.RemoteConnect], publication.View.Progression.Unlocked);
+        Assert.Equal([UnlockIds.RemoteConnect], publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -152,7 +154,7 @@ public sealed class ProgressionUnlockTests
         var engine = TestGame.CreateEngine(setup);
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System);
 
         Assert.True(result.IsSuccess);
@@ -163,27 +165,27 @@ public sealed class ProgressionUnlockTests
             gameEvent =>
             {
                 var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(ProgressionRules.FirstScanId, applied.RuleId);
-                Assert.Equal(ProgressionScope.Permanent, applied.Scope);
+                Assert.Equal(EventRules.FirstScanId, applied.RuleId);
+                Assert.Equal(Lifetime.Permanent, applied.Lifetime);
             },
             gameEvent =>
             {
                 var added = Assert.IsType<NarrativeEntryAdded>(gameEvent);
                 Assert.Equal(GameContent.FirstScanEntryId, added.DefinitionId);
-                Assert.Equal(ProgressionScope.Permanent, added.Scope);
+                Assert.Equal(Lifetime.Permanent, added.Lifetime);
             });
-        Assert.Equal([UnlockIds.RemoteConnect], publication.View.Progression.Unlocked);
+        Assert.Equal([UnlockIds.RemoteConnect], publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
-    public void ProgressionState_IsUnlocked_ChecksPermanentAndRunScopesAndCapturesSorted()
+    public void ChronicleState_IsUnlocked_ChecksPermanentAndRunScopesAndCapturesSorted()
     {
-        var state = new ProgressionState();
+        var state = new ChronicleState();
         Assert.False(state.IsUnlocked(UnlockIds.RemoteConnect));
 
-        Assert.True(state.Grant(ProgressionScope.Run, "unlocks.z"));
-        Assert.True(state.Grant(ProgressionScope.Permanent, "unlocks.a"));
-        Assert.False(state.Grant(ProgressionScope.Run, "unlocks.z"));
+        Assert.True(state.Grant(Lifetime.Run, "unlocks.z"));
+        Assert.True(state.Grant(Lifetime.Permanent, "unlocks.a"));
+        Assert.False(state.Grant(Lifetime.Run, "unlocks.z"));
 
         Assert.True(state.IsUnlocked("unlocks.a"));
         Assert.True(state.IsUnlocked("unlocks.z"));
@@ -215,7 +217,7 @@ public sealed class ProgressionUnlockTests
         Assert.Equal("unlock-required", result.RejectionCode);
         var publication = engine.Commit();
         Assert.Empty(publication.Events);
-        Assert.Empty(publication.View.Progression.Unlocked);
+        Assert.Empty(publication.View.Unlocks.Unlocked);
         Assert.Equal("home", publication.View.Player.CurrentServer);
     }
 
@@ -265,7 +267,7 @@ public sealed class ProgressionUnlockTests
             },
             fakeTime,
             TaskPoolScheduler.Default);
-        using var rules = new ProgressionRuleService(runtime);
+        using var rules = new EventRuleService(runtime);
         var unlocked = new TaskCompletionSource<(UnlockGranted Event, int ThreadId)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.Subscribe(gameEvent =>
@@ -289,8 +291,8 @@ public sealed class ProgressionUnlockTests
 
         Assert.NotEqual(runtime.LoopThreadId, threadId);
         Assert.Equal(UnlockIds.HardwareCommand, unlockEvent.UnlockId);
-        Assert.Equal(ProgressionScope.Permanent, unlockEvent.Scope);
-        Assert.Contains(UnlockIds.HardwareCommand, runtime.Current.Progression.Unlocked);
+        Assert.Equal(Lifetime.Permanent, unlockEvent.Lifetime);
+        Assert.Contains(UnlockIds.HardwareCommand, runtime.Current.Unlocks.Unlocked);
         Assert.Contains(
             runtime.Current.Narrative.Entries,
             entry => entry.DefinitionId == GameContent.HardwareAdvertEntryId);
@@ -310,7 +312,7 @@ public sealed class ProgressionUnlockTests
             },
             fakeTime,
             TaskPoolScheduler.Default);
-        using var rules = new ProgressionRuleService(runtime);
+        using var rules = new EventRuleService(runtime);
         var unlocked = new TaskCompletionSource<(UnlockGranted Event, int ThreadId)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.Subscribe(gameEvent =>
@@ -330,8 +332,8 @@ public sealed class ProgressionUnlockTests
 
         Assert.NotEqual(runtime.LoopThreadId, threadId);
         Assert.Equal(UnlockIds.RemoteConnect, unlockEvent.UnlockId);
-        Assert.Equal(ProgressionScope.Permanent, unlockEvent.Scope);
-        Assert.Contains(UnlockIds.RemoteConnect, runtime.Current.Progression.Unlocked);
+        Assert.Equal(Lifetime.Permanent, unlockEvent.Lifetime);
+        Assert.Contains(UnlockIds.RemoteConnect, runtime.Current.Unlocks.Unlocked);
         var connected = await runtime.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
         Assert.True(connected.IsSuccess);
     }

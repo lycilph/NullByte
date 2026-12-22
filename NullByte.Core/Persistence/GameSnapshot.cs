@@ -2,13 +2,13 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
@@ -20,7 +20,7 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -50,7 +50,7 @@ public sealed record GameSnapshot
 
     public SnapshotPrograms Programs { get; init; } = null!;
 
-    public SnapshotProgression Progression { get; init; } = null!;
+    public SnapshotChronicle Chronicle { get; init; } = null!;
 
     internal void Validate(GameSetup setup)
     {
@@ -66,7 +66,7 @@ public sealed record GameSnapshot
         PlayerState.ValidateSnapshot(Player, context);
         ActivityState.ValidateSnapshot(Activity, context);
         CompanyState.ValidateSnapshot(Companies, context);
-        ProgressionState.ValidateSnapshot(Progression, context);
+        ChronicleState.ValidateSnapshot(Chronicle, context);
         FactionState.ValidateSnapshot(Factions, context);
         AugmentationState.ValidateSnapshot(Augmentations, context);
         HardwareState.ValidateSnapshot(Hardware, context);

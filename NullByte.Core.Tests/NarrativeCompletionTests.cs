@@ -6,7 +6,9 @@ using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
@@ -27,7 +29,7 @@ public sealed class NarrativeCompletionTests
         var engine = TestGame.CreateEngine(TestSetup.Starter with { RandomSeed = 0 });
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         var publication = engine.Commit();
 
@@ -37,12 +39,12 @@ public sealed class NarrativeCompletionTests
         Assert.Empty(publication.View.Narrative.Entries);
         Assert.True(publication.View.Narrative.Discoveries.IsDefaultOrEmpty);
         Assert.True(publication.View.Narrative.QueuedDialogueScenes.IsDefaultOrEmpty);
-        Assert.DoesNotContain(UnlockIds.DialogueCommand, publication.View.Progression.Unlocked);
+        Assert.DoesNotContain(UnlockIds.DialogueCommand, publication.View.Unlocks.Unlocked);
 
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         engine.Commit();
         var retried = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         var retriedPublication = engine.Commit();
 
@@ -59,7 +61,7 @@ public sealed class NarrativeCompletionTests
         engine.Commit();
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         var publication = engine.Commit();
 
@@ -70,8 +72,8 @@ public sealed class NarrativeCompletionTests
             gameEvent =>
             {
                 var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(ProgressionRules.BootstrapLogId, applied.RuleId);
-                Assert.Equal(ProgressionScope.Permanent, applied.Scope);
+                Assert.Equal(EventRules.BootstrapLogId, applied.RuleId);
+                Assert.Equal(Lifetime.Permanent, applied.Lifetime);
             },
             gameEvent =>
             {
@@ -86,7 +88,7 @@ public sealed class NarrativeCompletionTests
                 Assert.Equal(
                     "Bootstrap log recovered from home:notes/boot.txt. An earlier initialization left a message before yours.",
                     added.Text);
-                Assert.Equal(ProgressionScope.Permanent, added.Scope);
+                Assert.Equal(Lifetime.Permanent, added.Lifetime);
             },
             gameEvent =>
             {
@@ -97,7 +99,7 @@ public sealed class NarrativeCompletionTests
             {
                 var granted = Assert.IsType<UnlockGranted>(gameEvent);
                 Assert.Equal(UnlockIds.DialogueCommand, granted.UnlockId);
-                Assert.Equal(ProgressionScope.Permanent, granted.Scope);
+                Assert.Equal(Lifetime.Permanent, granted.Lifetime);
             });
 
         var narrative = publication.View.Narrative;
@@ -114,18 +116,18 @@ public sealed class NarrativeCompletionTests
         Assert.Equal(["query", "ignore"], scene.Replies.Select(reply => reply.Id));
         Assert.False(scene.CanComplete);
 
-        Assert.Contains(UnlockIds.DialogueCommand, publication.View.Progression.Unlocked);
+        Assert.Contains(UnlockIds.DialogueCommand, publication.View.Unlocks.Unlocked);
         var unlock = Assert.Single(
-            publication.View.Progression.Unlocks,
+            publication.View.Unlocks.Unlocks,
             view => view.Id == UnlockIds.DialogueCommand);
         Assert.Equal("Dialogue channel", unlock.Name);
         Assert.True(unlock.IsUnlocked);
         Assert.False(Assert.Single(
-            publication.View.Progression.Unlocks,
+            publication.View.Unlocks.Unlocks,
             view => view.Id == UnlockIds.HardwareCommand).IsUnlocked);
 
         var repeated = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         var repeatedPublication = engine.Commit();
         Assert.True(repeated.IsSuccess);
@@ -147,7 +149,7 @@ public sealed class NarrativeCompletionTests
         engine.Commit();
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         var publication = engine.Commit();
 
@@ -156,7 +158,7 @@ public sealed class NarrativeCompletionTests
         Assert.Empty(publication.Events);
         Assert.Empty(publication.View.Narrative.Entries);
         Assert.True(publication.View.Narrative.QueuedDialogueScenes.IsDefaultOrEmpty);
-        Assert.DoesNotContain(UnlockIds.DialogueCommand, publication.View.Progression.Unlocked);
+        Assert.DoesNotContain(UnlockIds.DialogueCommand, publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -172,7 +174,7 @@ public sealed class NarrativeCompletionTests
         engine.Commit();
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         var publication = engine.Commit();
 
@@ -181,7 +183,7 @@ public sealed class NarrativeCompletionTests
         Assert.Empty(publication.Events);
         Assert.Empty(publication.View.Narrative.Entries);
         Assert.True(publication.View.Narrative.Discoveries.IsDefaultOrEmpty);
-        Assert.DoesNotContain(UnlockIds.DialogueCommand, publication.View.Progression.Unlocked);
+        Assert.DoesNotContain(UnlockIds.DialogueCommand, publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -288,12 +290,12 @@ public sealed class NarrativeCompletionTests
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
         Assert.Equal(
             [new SnapshotDialogueScene(GameContent.BootstrapDialogueId, "query-result")],
-            snapshot.Progression.QueuedDialogueScenes);
+            snapshot.Chronicle.QueuedDialogueScenes);
         Assert.Equal(
             [new SnapshotDialogueChoice(GameContent.BootstrapDialogueId, "start", "query")],
-            snapshot.Progression.DialogueChoices);
-        Assert.Equal([GameContent.BootstrapDiscoveryId], snapshot.Progression.Discoveries);
-        Assert.Empty(snapshot.Progression.CompletedDialogueEntries);
+            snapshot.Chronicle.DialogueChoices);
+        Assert.Equal([GameContent.BootstrapDiscoveryId], snapshot.Chronicle.Discoveries);
+        Assert.Empty(snapshot.Chronicle.CompletedDialogueEntries);
 
         var restored = TestGame.CreateRestoredEngine(snapshot, setup);
         var restoredNarrative = restored.Current.Narrative;
@@ -302,11 +304,11 @@ public sealed class NarrativeCompletionTests
         Assert.Equal("query-result", scene.NodeId);
         Assert.True(scene.CanComplete);
         Assert.Equal([GameContent.BootstrapDiscoveryId], restoredNarrative.Discoveries);
-        Assert.Contains(UnlockIds.DialogueCommand, restored.Current.Progression.Unlocked);
+        Assert.Contains(UnlockIds.DialogueCommand, restored.Current.Unlocks.Unlocked);
         var restoredSnapshot = restored.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(
-            snapshot.Progression.Entries.ToArray(),
-            restoredSnapshot.Progression.Entries.ToArray());
+            snapshot.Chronicle.Entries.ToArray(),
+            restoredSnapshot.Chronicle.Entries.ToArray());
 
         var completed = restored.ExecuteCommand(
             new CompleteDialogueEntryCommand(GameContent.BootstrapDialogueId),
@@ -350,35 +352,35 @@ public sealed class NarrativeCompletionTests
             Actor.Terminal);
         engine.Commit();
         var valid = engine.ExecuteQuery(new GetSaveSnapshotQuery());
-        var progression = valid.Progression;
-        var choice = Assert.Single(progression.DialogueChoices);
+        var chronicle = valid.Chronicle;
+        var choice = Assert.Single(chronicle.DialogueChoices);
         var invalid = caseName switch
         {
             "missing_collections" => valid with
             {
-                Progression = progression with { Discoveries = default }
+                Chronicle = chronicle with { Discoveries = default }
             },
             "empty_discovery" => valid with
             {
-                Progression = progression with { Discoveries = [" "] }
+                Chronicle = chronicle with { Discoveries = [" "] }
             },
             "duplicate_discovery" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     Discoveries = [GameContent.BootstrapDiscoveryId, GameContent.BootstrapDiscoveryId]
                 }
             },
             "unknown_queued_entry" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     QueuedDialogueScenes = [new SnapshotDialogueScene("dialogues.missing", "start")]
                 }
             },
             "duplicate_queued_entry" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     QueuedDialogueScenes =
                     [
@@ -389,25 +391,25 @@ public sealed class NarrativeCompletionTests
             },
             "invalid_queued_node" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     QueuedDialogueScenes = [new SnapshotDialogueScene(GameContent.BootstrapDialogueId, "missing")]
                 }
             },
             "queued_and_completed" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     CompletedDialogueEntries = [GameContent.BootstrapDialogueId]
                 }
             },
             "unknown_completed_entry" => valid with
             {
-                Progression = progression with { CompletedDialogueEntries = ["dialogues.missing"] }
+                Chronicle = chronicle with { CompletedDialogueEntries = ["dialogues.missing"] }
             },
             "duplicate_completed_entry" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     CompletedDialogueEntries =
                     [
@@ -418,28 +420,28 @@ public sealed class NarrativeCompletionTests
             },
             "unknown_choice_entry" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     DialogueChoices = [choice with { EntryId = "dialogues.missing" }]
                 }
             },
             "unknown_choice_node" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     DialogueChoices = [choice with { NodeId = "missing" }]
                 }
             },
             "unknown_choice_reply" => valid with
             {
-                Progression = progression with
+                Chronicle = chronicle with
                 {
                     DialogueChoices = [choice with { ReplyId = "missing" }]
                 }
             },
             "duplicate_choice" => valid with
             {
-                Progression = progression with { DialogueChoices = [choice, choice] }
+                Chronicle = chronicle with { DialogueChoices = [choice, choice] }
             },
             _ => throw new InvalidOperationException($"Unknown case '{caseName}'.")
         };
@@ -495,7 +497,7 @@ public sealed class NarrativeCompletionTests
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(
             engine,
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         ExecuteSuccess(
             engine,
@@ -511,14 +513,14 @@ public sealed class NarrativeCompletionTests
         Assert.Equal([GameContent.BootstrapDiscoveryId], publication.View.Narrative.Discoveries);
         Assert.Single(publication.View.Narrative.Entries);
         Assert.Equal(GameContent.BootstrapDiscoveryId, publication.View.Narrative.Entries[0].DefinitionId);
-        Assert.Contains(UnlockIds.DialogueCommand, publication.View.Progression.Unlocked);
+        Assert.Contains(UnlockIds.DialogueCommand, publication.View.Unlocks.Unlocked);
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
-        Assert.Equal([GameContent.BootstrapDiscoveryId], snapshot.Progression.Discoveries);
-        Assert.Empty(snapshot.Progression.QueuedDialogueScenes);
+        Assert.Equal([GameContent.BootstrapDiscoveryId], snapshot.Chronicle.Discoveries);
+        Assert.Empty(snapshot.Chronicle.QueuedDialogueScenes);
         Assert.Equal(
             [new SnapshotDialogueChoice(GameContent.BootstrapDialogueId, "start", "query")],
-            snapshot.Progression.DialogueChoices);
+            snapshot.Chronicle.DialogueChoices);
 
         var restored = TestGame.CreateRestoredEngine(snapshot, setup);
         Assert.True(restored.Current.Narrative.QueuedDialogueScenes.IsDefaultOrEmpty);
@@ -531,16 +533,16 @@ public sealed class NarrativeCompletionTests
     }
 
     [Fact]
-    public void ProgressionState_CapturePermanent_PreservesCompletedDialogueDiscoveriesAndChoices()
+    public void ChronicleState_CapturePermanent_PreservesCompletedDialogueDiscoveriesAndChoices()
     {
-        var source = new ProgressionState();
+        var source = new ChronicleState();
         source.RecordDiscovery("discoveries.one");
         source.QueueDialogueScene("dialogues.one", "start");
         source.RecordDialogueChoice("dialogues.one", "start", "yes");
         source.AdvanceDialogueScene(source.FindQueuedDialogueScene("dialogues.one")!, "end");
         source.CompleteDialogueEntry("dialogues.one");
-        source.AddEntry(ProgressionScope.Permanent, "entries.permanent", "Permanent.");
-        source.AddEntry(ProgressionScope.Run, "entries.run", "Run.");
+        source.AddEntry(Lifetime.Permanent, "entries.permanent", "Permanent.");
+        source.AddEntry(Lifetime.Run, "entries.run", "Run.");
 
         var permanent = source.CapturePermanent();
         Assert.Equal(["discoveries.one"], permanent.Discoveries);
@@ -551,7 +553,7 @@ public sealed class NarrativeCompletionTests
         Assert.Single(permanent.Entries);
         Assert.Equal("entries.permanent", permanent.Entries[0].DefinitionId);
 
-        var target = new ProgressionState();
+        var target = new ChronicleState();
         target.QueueDialogueScene("dialogues.queued-run-scene", "start");
         target.RecordDiscovery("discoveries.temporary");
         target.CompleteDialogueEntry("dialogues.queued-run-scene");
@@ -578,7 +580,7 @@ public sealed class NarrativeCompletionTests
             },
             fakeTime,
             TaskPoolScheduler.Default);
-        using var rules = new ProgressionRuleService(runtime);
+        using var rules = new EventRuleService(runtime);
         var queued = new TaskCompletionSource<(DialogueSceneQueued Event, int ThreadId)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.OfType<DialogueSceneQueued>().Subscribe(gameEvent =>
@@ -598,7 +600,7 @@ public sealed class NarrativeCompletionTests
         Assert.Equal(GameContent.BootstrapDialogueId, queuedEvent.EntryId);
         Assert.Equal([GameContent.BootstrapDiscoveryId], runtime.Current.Narrative.Discoveries);
         Assert.Single(runtime.Current.Narrative.QueuedDialogueScenes);
-        Assert.Contains(UnlockIds.DialogueCommand, runtime.Current.Progression.Unlocked);
+        Assert.Contains(UnlockIds.DialogueCommand, runtime.Current.Unlocks.Unlocked);
     }
 
     private static void QueueBootstrapScene(GameEngine engine)
@@ -606,7 +608,7 @@ public sealed class NarrativeCompletionTests
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(
             engine,
-            new ApplyRuleCommand(ProgressionRules.BootstrapLogId, BootstrapFileRead),
+            new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         engine.Commit();
     }

@@ -5,7 +5,8 @@ using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Views;
@@ -26,7 +27,7 @@ public sealed class NarrativeTests
         var triggering = SuccessfulHack("n00dles");
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstSuccessfulHackId, triggering),
+            new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, triggering),
             Actor.System);
 
         Assert.True(result.IsSuccess);
@@ -37,7 +38,7 @@ public sealed class NarrativeTests
         Assert.Equal(1, entry.EntryId);
         Assert.Equal(GameContent.FirstHackEntryId, entry.DefinitionId);
         Assert.Equal("First successful breach on n00dles. Something is listening back.", entry.Text);
-        Assert.Equal(ProgressionScope.Permanent, entry.Scope);
+        Assert.Equal(Lifetime.Permanent, entry.Lifetime);
         Assert.False(entry.Seen);
 
         Assert.Collection(
@@ -45,8 +46,8 @@ public sealed class NarrativeTests
             gameEvent =>
             {
                 var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(ProgressionRules.FirstSuccessfulHackId, applied.RuleId);
-                Assert.Equal(ProgressionScope.Permanent, applied.Scope);
+                Assert.Equal(EventRules.FirstSuccessfulHackId, applied.RuleId);
+                Assert.Equal(Lifetime.Permanent, applied.Lifetime);
             },
             gameEvent =>
             {
@@ -54,7 +55,7 @@ public sealed class NarrativeTests
                 Assert.Equal(1, added.EntryId);
                 Assert.Equal(GameContent.FirstHackEntryId, added.DefinitionId);
                 Assert.Equal(entry.Text, added.Text);
-                Assert.Equal(ProgressionScope.Permanent, added.Scope);
+                Assert.Equal(Lifetime.Permanent, added.Lifetime);
             });
     }
 
@@ -65,7 +66,7 @@ public sealed class NarrativeTests
         ExecuteApplyRule(engine, SuccessfulHack("n00dles"));
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstSuccessfulHackId, SuccessfulHack("kiosk-04")),
+            new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, SuccessfulHack("kiosk-04")),
             Actor.System);
 
         Assert.True(result.IsSuccess);
@@ -97,7 +98,7 @@ public sealed class NarrativeTests
     {
         var setup = TestSetup.Starter with { Content = new GameContent() };
         var engine = TestGame.CreateEngine(setup);
-        var command = new ApplyRuleCommand(ProgressionRules.FirstSuccessfulHackId, SuccessfulHack("n00dles"));
+        var command = new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, SuccessfulHack("n00dles"));
 
         var first = engine.ExecuteCommand(command, Actor.System);
         var second = engine.ExecuteCommand(command, Actor.System);
@@ -188,48 +189,48 @@ public sealed class NarrativeTests
     }
 
     [Fact]
-    public void ProgressionState_ScopeCompletionsAndEntries_AreIndependent()
+    public void ChronicleState_ScopeCompletionsAndEntries_AreIndependent()
     {
-        var state = new ProgressionState();
-        state.Complete(ProgressionScope.Run, "rules.shared");
-        var runEntry = state.AddEntry(ProgressionScope.Run, "entries.run", "Run entry.");
-        var permanentEntry = state.AddEntry(ProgressionScope.Permanent, "entries.permanent", "Permanent entry.");
+        var state = new ChronicleState();
+        state.Complete(Lifetime.Run, "rules.shared");
+        var runEntry = state.AddEntry(Lifetime.Run, "entries.run", "Run entry.");
+        var permanentEntry = state.AddEntry(Lifetime.Permanent, "entries.permanent", "Permanent entry.");
 
-        Assert.True(state.IsCompleted(ProgressionScope.Run, "rules.shared"));
-        Assert.False(state.IsCompleted(ProgressionScope.Permanent, "rules.shared"));
+        Assert.True(state.IsCompleted(Lifetime.Run, "rules.shared"));
+        Assert.False(state.IsCompleted(Lifetime.Permanent, "rules.shared"));
         Assert.Equal(1, runEntry.Id);
         Assert.Equal(2, permanentEntry.Id);
         Assert.Collection(
             state.Entries,
             entry => Assert.Same(runEntry, entry),
             entry => Assert.Same(permanentEntry, entry));
-        Assert.Equal(ProgressionScope.Run, runEntry.Scope);
-        Assert.Equal(ProgressionScope.Permanent, permanentEntry.Scope);
+        Assert.Equal(Lifetime.Run, runEntry.Lifetime);
+        Assert.Equal(Lifetime.Permanent, permanentEntry.Lifetime);
     }
 
     [Fact]
-    public void ProgressionRuleService_OnMatchingEvent_SubmitsOneSystemCommandPerMatchingRule()
+    public void EventRuleService_OnMatchingEvent_SubmitsOneSystemCommandPerMatchingRule()
     {
         var game = new RecordingGame();
-        var matchingOne = new ProgressionRule(
+        var matchingOne = new EventRule(
             "rules.one",
-            ProgressionScope.Permanent,
+            Lifetime.Permanent,
             static gameEvent => gameEvent is SkillLevelGained,
             null,
             []);
-        var matchingTwo = new ProgressionRule(
+        var matchingTwo = new EventRule(
             "rules.two",
-            ProgressionScope.Run,
+            Lifetime.Run,
             static gameEvent => gameEvent is SkillLevelGained,
             null,
             []);
-        var nonMatching = new ProgressionRule(
+        var nonMatching = new EventRule(
             "rules.three",
-            ProgressionScope.Permanent,
+            Lifetime.Permanent,
             static gameEvent => gameEvent is HackCompleted,
             null,
             []);
-        using var service = new ProgressionRuleService(game, [matchingOne, matchingTwo, nonMatching]);
+        using var service = new EventRuleService(game, [matchingOne, matchingTwo, nonMatching]);
         var triggering = new SkillLevelGained("hacking", 1, 2);
 
         game.Publish(triggering);
@@ -254,10 +255,10 @@ public sealed class NarrativeTests
     }
 
     [Fact]
-    public void ProgressionRuleService_DefaultRulesSubmitForSuccessfulHackOnly()
+    public void EventRuleService_DefaultRulesSubmitForSuccessfulHackOnly()
     {
         var game = new RecordingGame();
-        using var service = new ProgressionRuleService(game);
+        using var service = new EventRuleService(game);
         var failedHack = new HackCompleted(1, "n00dles", false, 0m, 3d, 1d);
 
         game.Publish(failedHack);
@@ -271,40 +272,40 @@ public sealed class NarrativeTests
             sent =>
             {
                 var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-                Assert.Equal(ProgressionRules.FirstSuccessfulHackId, command.RuleId);
+                Assert.Equal(EventRules.FirstSuccessfulHackId, command.RuleId);
                 Assert.Same(successfulHack, command.TriggeringEvent);
                 Assert.Equal(Actor.System, sent.Actor);
             },
             sent =>
             {
                 var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-                Assert.Equal(ProgressionRules.EvaluateFactionInvitationsId, command.RuleId);
+                Assert.Equal(EventRules.EvaluateFactionInvitationsId, command.RuleId);
                 Assert.Same(successfulHack, command.TriggeringEvent);
                 Assert.Equal(Actor.System, sent.Actor);
             });
     }
 
     [Fact]
-    public void ProgressionRuleService_DefaultRulesSubmitFirstScanForServersDiscovered()
+    public void EventRuleService_DefaultRulesSubmitFirstScanForServersDiscovered()
     {
         var game = new RecordingGame();
-        using var service = new ProgressionRuleService(game);
+        using var service = new EventRuleService(game);
         var triggering = new ServersDiscovered(["n00dles"]);
 
         game.Publish(triggering);
 
         var sent = Assert.Single(game.Sent);
         var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-        Assert.Equal(ProgressionRules.FirstScanId, command.RuleId);
+        Assert.Equal(EventRules.FirstScanId, command.RuleId);
         Assert.Same(triggering, command.TriggeringEvent);
         Assert.Equal(Actor.System, sent.Actor);
     }
 
     [Fact]
-    public void ProgressionRuleService_DefaultRulesSubmitReadHardwareAdvertForMatchingFileRead()
+    public void EventRuleService_DefaultRulesSubmitReadHardwareAdvertForMatchingFileRead()
     {
         var game = new RecordingGame();
-        using var service = new ProgressionRuleService(game);
+        using var service = new EventRuleService(game);
         var otherFile = new FileRead(GameContent.HardwareAdvertHostname, "advert/other.msg");
         var triggering = new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath);
 
@@ -315,16 +316,16 @@ public sealed class NarrativeTests
 
         var sent = Assert.Single(game.Sent);
         var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-        Assert.Equal(ProgressionRules.ReadHardwareAdvertId, command.RuleId);
+        Assert.Equal(EventRules.ReadHardwareAdvertId, command.RuleId);
         Assert.Same(triggering, command.TriggeringEvent);
         Assert.Equal(Actor.System, sent.Actor);
     }
 
     [Fact]
-    public void ProgressionRuleService_AfterDispose_StopsSubmittingCommands()
+    public void EventRuleService_AfterDispose_StopsSubmittingCommands()
     {
         var game = new RecordingGame();
-        var service = new ProgressionRuleService(game);
+        var service = new EventRuleService(game);
         service.Dispose();
 
         game.Publish(SuccessfulHack("n00dles"));
@@ -333,10 +334,10 @@ public sealed class NarrativeTests
     }
 
     [Fact]
-    public void ProgressionRuleService_WhenSendThrows_ContinuesHandlingLaterEvents()
+    public void EventRuleService_WhenSendThrows_ContinuesHandlingLaterEvents()
     {
         var game = new RecordingGame { ThrowOnSend = true };
-        using var service = new ProgressionRuleService(game);
+        using var service = new EventRuleService(game);
 
         game.Publish(SuccessfulHack("n00dles"));
         Assert.Empty(game.Sent);
@@ -345,9 +346,9 @@ public sealed class NarrativeTests
         game.Publish(SuccessfulHack("n00dles"));
         Assert.Equal(2, game.Sent.Count);
         Assert.Contains(game.Sent, sent =>
-            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == ProgressionRules.FirstSuccessfulHackId);
+            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == EventRules.FirstSuccessfulHackId);
         Assert.Contains(game.Sent, sent =>
-            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == ProgressionRules.EvaluateFactionInvitationsId);
+            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == EventRules.EvaluateFactionInvitationsId);
     }
 
     [Fact]
@@ -355,7 +356,7 @@ public sealed class NarrativeTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = CreateNarrativeRuntime(fakeTime);
-        using var rules = new ProgressionRuleService(runtime);
+        using var rules = new EventRuleService(runtime);
         var receivedEvents = new List<GameEvent>();
         var gate = new object();
         var added = new TaskCompletionSource<(NarrativeEntryAdded Event, int ThreadId)>(
@@ -383,7 +384,7 @@ public sealed class NarrativeTests
         Assert.NotEqual(runtime.LoopThreadId, threadId);
         Assert.Equal(GameContent.FirstHackEntryId, entryEvent.DefinitionId);
         Assert.Equal("First successful breach on n00dles. Something is listening back.", entryEvent.Text);
-        Assert.Equal(ProgressionScope.Permanent, entryEvent.Scope);
+        Assert.Equal(Lifetime.Permanent, entryEvent.Lifetime);
 
         Assert.Contains(
             runtime.Current.Narrative.Entries,
@@ -394,14 +395,14 @@ public sealed class NarrativeTests
         Assert.Equal(entryEvent.EntryId, entry.EntryId);
         Assert.Equal(entryEvent.DefinitionId, entry.DefinitionId);
         Assert.Equal(entryEvent.Text, entry.Text);
-        Assert.Equal(entryEvent.Scope, entry.Scope);
+        Assert.Equal(entryEvent.Lifetime, entry.Lifetime);
         Assert.False(entry.Seen);
 
         lock (gate)
         {
             var hackIndex = receivedEvents.FindIndex(gameEvent => gameEvent is HackCompleted);
             var ruleIndex = receivedEvents.FindIndex(gameEvent =>
-                gameEvent is RuleApplied applied && applied.RuleId == ProgressionRules.FirstSuccessfulHackId);
+                gameEvent is RuleApplied applied && applied.RuleId == EventRules.FirstSuccessfulHackId);
             var entryIndex = receivedEvents.FindIndex(gameEvent =>
                 gameEvent is NarrativeEntryAdded { DefinitionId: GameContent.FirstHackEntryId });
             Assert.True(hackIndex >= 0);
@@ -420,7 +421,7 @@ public sealed class NarrativeTests
             Balance = TestBalance.Default with { HackingChanceMultiplier = 0 }
         };
         using var runtime = CreateNarrativeRuntime(fakeTime, setup);
-        using var rules = new ProgressionRuleService(runtime);
+        using var rules = new EventRuleService(runtime);
         var completed = new TaskCompletionSource<HackCompleted>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.Subscribe(gameEvent =>
         {
@@ -448,7 +449,7 @@ public sealed class NarrativeTests
     private static void ExecuteApplyRule(GameEngine engine, GameEvent triggeringEvent)
     {
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstSuccessfulHackId, triggeringEvent),
+            new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, triggeringEvent),
             Actor.System);
         Assert.True(result.IsSuccess);
         Assert.True(result.Value);

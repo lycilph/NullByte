@@ -3,7 +3,7 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
@@ -18,7 +18,7 @@ internal static class TestContent
     public static ImmutableDictionary<string, double> CharismaRates(double rate) =>
         ImmutableDictionary<string, double>.Empty.Add(SkillIds.Charisma, rate);
 
-    public static ProgressionRequirements Requirements(
+    public static Requirements Requirements(
         int hacking = 0,
         decimal money = 0m,
         int installed = 0,
@@ -31,7 +31,7 @@ internal static class TestContent
             skills = skills.Add(SkillIds.Hacking, hacking);
         if (charisma > 0)
             skills = skills.Add(SkillIds.Charisma, charisma);
-        return new ProgressionRequirements(skills, money, installed, companyId, companyReputation);
+        return new Requirements(skills, money, installed, companyId, companyReputation);
     }
 
     public static GameContent Starter { get; } = new()

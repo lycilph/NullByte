@@ -2,15 +2,16 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
@@ -238,20 +239,20 @@ internal sealed partial class GameEngine
                 operation.Progress))
             .ToImmutableArray();
 
-        var narrativeEntries = state.Progression.Entries
+        var narrativeEntries = state.Chronicle.Entries
             .Select(entry => new NarrativeEntryView(
                 entry.Id,
                 entry.DefinitionId,
                 entry.Text,
-                entry.Scope,
+                entry.Lifetime,
                 entry.Seen))
             .ToImmutableArray();
 
-        var queuedDialogueScenes = state.Progression.QueuedDialogueScenes
+        var queuedDialogueScenes = state.Chronicle.QueuedDialogueScenes
             .Select(scene =>
             {
                 var entry = state.Content.FindDialogueEntry(scene.EntryId);
-                var node = entry is null ? null : ProgressionState.FindNode(entry, scene.NodeId);
+                var node = entry is null ? null : ChronicleState.FindNode(entry, scene.NodeId);
                 if (entry is null || node is null)
                     throw new InvalidOperationException($"Queued dialogue scene '{scene.EntryId}' references missing content.");
                 var replies = node.Replies
@@ -267,20 +268,20 @@ internal sealed partial class GameEngine
             })
             .ToImmutableArray();
 
-        var progression = new ProgressionView(
-            state.Progression.EffectiveUnlocks,
+        var unlocks = new UnlocksView(
+            state.Chronicle.EffectiveUnlocks,
             state.Content.Unlocks
                 .Select(unlock => new UnlockView(
                     unlock.Id,
                     unlock.Name,
                     unlock.Description,
-                    state.Progression.IsUnlocked(unlock.Id)))
+                    state.Chronicle.IsUnlocked(unlock.Id)))
                 .ToImmutableArray());
         var narrative = new NarrativeView(
             narrativeEntries,
             queuedDialogueScenes,
-            state.Progression.EffectiveCompletedDialogueEntries,
-            state.Progression.EffectiveDiscoveries);
+            state.Chronicle.EffectiveCompletedDialogueEntries,
+            state.Chronicle.EffectiveDiscoveries);
         var hardware = new HardwareView(
             state.Hardware.EffectiveOwned,
             HardwareRules.GetPresentationUnlocks(state.Content, state.Hardware));
@@ -309,7 +310,7 @@ internal sealed partial class GameEngine
         return new GameView(
             player,
             new OperationsView(operations),
-            progression,
+            unlocks,
             narrative,
             activity,
             hardware);

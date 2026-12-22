@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Hardware;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
 using System.Collections.Immutable;
 using System.Globalization;
 
@@ -25,7 +26,7 @@ internal sealed partial class GameEngine
                 "That hardware does not exist.");
         }
 
-        if (!state.Progression.IsUnlocked(UnlockIds.HardwareCommand))
+        if (!state.Chronicle.IsUnlocked(UnlockIds.HardwareCommand))
         {
             return CommandResult<HardwarePurchaseResult>.Rejected(
                 "unlock-required",
@@ -65,7 +66,7 @@ internal sealed partial class GameEngine
             switch (effect)
             {
                 case UnlockPresentationEffect presentation when !string.IsNullOrWhiteSpace(presentation.FeatureId):
-                case GrantProgressionUnlockEffect grant when !string.IsNullOrWhiteSpace(grant.UnlockId):
+                case GrantGameplayUnlockEffect grant when !string.IsNullOrWhiteSpace(grant.UnlockId):
                     break;
                 default:
                     return CommandResult<HardwarePurchaseResult>.Rejected(
@@ -78,18 +79,18 @@ internal sealed partial class GameEngine
         state.Hardware.Add(definition.OwnershipScope, definition.Id);
         Emit(new HardwarePurchased(definition.Id, definition.Price, definition.OwnershipScope));
 
-        var progressionScope = definition.OwnershipScope == HardwareOwnershipScope.Permanent
-            ? ProgressionScope.Permanent
-            : ProgressionScope.Run;
+        var lifetime = definition.OwnershipScope == HardwareOwnershipScope.Permanent
+            ? Lifetime.Permanent
+            : Lifetime.Run;
         foreach (var effect in definition.Effects)
         {
             switch (effect)
             {
-                case GrantProgressionUnlockEffect grant:
-                    var wasUnlocked = state.Progression.IsUnlocked(grant.UnlockId);
-                    state.Progression.Grant(progressionScope, grant.UnlockId);
+                case GrantGameplayUnlockEffect grant:
+                    var wasUnlocked = state.Chronicle.IsUnlocked(grant.UnlockId);
+                    state.Chronicle.Grant(lifetime, grant.UnlockId);
                     if (!wasUnlocked)
-                        Emit(new UnlockGranted(grant.UnlockId, progressionScope));
+                        Emit(new UnlockGranted(grant.UnlockId, lifetime));
                     break;
                 case UnlockPresentationEffect:
                     break;

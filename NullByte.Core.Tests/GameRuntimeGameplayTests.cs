@@ -2,7 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using System.Reactive.Concurrency;

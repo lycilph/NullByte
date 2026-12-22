@@ -3,7 +3,7 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Skills;
 using System.Globalization;
 

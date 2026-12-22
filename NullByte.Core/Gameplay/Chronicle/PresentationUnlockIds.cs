@@ -1,4 +1,4 @@
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.Chronicle;
 
 public static class PresentationUnlockIds
 {

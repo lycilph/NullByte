@@ -2,7 +2,8 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
@@ -61,7 +62,7 @@ public sealed class TerminalPersistenceTests
         await session.SendAsync(new EarnMoneyCommand(42m), Actor.Terminal, TestCancellation);
         var applied = await session.SendAsync(
             new ApplyRuleCommand(
-                ProgressionRules.FirstSuccessfulHackId,
+                EventRules.FirstSuccessfulHackId,
                 new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
             Actor.System,
             TestCancellation);

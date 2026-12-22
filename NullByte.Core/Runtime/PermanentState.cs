@@ -1,5 +1,5 @@
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Files;
-using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;
@@ -10,6 +10,6 @@ internal sealed record PermanentState(
     ImmutableDictionary<string, double> FactionFavor,
     ImmutableArray<string> PermanentHardwareIds,
     ImmutableArray<string> ProgramIds,
-    PermanentProgression Progression,
+    PermanentChronicle Chronicle,
     ImmutableArray<SnapshotFile> HomeFiles,
     ImmutableArray<SnapshotDirectory> HomeDirectories);

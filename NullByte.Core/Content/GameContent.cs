@@ -1,6 +1,8 @@
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
@@ -697,11 +699,11 @@ public sealed record GameContent
                                 nameof(Hardware));
                         }
                         break;
-                    case GrantProgressionUnlockEffect grantUnlock:
+                    case GrantGameplayUnlockEffect grantUnlock:
                         if (string.IsNullOrWhiteSpace(grantUnlock.UnlockId))
                         {
                             throw new ArgumentException(
-                                $"Hardware '{hardware.Id}' requires a non-empty progression unlock ID.",
+                                $"Hardware '{hardware.Id}' requires a non-empty gameplay unlock ID.",
                                 nameof(Hardware));
                         }
                         break;
@@ -761,7 +763,7 @@ public sealed record GameContent
     }
 
     private static void ValidateRequirements(
-        ProgressionRequirements requirements,
+        Requirements requirements,
         string owner,
         string parameterName,
         HashSet<string> companyIds)

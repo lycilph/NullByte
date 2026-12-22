@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Content;
 using NullByte.Presentation.Infrastructure;
@@ -17,7 +17,7 @@ namespace NullByte.Presentation;
 public partial class App : Application
 {
     private GameSession? session;
-    private ProgressionRuleService? rules;
+    private EventRuleService? rules;
     private CommandTerminal? terminal;
     private MainWindowViewModel? viewModel;
     private InterfaceSelectionService? interfaceSelection;
@@ -59,7 +59,7 @@ public partial class App : Application
         gameStarted = true;
         var setup = new ContentLoader().LoadDefault();
         session = new GameSession(new GameRuntime(setup));
-        rules = new ProgressionRuleService(session);
+        rules = new EventRuleService(session);
         var scripts = new ScriptHost(session);
         var saveDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

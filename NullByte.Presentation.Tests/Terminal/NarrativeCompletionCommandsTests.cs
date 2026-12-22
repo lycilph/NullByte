@@ -1,7 +1,7 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -62,7 +62,7 @@ public sealed class NarrativeCompletionCommandsTests
         Assert.Equal(GameContent.BootstrapDialogueId, queuedEvent.EntryId);
         Assert.NotNull(host.Catalog.FindAvailable("dialogue"));
         Assert.Contains("dialogue", host.Catalog.GetCompletionCommandNames());
-        Assert.Contains(UnlockIds.DialogueCommand, host.Game.Current.Progression.Unlocked);
+        Assert.Contains(UnlockIds.DialogueCommand, host.Game.Current.Unlocks.Unlocked);
         Assert.Equal([GameContent.BootstrapDiscoveryId], host.Game.Current.Narrative.Discoveries);
         Assert.Equal(
             [GameContent.BootstrapDialogueId],

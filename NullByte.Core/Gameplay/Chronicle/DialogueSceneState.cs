@@ -1,4 +1,4 @@
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.Chronicle;
 
 internal sealed class DialogueSceneState(string entryId, string nodeId)
 {

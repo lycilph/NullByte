@@ -9,7 +9,7 @@ using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
+
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
@@ -674,7 +674,7 @@ public sealed class NetworkServerModelTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(8, snapshot.Version);
+        Assert.Equal(9, snapshot.Version);
         Assert.Equal([GameContent.BruteSshProgramId], snapshot.Programs.Owned);
         var savedKiosk = snapshot.Servers.Single(server => server.Hostname == "kiosk-04");
         Assert.Equal([ServerPort.Ssh], savedKiosk.OpenPorts);
