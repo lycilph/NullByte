@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
@@ -9,6 +10,43 @@ namespace NullByte.Core.Runtime;
 
 internal sealed partial class GameEngine
 {
+    private static readonly TimeSpan AnalyzeDuration = TimeSpan.FromSeconds(2);
+
+    private CommandResult<AnalyzeStartResult> Handle(AnalyzeCommand command, Actor actor)
+    {
+        ServerState? target;
+        if (command.Hostname is null)
+        {
+            target = state.Network.Get(state.Player.CurrentServer);
+        }
+        else
+        {
+            target = state.Network.Find(command.Hostname);
+            if (target is null)
+            {
+                return CommandResult<AnalyzeStartResult>.Rejected(
+                    "server-not-found",
+                    $"No server named '{command.Hostname}' was found.");
+            }
+        }
+
+        if (!state.Player.HasDiscovered(target.Hostname))
+        {
+            return CommandResult<AnalyzeStartResult>.Rejected(
+                "server-not-discovered",
+                $"Server '{target.Hostname}' has not been discovered.");
+        }
+
+        var operation = state.Operations.Start(
+            OperationType.Analyze,
+            target.Hostname,
+            1,
+            AnalyzeDuration,
+            actor);
+        return CommandResult<AnalyzeStartResult>.Success(
+            new AnalyzeStartResult(operation.Id, target.Hostname, AnalyzeDuration));
+    }
+
     private CommandResult<ScanResult> Handle(ScanCommand command, Actor actor)
     {
         var current = state.Network.Get(state.Player.CurrentServer);
@@ -85,6 +123,31 @@ internal sealed partial class GameEngine
         }
 
         return CommandResult<string>.Success(home);
+    }
+
+    private void ResolveAnalyze(OperationState operation)
+    {
+        var target = state.Network.Get(operation.TargetHostname);
+        var ports = target.SupportedPorts
+            .OrderBy(port => port)
+            .Select(port => new AnalyzePortStatus(port, target.HasPortOpen(port)))
+            .ToImmutableArray();
+        Emit(new AnalyzeCompleted(
+            operation.Id,
+            new AnalyzeResult(
+                target.Hostname,
+                target.HasRootAccess,
+                target.HasBackdoor,
+                target.RequiredPorts,
+                ports,
+                target.Money,
+                target.MaximumMoney,
+                target.Security,
+                target.MinimumSecurity,
+                target.RequiredHackingLevel,
+                target.GrowthParameter,
+                target.BaseDifficulty,
+                target.RamGb)));
     }
 
     private CommandResult<NukeResult> Handle(NukeCommand command, Actor actor)

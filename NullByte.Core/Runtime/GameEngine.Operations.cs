@@ -208,6 +208,9 @@ internal sealed partial class GameEngine
             case OperationType.Backdoor:
                 ResolveBackdoor(operation);
                 break;
+            case OperationType.Analyze:
+                ResolveAnalyze(operation);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(operation), operation.Type, "Unknown operation type.");
         }

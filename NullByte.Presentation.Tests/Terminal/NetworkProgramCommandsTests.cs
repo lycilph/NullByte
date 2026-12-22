@@ -14,11 +14,19 @@ public sealed class NetworkProgramCommandsTests
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ExecuteAsync_Analyze_ReportsCurrentAndDiscoveredServerDetails()
+    public async Task ExecuteAsync_Analyze_WaitsForFixedTwoSecondOperationAndReportsDetails()
     {
-        using var host = TerminalTestHost.Create(connectUnlocked: true);
+        var time = new FakeTimeProvider();
+        using var host = TerminalTestHost.Create(
+            time: time,
+            loopOptions: new GameLoopOptions
+            {
+                FixedStep = TimeSpan.FromMilliseconds(50),
+                MaxStepsPerIteration = 256,
+                MaxBatchSize = 32
+            });
 
-        var home = await host.Terminal.ExecuteAsync("analyze", TestCancellation);
+        var home = await RunAnalyzeAsync(host, "analyze", time);
         Assert.Contains(home, entry => entry.Text == "Server: home");
         Assert.Contains(home, entry => entry.Text == "Root access: Yes");
         Assert.Contains(home, entry => entry.Text == "Backdoor: Not installed");
@@ -30,7 +38,7 @@ public sealed class NetworkProgramCommandsTests
         Assert.Contains(home, entry => entry.Text == "RAM: 8.00 GB");
 
         await host.Terminal.ExecuteAsync("scan", TestCancellation);
-        var kiosk = await host.Terminal.ExecuteAsync("analyze kiosk-04", TestCancellation);
+        var kiosk = await RunAnalyzeAsync(host, "analyze kiosk-04", time);
         Assert.Contains(kiosk, entry => entry.Text == "Server: kiosk-04");
         Assert.Contains(kiosk, entry => entry.Text == "Root access: No");
         Assert.Contains(kiosk, entry => entry.Text == "Backdoor: Not installed");
@@ -49,15 +57,29 @@ public sealed class NetworkProgramCommandsTests
         await host.Terminal.ExecuteAsync("openport ssh", TestCancellation);
         await host.Game.SendAsync(new SetHackingLevelCommand(5), Actor.Ui, TestCancellation);
         await host.Terminal.ExecuteAsync("nuke", TestCancellation);
-        var rooted = await host.Terminal.ExecuteAsync("analyze", TestCancellation);
+        var rooted = await RunAnalyzeAsync(host, "analyze", time);
         Assert.Contains(rooted, entry => entry.Text == "Server: kiosk-04");
         Assert.Contains(rooted, entry => entry.Text == "Root access: Yes");
         Assert.Contains(rooted, entry => entry.Text == "  ssh: Open");
 
         var missing = await host.Terminal.ExecuteAsync("analyze missing", TestCancellation);
-        Assert.Contains(missing, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("not", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(missing, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("No server named", StringComparison.Ordinal));
         var usage = await host.Terminal.ExecuteAsync("analyze a b", TestCancellation);
         Assert.Contains(usage, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("Usage", StringComparison.Ordinal));
+    }
+
+    private static async Task<IReadOnlyList<TerminalEntry>> RunAnalyzeAsync(
+        TerminalTestHost host,
+        string input,
+        FakeTimeProvider time)
+    {
+        var execution = host.Terminal.ExecuteAsync(input, TestCancellation);
+        var duration = await WaitForActiveOperationDurationAsync(host.Game, TestCancellation);
+        Assert.Equal(TimeSpan.FromSeconds(2), duration);
+        Assert.False(execution.IsCompleted);
+        time.Advance(duration + TimeSpan.FromMilliseconds(50));
+        await host.Game.QueryAsync(new GetMoneyQuery(), TestCancellation);
+        return await execution.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
     }
 
     [Fact]

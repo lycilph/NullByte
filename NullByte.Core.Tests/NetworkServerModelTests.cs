@@ -259,6 +259,112 @@ public sealed class NetworkServerModelTests
     }
 
     [Fact]
+    public void AnalyzeCommand_CurrentServer_StartsFixedTwoSecondOperationAndEmitsDetailsAtCompletion()
+    {
+        var engine = CreateAtKiosk();
+
+        var started = ExecuteSuccess(engine, new AnalyzeCommand(), Actor.Terminal);
+        Assert.Equal("kiosk-04", started.TargetHostname);
+        Assert.Equal(TimeSpan.FromSeconds(2), started.Duration);
+        var publication = engine.Commit();
+        var operation = Assert.Single(publication.View.Operations.Active);
+        Assert.Equal("analyze", operation.Type);
+        Assert.Equal("kiosk-04", operation.TargetHostname);
+        Assert.Equal(1, operation.Threads);
+        Assert.Equal(Actor.Terminal, operation.Owner);
+        Assert.Equal(TimeSpan.FromSeconds(2), operation.Duration);
+        Assert.Equal(TimeSpan.Zero, operation.Elapsed);
+
+        var halfwaySteps = StepsFor(TimeSpan.FromSeconds(1));
+        TestGame.RunSteps(engine, halfwaySteps);
+        var halfway = engine.Commit();
+        var active = Assert.Single(halfway.View.Operations.Active);
+        Assert.InRange(active.Progress, 0.49, 0.51);
+        Assert.Empty(halfway.Events);
+
+        TestGame.RunSteps(engine, StepsFor(TimeSpan.FromSeconds(2)) - halfwaySteps);
+        var completed = engine.Commit();
+        Assert.Empty(completed.View.Operations.Active);
+        var analyze = Assert.IsType<AnalyzeCompleted>(Assert.Single(completed.Events));
+        Assert.Equal(started.OperationId, analyze.OperationId);
+        var result = analyze.Result;
+        Assert.Equal("kiosk-04", result.Hostname);
+        Assert.False(result.HasRootAccess);
+        Assert.False(result.HasBackdoor);
+        Assert.Equal(1, result.RequiredPorts);
+        Assert.Equal([new AnalyzePortStatus(ServerPort.Ssh, false)], result.Ports);
+        Assert.Equal(60_000m, result.Money);
+        Assert.Equal(120_000m, result.MaximumMoney);
+        Assert.Equal(5d, result.Security);
+        Assert.Equal(2d, result.MinimumSecurity);
+        Assert.Equal(3, result.RequiredHackingLevel);
+        Assert.Equal(25d, result.GrowthParameter);
+        Assert.Equal(5d, result.BaseDifficulty);
+        Assert.Equal(4d, result.RamGb);
+
+        var details = engine.ExecuteQuery(new GetServerDetailsQuery("kiosk-04"));
+        Assert.NotNull(details);
+        Assert.False(details.HasRootAccess);
+        Assert.Empty(details.OpenPorts);
+        Assert.Equal(60_000m, details.Money);
+    }
+
+    [Fact]
+    public void AnalyzeCommand_DiscoveredServer_WorksWithoutConnectionAndReadsStateAtCompletion()
+    {
+        var engine = TestGame.CreateUnlockedEngine(TestSetup.Starter with { RandomSeed = 0 });
+        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
+        engine.Commit();
+
+        var started = ExecuteSuccess(engine, new AnalyzeCommand(" KIOSK-04 "), Actor.Terminal);
+        engine.Commit();
+        ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
+        SetHackingLevel(engine, 5);
+        ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
+        engine.Commit();
+
+        TestGame.RunSteps(engine, StepsFor(started.Duration));
+        var completed = engine.Commit();
+        var analyze = Assert.Single(completed.Events.OfType<AnalyzeCompleted>());
+        Assert.Equal("kiosk-04", analyze.Result.Hostname);
+        Assert.True(analyze.Result.HasRootAccess);
+        Assert.Equal([new AnalyzePortStatus(ServerPort.Ssh, true)], analyze.Result.Ports);
+    }
+
+    [Fact]
+    public void AnalyzeCommand_UnknownOrUndiscoveredTarget_IsRejectedAndCancelPreventsCompletion()
+    {
+        var engine = TestGame.CreateEngine(TestSetup.Starter);
+
+        var undiscovered = engine.ExecuteCommand(new AnalyzeCommand("kiosk-04"), Actor.Terminal);
+        Assert.False(undiscovered.IsSuccess);
+        Assert.Equal("server-not-discovered", undiscovered.RejectionCode);
+        var unknown = engine.ExecuteCommand(new AnalyzeCommand("missing"), Actor.Terminal);
+        Assert.False(unknown.IsSuccess);
+        Assert.Equal("server-not-found", unknown.RejectionCode);
+        var blank = engine.ExecuteCommand(new AnalyzeCommand(" "), Actor.Terminal);
+        Assert.False(blank.IsSuccess);
+        Assert.Equal("server-not-found", blank.RejectionCode);
+        Assert.Empty(engine.Commit().Events);
+
+        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        engine.Commit();
+        var started = ExecuteSuccess(engine, new AnalyzeCommand("kiosk-04"), Actor.Terminal);
+        engine.Commit();
+        ExecuteSuccess(engine, new CancelOperationCommand(started.OperationId), Actor.Terminal);
+        var canceledPublication = engine.Commit();
+        var canceled = Assert.IsType<OperationCanceled>(Assert.Single(canceledPublication.Events));
+        Assert.Equal("analyze", canceled.Type);
+        Assert.Equal("kiosk-04", canceled.TargetHostname);
+
+        TestGame.RunSteps(engine, StepsFor(started.Duration));
+        Assert.Empty(engine.Commit().Events);
+    }
+
+    [Fact]
     public void OpenServerPortCommand_RequiresSupportedPortOwnedProgramAndOpenState()
     {
         var engine = CreateAtKiosk();

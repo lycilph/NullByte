@@ -64,7 +64,7 @@ public sealed class HackingCommands
                 OperationWaitOutcome<HackResult>.Completed completed =>
                     [TerminalFormat.HackCompletion((HackCompleted)completed.Event)],
                 OperationWaitOutcome<HackResult>.Canceled canceled =>
-                    [CanceledEntry(canceled.Event)],
+                    [TerminalFormat.OperationCanceled(canceled.Event)],
                 _ => []
             });
 
@@ -81,7 +81,7 @@ public sealed class HackingCommands
                 OperationWaitOutcome<GrowResult>.Completed completed =>
                     [TerminalFormat.GrowCompletion((GrowCompleted)completed.Event)],
                 OperationWaitOutcome<GrowResult>.Canceled canceled =>
-                    [CanceledEntry(canceled.Event)],
+                    [TerminalFormat.OperationCanceled(canceled.Event)],
                 _ => []
             });
 
@@ -98,7 +98,7 @@ public sealed class HackingCommands
                 OperationWaitOutcome<WeakenResult>.Completed completed =>
                     [TerminalFormat.WeakenCompletion((WeakenCompleted)completed.Event)],
                 OperationWaitOutcome<WeakenResult>.Canceled canceled =>
-                    [CanceledEntry(canceled.Event)],
+                    [TerminalFormat.OperationCanceled(canceled.Event)],
                 _ => []
             });
 
@@ -118,7 +118,7 @@ public sealed class HackingCommands
             OperationWaitOutcome<BackdoorResult>.Completed completed =>
                 [TerminalFormat.BackdoorCompletion((BackdoorCompleted)completed.Event)],
             OperationWaitOutcome<BackdoorResult>.Canceled canceled =>
-                [CanceledEntry(canceled.Event)],
+                [TerminalFormat.OperationCanceled(canceled.Event)],
             _ => []
         };
     }
@@ -201,7 +201,4 @@ public sealed class HackingCommands
         error = null;
         return true;
     }
-
-    private static TerminalEntry CanceledEntry(OperationCanceled canceled) =>
-        new($"{char.ToUpperInvariant(canceled.Type[0])}{canceled.Type[1..]} on {canceled.TargetHostname} canceled.", TerminalEntryKind.System);
 }

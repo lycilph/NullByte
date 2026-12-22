@@ -7,7 +7,8 @@ internal enum OperationType
     Hack,
     Grow,
     Weaken,
-    Backdoor
+    Backdoor,
+    Analyze
 }
 
 internal sealed class OperationState

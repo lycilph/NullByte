@@ -100,6 +100,7 @@ internal sealed partial class GameEngine
             GrowCommand grow => UnsafeTypeCast<TResult>(Handle(grow, actor)),
             WeakenCommand weaken => UnsafeTypeCast<TResult>(Handle(weaken, actor)),
             BackdoorCommand backdoor => UnsafeTypeCast<TResult>(Handle(backdoor, actor)),
+            AnalyzeCommand analyze => UnsafeTypeCast<TResult>(Handle(analyze, actor)),
             NukeCommand nuke => UnsafeTypeCast<TResult>(Handle(nuke, actor)),
             OpenServerPortCommand openPort => UnsafeTypeCast<TResult>(Handle(openPort, actor)),
             PurchaseProgramCommand purchaseProgram => UnsafeTypeCast<TResult>(Handle(purchaseProgram, actor)),

@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Progression;
 using System.Globalization;
 
@@ -8,11 +9,13 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class NetworkCommands
 {
     private readonly IGame game;
+    private readonly OperationWaiter operationWaiter;
 
     public NetworkCommands(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
+        operationWaiter = new OperationWaiter(game);
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
@@ -24,7 +27,7 @@ public sealed class NetworkCommands
             (_, cancellationToken) => ScanAsync(cancellationToken)),
         new(
             "analyze",
-            "  analyze [server]     Show details for a discovered server",
+            "  analyze [server]     Analyze a discovered server (2s)",
             static () => true,
             AnalyzeAsync,
             [new TerminalArgumentCompletion(components.DiscoveredServers)]),
@@ -74,40 +77,43 @@ public sealed class NetworkCommands
         if (arguments.Count == 2 && string.IsNullOrWhiteSpace(arguments[1]))
             return [TerminalFormat.Error("Usage: analyze [server]")];
 
-        var hostname = arguments.Count == 2
-            ? arguments[1].Trim()
-            : game.Current.Player.CurrentServer;
-        var details = await game
-            .QueryAsync(new GetServerDetailsQuery(hostname), cancellationToken)
+        cancellationToken.ThrowIfCancellationRequested();
+        string? hostname = arguments.Count == 2 ? arguments[1] : null;
+        var outcome = await operationWaiter
+            .WaitAsync(Actor.Terminal, new AnalyzeCommand(hostname), cancellationToken)
             .ConfigureAwait(false);
-        if (details is null)
+        return outcome switch
         {
-            return
-            [
-                TerminalFormat.Error(
-                    $"Server '{hostname}' was not found or has not been discovered.")
-            ];
-        }
+            OperationWaitOutcome<AnalyzeStartResult>.Rejected rejected =>
+                [TerminalFormat.Error(rejected.Message ?? "Analysis failed to start.")],
+            OperationWaitOutcome<AnalyzeStartResult>.Completed completed =>
+                FormatAnalysis(((AnalyzeCompleted)completed.Event).Result),
+            OperationWaitOutcome<AnalyzeStartResult>.Canceled canceled =>
+                [TerminalFormat.OperationCanceled(canceled.Event)],
+            _ => []
+        };
+    }
 
+    private static IReadOnlyList<TerminalEntry> FormatAnalysis(AnalyzeResult result)
+    {
         var entries = new List<TerminalEntry>
         {
-            new($"Server: {details.Hostname}", TerminalEntryKind.Output),
-            new($"Root access: {(details.HasRootAccess ? "Yes" : "No")}", TerminalEntryKind.Output),
-            new($"Backdoor: {(details.HasBackdoor ? "Installed" : "Not installed")}", TerminalEntryKind.Output),
-            new($"Ports [required {details.RequiredPorts}]:", TerminalEntryKind.Output)
+            new($"Server: {result.Hostname}", TerminalEntryKind.Output),
+            new($"Root access: {(result.HasRootAccess ? "Yes" : "No")}", TerminalEntryKind.Output),
+            new($"Backdoor: {(result.HasBackdoor ? "Installed" : "Not installed")}", TerminalEntryKind.Output),
+            new($"Ports [required {result.RequiredPorts}]:", TerminalEntryKind.Output)
         };
 
-        if (details.SupportedPorts.IsDefaultOrEmpty)
+        if (result.Ports.IsDefaultOrEmpty)
         {
             entries.Add(new("  none", TerminalEntryKind.Output));
         }
         else
         {
-            foreach (var port in details.SupportedPorts.OrderBy(port => port))
+            foreach (var port in result.Ports)
             {
-                var isOpen = !details.OpenPorts.IsDefaultOrEmpty && details.OpenPorts.Contains(port);
                 entries.Add(new(
-                    $"  {port.ToString().ToLowerInvariant()}: {(isOpen ? "Open" : "Closed")}",
+                    $"  {port.Port.ToString().ToLowerInvariant()}: {(port.IsOpen ? "Open" : "Closed")}",
                     TerminalEntryKind.Output));
             }
         }
@@ -115,22 +121,22 @@ public sealed class NetworkCommands
         entries.Add(new(
             string.Create(
                 CultureInfo.InvariantCulture,
-                $"Money: ${details.Money:N0} / ${details.MaximumMoney:N0}"),
+                $"Money: ${result.Money:N0} / ${result.MaximumMoney:N0}"),
             TerminalEntryKind.Output));
         entries.Add(new(
             string.Create(
                 CultureInfo.InvariantCulture,
-                $"Security: {details.Security:0.00} / {details.MinimumSecurity:0.00}"),
+                $"Security: {result.Security:0.00} / {result.MinimumSecurity:0.00}"),
             TerminalEntryKind.Output));
-        entries.Add(new($"Hacking level required: {details.RequiredHackingLevel}", TerminalEntryKind.Output));
+        entries.Add(new($"Hacking level required: {result.RequiredHackingLevel}", TerminalEntryKind.Output));
         entries.Add(new(
-            string.Create(CultureInfo.InvariantCulture, $"Growth: {details.GrowthParameter:0.00}"),
-            TerminalEntryKind.Output));
-        entries.Add(new(
-            string.Create(CultureInfo.InvariantCulture, $"Base difficulty: {details.BaseDifficulty:0.00}"),
+            string.Create(CultureInfo.InvariantCulture, $"Growth: {result.GrowthParameter:0.00}"),
             TerminalEntryKind.Output));
         entries.Add(new(
-            string.Create(CultureInfo.InvariantCulture, $"RAM: {details.RamGb:0.00} GB"),
+            string.Create(CultureInfo.InvariantCulture, $"Base difficulty: {result.BaseDifficulty:0.00}"),
+            TerminalEntryKind.Output));
+        entries.Add(new(
+            string.Create(CultureInfo.InvariantCulture, $"RAM: {result.RamGb:0.00} GB"),
             TerminalEntryKind.Output));
         return entries;
     }

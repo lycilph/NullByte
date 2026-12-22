@@ -67,4 +67,14 @@ public static class TerminalFormat
         new(
             $"Backdoor installed on {backdoor.TargetHostname}. You can now connect to it directly from anywhere.",
             TerminalEntryKind.Output);
+
+    public static TerminalEntry OperationCanceled(OperationCanceled canceled)
+    {
+        var type = canceled.Type.Length == 0
+            ? canceled.Type
+            : $"{char.ToUpperInvariant(canceled.Type[0])}{canceled.Type[1..]}";
+        return new(
+            $"{type} on {canceled.TargetHostname} canceled.",
+            TerminalEntryKind.System);
+    }
 }

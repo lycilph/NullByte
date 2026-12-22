@@ -49,7 +49,7 @@ public sealed class TerminalCommandCatalogTests
                 "  exit                 Close the game gracefully",
                 "  status               Show player, location and operation summary",
                 "  scan                 Discover servers connected to the current server",
-                "  analyze [server]     Show details for a discovered server",
+                "  analyze [server]     Analyze a discovered server (2s)",
                 "  connect <server>     Connect to a discovered adjacent server",
                 "  home                 Return to the home server",
                 "  nuke                 Gain root access on the current server when enough ports are open",
