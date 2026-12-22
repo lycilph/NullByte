@@ -67,6 +67,6 @@
                                Grid.Row="2"
                                Margin="0,8,0,0"
                                Terminal="{Binding Terminal}"
-                               FocusedActivity="{Binding FocusedActivity}" />
+                               Activity="{Binding Activity}" />
     </Grid>
 </UserControl>

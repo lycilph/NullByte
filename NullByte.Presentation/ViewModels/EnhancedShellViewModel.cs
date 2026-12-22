@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Activities;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Persistence;
@@ -16,27 +17,27 @@ public enum EnhancedPage
 
 public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposable
 {
-    private readonly FocusedActivityViewModel focusedActivity;
+    private readonly ActivityPresenter activity;
 
     public EnhancedShellViewModel(
         IGame game,
         TerminalViewModel terminal,
-        FocusedActivityViewModel focusedActivity,
+        ActivityPresenter activity,
         IInterfaceSelection interfaces,
         ISaveGameService? saves,
         IDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
-        ArgumentNullException.ThrowIfNull(focusedActivity);
+        ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(interfaces);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
-        this.focusedActivity = focusedActivity;
-        Workspace = new EnhancedWorkspaceViewModel(game, terminal, focusedActivity, dispatcher);
-        Stats = new EnhancedStatsViewModel(game, dispatcher, saves);
+        this.activity = activity;
+        Workspace = new EnhancedWorkspaceViewModel(game, terminal, activity, dispatcher);
+        Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
         Settings = new EnhancedSettingsViewModel(interfaces);
-        focusedActivity.PropertyChanged += OnFocusedActivityPropertyChanged;
+        activity.PropertyChanged += OnActivityPropertyChanged;
     }
 
     public EnhancedWorkspaceViewModel Workspace { get; }
@@ -54,11 +55,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public bool IsSettingsPage => SelectedPage == EnhancedPage.Settings;
 
-    public bool CanOpenSettings => !focusedActivity.IsBlocking;
+    public bool CanOpenSettings => !activity.IsBlocking;
 
     public void Dispose()
     {
-        focusedActivity.PropertyChanged -= OnFocusedActivityPropertyChanged;
+        activity.PropertyChanged -= OnActivityPropertyChanged;
         Workspace.Dispose();
         Stats.Dispose();
         Settings.Dispose();
@@ -70,11 +71,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [RelayCommand(CanExecute = nameof(CanOpenSettings))]
     private void ShowSettings() => SelectedPage = EnhancedPage.Settings;
 
-    private void OnFocusedActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(FocusedActivityViewModel.IsBlocking))
+        if (e.PropertyName != nameof(ActivityPresenter.IsBlocking))
             return;
-        if (focusedActivity.IsBlocking && SelectedPage == EnhancedPage.Settings)
+        if (activity.IsBlocking && SelectedPage == EnhancedPage.Settings)
             SelectedPage = EnhancedPage.Workspace;
         OnPropertyChanged(nameof(CanOpenSettings));
         ShowSettingsCommand.NotifyCanExecuteChanged();

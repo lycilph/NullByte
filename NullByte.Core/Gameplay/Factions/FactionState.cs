@@ -129,7 +129,7 @@ internal sealed class FactionState
         }
     }
 
-    public void RestoreFavor(ImmutableDictionary<string, double> values)
+    public void ReplaceFavor(ImmutableDictionary<string, double> values)
     {
         ArgumentNullException.ThrowIfNull(values);
         favor.Clear();

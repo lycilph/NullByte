@@ -149,32 +149,40 @@ internal sealed class ProgressionState
         nextEntryId = snapshot.NextEntryId;
     }
 
-    public void CarryPermanentFrom(ProgressionState source)
+    public PermanentProgression CapturePermanent() => new(
+        permanentCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
+        permanentUnlocks.Order(StringComparer.Ordinal).ToImmutableArray(),
+        nextEntryId,
+        entries
+            .Where(entry => entry.Scope == ProgressionScope.Permanent)
+            .Select(entry => new PermanentNarrativeEntry(
+                entry.Id,
+                entry.DefinitionId,
+                entry.Text,
+                entry.Seen))
+            .ToImmutableArray());
+
+    public void ReplacePermanent(PermanentProgression permanent)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(permanent);
 
         permanentCompletedRules.Clear();
-        runCompletedRules.Clear();
         permanentUnlocks.Clear();
-        entries.Clear();
+        entries.RemoveAll(entry => entry.Scope == ProgressionScope.Permanent);
 
-        foreach (var ruleId in source.permanentCompletedRules)
+        foreach (var ruleId in permanent.CompletedRules)
             permanentCompletedRules.Add(ruleId);
-        foreach (var unlockId in source.permanentUnlocks)
+        foreach (var unlockId in permanent.Unlocks)
             permanentUnlocks.Add(unlockId);
-        foreach (var entry in source.entries)
+        foreach (var saved in permanent.Entries)
         {
-            if (entry.Scope != ProgressionScope.Permanent)
-                continue;
-
-            var copy = new NarrativeEntryState(entry.Id, entry.DefinitionId, entry.Text, entry.Scope)
+            entries.Add(new NarrativeEntryState(saved.Id, saved.DefinitionId, saved.Text, ProgressionScope.Permanent)
             {
-                Seen = entry.Seen
-            };
-            entries.Add(copy);
+                Seen = saved.Seen
+            });
         }
 
-        nextEntryId = source.nextEntryId;
+        nextEntryId = permanent.NextEntryId;
     }
 
     private HashSet<string> CompletedRules(ProgressionScope scope) => scope switch

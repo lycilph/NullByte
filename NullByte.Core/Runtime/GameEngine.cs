@@ -64,7 +64,7 @@ internal sealed partial class GameEngine
         }
         else
         {
-            state = new GameState(setup);
+            state = RunReset.CreateFresh(setup).State;
         }
         Current = CreateView(state);
     }
@@ -217,7 +217,7 @@ internal sealed partial class GameEngine
         var operations = state.Operations.Active
             .Select(operation => new OperationView(
                 operation.Id,
-                OperationName(operation.Type),
+                OperationNames.Get(operation.Type),
                 operation.TargetHostname,
                 operation.Threads,
                 operation.Owner,
@@ -264,12 +264,6 @@ internal sealed partial class GameEngine
             activity,
             hardware);
     }
-
-    private static string OperationName(OperationType type) => type switch
-    {
-        OperationType.Hack => "hack",
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown operation type.")
-    };
 
     private static CommandResult<TResult> UnsafeTypeCast<TResult>(object result) =>
         (CommandResult<TResult>)result;

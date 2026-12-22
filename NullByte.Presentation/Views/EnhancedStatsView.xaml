@@ -77,21 +77,21 @@
         </StackPanel>
 
         <StackPanel Margin="0,24,0,0"
-                    Visibility="{Binding HasActivity, Converter={StaticResource BoolToVisibility}}">
+                    Visibility="{Binding Activity.HasActivity, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Text="ACTIVITY"
                        Style="{StaticResource SecondaryTextStyle}"
                        Margin="0,0,0,4" />
-            <TextBlock Text="{Binding ActivityName}"
+            <TextBlock Text="{Binding Activity.ActivityLabel}"
                        Foreground="{DynamicResource PrimaryTextBrush}"
                        FontSize="16"
                        FontWeight="SemiBold"
                        TextWrapping="Wrap" />
-            <TextBlock Text="{Binding ActivityDetails}"
+            <TextBlock Text="{Binding Activity.Details}"
                        Foreground="{DynamicResource SecondaryTextBrush}"
                        FontSize="11"
                        TextWrapping="Wrap"
                        Margin="0,4,0,0" />
-            <TextBlock Text="{Binding ActivityStatus}"
+            <TextBlock Text="{Binding Activity.Status}"
                        Foreground="{DynamicResource DangerBrush}"
                        FontSize="11"
                        TextWrapping="Wrap"
@@ -99,7 +99,7 @@
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding ActivityStatus}" Value="">
+                            <DataTrigger Binding="{Binding Activity.Status}" Value="">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -108,11 +108,11 @@
             </TextBlock>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                 <Button Content="Focus"
-                        Command="{Binding FocusActivityCommand}"
+                        Command="{Binding Activity.FocusCommand}"
                         Padding="10,3" />
                 <Button Content="STOP"
                         Margin="8,0,0,0"
-                        Command="{Binding StopActivityCommand}"
+                        Command="{Binding Activity.StopCommand}"
                         Style="{StaticResource AccentButtonStyle}" />
             </StackPanel>
         </StackPanel>

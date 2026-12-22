@@ -146,7 +146,7 @@ public sealed class ScriptHostTests
 
         callerThread.Start();
         var (callerThreadId, result, scriptOutput) =
-            await execution.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+            await execution.Task.WaitAsync(ScriptTimeout, TestCancellation);
 
         Assert.True(result.Succeeded);
         var parts = Assert.Single(scriptOutput).Split(':');
