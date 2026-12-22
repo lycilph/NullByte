@@ -1,4 +1,3 @@
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
@@ -82,7 +81,7 @@ public sealed class EnhancedStatsViewModelTests
         using var directory = new TemporaryDirectory();
         var time = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0 },
+            TestSetup.Starter with { RandomSeed = 0 },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromSeconds(1),

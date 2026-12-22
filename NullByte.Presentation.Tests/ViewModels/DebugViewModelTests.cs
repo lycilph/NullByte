@@ -2,7 +2,6 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Views;
-using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
 

@@ -1,0 +1,105 @@
+{
+  "homeHostname": "home",
+  "servers": [
+    {
+      "hostname": "home",
+      "startingMoney": 0.0,
+      "maximumMoney": 0.0,
+      "minimumSecurity": 1.0,
+      "startingSecurity": 1.0,
+      "baseDifficulty": 0.0,
+      "requiredHackingLevel": 1,
+      "growthParameter": 0.0,
+      "ramGb": 8.0
+    },
+    {
+      "hostname": "n00dles",
+      "startingMoney": 25000.0,
+      "maximumMoney": 50000.0,
+      "minimumSecurity": 2.0,
+      "startingSecurity": 3.0,
+      "baseDifficulty": 3.0,
+      "requiredHackingLevel": 1,
+      "growthParameter": 28.0,
+      "ramGb": 4.0
+    },
+    {
+      "hostname": "kiosk-04",
+      "startingMoney": 60000.0,
+      "maximumMoney": 120000.0,
+      "minimumSecurity": 2.0,
+      "startingSecurity": 5.0,
+      "baseDifficulty": 5.0,
+      "requiredHackingLevel": 3,
+      "growthParameter": 25.0,
+      "ramGb": 4.0
+    },
+    {
+      "hostname": "campus-wifi",
+      "startingMoney": 100000.0,
+      "maximumMoney": 200000.0,
+      "minimumSecurity": 3.0,
+      "startingSecurity": 7.0,
+      "baseDifficulty": 7.0,
+      "requiredHackingLevel": 5,
+      "growthParameter": 22.0,
+      "ramGb": 8.0
+    },
+    {
+      "hostname": "foodnstuff",
+      "startingMoney": 100000.0,
+      "maximumMoney": 250000.0,
+      "minimumSecurity": 3.0,
+      "startingSecurity": 6.0,
+      "baseDifficulty": 8.0,
+      "requiredHackingLevel": 8,
+      "growthParameter": 25.0,
+      "ramGb": 8.0
+    }
+  ],
+  "connections": [
+    {
+      "from": "home",
+      "to": "n00dles"
+    },
+    {
+      "from": "home",
+      "to": "kiosk-04"
+    },
+    {
+      "from": "home",
+      "to": "campus-wifi"
+    },
+    {
+      "from": "n00dles",
+      "to": "foodnstuff"
+    }
+  ],
+  "files": [
+    {
+      "hostname": "home",
+      "path": "readme.txt",
+      "content": "NullByte starter node\n\nType 'help' for terminal commands.\nScan the network, connect to adjacent hosts, and run hack to earn money and experience."
+    },
+    {
+      "hostname": "home",
+      "path": "notes/boot.txt",
+      "content": "SYSTEM: NB-0001 initialized.\nOperator connection established."
+    },
+    {
+      "hostname": "home",
+      "path": "scripts/hello.cs",
+      "content": "using NullByte.ScriptApi;\n\nvar player = await nb.GetPlayerAsync();\nnb.Print($\"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.\");\n\ntry\n{\n    var hack = await nb.HackAsync(1);\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.\"\n        : $\"Hack failed on {hack.TargetHostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
+    },
+    {
+      "hostname": "n00dles",
+      "path": "advert/new-cyberdeck.msg",
+      "content": "ADVERT: Kestrel-IX — premium operator cyberdeck.\nBuilt for long sessions and heavy network work.\nBrowse the hardware catalogue from your terminal to order yours."
+    },
+    {
+      "hostname": "n00dles",
+      "path": "hello.cs",
+      "content": "using NullByte.ScriptApi;\n\nvar player = await nb.GetPlayerAsync();\nnb.Print($\"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.\");\n\ntry\n{\n    var hack = await nb.HackAsync(1);\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.\"\n        : $\"Hack failed on {hack.TargetHostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
+    }
+  ]
+}

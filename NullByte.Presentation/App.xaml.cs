@@ -1,8 +1,8 @@
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
-using NullByte.Presentation.Interface;
+using NullByte.Presentation.Content;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
@@ -57,7 +57,8 @@ public partial class App : Application
             return;
 
         gameStarted = true;
-        session = new GameSession(new GameRuntime());
+        var setup = new ContentLoader().LoadDefault();
+        session = new GameSession(new GameRuntime(setup));
         rules = new ProgressionRuleService(session);
         var scripts = new ScriptHost(session);
         var saveDirectory = Path.Combine(
@@ -66,7 +67,7 @@ public partial class App : Application
             "saves");
         var saves = new SaveGameService(
             saveDirectory,
-            snapshot => new GameRuntime(GameSetup.Starter, GameLoopOptions.Default, snapshot));
+            snapshot => new GameRuntime(setup, GameLoopOptions.Default, snapshot));
         interfaceSelection = new InterfaceSelectionService(
             session,
             settings ?? new SettingsService(),

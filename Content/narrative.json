@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "entries.first-hack",
+      "textTemplate": "First successful breach on {TargetHostname}. Something is listening back."
+    },
+    {
+      "id": "entries.first-scan",
+      "textTemplate": "You have opened the door to a wider world, you can now <connect> to other servers."
+    },
+    {
+      "id": "entries.hardware-advert",
+      "textTemplate": "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."
+    },
+    {
+      "id": "entries.hardware-purchased",
+      "textTemplate": "With the new hardware, you can now change the UI interface with <interface>."
+    }
+  ]
+}

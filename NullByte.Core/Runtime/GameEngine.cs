@@ -32,11 +32,6 @@ internal sealed partial class GameEngine
     private TimeSpan elapsedTime;
     private long eventSequence;
 
-    public GameEngine(GameLoopOptions options)
-        : this(options, GameSetup.Starter)
-    {
-    }
-
     public GameEngine(GameLoopOptions options, GameSetup setup)
         : this(options, setup, null, false)
     {

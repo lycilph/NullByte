@@ -10,7 +10,6 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
-using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
@@ -38,7 +37,7 @@ public sealed class FactionAugmentationTests
 
     private static GameEngine CreateEngineWithTestLabReputation(GameSetup? setup = null)
     {
-        var resolved = setup ?? GameSetup.Starter;
+        var resolved = setup ?? TestSetup.Starter;
         resolved = resolved with
         {
             Balance = resolved.Balance with
@@ -79,8 +78,8 @@ public sealed class FactionAugmentationTests
     [Fact]
     public void ApplyRuleCommand_EvaluateFactionInvitations_InvitesNewlyEligibleFactionsAndEmitsEvents()
     {
-        var startingExperience = HackingFormulas.CalculateExperienceForLevel(3, BalanceConfig.Default);
-        var engine = TestGame.CreateEngine(GameSetup.Starter with
+        var startingExperience = HackingFormulas.CalculateExperienceForLevel(3, TestBalance.Default);
+        var engine = TestGame.CreateEngine(TestSetup.Starter with
         {
             StartingHackingExperience = startingExperience
         });
@@ -159,7 +158,7 @@ public sealed class FactionAugmentationTests
         var content = FactionContentWith(
             new FactionDefinition("alpha", "Alpha", "Alpha faction.", new FactionRequirements(), ["beta"], [FactionWorkKind.Hacking]),
             new FactionDefinition("beta", "Beta", "Beta faction.", new FactionRequirements(), ["alpha"], [FactionWorkKind.Hacking]));
-        var engine = TestGame.CreateEngine(GameSetup.Starter with { Content = content });
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
         ExecuteSuccess(engine, new JoinFactionCommand("alpha"), Actor.Terminal);
         engine.Commit();
 
@@ -285,11 +284,11 @@ public sealed class FactionAugmentationTests
         var favor = FactionFormulas.ConvertReputationToFavor(
             new Dictionary<string, double> { [GameContent.TestLabFactionId] = 1d },
             new Dictionary<string, double> { [GameContent.TestLabFactionId] = 510d },
-            BalanceConfig.Default);
+            TestBalance.Default);
         var unchanged = FactionFormulas.ConvertReputationToFavor(
             new Dictionary<string, double> { [GameContent.TestLabFactionId] = 1d },
             new Dictionary<string, double> { [GameContent.TestLabFactionId] = 509.99d },
-            BalanceConfig.Default);
+            TestBalance.Default);
 
         Assert.Equal(2d, favor[GameContent.TestLabFactionId]);
         Assert.Equal(1d, unchanged[GameContent.TestLabFactionId]);
@@ -392,7 +391,7 @@ public sealed class FactionAugmentationTests
                     Effects((AugmentationModifier.HackingSkill, 1.1d)))
             ]
         };
-        var engine = TestGame.CreateEngine(GameSetup.Starter with { Content = content });
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
         ExecuteSuccess(engine, new EarnMoneyCommand(1_000m, "test"), Actor.Terminal);
         ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
         engine.Commit();
@@ -443,10 +442,10 @@ public sealed class FactionAugmentationTests
                     Repeatable: true)
             ]
         };
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             Content = content,
-            Balance = BalanceConfig.Default with
+            Balance = TestBalance.Default with
             {
                 FactionWorkReputationPerSecond = 20_000d,
                 FactionReputationSkillDivisor = 1d
@@ -519,7 +518,7 @@ public sealed class FactionAugmentationTests
     [Fact]
     public void HackingFormulas_ModifiersScaleChanceMoneySpeedAndExperience()
     {
-        var balance = BalanceConfig.Default;
+        var balance = TestBalance.Default;
         var server = new ServerState(new ServerDefinition("target", 1_000m, 1_000m, 1d, 3d, 3d, 1, 10d, 4d));
         var baseChance = HackingFormulas.CalculateHackChance(5, 3d, 1, balance);
         var baseAmount = HackingFormulas.CalculateHackAmount(5, server, 1, balance);
@@ -553,11 +552,11 @@ public sealed class FactionAugmentationTests
     [Fact]
     public void InstallAugmentationsCommand_InstallsQueueResetsRunAndCarriesPermanentProgress()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
             InitialUnlocks = [UnlockIds.RemoteConnect],
-            Balance = BalanceConfig.Default with
+            Balance = TestBalance.Default with
             {
                 FactionWorkReputationPerSecond = 20_000d,
                 FactionReputationSkillDivisor = 1d
@@ -677,8 +676,8 @@ public sealed class FactionAugmentationTests
                 new StudyCourseDefinition("course", "Course", 0m, 1d)
             ]
         };
-        var startingExperience = HackingFormulas.CalculateExperienceForLevel(5, BalanceConfig.Default);
-        var setup = GameSetup.Starter with
+        var startingExperience = HackingFormulas.CalculateExperienceForLevel(5, TestBalance.Default);
+        var setup = TestSetup.Starter with
         {
             Content = content,
             StartingHackingExperience = startingExperience,
@@ -699,7 +698,7 @@ public sealed class FactionAugmentationTests
         Assert.True(installed.IsSuccess);
         var publication = engine.Commit();
 
-        var expectedLevel = HackingFormulas.CalculateLevel(startingExperience, BalanceConfig.Default, 2d);
+        var expectedLevel = HackingFormulas.CalculateLevel(startingExperience, TestBalance.Default, 2d);
         Assert.Equal(expectedLevel, publication.View.Player.HackingLevel);
         Assert.True(publication.View.Player.HackingLevel > 5);
         var study = engine.ExecuteQuery(new GetStudyCatalogQuery());
@@ -713,7 +712,7 @@ public sealed class FactionAugmentationTests
         var expectedDuration = HackingFormulas.CalculateHackDuration(
             expectedLevel,
             new ServerState(new ServerDefinition("n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d)),
-            BalanceConfig.Default,
+            TestBalance.Default,
             2d);
         Assert.Equal(expectedDuration, boostedHack.Value.Duration);
 
@@ -723,7 +722,7 @@ public sealed class FactionAugmentationTests
         Assert.True(setLevel.IsSuccess);
         Assert.Equal(targetLevel, setPublication.View.Player.HackingLevel);
         Assert.Equal(
-            HackingFormulas.CalculateExperienceForLevel(targetLevel, BalanceConfig.Default, 2d) + 1d,
+            HackingFormulas.CalculateExperienceForLevel(targetLevel, TestBalance.Default, 2d) + 1d,
             setPublication.View.Player.HackingExperience);
     }
 
@@ -731,9 +730,9 @@ public sealed class FactionAugmentationTests
     public async Task GameRuntime_MoneyEarnedWithRuleService_InvitesEligibleFactionOffLoop()
     {
         var fakeTime = new FakeTimeProvider();
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
-            StartingHackingExperience = HackingFormulas.CalculateExperienceForLevel(3, BalanceConfig.Default),
+            StartingHackingExperience = HackingFormulas.CalculateExperienceForLevel(3, TestBalance.Default),
             RandomSeed = 0
         };
         using var runtime = new GameRuntime(
@@ -768,10 +767,10 @@ public sealed class FactionAugmentationTests
     [Fact]
     public void InstallAugmentationsCommand_ActiveOperation_EmitsOperationCanceledBeforeInstallEvents()
     {
-        var setup = GameSetup.Starter with
+        var setup = TestSetup.Starter with
         {
             InitialUnlocks = [UnlockIds.RemoteConnect],
-            Balance = BalanceConfig.Default with
+            Balance = TestBalance.Default with
             {
                 FactionWorkReputationPerSecond = 20_000d,
                 FactionReputationSkillDivisor = 1d
@@ -852,7 +851,7 @@ public sealed class FactionAugmentationTests
     [Fact]
     public void GameSetup_FactionContentValidation_RejectsInvalidDefinitions()
     {
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -863,7 +862,7 @@ public sealed class FactionAugmentationTests
                 ]
             }
         }));
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -873,7 +872,7 @@ public sealed class FactionAugmentationTests
                 ]
             }
         }));
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -887,7 +886,7 @@ public sealed class FactionAugmentationTests
                 ]
             }
         }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {
@@ -901,7 +900,7 @@ public sealed class FactionAugmentationTests
                 ]
             }
         }));
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(GameSetup.Starter with
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(TestSetup.Starter with
         {
             Content = new GameContent
             {

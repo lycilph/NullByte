@@ -1,0 +1,263 @@
+using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Hardware;
+
+namespace NullByte.Presentation.Content;
+
+internal sealed record ContentManifest
+{
+    public required int FormatVersion { get; init; }
+
+    public required string Narrative { get; init; }
+
+    public required string Study { get; init; }
+
+    public required string Factions { get; init; }
+
+    public required string Augmentations { get; init; }
+
+    public required string Hardware { get; init; }
+
+    public required string Balance { get; init; }
+
+    public required string Network { get; init; }
+}
+
+internal sealed record NarrativeContentDocument
+{
+    public required NarrativeEntryDocument[] Entries { get; init; }
+}
+
+internal sealed record NarrativeEntryDocument
+{
+    public required string Id { get; init; }
+
+    public required string TextTemplate { get; init; }
+}
+
+internal sealed record StudyContentDocument
+{
+    public required StudyFacilityDocument[] Facilities { get; init; }
+
+    public required StudyCourseDocument[] Courses { get; init; }
+}
+
+internal sealed record StudyFacilityDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required double ExperienceMultiplier { get; init; }
+
+    public required decimal CostMultiplier { get; init; }
+}
+
+internal sealed record StudyCourseDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required decimal CostPerSecond { get; init; }
+
+    public required double HackingExperiencePerSecond { get; init; }
+
+    public required string[] AllowedFacilityIds { get; init; }
+}
+
+internal sealed record FactionContentDocument
+{
+    public required FactionDocument[] Factions { get; init; }
+}
+
+internal sealed record FactionDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public required FactionRequirementsDocument Requirements { get; init; }
+
+    public required string[] Enemies { get; init; }
+
+    public required FactionWorkKind[] WorkKinds { get; init; }
+}
+
+internal sealed record FactionRequirementsDocument
+{
+    public int HackingLevel { get; init; }
+
+    public decimal Money { get; init; }
+
+    public int InstalledAugmentations { get; init; }
+}
+
+internal sealed record AugmentationContentDocument
+{
+    public required AugmentationDocument[] Augmentations { get; init; }
+}
+
+internal sealed record AugmentationDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public required string[] SellerFactionIds { get; init; }
+
+    public required decimal BasePrice { get; init; }
+
+    public required double BaseReputation { get; init; }
+
+    public required string[] Prerequisites { get; init; }
+
+    public required Dictionary<string, double> Effects { get; init; }
+
+    public required bool Repeatable { get; init; }
+}
+
+internal sealed record HardwareContentDocument
+{
+    public required HardwareDocument[] Hardware { get; init; }
+}
+
+internal sealed record HardwareDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public required decimal Price { get; init; }
+
+    public required HardwareOwnershipScope OwnershipScope { get; init; }
+
+    public required string[] Prerequisites { get; init; }
+
+    public required HardwareEffectDocument[] Effects { get; init; }
+}
+
+internal sealed record HardwareEffectDocument
+{
+    public required string Kind { get; init; }
+
+    public string? FeatureId { get; init; }
+
+    public string? UnlockId { get; init; }
+}
+
+internal sealed record BalanceDocument
+{
+    public required double HackChanceSkillFactor { get; init; }
+
+    public required double HackingChanceMultiplier { get; init; }
+
+    public required double HackBalanceFactor { get; init; }
+
+    public required double HackingMoneyMultiplier { get; init; }
+
+    public required double HackSecurityIncrease { get; init; }
+
+    public required double HackTimeMultiplier { get; init; }
+
+    public required double HackDifficultyFactor { get; init; }
+
+    public required double HackDifficultyBase { get; init; }
+
+    public required double HackSkillBase { get; init; }
+
+    public required double SkillLogarithmMultiplier { get; init; }
+
+    public required double SkillExperienceOffset { get; init; }
+
+    public required double SkillLevelOffset { get; init; }
+
+    public required double BaseHackingExperience { get; init; }
+
+    public required double FailedHackExperienceFactor { get; init; }
+
+    public required double HackingExperienceDifficultyFactor { get; init; }
+
+    public required double HackingExperienceMultiplier { get; init; }
+
+    public required double UnfocusedRewardFactor { get; init; }
+
+    public required decimal ClassCostMultiplier { get; init; }
+
+    public required double ClassExperienceMultiplier { get; init; }
+
+    public required double FactionWorkReputationPerSecond { get; init; }
+
+    public required double FactionReputationSkillDivisor { get; init; }
+
+    public required double FactionWorkExperiencePerSecond { get; init; }
+
+    public required double FactionReputationMultiplier { get; init; }
+
+    public required double FavorReputationBonusPerPoint { get; init; }
+
+    public required double FavorReputationBase { get; init; }
+
+    public required double FavorReputationGrowth { get; init; }
+
+    public required double AugmentationPriceMultiplier { get; init; }
+
+    public required double AugmentationReputationMultiplier { get; init; }
+
+    public required double AugmentationQueuePriceGrowth { get; init; }
+
+    public required double RepeatableAugmentationCostGrowth { get; init; }
+}
+
+internal sealed record NetworkContentDocument
+{
+    public required string HomeHostname { get; init; }
+
+    public required ServerDocument[] Servers { get; init; }
+
+    public required ConnectionDocument[] Connections { get; init; }
+
+    public required FileDocument[] Files { get; init; }
+}
+
+internal sealed record ServerDocument
+{
+    public required string Hostname { get; init; }
+
+    public required decimal StartingMoney { get; init; }
+
+    public required decimal MaximumMoney { get; init; }
+
+    public required double MinimumSecurity { get; init; }
+
+    public required double StartingSecurity { get; init; }
+
+    public required double BaseDifficulty { get; init; }
+
+    public required int RequiredHackingLevel { get; init; }
+
+    public required double GrowthParameter { get; init; }
+
+    public required double RamGb { get; init; }
+}
+
+internal sealed record ConnectionDocument
+{
+    public required string From { get; init; }
+
+    public required string To { get; init; }
+}
+
+internal sealed record FileDocument
+{
+    public required string Hostname { get; init; }
+
+    public required string Path { get; init; }
+
+    public required string Content { get; init; }
+}

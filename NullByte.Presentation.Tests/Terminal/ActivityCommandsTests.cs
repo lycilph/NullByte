@@ -2,8 +2,8 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Runtime;
-using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Terminal;
+using NullByte.Presentation.Tests.Infrastructure;
 
 namespace NullByte.Presentation.Tests.Terminal;
 
@@ -166,8 +166,8 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_StudyThatCrossesLevelThreshold_EmitsLevelNotification()
     {
-        var threshold = HackingFormulas.CalculateExperienceForLevel(2, BalanceConfig.Default);
-        var setup = GameSetup.Starter with { StartingHackingExperience = threshold - 0.001d };
+        var threshold = HackingFormulas.CalculateExperienceForLevel(2, TestSetup.Starter.Balance);
+        var setup = TestSetup.Starter with { StartingHackingExperience = threshold - 0.001d };
         using var host = TerminalTestHost.Create(loopOptions: StepOptions, setup: setup);
         var notification = new TaskCompletionSource<TerminalEntry>(
             TaskCreationOptions.RunContinuationsAsynchronously);

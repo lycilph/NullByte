@@ -1,6 +1,5 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
@@ -149,7 +148,7 @@ public sealed class ProgressionUnlockTests
     [Fact]
     public void ExecuteCommand_ApplyFirstScanRuleWithInitialUnlock_CompletesRuleWithoutDuplicateUnlockEvent()
     {
-        var setup = GameSetup.Starter with { InitialUnlocks = [UnlockIds.RemoteConnect] };
+        var setup = TestSetup.Starter with { InitialUnlocks = [UnlockIds.RemoteConnect] };
         var engine = TestGame.CreateEngine(setup);
 
         var result = engine.ExecuteCommand(
@@ -198,8 +197,8 @@ public sealed class ProgressionUnlockTests
     [Fact]
     public void GameSetup_InitialUnlocksWithBlankOrDuplicateIds_Throws()
     {
-        var blank = GameSetup.Starter with { InitialUnlocks = [" "] };
-        var duplicate = GameSetup.Starter with { InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.RemoteConnect] };
+        var blank = TestSetup.Starter with { InitialUnlocks = [" "] };
+        var duplicate = TestSetup.Starter with { InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.RemoteConnect] };
 
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(blank));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(duplicate));
@@ -235,7 +234,7 @@ public sealed class ProgressionUnlockTests
     public void ConnectCommand_AfterUnlock_ReachesExistingValidationAndConnects()
     {
         var engine = TestGame.CreateEngine(
-            GameSetup.Starter with { InitialUnlocks = [UnlockIds.RemoteConnect] });
+            TestSetup.Starter with { InitialUnlocks = [UnlockIds.RemoteConnect] });
 
         var undiscovered = engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
         engine.ExecuteCommand(new ScanCommand(), Actor.Terminal);
@@ -253,7 +252,7 @@ public sealed class ProgressionUnlockTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with
+            TestSetup.Starter with
             {
                 RandomSeed = 0,
                 InitialUnlocks = [UnlockIds.RemoteConnect]
@@ -302,7 +301,7 @@ public sealed class ProgressionUnlockTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0 },
+            TestSetup.Starter with { RandomSeed = 0 },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),

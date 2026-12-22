@@ -21,14 +21,14 @@ public sealed class CommandTerminalTests
     private static GameRuntime CreateRuntime() => CreateRuntime(TimeProvider.System);
 
     private static GameRuntime CreateRuntime(TimeProvider timeProvider) => CreateRuntime(
-        GameSetup.Starter with
+        TestSetup.Starter with
         {
             RandomSeed = 0,
             InitialUnlocks = [UnlockIds.RemoteConnect]
         },
         timeProvider);
 
-    private static GameRuntime CreateLockedRuntime() => CreateRuntime(GameSetup.Starter with { RandomSeed = 0 });
+    private static GameRuntime CreateLockedRuntime() => CreateRuntime(TestSetup.Starter with { RandomSeed = 0 });
 
     private static GameRuntime CreateRuntime(GameSetup setup) => CreateRuntime(setup, TimeProvider.System);
 
@@ -409,7 +409,7 @@ public sealed class CommandTerminalTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+            TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -489,7 +489,7 @@ public sealed class CommandTerminalTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+            TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),

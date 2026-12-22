@@ -1,7 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Progression;
-using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Projection;
 using NullByte.Presentation.Settings;

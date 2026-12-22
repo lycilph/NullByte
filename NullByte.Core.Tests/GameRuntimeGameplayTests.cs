@@ -1,5 +1,4 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
@@ -19,6 +18,7 @@ public sealed class GameRuntimeGameplayTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
+            TestSetup.Starter,
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -48,6 +48,7 @@ public sealed class GameRuntimeGameplayTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
+            TestSetup.Starter,
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -77,7 +78,7 @@ public sealed class GameRuntimeGameplayTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+            TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),

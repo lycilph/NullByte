@@ -1,8 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
-using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Settings;
@@ -28,7 +26,7 @@ public sealed class HardwareAndInterfaceCommandsTests
     {
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            setup: GameSetup.Starter with
+            setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
                 InitialUnlocks = [UnlockIds.RemoteConnect]
@@ -122,51 +120,67 @@ public sealed class HardwareAndInterfaceCommandsTests
             loopOptions: StepOptions,
             useSession: true,
             settings: settings,
-            setup: GameSetup.Starter with
+            setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
                 InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand]
             });
         Assert.NotNull(host.InterfaceSelection);
+        var selection = host.InterfaceSelection!;
+        var unlocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnSelectionChanged()
+        {
+            if (selection.IsEnhancedUnlocked)
+                unlocked.TrySetResult();
+        }
+        selection.Changed += OnSelectionChanged;
 
-        var locked = await host.Terminal.ExecuteAsync("interface", TestCancellation);
-        Assert.Equal(
-            "Unknown command 'interface'. Type 'help' for available commands.",
-            Assert.Single(locked).Text);
-        Assert.Null(host.Catalog.FindAvailable("interface"));
-        Assert.DoesNotContain("interface", host.Catalog.GetCompletionCommandNames());
-        var lockedHelp = await host.Terminal.ExecuteAsync("help", TestCancellation);
-        Assert.DoesNotContain(lockedHelp, entry => entry.Text.Contains("interface [classic|enhanced]", StringComparison.Ordinal));
+        try
+        {
+            var locked = await host.Terminal.ExecuteAsync("interface", TestCancellation);
+            Assert.Equal(
+                "Unknown command 'interface'. Type 'help' for available commands.",
+                Assert.Single(locked).Text);
+            Assert.Null(host.Catalog.FindAvailable("interface"));
+            Assert.DoesNotContain("interface", host.Catalog.GetCompletionCommandNames());
+            var lockedHelp = await host.Terminal.ExecuteAsync("help", TestCancellation);
+            Assert.DoesNotContain(lockedHelp, entry => entry.Text.Contains("interface [classic|enhanced]", StringComparison.Ordinal));
 
-        await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
-        var bought = await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
-        Assert.Equal("Bought Kestrel-IX for $250,000.", Assert.Single(bought).Text);
-        Assert.True(host.InterfaceSelection.IsEnhancedUnlocked);
-        Assert.Equal(InterfaceKind.Classic, host.InterfaceSelection.EffectiveInterface);
-        Assert.NotNull(host.Catalog.FindAvailable("interface"));
-        Assert.Contains("interface", host.Catalog.GetCompletionCommandNames());
+            await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
+            var bought = await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
+            Assert.Equal("Bought Kestrel-IX for $250,000.", Assert.Single(bought).Text);
+            await unlocked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+            Assert.True(selection.IsEnhancedUnlocked);
+            Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+            Assert.NotNull(host.Catalog.FindAvailable("interface"));
+            Assert.Contains("interface", host.Catalog.GetCompletionCommandNames());
 
-        var listed = await host.Terminal.ExecuteAsync("interface", TestCancellation);
-        Assert.Contains(listed, entry => entry.Text.Contains("classic — Classic (current)", StringComparison.Ordinal));
-        Assert.Contains(listed, entry => entry.Text.Contains("enhanced — Enhanced (available)", StringComparison.Ordinal));
-        Assert.Equal(["classic", "enhanced"], await CandidatesAsync(host, "interface"));
+            var listed = await host.Terminal.ExecuteAsync("interface", TestCancellation);
+            Assert.Contains(listed, entry => entry.Text.Contains("classic — Classic (current)", StringComparison.Ordinal));
+            Assert.Contains(listed, entry => entry.Text.Contains("enhanced — Enhanced (available)", StringComparison.Ordinal));
+            Assert.Equal(["classic", "enhanced"], await CandidatesAsync(host, "interface"));
 
-        var switched = await host.Terminal.ExecuteAsync("interface ENHANCED", TestCancellation);
-        var switchedEntry = Assert.Single(switched);
-        Assert.Equal(TerminalEntryKind.System, switchedEntry.Kind);
-        Assert.Equal("Interface set to Enhanced.", switchedEntry.Text);
-        Assert.Equal(InterfaceKind.Enhanced, host.InterfaceSelection.EffectiveInterface);
-        Assert.Equal(InterfaceKinds.Enhanced, settings.Load().Interface);
+            var switched = await host.Terminal.ExecuteAsync("interface ENHANCED", TestCancellation);
+            var switchedEntry = Assert.Single(switched);
+            Assert.Equal(TerminalEntryKind.System, switchedEntry.Kind);
+            Assert.Equal("Interface set to Enhanced.", switchedEntry.Text);
+            Assert.Equal(InterfaceKind.Enhanced, selection.EffectiveInterface);
+            Assert.Equal(InterfaceKinds.Enhanced, settings.Load().Interface);
 
-        var back = await host.Terminal.ExecuteAsync("interface classic", TestCancellation);
-        Assert.Equal("Interface set to Classic.", Assert.Single(back).Text);
-        Assert.Equal(InterfaceKind.Classic, host.InterfaceSelection.EffectiveInterface);
-        Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
+            var back = await host.Terminal.ExecuteAsync("interface classic", TestCancellation);
+            Assert.Equal("Interface set to Classic.", Assert.Single(back).Text);
+            Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
+            Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
 
-        var unknown = await host.Terminal.ExecuteAsync("interface missing", TestCancellation);
-        Assert.Equal("Unknown interface: 'missing'. Use 'classic' or 'enhanced'.", Assert.Single(unknown).Text);
-        var usage = await host.Terminal.ExecuteAsync("interface classic extra", TestCancellation);
-        Assert.Equal("Usage: interface [classic|enhanced]", Assert.Single(usage).Text);
+            var unknown = await host.Terminal.ExecuteAsync("interface missing", TestCancellation);
+            Assert.Equal("Unknown interface: 'missing'. Use 'classic' or 'enhanced'.", Assert.Single(unknown).Text);
+            var usage = await host.Terminal.ExecuteAsync("interface classic extra", TestCancellation);
+            Assert.Equal("Usage: interface [classic|enhanced]", Assert.Single(usage).Text);
+        }
+        finally
+        {
+            selection.Changed -= OnSelectionChanged;
+        }
     }
 
     private static async Task<IReadOnlyList<string>> CandidatesAsync(

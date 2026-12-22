@@ -1,0 +1,368 @@
+using NullByte.Core.Content;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Progression;
+using System.Collections.Immutable;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace NullByte.Presentation.Content;
+
+/// <summary>
+/// Loads the authored JSON content pack declared by its manifest and validates it
+/// into the immutable Core setup used by fresh runs and save restoration.
+/// </summary>
+public sealed class ContentLoader
+{
+    public const int CurrentFormatVersion = 1;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = false,
+        ReadCommentHandling = JsonCommentHandling.Disallow,
+        AllowTrailingCommas = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        AllowDuplicateProperties = false,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }
+    };
+
+    private static readonly Dictionary<string, AugmentationModifier> AugmentationModifierNames =
+        Enum.GetValues<AugmentationModifier>()
+            .ToDictionary(
+                modifier => JsonNamingPolicy.CamelCase.ConvertName(modifier.ToString()),
+                modifier => modifier,
+                StringComparer.Ordinal);
+
+    public static string DefaultDirectory => Path.Combine(AppContext.BaseDirectory, "Content");
+
+    public GameSetup LoadDefault() => Load(DefaultDirectory);
+
+    public GameSetup Load(string contentDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentDirectory);
+
+        var root = Path.GetFullPath(contentDirectory);
+        if (!Directory.Exists(root))
+            throw new ContentLoadException($"Content directory '{root}' was not found.");
+
+        var manifestPath = Path.Combine(root, "manifest.json");
+        if (!File.Exists(manifestPath))
+            throw new ContentLoadException($"Content manifest '{manifestPath}' was not found.");
+
+        var manifest = ReadJson<ContentManifest>(manifestPath, "manifest.json");
+        if (manifest.FormatVersion != CurrentFormatVersion)
+        {
+            throw new ContentLoadException(
+                $"Unsupported content format version {manifest.FormatVersion}; expected {CurrentFormatVersion}.");
+        }
+
+        var narrativeFile = ResolveFile(root, manifest.Narrative, "narrative");
+        var studyFile = ResolveFile(root, manifest.Study, "study");
+        var factionsFile = ResolveFile(root, manifest.Factions, "factions");
+        var augmentationsFile = ResolveFile(root, manifest.Augmentations, "augmentations");
+        var hardwareFile = ResolveFile(root, manifest.Hardware, "hardware");
+        var balanceFile = ResolveFile(root, manifest.Balance, "balance");
+        var networkFile = ResolveFile(root, manifest.Network, "network");
+
+        var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.FullPath, narrativeFile.RelativePath);
+        var study = ReadJson<StudyContentDocument>(studyFile.FullPath, studyFile.RelativePath);
+        var content = new GameContent
+        {
+            NarrativeEntries = MapNarrative(narrative, narrativeFile.RelativePath),
+            StudyFacilities = MapStudyFacilities(study, studyFile.RelativePath),
+            StudyCourses = MapStudyCourses(study, studyFile.RelativePath),
+            Factions = MapFactions(ReadJson<FactionContentDocument>(factionsFile.FullPath, factionsFile.RelativePath), factionsFile.RelativePath),
+            Augmentations = MapAugmentations(ReadJson<AugmentationContentDocument>(augmentationsFile.FullPath, augmentationsFile.RelativePath), augmentationsFile.RelativePath),
+            Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.FullPath, hardwareFile.RelativePath), hardwareFile.RelativePath)
+        };
+        var balance = MapBalance(ReadJson<BalanceDocument>(balanceFile.FullPath, balanceFile.RelativePath));
+        var network = ReadJson<NetworkContentDocument>(networkFile.FullPath, networkFile.RelativePath);
+        var setup = new GameSetup
+        {
+            Servers = MapServers(network.Servers, networkFile.RelativePath),
+            Connections = MapConnections(network.Connections, networkFile.RelativePath),
+            Files = MapFiles(network.Files, networkFile.RelativePath),
+            HomeHostname = network.HomeHostname ?? throw Invalid(networkFile.RelativePath, "'homeHostname' is required."),
+            Balance = balance,
+            Content = content
+        };
+
+        try
+        {
+            setup.Validate();
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ContentLoadException($"Content validation failed: {exception.Message}", exception);
+        }
+
+        return setup;
+    }
+
+    private static T ReadJson<T>(string fullPath, string relativePath)
+        where T : class
+    {
+        try
+        {
+            var json = File.ReadAllText(fullPath);
+            if (string.IsNullOrWhiteSpace(json))
+                throw new ContentLoadException($"Content file '{relativePath}' is empty.");
+            return JsonSerializer.Deserialize<T>(json, JsonOptions)
+                ?? throw new ContentLoadException($"Content file '{relativePath}' is empty.");
+        }
+        catch (ContentLoadException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            throw new ContentLoadException($"Invalid content file '{relativePath}': {exception.Message}", exception);
+        }
+    }
+
+    private static (string FullPath, string RelativePath) ResolveFile(string root, string? relativePath, string section)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+            throw new ContentLoadException($"Manifest section '{section}' requires a relative file path.");
+        if (Path.IsPathRooted(relativePath))
+            throw new ContentLoadException($"Manifest section '{section}' path '{relativePath}' must be relative.");
+
+        var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
+        var normalizedRelative = Path.GetRelativePath(root, fullPath);
+        if (normalizedRelative == "." ||
+            normalizedRelative == ".." ||
+            normalizedRelative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            Path.IsPathRooted(normalizedRelative))
+        {
+            throw new ContentLoadException($"Manifest section '{section}' path '{relativePath}' escapes the content directory.");
+        }
+
+        if (!File.Exists(fullPath))
+            throw new ContentLoadException($"Content file '{relativePath}' for section '{section}' was not found.");
+        return (fullPath, normalizedRelative);
+    }
+
+    private static ImmutableArray<NarrativeEntryDefinition> MapNarrative(NarrativeContentDocument document, string file)
+    {
+        var entries = RequireCollection(document.Entries, file, "entries");
+        return entries
+            .Select(entry => new NarrativeEntryDefinition(
+                RequireString(entry?.Id, file, "entries[].id"),
+                RequireString(entry?.TextTemplate, file, "entries[].textTemplate")))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<StudyFacilityDefinition> MapStudyFacilities(StudyContentDocument document, string file)
+    {
+        var facilities = RequireCollection(document.Facilities, file, "facilities");
+        return facilities
+            .Select(facility => new StudyFacilityDefinition(
+                RequireString(facility?.Id, file, "facilities[].id"),
+                RequireString(facility?.Name, file, "facilities[].name"),
+                facility?.ExperienceMultiplier ?? 0d,
+                facility?.CostMultiplier ?? 0m))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<StudyCourseDefinition> MapStudyCourses(StudyContentDocument document, string file)
+    {
+        var courses = RequireCollection(document.Courses, file, "courses");
+        return courses
+            .Select(course => new StudyCourseDefinition(
+                RequireString(course?.Id, file, "courses[].id"),
+                RequireString(course?.Name, file, "courses[].name"),
+                course?.CostPerSecond ?? 0m,
+                course?.HackingExperiencePerSecond ?? 0d,
+                RequireCollection(course?.AllowedFacilityIds, file, "courses[].allowedFacilityIds").ToImmutableArray()))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<FactionDefinition> MapFactions(FactionContentDocument document, string file)
+    {
+        var factions = RequireCollection(document.Factions, file, "factions");
+        return factions
+            .Select(faction =>
+            {
+                var requirements = faction?.Requirements
+                    ?? throw Invalid(file, "factions[].requirements is required.");
+                return new FactionDefinition(
+                    RequireString(faction.Id, file, "factions[].id"),
+                    RequireString(faction.Name, file, "factions[].name"),
+                    RequireString(faction.Description, file, "factions[].description"),
+                    new FactionRequirements(
+                        requirements.HackingLevel,
+                        requirements.Money,
+                        requirements.InstalledAugmentations),
+                    RequireCollection(faction.Enemies, file, "factions[].enemies").ToImmutableArray(),
+                    RequireCollection(faction.WorkKinds, file, "factions[].workKinds").ToImmutableArray());
+            })
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<AugmentationDefinition> MapAugmentations(AugmentationContentDocument document, string file)
+    {
+        var augmentations = RequireCollection(document.Augmentations, file, "augmentations");
+        return augmentations
+            .Select(augmentation => MapAugmentation(augmentation, file))
+            .ToImmutableArray();
+    }
+
+    private static AugmentationDefinition MapAugmentation(AugmentationDocument? augmentation, string file)
+    {
+        if (augmentation is null)
+            throw Invalid(file, "augmentations cannot contain null entries.");
+
+        var effects = new Dictionary<AugmentationModifier, double>();
+        foreach (var (name, factor) in augmentation.Effects ?? throw Invalid(file, "augmentations[].effects is required."))
+        {
+            if (!AugmentationModifierNames.TryGetValue(name, out var modifier))
+                throw Invalid(file, $"Unknown augmentation effect modifier '{name}'.");
+            effects[modifier] = factor;
+        }
+
+        return new AugmentationDefinition(
+            RequireString(augmentation.Id, file, "augmentations[].id"),
+            RequireString(augmentation.Name, file, "augmentations[].name"),
+            RequireString(augmentation.Description, file, "augmentations[].description"),
+            RequireCollection(augmentation.SellerFactionIds, file, "augmentations[].sellerFactionIds").ToImmutableArray(),
+            augmentation.BasePrice,
+            augmentation.BaseReputation,
+            RequireCollection(augmentation.Prerequisites, file, "augmentations[].prerequisites").ToImmutableArray(),
+            effects.ToImmutableDictionary(),
+            augmentation.Repeatable);
+    }
+
+    private static ImmutableArray<HardwareDefinition> MapHardware(HardwareContentDocument document, string file)
+    {
+        var hardware = RequireCollection(document.Hardware, file, "hardware");
+        return hardware
+            .Select(entry => MapHardwareDefinition(entry, file))
+            .ToImmutableArray();
+    }
+
+    private static HardwareDefinition MapHardwareDefinition(HardwareDocument? hardware, string file)
+    {
+        if (hardware is null)
+            throw Invalid(file, "hardware cannot contain null entries.");
+
+        var effects = RequireCollection(hardware.Effects, file, "hardware[].effects")
+            .Select(effect => MapHardwareEffect(effect, file))
+            .ToImmutableArray();
+        return new HardwareDefinition(
+            RequireString(hardware.Id, file, "hardware[].id"),
+            RequireString(hardware.Name, file, "hardware[].name"),
+            RequireString(hardware.Description, file, "hardware[].description"),
+            hardware.Price,
+            hardware.OwnershipScope,
+            RequireCollection(hardware.Prerequisites, file, "hardware[].prerequisites").ToImmutableArray(),
+            effects);
+    }
+
+    private static HardwareEffect MapHardwareEffect(HardwareEffectDocument? effect, string file)
+    {
+        if (effect is null)
+            throw Invalid(file, "hardware[].effects cannot contain null entries.");
+
+        return effect.Kind switch
+        {
+            "unlockPresentation" when effect.UnlockId is null =>
+                new UnlockPresentationEffect(
+                    RequireString(effect.FeatureId, file, "hardware[].effects[].featureId")),
+            "grantProgressionUnlock" when effect.FeatureId is null =>
+                new GrantProgressionUnlockEffect(
+                    RequireString(effect.UnlockId, file, "hardware[].effects[].unlockId")),
+            "unlockPresentation" or "grantProgressionUnlock" =>
+                throw Invalid(file, $"Hardware effect '{effect.Kind}' has an unexpected property."),
+            _ => throw Invalid(file, $"Unknown hardware effect kind '{effect.Kind}'.")
+        };
+    }
+
+    private static BalanceConfig MapBalance(BalanceDocument balance) => new()
+    {
+        HackChanceSkillFactor = balance.HackChanceSkillFactor,
+        HackingChanceMultiplier = balance.HackingChanceMultiplier,
+        HackBalanceFactor = balance.HackBalanceFactor,
+        HackingMoneyMultiplier = balance.HackingMoneyMultiplier,
+        HackSecurityIncrease = balance.HackSecurityIncrease,
+        HackTimeMultiplier = balance.HackTimeMultiplier,
+        HackDifficultyFactor = balance.HackDifficultyFactor,
+        HackDifficultyBase = balance.HackDifficultyBase,
+        HackSkillBase = balance.HackSkillBase,
+        SkillLogarithmMultiplier = balance.SkillLogarithmMultiplier,
+        SkillExperienceOffset = balance.SkillExperienceOffset,
+        SkillLevelOffset = balance.SkillLevelOffset,
+        BaseHackingExperience = balance.BaseHackingExperience,
+        FailedHackExperienceFactor = balance.FailedHackExperienceFactor,
+        HackingExperienceDifficultyFactor = balance.HackingExperienceDifficultyFactor,
+        HackingExperienceMultiplier = balance.HackingExperienceMultiplier,
+        UnfocusedRewardFactor = balance.UnfocusedRewardFactor,
+        ClassCostMultiplier = balance.ClassCostMultiplier,
+        ClassExperienceMultiplier = balance.ClassExperienceMultiplier,
+        FactionWorkReputationPerSecond = balance.FactionWorkReputationPerSecond,
+        FactionReputationSkillDivisor = balance.FactionReputationSkillDivisor,
+        FactionWorkExperiencePerSecond = balance.FactionWorkExperiencePerSecond,
+        FactionReputationMultiplier = balance.FactionReputationMultiplier,
+        FavorReputationBonusPerPoint = balance.FavorReputationBonusPerPoint,
+        FavorReputationBase = balance.FavorReputationBase,
+        FavorReputationGrowth = balance.FavorReputationGrowth,
+        AugmentationPriceMultiplier = balance.AugmentationPriceMultiplier,
+        AugmentationReputationMultiplier = balance.AugmentationReputationMultiplier,
+        AugmentationQueuePriceGrowth = balance.AugmentationQueuePriceGrowth,
+        RepeatableAugmentationCostGrowth = balance.RepeatableAugmentationCostGrowth
+    };
+
+    private static ImmutableArray<ServerDefinition> MapServers(ServerDocument[]? servers, string file)
+    {
+        var entries = RequireCollection(servers, file, "servers");
+        return entries
+            .Select(server => new ServerDefinition(
+                RequireString(server?.Hostname, file, "servers[].hostname"),
+                server?.StartingMoney ?? 0m,
+                server?.MaximumMoney ?? 0m,
+                server?.MinimumSecurity ?? 0d,
+                server?.StartingSecurity ?? 0d,
+                server?.BaseDifficulty ?? 0d,
+                server?.RequiredHackingLevel ?? 0,
+                server?.GrowthParameter ?? 0d,
+                server?.RamGb ?? 0d))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<NetworkLink> MapConnections(ConnectionDocument[]? connections, string file)
+    {
+        var entries = RequireCollection(connections, file, "connections");
+        return entries
+            .Select(connection => new NetworkLink(
+                RequireString(connection?.From, file, "connections[].from"),
+                RequireString(connection?.To, file, "connections[].to")))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<InitialFile> MapFiles(FileDocument[]? files, string file)
+    {
+        var entries = RequireCollection(files, file, "files");
+        return entries
+            .Select(entry => new InitialFile(
+                RequireString(entry?.Hostname, file, "files[].hostname"),
+                RequireString(entry?.Path, file, "files[].path"),
+                RequireString(entry?.Content, file, "files[].content")))
+            .ToImmutableArray();
+    }
+
+    private static T[] RequireCollection<T>(T[]? values, string file, string field)
+    {
+        if (values is null)
+            throw Invalid(file, $"'{field}' is required.");
+        if (values.Any(value => value is null))
+            throw Invalid(file, $"'{field}' cannot contain null entries.");
+        return values;
+    }
+
+    private static string RequireString(string? value, string file, string field) =>
+        value ?? throw Invalid(file, $"'{field}' is required.");
+
+    private static ContentLoadException Invalid(string file, string message) =>
+        new($"Invalid content file '{file}': {message}");
+}

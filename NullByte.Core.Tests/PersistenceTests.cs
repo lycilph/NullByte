@@ -1,6 +1,5 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
@@ -20,7 +19,7 @@ public sealed class PersistenceTests
     [Fact]
     public void GetSaveSnapshotQuery_AfterGameplayChanges_CapturesCompleteImmutableState()
     {
-        var setup = TestGame.WithRemoteConnect(GameSetup.Starter with { RandomSeed = 42 });
+        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 });
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(123.45m), Actor.Terminal);
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
@@ -101,7 +100,7 @@ public sealed class PersistenceTests
     [Fact]
     public void GameEngine_FromSnapshot_RestoresPlayerNetworkFilesNarrativeAndClock()
     {
-        var setup = TestGame.WithRemoteConnect(GameSetup.Starter with { RandomSeed = 42 });
+        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 });
         var original = TestGame.CreateEngine(setup);
         ExecuteSuccess(original, new EarnMoneyCommand(123.45m), Actor.Terminal);
         ExecuteSuccess(original, new ScanCommand(), Actor.Terminal);
@@ -191,10 +190,10 @@ public sealed class PersistenceTests
     [Fact]
     public void GameEngine_FromSnapshot_RestoresDeterministicRandomContinuation()
     {
-        var setup = TestGame.WithRemoteConnect(GameSetup.Starter with
+        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with
         {
             RandomSeed = 123,
-            Balance = BalanceConfig.Default with { HackTimeMultiplier = 0.0001 }
+            Balance = TestBalance.Default with { HackTimeMultiplier = 0.0001 }
         });
         var original = TestGame.CreateEngine(setup);
         ExecuteSuccess(original, new ScanCommand(), Actor.Terminal);
@@ -390,7 +389,7 @@ public sealed class PersistenceTests
 
     private static GameSnapshot CreateStatefulSnapshot()
     {
-        var engine = TestGame.CreateEngine(TestGame.WithRemoteConnect(GameSetup.Starter with { RandomSeed = 42 }));
+        var engine = TestGame.CreateEngine(TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 }));
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);

@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "narrative": "narrative.json",
+  "study": "study.json",
+  "factions": "factions.json",
+  "augmentations": "augmentations.json",
+  "hardware": "hardware.json",
+  "balance": "balance.json",
+  "network": "network.json"
+}

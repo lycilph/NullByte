@@ -3,7 +3,6 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Presentation.Persistence;
-using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
 
@@ -177,7 +176,7 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(
             connectUnlocked: true,
-            setup: NullByte.Core.Gameplay.GameSetup.Starter with
+            setup: TestSetup.Starter with
             {
                 Content = new NullByte.Core.Content.GameContent()
             });
