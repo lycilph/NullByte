@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Runtime;
 using NullByte.Presentation.Terminal.Commands;
 
 namespace NullByte.Presentation.Terminal;
@@ -81,7 +82,8 @@ public sealed class TerminalCommandCatalog
         var script = new ScriptCommands(game, scripts);
         var narrative = new NarrativeCommands(game);
         var factions = new FactionCommands(game);
-        var augmentations = new AugmentationCommands(game);
+        var runReset = new RunResetCoordinator(game, scripts);
+        var augmentations = new AugmentationCommands(game, runReset);
         var hardware = new HardwareCommands(game);
         var interfaces = new InterfaceCommands(game, interfaceSelection);
         var simulation = new SimulationCommands(game);

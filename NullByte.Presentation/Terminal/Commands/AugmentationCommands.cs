@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Presentation.Runtime;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -8,11 +9,14 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class AugmentationCommands
 {
     private readonly IGame game;
+    private readonly RunResetCoordinator runReset;
 
-    public AugmentationCommands(IGame game)
+    public AugmentationCommands(IGame game, RunResetCoordinator runReset)
     {
         ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(runReset);
         this.game = game;
+        this.runReset = runReset;
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
@@ -62,8 +66,7 @@ public sealed class AugmentationCommands
         if (arguments.Count != 1)
             return [TerminalFormat.Error("Usage: install")];
 
-        var result = await game.SendAsync(new InstallAugmentationsCommand(), Actor.Terminal, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await runReset.InstallAsync(Actor.Terminal, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
             return [TerminalFormat.Error(result.Message ?? "Unable to install augmentations.")];
 
