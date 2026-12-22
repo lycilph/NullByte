@@ -1,7 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Core.Gameplay.Operations;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;
@@ -107,58 +106,19 @@ internal sealed partial class GameEngine
 
     private CommandResult<AugmentationInstallResult> Handle(InstallAugmentationsCommand command, Actor actor)
     {
-        var queued = state.Augmentations.Queued;
-        if (queued.IsDefaultOrEmpty)
+        if (state.Augmentations.Queued.IsDefaultOrEmpty)
         {
             return CommandResult<AugmentationInstallResult>.Rejected(
                 "no-queued-augmentations",
                 "No augmentations are queued for installation.");
         }
 
-        var newInstalledLevels = state.Augmentations.Installed.ToDictionary(
-            pair => pair.Key,
-            pair => pair.Value,
-            StringComparer.OrdinalIgnoreCase);
-        var installedEvents = new List<(string AugmentationId, int Level)>(queued.Length);
-        foreach (var augmentationId in queued)
-        {
-            var level = newInstalledLevels.GetValueOrDefault(augmentationId) + 1;
-            newInstalledLevels[augmentationId] = level;
-            installedEvents.Add((augmentationId, level));
-        }
-
-        var installCount = checked(state.Augmentations.InstallCount + 1);
-        var newFavor = FactionFormulas.ConvertReputationToFavor(
-            state.Factions.FavorSnapshot,
-            state.Factions.ReputationSnapshot,
-            state.Balance);
-        var homeServer = state.Player.HomeServer;
-        var (homeFiles, homeDirectories) = state.Files.CaptureHost(homeServer);
-        var activeOperations = state.Operations.Active
-            .Select(operation => (operation.Id, operation.Type, operation.TargetHostname, operation.Owner))
-            .ToArray();
-        var nextState = new GameState(setup);
-        nextState.Augmentations.RestoreInstalled(
-            newInstalledLevels.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
-            installCount);
-        nextState.Factions.RestoreFavor(newFavor);
-        nextState.Hardware.CarryPermanentFrom(state.Hardware);
-        nextState.Progression.CarryPermanentFrom(state.Progression);
-        nextState.Files.ReplaceHost(homeServer, homeDirectories, homeFiles);
-        nextState.Speed = state.Speed;
-        nextState.IsPaused = state.IsPaused;
-        var newInvitations = FactionRules.InviteEligible(nextState);
-
-        state = nextState;
-        foreach (var (id, type, targetHostname, owner) in activeOperations)
-            Emit(new OperationCanceled(id, OperationName(type), targetHostname, owner));
-        foreach (var (augmentationId, level) in installedEvents)
-            Emit(new AugmentationInstalled(augmentationId, level));
-        Emit(new PrestigeCompleted(installCount));
-        foreach (var factionId in newInvitations)
-            Emit(new FactionInvited(factionId));
+        var reset = RunReset.Prestige(state, setup);
+        state = reset.State;
+        foreach (var gameEvent in reset.Events)
+            Emit(gameEvent);
         return CommandResult<AugmentationInstallResult>.Success(
-            new AugmentationInstallResult([.. queued], installCount));
+            new AugmentationInstallResult(reset.Installed, reset.InstallCount));
     }
 
     private AugmentationCatalogView Handle(GetAugmentationCatalogQuery query)

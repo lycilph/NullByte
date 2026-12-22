@@ -584,6 +584,8 @@ public sealed class FactionAugmentationTests
             new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System);
         ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
+        ExecuteSuccess(engine, new SetSimulationSpeedCommand(2), Actor.Terminal);
+        ExecuteSuccess(engine, new SetPausedCommand(true), Actor.Terminal);
         engine.Commit();
 
         var before = engine.ExecuteQuery(new GetFactionsQuery());
@@ -607,6 +609,11 @@ public sealed class FactionAugmentationTests
             {
                 var prestige = Assert.IsType<PrestigeCompleted>(gameEvent);
                 Assert.Equal(1, prestige.InstallCount);
+            },
+            gameEvent =>
+            {
+                var invited = Assert.IsType<FactionInvited>(gameEvent);
+                Assert.Equal(GameContent.TestLabFactionId, invited.FactionId);
             });
 
         Assert.Equal(0m, publication.View.Player.Money);
@@ -615,6 +622,8 @@ public sealed class FactionAugmentationTests
         Assert.Equal(string.Empty, publication.View.Player.CurrentDirectory);
         Assert.Null(publication.View.Activity);
         Assert.Empty(publication.View.Operations.Active);
+        Assert.Equal(2d, engine.Clock.Speed);
+        Assert.True(engine.Clock.IsPaused);
 
         var catalog = engine.ExecuteQuery(new GetAugmentationCatalogQuery());
         Assert.Empty(catalog.Queued);
@@ -779,6 +788,7 @@ public sealed class FactionAugmentationTests
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         var hack = ExecuteSuccess(engine, new HackCommand(), Actor.Terminal);
+        var scriptHack = ExecuteSuccess(engine, new HackCommand(), Actor.Script("worker"));
         engine.Commit();
 
         var result = engine.ExecuteCommand(new InstallAugmentationsCommand(), Actor.Terminal);
@@ -792,14 +802,27 @@ public sealed class FactionAugmentationTests
                 var canceled = Assert.IsType<OperationCanceled>(gameEvent);
                 Assert.Equal(hack.OperationId, canceled.OperationId);
                 Assert.Equal("n00dles", canceled.TargetHostname);
+                Assert.Equal(Actor.Terminal, canceled.Owner);
+            },
+            gameEvent =>
+            {
+                var canceled = Assert.IsType<OperationCanceled>(gameEvent);
+                Assert.Equal(scriptHack.OperationId, canceled.OperationId);
+                Assert.Equal("n00dles", canceled.TargetHostname);
+                Assert.Equal(Actor.Script("worker"), canceled.Owner);
             },
             gameEvent => Assert.IsType<AugmentationInstalled>(gameEvent),
-            gameEvent => Assert.IsType<PrestigeCompleted>(gameEvent));
+            gameEvent => Assert.IsType<PrestigeCompleted>(gameEvent),
+            gameEvent =>
+            {
+                var invited = Assert.IsType<FactionInvited>(gameEvent);
+                Assert.Equal(GameContent.TestLabFactionId, invited.FactionId);
+            });
         Assert.Empty(publication.View.Operations.Active);
     }
 
     [Fact]
-    public void ProgressionState_CarryPermanentFrom_KeepsPermanentDataAndFreshRunUnlocks()
+    public void ProgressionState_ReplacePermanent_KeepsPermanentDataAndFreshRunUnlocks()
     {
         var source = new ProgressionState();
         source.Complete(ProgressionScope.Permanent, "rules.permanent");
@@ -812,7 +835,7 @@ public sealed class FactionAugmentationTests
         var target = new ProgressionState();
         target.Grant(ProgressionScope.Run, "unlocks.initial");
 
-        target.CarryPermanentFrom(source);
+        target.ReplacePermanent(source.CapturePermanent());
 
         Assert.True(target.IsCompleted(ProgressionScope.Permanent, "rules.permanent"));
         Assert.False(target.IsCompleted(ProgressionScope.Run, "rules.run"));

@@ -8,11 +8,14 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class AugmentationCommands
 {
     private readonly IGame game;
+    private readonly ScriptRunner scripts;
 
-    public AugmentationCommands(IGame game)
+    public AugmentationCommands(IGame game, ScriptRunner scripts)
     {
         ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(scripts);
         this.game = game;
+        this.scripts = scripts;
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
@@ -62,14 +65,22 @@ public sealed class AugmentationCommands
         if (arguments.Count != 1)
             return [TerminalFormat.Error("Usage: install")];
 
+        var catalog = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken)
+            .ConfigureAwait(false);
+        if (catalog.Queued.IsDefaultOrEmpty)
+            return [TerminalFormat.Error("No augmentations are queued for installation.")];
+
+        await scripts.CancelAllAsync().ConfigureAwait(false);
+
         var result = await game.SendAsync(new InstallAugmentationsCommand(), Actor.Terminal, cancellationToken)
             .ConfigureAwait(false);
         if (!result.IsSuccess)
             return [TerminalFormat.Error(result.Message ?? "Unable to install augmentations.")];
 
-        var catalog = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken).ConfigureAwait(false);
+        var installedCatalog = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken)
+            .ConfigureAwait(false);
         var names = result.Value!.Installed
-            .Select(id => catalog.Offers.FirstOrDefault(offer =>
+            .Select(id => installedCatalog.Offers.FirstOrDefault(offer =>
                 string.Equals(offer.Id, id, StringComparison.OrdinalIgnoreCase))?.Name ?? id)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
