@@ -126,6 +126,68 @@ internal sealed class FileSystemState
         }
     }
 
+    internal static void ValidateSnapshot(
+        ImmutableArray<SnapshotFile> files,
+        ImmutableArray<SnapshotDirectory> directories,
+        SnapshotValidationContext context)
+    {
+        if (files.IsDefault)
+            throw new ArgumentException("Save snapshot is missing file state.");
+        if (directories.IsDefault)
+            throw new ArgumentException("Save snapshot is missing directory state.");
+
+        var directoryKeys = new HashSet<string>(StringComparer.Ordinal);
+        var fileKeys = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var directory in directories)
+        {
+            if (directory is null)
+                throw new ArgumentException("Save snapshot contains a null directory entry.");
+            if (!context.TryGetServerDefinition(directory.Hostname, out _))
+                throw new ArgumentException($"Save snapshot directory references unknown server '{directory.Hostname}'.");
+            if (string.IsNullOrEmpty(directory.Path) ||
+                !VirtualPath.TryNormalizeDirectory(directory.Path, out var normalized, out _) ||
+                !string.Equals(normalized, directory.Path, StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"Save snapshot contains invalid directory path '{directory.Path}'.");
+            }
+            if (!directoryKeys.Add(Key(directory.Hostname, directory.Path)))
+                throw new ArgumentException($"Save snapshot contains duplicate directory '{directory.Hostname}:{directory.Path}'.");
+        }
+
+        foreach (var file in files)
+        {
+            if (file is null)
+                throw new ArgumentException("Save snapshot contains a null file entry.");
+            if (!context.TryGetServerDefinition(file.Hostname, out _))
+                throw new ArgumentException($"Save snapshot file references unknown server '{file.Hostname}'.");
+            if (file.Path is null ||
+                !VirtualPath.TryNormalizeFile(file.Path, out var normalized, out _) ||
+                !string.Equals(normalized, file.Path, StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"Save snapshot contains invalid file path '{file.Path}'.");
+            }
+            if (file.Content is null)
+                throw new ArgumentException($"Save snapshot file '{file.Hostname}:{file.Path}' is missing content.");
+            var key = Key(file.Hostname, file.Path);
+            if (!fileKeys.Add(key))
+                throw new ArgumentException($"Save snapshot contains duplicate file '{file.Hostname}:{file.Path}'.");
+            if (directoryKeys.Contains(key))
+                throw new ArgumentException($"Save snapshot uses '{file.Hostname}:{file.Path}' as both a file and a directory.");
+        }
+
+        foreach (var file in files)
+        {
+            var prefix = Key(file.Hostname, file.Path) + "/";
+            if (directoryKeys.Any(key => key.StartsWith(prefix, StringComparison.Ordinal)) ||
+                fileKeys.Any(key => key.StartsWith(prefix, StringComparison.Ordinal)))
+            {
+                throw new ArgumentException(
+                    $"Save snapshot file '{file.Hostname}:{file.Path}' conflicts with a descendant path.");
+            }
+        }
+    }
+
     public ImmutableArray<SnapshotFile> CaptureFiles() =>
         servers
             .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
@@ -216,4 +278,7 @@ internal sealed class FileSystemState
         foreach (var ancestor in VirtualPath.Ancestors(path))
             server.Directories.Add(ancestor);
     }
+
+    private static string Key(string hostname, string path) =>
+        hostname.ToLowerInvariant() + "\0" + path;
 }

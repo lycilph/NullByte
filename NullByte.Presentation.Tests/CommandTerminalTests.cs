@@ -460,11 +460,11 @@ public sealed class CommandTerminalTests
         Assert.Contains(status, entry => entry.Text == "Location: n00dles:/");
         Assert.Equal("Hello from n00dles: $0.", (await hello.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation)).Text);
 
-        var duration = await startedOperation.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var duration = await startedOperation.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         fakeTime.Advance(duration + TimeSpan.FromMilliseconds(50));
         await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
 
-        await hacked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await hacked.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         Assert.Empty(runtime.Current.Operations.Active);
     }
 

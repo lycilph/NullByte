@@ -29,6 +29,58 @@ internal sealed class AugmentationState
         queued.Add(augmentationId);
     }
 
+    internal static void ValidateSnapshot(SnapshotAugmentations? augmentations, SnapshotValidationContext context)
+    {
+        if (augmentations is null)
+            throw new ArgumentException("Save snapshot is missing augmentation state.");
+        if (augmentations.Installed.IsDefault || augmentations.Queued.IsDefault)
+            throw new ArgumentException("Save snapshot is missing augmentation collections.");
+        if (augmentations.InstallCount < 0)
+            throw new ArgumentException("Save snapshot augmentation install count cannot be negative.");
+
+        var definitions = context.Content.Augmentations.ToDictionary(
+            augmentation => augmentation.Id,
+            StringComparer.OrdinalIgnoreCase);
+        var installedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var installed in augmentations.Installed)
+        {
+            if (installed is null)
+                throw new ArgumentException("Save snapshot contains a null installed augmentation.");
+            if (string.IsNullOrWhiteSpace(installed.Id))
+                throw new ArgumentException("Save snapshot installed augmentations require an ID.");
+            if (!definitions.TryGetValue(installed.Id, out var definition))
+                throw new ArgumentException($"Save snapshot references unknown augmentation '{installed.Id}'.");
+            if (!installedIds.Add(installed.Id))
+                throw new ArgumentException($"Save snapshot contains duplicate installed augmentation '{installed.Id}'.");
+            if (installed.Level < 1)
+                throw new ArgumentException($"Saved augmentation '{definition.Id}' level must be positive.");
+            if (!definition.Repeatable && installed.Level != 1)
+                throw new ArgumentException($"Saved non-repeatable augmentation '{definition.Id}' has an invalid level.");
+        }
+
+        var queuedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var queuedId in augmentations.Queued)
+        {
+            if (string.IsNullOrWhiteSpace(queuedId))
+                throw new ArgumentException("Save snapshot queued augmentations require an ID.");
+            if (!definitions.ContainsKey(queuedId))
+                throw new ArgumentException($"Save snapshot references unknown queued augmentation '{queuedId}'.");
+            queuedCounts[queuedId] = queuedCounts.GetValueOrDefault(queuedId) + 1;
+        }
+
+        foreach (var (id, definition) in definitions)
+        {
+            if (definition.Repeatable)
+                continue;
+
+            var installedLevel = augmentations.Installed
+                .Where(entry => string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase))
+                .Sum(entry => entry.Level);
+            if (installedLevel + queuedCounts.GetValueOrDefault(id) > 1)
+                throw new ArgumentException($"Saved non-repeatable augmentation '{definition.Id}' is owned more than once.");
+        }
+    }
+
     public SnapshotAugmentations Capture() => new(
         installed
             .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)

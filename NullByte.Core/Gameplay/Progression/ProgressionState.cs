@@ -41,6 +41,69 @@ internal sealed class ProgressionState
     public NarrativeEntryState? FindEntry(long entryId) =>
         entries.FirstOrDefault(entry => entry.Id == entryId);
 
+    internal static void ValidateSnapshot(SnapshotProgression? progression, SnapshotValidationContext context)
+    {
+        if (progression is null)
+            throw new ArgumentException("Save snapshot is missing progression state.");
+        if (progression.PermanentCompletedRules.IsDefault ||
+            progression.RunCompletedRules.IsDefault ||
+            progression.PermanentUnlocks.IsDefault ||
+            progression.RunUnlocks.IsDefault ||
+            progression.Entries.IsDefault)
+        {
+            throw new ArgumentException("Save snapshot is missing progression collections.");
+        }
+
+        ValidateRuleIds(progression.PermanentCompletedRules, "permanent");
+        ValidateRuleIds(progression.RunCompletedRules, "run");
+        ValidateUnlockIds(progression.PermanentUnlocks, "permanent");
+        ValidateUnlockIds(progression.RunUnlocks, "run");
+
+        var entryIds = new HashSet<long>();
+        long highestEntryId = 0;
+        foreach (var entry in progression.Entries)
+        {
+            if (entry is null)
+                throw new ArgumentException("Save snapshot contains a null narrative entry.");
+            if (entry.Id <= 0 || !entryIds.Add(entry.Id))
+                throw new ArgumentException($"Save snapshot contains invalid or duplicate narrative entry ID {entry.Id}.");
+            if (string.IsNullOrWhiteSpace(entry.DefinitionId))
+                throw new ArgumentException("Save snapshot narrative entries require a definition ID.");
+            if (string.IsNullOrWhiteSpace(entry.Text))
+                throw new ArgumentException("Save snapshot narrative entries require text.");
+            if (!Enum.IsDefined(entry.Scope))
+                throw new ArgumentException($"Save snapshot narrative entry {entry.Id} has an unknown scope.");
+            highestEntryId = Math.Max(highestEntryId, entry.Id);
+        }
+
+        if (progression.NextEntryId < 1 || progression.NextEntryId <= highestEntryId)
+            throw new ArgumentException("Save snapshot next narrative entry ID is invalid.");
+    }
+
+    private static void ValidateRuleIds(ImmutableArray<string> ruleIds, string scope)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var ruleId in ruleIds)
+        {
+            if (string.IsNullOrWhiteSpace(ruleId))
+                throw new ArgumentException($"Save snapshot contains an empty {scope} completed rule ID.");
+            if (!seen.Add(ruleId))
+                throw new ArgumentException($"Save snapshot contains duplicate {scope} completed rule '{ruleId}'.");
+        }
+    }
+
+    private static void ValidateUnlockIds(ImmutableArray<string> unlockIds, string scope)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var unlockId in unlockIds)
+        {
+            if (string.IsNullOrWhiteSpace(unlockId))
+                throw new ArgumentException($"Save snapshot contains an empty {scope} unlock ID.");
+            if (!seen.Add(unlockId))
+                throw new ArgumentException($"Save snapshot contains duplicate {scope} unlock '{unlockId}'.");
+        }
+    }
+
     public SnapshotProgression Capture() => new(
         permanentCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
         runCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),

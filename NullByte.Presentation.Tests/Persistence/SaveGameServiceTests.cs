@@ -90,6 +90,62 @@ public sealed class SaveGameServiceTests
     }
 
     [Fact]
+    public async Task SaveGameService_Save_PreservesVersionFiveJsonShape()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        await original.SendAsync(new EarnMoneyCommand(100m), Actor.Terminal, TestCancellation);
+        await original.SendAsync(
+            new StartStudyCommand("algorithms", Mode: ActivityMode.Background),
+            Actor.Terminal,
+            TestCancellation);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        await service.SaveAsync(original, "shape", TestCancellation);
+
+        var json = await File.ReadAllTextAsync(Path.Combine(directory.Path, "shape.json"), TestCancellation);
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        Assert.Equal(
+            [
+                "version", "clock", "randomState", "player", "servers", "files", "directories",
+                "activity", "factions", "augmentations", "hardware", "progression"
+            ],
+            root.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal(["elapsed", "speed", "isPaused"], PropertyNames(root.GetProperty("clock")));
+        Assert.Equal(
+            [
+                "money", "hackingExperience", "homeServer", "currentServer", "currentDirectory",
+                "discoveredServers"
+            ],
+            PropertyNames(root.GetProperty("player")));
+        Assert.Equal(["hostname", "money", "security"], PropertyNames(root.GetProperty("servers")[0]));
+        Assert.Equal(["hostname", "path", "content"], PropertyNames(root.GetProperty("files")[0]));
+        Assert.Equal(["hostname", "path"], PropertyNames(root.GetProperty("directories")[0]));
+        Assert.Equal(
+            [
+                "kind", "courseId", "facilityId", "mode", "elapsed", "moneySpent",
+                "hackingExperienceGained", "factionId", "workKind", "factionReputationGained"
+            ],
+            PropertyNames(root.GetProperty("activity")));
+        Assert.Equal(["factions"], PropertyNames(root.GetProperty("factions")));
+        Assert.Equal(
+            ["id", "isInvited", "isJoined", "reputation", "favor"],
+            PropertyNames(root.GetProperty("factions").GetProperty("factions")[0]));
+        Assert.Equal(
+            ["installed", "queued", "installCount"],
+            PropertyNames(root.GetProperty("augmentations")));
+        Assert.Equal(["permanentOwned", "runOwned"], PropertyNames(root.GetProperty("hardware")));
+        Assert.Equal(
+            [
+                "permanentCompletedRules", "runCompletedRules", "permanentUnlocks", "runUnlocks",
+                "nextEntryId", "entries"
+            ],
+            PropertyNames(root.GetProperty("progression")));
+    }
+
+    [Fact]
     public async Task SaveGameService_SaveThenLoad_ActiveStudyRoundTripsModeAndActivity()
     {
         using var directory = new TemporaryDirectory();
@@ -258,6 +314,9 @@ public sealed class SaveGameServiceTests
             () => service.LoadAsync("", TestCancellation));
         Assert.Empty(Directory.GetFileSystemEntries(directory.Path));
     }
+
+    private static string[] PropertyNames(JsonElement element) =>
+        element.EnumerateObject().Select(property => property.Name).ToArray();
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
         GameSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },

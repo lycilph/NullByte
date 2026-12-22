@@ -25,6 +25,38 @@ internal sealed class NetworkState
 
     public IReadOnlyCollection<ServerState> Servers => servers.Values.ToArray();
 
+    internal static void ValidateSnapshot(
+        ImmutableArray<SnapshotServer> snapshot,
+        SnapshotValidationContext context)
+    {
+        if (snapshot.IsDefault)
+            throw new ArgumentException("Save snapshot is missing server state.");
+
+        var definitions = context.ServerDefinitions;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var server in snapshot)
+        {
+            if (server is null)
+                throw new ArgumentException("Save snapshot contains a null server entry.");
+            if (!context.TryGetServerDefinition(server.Hostname, out var definition))
+                throw new ArgumentException($"Save snapshot references unknown server '{server.Hostname}'.");
+            if (!seen.Add(server.Hostname))
+                throw new ArgumentException($"Save snapshot contains duplicate server '{server.Hostname}'.");
+            if (server.Money < 0m || server.Money > definition.MaximumMoney)
+                throw new ArgumentException($"Saved money for server '{server.Hostname}' is out of range.");
+            if (!double.IsFinite(server.Security) ||
+                server.Security < definition.MinimumSecurity ||
+                server.Security > 100d)
+            {
+                throw new ArgumentException($"Saved security for server '{server.Hostname}' is out of range.");
+            }
+        }
+
+        if (seen.Count != definitions.Count)
+            throw new ArgumentException("Save snapshot is missing state for one or more servers.");
+    }
+
     public ImmutableArray<SnapshotServer> Capture() =>
         servers.Values
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)

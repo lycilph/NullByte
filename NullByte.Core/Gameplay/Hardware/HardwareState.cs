@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Persistence;
 using System.Collections.Immutable;
 
@@ -19,6 +20,44 @@ internal sealed class HardwareState
         permanentOwned.Contains(hardwareId) || runOwned.Contains(hardwareId);
 
     public bool Add(HardwareOwnershipScope scope, string hardwareId) => Owned(scope).Add(hardwareId);
+
+    internal static void ValidateSnapshot(SnapshotHardware? hardware, SnapshotValidationContext context)
+    {
+        if (hardware is null)
+            throw new ArgumentException("Save snapshot is missing hardware state.");
+        if (hardware.PermanentOwned.IsDefault || hardware.RunOwned.IsDefault)
+            throw new ArgumentException("Save snapshot is missing hardware ownership collections.");
+
+        var definitions = context.Content.Hardware.ToDictionary(
+            definition => definition.Id,
+            StringComparer.OrdinalIgnoreCase);
+
+        ValidateHardwareScope(hardware.PermanentOwned, HardwareOwnershipScope.Permanent, definitions, "permanent");
+        ValidateHardwareScope(hardware.RunOwned, HardwareOwnershipScope.Run, definitions, "run");
+    }
+
+    private static void ValidateHardwareScope(
+        ImmutableArray<string> hardwareIds,
+        HardwareOwnershipScope expectedScope,
+        IReadOnlyDictionary<string, HardwareDefinition> definitions,
+        string scopeName)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var hardwareId in hardwareIds)
+        {
+            if (string.IsNullOrWhiteSpace(hardwareId))
+                throw new ArgumentException($"Save snapshot contains an empty {scopeName} hardware ID.");
+            if (!definitions.TryGetValue(hardwareId, out var definition))
+                throw new ArgumentException($"Save snapshot references unknown hardware '{hardwareId}'.");
+            if (definition.OwnershipScope != expectedScope)
+            {
+                throw new ArgumentException(
+                    $"Save snapshot lists hardware '{hardwareId}' with the wrong ownership scope.");
+            }
+            if (!seen.Add(hardwareId))
+                throw new ArgumentException($"Save snapshot contains duplicate {scopeName} hardware '{hardwareId}'.");
+        }
+    }
 
     public SnapshotHardware Capture() => new(
         permanentOwned.Order(StringComparer.Ordinal).ToImmutableArray(),
