@@ -1,8 +1,8 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
-using System.Globalization;
 
 namespace NullByte.Core.Runtime;
 
@@ -103,20 +103,6 @@ internal sealed partial class GameEngine
         return new FactionsView(factions);
     }
 
-    private static string FormatRequirements(Content.FactionDefinition faction)
-    {
-        var requirements = faction.Requirements;
-        var items = new List<string>();
-        if (requirements.HackingLevel > 0)
-            items.Add(string.Create(CultureInfo.InvariantCulture, $"Hacking level {requirements.HackingLevel}"));
-        if (requirements.Money > 0m)
-            items.Add(string.Create(CultureInfo.InvariantCulture, $"${requirements.Money:N0}"));
-        if (requirements.InstalledAugmentations > 0)
-        {
-            items.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{requirements.InstalledAugmentations} installed augmentation(s)"));
-        }
-        return items.Count == 0 ? "No additional requirements" : string.Join(", ", items);
-    }
+    private string FormatRequirements(Content.FactionDefinition faction) =>
+        RequirementRules.Format(state.Content, faction.Requirements);
 }

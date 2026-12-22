@@ -1,15 +1,22 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Views;
+using System.Collections.Immutable;
 using System.Globalization;
 
 namespace NullByte.Presentation.Activities;
 
 internal static class ActivityDisplay
 {
-    public static string Heading(ActivityKind kind) =>
-        kind == ActivityKind.FactionWork ? "FOCUSED · FACTION WORK" : "FOCUSED · STUDY";
+    public static string Heading(ActivityKind kind) => kind switch
+    {
+        ActivityKind.FactionWork => "FOCUSED · FACTION WORK",
+        ActivityKind.CompanyWork => "FOCUSED · COMPANY WORK",
+        ActivityKind.Crime => "FOCUSED · CRIME",
+        _ => "FOCUSED · STUDY"
+    };
 
     public static string ModeLabel(ActivityMode mode) =>
         mode == ActivityMode.Focused ? "Focused" : "Background";
@@ -22,23 +29,74 @@ internal static class ActivityDisplay
     public static string FactionWorkLabel(string factionName) =>
         $"Hacking work for {factionName}";
 
-    public static string Details(ActivityView activity) =>
-        activity.Kind == ActivityKind.FactionWork
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"{Elapsed(activity.Elapsed)} elapsed · {activity.FactionReputationGained:0.##} reputation · {activity.HackingExperienceGained:0.##} Hacking XP")
-            : string.Create(
-                CultureInfo.InvariantCulture,
-                $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneySpent:N2} tuition · {activity.HackingExperienceGained:0.##} Hacking XP");
+    public static string CompanyWorkLabel(string rankName, string companyName) =>
+        rankName.Length > 0 && companyName.Length > 0
+            ? $"{rankName} at {companyName}"
+            : companyName.Length > 0 ? companyName : rankName;
 
-    public static string TerminalDetails(ActivityView activity) =>
-        activity.Kind == ActivityKind.FactionWork
-            ? string.Create(
+    public static string CrimeLabel(string crimeName) => crimeName;
+
+    public static string Details(ActivityView activity) => activity.Kind switch
+    {
+        ActivityKind.FactionWork => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Elapsed(activity.Elapsed)} elapsed · {activity.FactionReputationGained:0.##} reputation · {FormatExperience(activity.ExperienceGained)}"),
+        ActivityKind.CompanyWork => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneyEarned:N2} earned · {activity.CompanyReputationGained:0.##} reputation · {FormatExperience(activity.ExperienceGained)}"),
+        ActivityKind.Crime => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneyEarned:N2} earned · {FormatExperience(activity.ExperienceGained)}"),
+        _ => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneySpent:N2} tuition · {FormatExperience(activity.ExperienceGained)}")
+    };
+
+    public static string TerminalDetails(ActivityView activity) => activity.Kind switch
+    {
+        ActivityKind.FactionWork => string.Create(
+            CultureInfo.InvariantCulture,
+            $"Elapsed: {Elapsed(activity.Elapsed)} | Reputation: {activity.FactionReputationGained:0.##} | {FormatExperience(activity.ExperienceGained)}"),
+        ActivityKind.CompanyWork => string.Create(
+            CultureInfo.InvariantCulture,
+            $"Elapsed: {Elapsed(activity.Elapsed)} | Earned: ${activity.MoneyEarned:N2} | Company reputation: {activity.CompanyReputationGained:0.##} | {FormatExperience(activity.ExperienceGained)}"),
+        ActivityKind.Crime => string.Create(
+            CultureInfo.InvariantCulture,
+            $"Elapsed: {Elapsed(activity.Elapsed)} | Earned: ${activity.MoneyEarned:N2} | {FormatExperience(activity.ExperienceGained)}"),
+        _ => string.Create(
+            CultureInfo.InvariantCulture,
+            $"Elapsed: {Elapsed(activity.Elapsed)} | Tuition: ${activity.MoneySpent:N2} | {FormatExperience(activity.ExperienceGained)}")
+    };
+
+    public static string FormatExperience(ImmutableDictionary<string, double> experience)
+    {
+        if (experience is null || experience.Count == 0)
+            return "0 XP";
+
+        var ordered = SkillIds.All
+            .Concat(experience.Keys.Where(skillId => !SkillIds.All.Contains(skillId)))
+            .Distinct(StringComparer.Ordinal)
+            .Where(experience.ContainsKey)
+            .Select(skillId => string.Create(
                 CultureInfo.InvariantCulture,
-                $"Elapsed: {Elapsed(activity.Elapsed)} | Reputation: {activity.FactionReputationGained:0.##} | Hacking XP: {activity.HackingExperienceGained:0.##}")
-            : string.Create(
+                $"{experience[skillId]:0.##} {SkillIds.GetDisplayName(skillId)} XP"));
+        return string.Join(", ", ordered);
+    }
+
+    public static string FormatRates(ImmutableDictionary<string, double> rates)
+    {
+        if (rates is null || rates.Count == 0)
+            return "0 XP/s";
+
+        var ordered = SkillIds.All
+            .Concat(rates.Keys.Where(skillId => !SkillIds.All.Contains(skillId)))
+            .Distinct(StringComparer.Ordinal)
+            .Where(rates.ContainsKey)
+            .Select(skillId => string.Create(
                 CultureInfo.InvariantCulture,
-                $"Elapsed: {Elapsed(activity.Elapsed)} | Tuition: ${activity.MoneySpent:N2} | Hacking XP: {activity.HackingExperienceGained:0.##}");
+                $"{rates[skillId]:0.##} {SkillIds.GetDisplayName(skillId)} XP/s"));
+        return string.Join(", ", ordered);
+    }
 
     public static string Elapsed(TimeSpan elapsed) =>
         elapsed.TotalHours >= 1
@@ -51,7 +109,7 @@ internal static class ActivityDisplay
         string facilityId,
         CancellationToken cancellationToken)
     {
-        var catalog = await game.QueryAsync(new GetStudyCatalogQuery(), cancellationToken).ConfigureAwait(false);
+        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
         var courseName = catalog.Courses.FirstOrDefault(course =>
                 string.Equals(course.Id, courseId, StringComparison.OrdinalIgnoreCase))?.Name
             ?? courseId;
@@ -70,5 +128,32 @@ internal static class ActivityDisplay
         return factions.Factions.FirstOrDefault(faction =>
                 string.Equals(faction.Id, factionId, StringComparison.OrdinalIgnoreCase))?.Name
             ?? factionId;
+    }
+
+    public static async Task<(string CompanyName, string RankName)> ResolveCompanyNamesAsync(
+        IGame game,
+        string companyId,
+        string rankId,
+        CancellationToken cancellationToken)
+    {
+        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
+        var company = catalog.Companies.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, companyId, StringComparison.OrdinalIgnoreCase));
+        var companyName = company?.Name ?? companyId;
+        var rankName = company?.Ranks.FirstOrDefault(rank =>
+                string.Equals(rank.Id, rankId, StringComparison.OrdinalIgnoreCase))?.Name
+            ?? rankId;
+        return (companyName, rankName);
+    }
+
+    public static async Task<string> ResolveCrimeNameAsync(
+        IGame game,
+        string crimeId,
+        CancellationToken cancellationToken)
+    {
+        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
+        return catalog.Crimes.FirstOrDefault(crime =>
+                string.Equals(crime.Id, crimeId, StringComparison.OrdinalIgnoreCase))?.Name
+            ?? crimeId;
     }
 }

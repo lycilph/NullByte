@@ -1,5 +1,7 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
@@ -50,11 +52,14 @@ internal static class ProgressionRules
         new ProgressionRule(
             EvaluateFactionInvitationsId,
             ProgressionScope.Run,
-            static gameEvent => gameEvent is SkillLevelGained { Skill: "hacking" }
+            static gameEvent => gameEvent is SkillLevelGained
                 or MoneyEarned
                 or HackCompleted { Succeeded: true }
                 or AugmentationInstalled
-                or PrestigeCompleted,
+                or PrestigeCompleted
+                or CompanyHired
+                or CompanyPromoted
+                or CrimeCompleted,
             null,
             [new EvaluateFactionInvitationsEffect()],
             Repeatable: true)

@@ -2,6 +2,8 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Skills;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;
 
@@ -140,7 +142,7 @@ internal sealed partial class GameEngine
             experienceGained = fullExperience * balance.FailedHackExperienceFactor;
         }
 
-        player.HackingExperience += experienceGained;
+        state.Player.AddExperience(SkillIds.Hacking, experienceGained);
         Emit(new HackCompleted(
             operation.Id,
             target.Hostname,
@@ -151,6 +153,6 @@ internal sealed partial class GameEngine
 
         var levelAfter = state.GetHackingLevel();
         if (levelAfter > levelBefore)
-            Emit(new SkillLevelGained("hacking", levelBefore, levelAfter));
+            Emit(new SkillLevelGained(SkillIds.Hacking, levelBefore, levelAfter));
     }
 }

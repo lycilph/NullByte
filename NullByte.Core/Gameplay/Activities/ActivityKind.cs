@@ -3,5 +3,7 @@ namespace NullByte.Core.Gameplay.Activities;
 public enum ActivityKind
 {
     Study,
-    FactionWork
+    FactionWork,
+    CompanyWork,
+    Crime
 }

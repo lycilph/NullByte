@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
@@ -10,6 +11,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
@@ -107,8 +109,11 @@ internal sealed partial class GameEngine
             ApplyRuleCommand applyRule => UnsafeTypeCast<TResult>(Handle(applyRule, actor)),
             MarkNarrativeSeenCommand markSeen => UnsafeTypeCast<TResult>(Handle(markSeen, actor)),
             StartStudyCommand startStudy => UnsafeTypeCast<TResult>(Handle(startStudy, actor)),
+            StartCrimeCommand startCrime => UnsafeTypeCast<TResult>(Handle(startCrime, actor)),
             StopActivityCommand stopActivity => UnsafeTypeCast<TResult>(Handle(stopActivity, actor)),
             SetActivityModeCommand setActivityMode => UnsafeTypeCast<TResult>(Handle(setActivityMode, actor)),
+            ApplyForCompanyCommand applyForCompany => UnsafeTypeCast<TResult>(Handle(applyForCompany, actor)),
+            StartCompanyWorkCommand startCompanyWork => UnsafeTypeCast<TResult>(Handle(startCompanyWork, actor)),
             JoinFactionCommand joinFaction => UnsafeTypeCast<TResult>(Handle(joinFaction, actor)),
             StartFactionWorkCommand startFactionWork => UnsafeTypeCast<TResult>(Handle(startFactionWork, actor)),
             PurchaseAugmentationCommand purchaseAugmentation => UnsafeTypeCast<TResult>(Handle(purchaseAugmentation, actor)),
@@ -130,7 +135,7 @@ internal sealed partial class GameEngine
             GetServerDetailsQuery serverDetails => UnsafeQueryCast<TResult>(Handle(serverDetails)),
             GetDirectoryListingQuery directoryListing => UnsafeQueryCast<TResult>(Handle(directoryListing)),
             GetFileContentQuery fileContent => UnsafeQueryCast<TResult>(Handle(fileContent)),
-            GetStudyCatalogQuery studyCatalog => UnsafeQueryCast<TResult>(Handle(studyCatalog)),
+            GetActivityCatalogQuery activityCatalog => UnsafeQueryCast<TResult>(Handle(activityCatalog)),
             GetFactionsQuery factions => UnsafeQueryCast<TResult>(Handle(factions)),
             GetAugmentationCatalogQuery augmentationCatalog => UnsafeQueryCast<TResult>(Handle(augmentationCatalog)),
             GetHardwareCatalogQuery hardwareCatalog => UnsafeQueryCast<TResult>(Handle(hardwareCatalog)),
@@ -194,20 +199,20 @@ internal sealed partial class GameEngine
 
     private static GameView CreateView(GameState state)
     {
-        var hackingLevel = state.GetHackingLevel();
-        var skillMultiplier = state.GetAugmentationModifiers().Get(AugmentationModifier.HackingSkill);
-        var hackingLevelStart = HackingFormulas.CalculateExperienceForLevel(hackingLevel, state.Balance, skillMultiplier);
-        var hackingNextLevel = HackingFormulas.CalculateExperienceForLevel(hackingLevel + 1, state.Balance, skillMultiplier);
+        var modifiers = state.GetAugmentationModifiers();
+        var skillViews = CreateSkillViews(state, modifiers);
+        var hacking = skillViews.First(skill => skill.Id == SkillIds.Hacking);
         var player = new PlayerView(
             state.Player.Money,
             state.Player.CurrentServer,
             state.Player.HomeServer,
             state.Player.CurrentDirectory,
-            hackingLevel,
-            state.Player.HackingExperience,
-            hackingLevelStart,
-            hackingNextLevel,
-            state.Player.DiscoveredServers.Count);
+            hacking.Level,
+            hacking.Experience,
+            hacking.LevelStartExperience,
+            hacking.ExperienceForNextLevel,
+            state.Player.DiscoveredServers.Count,
+            skillViews);
 
         var operations = state.Operations.Active
             .Select(operation => new OperationView(
@@ -245,10 +250,15 @@ internal sealed partial class GameEngine
                 state.Activities.Mode,
                 state.Activities.Elapsed,
                 state.Activities.MoneySpent,
-                state.Activities.HackingExperienceGained,
+                state.Activities.ExperienceGained,
                 state.Activities.FactionId,
                 state.Activities.WorkKind,
-                state.Activities.FactionReputationGained);
+                state.Activities.FactionReputationGained,
+                state.Activities.CompanyId,
+                state.Activities.RankId,
+                state.Activities.CrimeId,
+                state.Activities.MoneyEarned,
+                state.Activities.CompanyReputationGained);
         }
 
         return new GameView(
@@ -258,6 +268,20 @@ internal sealed partial class GameEngine
             new NarrativeView(narrativeEntries),
             activity,
             hardware);
+    }
+
+    private static ImmutableArray<SkillView> CreateSkillViews(GameState state, AugmentationModifiers modifiers)
+    {
+        var builder = ImmutableArray.CreateBuilder<SkillView>(SkillIds.All.Count);
+        foreach (var skillId in SkillIds.All)
+        {
+            var experience = state.Player.GetExperience(skillId);
+            var level = state.GetSkillLevel(skillId, modifiers);
+            var levelStart = SkillRules.CalculateExperienceForLevel(skillId, level, state.Balance, modifiers);
+            var nextLevel = SkillRules.CalculateExperienceForLevel(skillId, level + 1, state.Balance, modifiers);
+            builder.Add(new SkillView(skillId, level, experience, levelStart, nextLevel));
+        }
+        return builder.MoveToImmutable();
     }
 
     private static CommandResult<TResult> UnsafeTypeCast<TResult>(object result) =>

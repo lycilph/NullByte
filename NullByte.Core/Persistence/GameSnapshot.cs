@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
@@ -18,7 +19,7 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -37,6 +38,8 @@ public sealed record GameSnapshot
     public ImmutableArray<SnapshotDirectory> Directories { get; init; } = [];
 
     public SnapshotActivity? Activity { get; init; }
+
+    public SnapshotCompanies Companies { get; init; } = null!;
 
     public SnapshotFactions Factions { get; init; } = null!;
 
@@ -59,6 +62,7 @@ public sealed record GameSnapshot
         FileSystemState.ValidateSnapshot(Files, Directories, context);
         PlayerState.ValidateSnapshot(Player, context);
         ActivityState.ValidateSnapshot(Activity, context);
+        CompanyState.ValidateSnapshot(Companies, context);
         ProgressionState.ValidateSnapshot(Progression, context);
         FactionState.ValidateSnapshot(Factions, context);
         AugmentationState.ValidateSnapshot(Augmentations, context);

@@ -28,6 +28,15 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider StudyFacilities { get; } =
         new StudyFacilityCompletionProvider();
 
+    public ITerminalCompletionProvider CompanySubcommands { get; } =
+        new StaticCompletionProvider(["apply", "work"]);
+
+    public ITerminalCompletionProvider CompanyIds { get; } =
+        new CompanyIdCompletionProvider();
+
+    public ITerminalCompletionProvider CrimeIds { get; } =
+        new CrimeIdCompletionProvider();
+
     public ITerminalCompletionProvider FactionIds { get; } =
         new FactionIdCompletionProvider();
 

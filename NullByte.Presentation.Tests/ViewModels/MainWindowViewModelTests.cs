@@ -56,7 +56,7 @@ public sealed class MainWindowViewModelTests
             ActivityMode.Focused,
             TimeSpan.Zero,
             0m,
-            0d);
+            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty);
         game.Publish(FakeGame.CreateView(activity: activity));
 
         Assert.True(viewModel.Activity!.IsBlocking);
@@ -81,7 +81,7 @@ public sealed class MainWindowViewModelTests
             ActivityMode.Focused,
             TimeSpan.Zero,
             0m,
-            0d)));
+            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
         using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
 
         viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));

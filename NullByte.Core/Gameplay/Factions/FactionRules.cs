@@ -1,4 +1,5 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
@@ -43,13 +44,6 @@ internal static class FactionRules
         return faction.Enemies.Any(enemyId => state.Factions.IsJoined(enemyId));
     }
 
-    private static bool MeetsRequirements(GameState state, FactionDefinition faction)
-    {
-        var requirements = faction.Requirements;
-        if (state.GetHackingLevel() < requirements.HackingLevel)
-            return false;
-        if (state.Player.Money < requirements.Money)
-            return false;
-        return state.Augmentations.InstalledCount >= requirements.InstalledAugmentations;
-    }
+    private static bool MeetsRequirements(GameState state, FactionDefinition faction) =>
+        RequirementRules.Meets(state, faction.Requirements);
 }

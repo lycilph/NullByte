@@ -43,15 +43,27 @@ public sealed class SystemCommands
     {
         var profile = await game.QueryAsync(new GetPlayerProfileQuery(), cancellationToken);
         var operations = game.Current.Operations.Active;
-
-        return
-        [
-            new($"Money: ${profile.Money.ToString("N2", CultureInfo.InvariantCulture)}", TerminalEntryKind.Output),
-            new($"Hacking: level {profile.HackingLevel} ({profile.HackingExperience.ToString("0.0", CultureInfo.InvariantCulture)} XP)", TerminalEntryKind.Output),
-            new($"Location: {TerminalFormat.Location(profile.CurrentServer, profile.CurrentDirectory)}", TerminalEntryKind.Output),
-            new($"Discovered servers: {profile.DiscoveredServers.Length}", TerminalEntryKind.Output),
-            new($"Active operations: {operations.Length}", TerminalEntryKind.Output)
-        ];
+        var entries = new List<TerminalEntry>
+        {
+            new($"Money: ${profile.Money.ToString("N2", CultureInfo.InvariantCulture)}", TerminalEntryKind.Output)
+        };
+        foreach (var skill in profile.Skills.IsDefaultOrEmpty
+                     ? [new NullByte.Core.Views.SkillView(
+                         NullByte.Core.Gameplay.Skills.SkillIds.Hacking,
+                         profile.HackingLevel,
+                         profile.HackingExperience,
+                         0d,
+                         0d)]
+                     : profile.Skills)
+        {
+            entries.Add(new(
+                $"{NullByte.Core.Gameplay.Skills.SkillIds.GetDisplayName(skill.Id)}: level {skill.Level} ({skill.Experience.ToString("0.0", CultureInfo.InvariantCulture)} XP)",
+                TerminalEntryKind.Output));
+        }
+        entries.Add(new($"Location: {TerminalFormat.Location(profile.CurrentServer, profile.CurrentDirectory)}", TerminalEntryKind.Output));
+        entries.Add(new($"Discovered servers: {profile.DiscoveredServers.Length}", TerminalEntryKind.Output));
+        entries.Add(new($"Active operations: {operations.Length}", TerminalEntryKind.Output));
+        return entries;
     }
 
     private async Task<IReadOnlyList<TerminalEntry>> ExitAsync(IReadOnlyList<string> arguments)

@@ -101,7 +101,7 @@ public sealed class EnhancedWorkspaceViewModelTests
             ActivityMode.Focused,
             TimeSpan.Zero,
             0m,
-            0d)));
+            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
 
         Assert.True(workspace.IsTerminalTabActive);
         Assert.False(workspace.IsJournalTabActive);

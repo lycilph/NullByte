@@ -9,7 +9,7 @@ internal sealed record ContentManifest
 
     public required string Narrative { get; init; }
 
-    public required string Study { get; init; }
+    public required string Activities { get; init; }
 
     public required string Factions { get; init; }
 
@@ -34,14 +34,18 @@ internal sealed record NarrativeEntryDocument
     public required string TextTemplate { get; init; }
 }
 
-internal sealed record StudyContentDocument
+internal sealed record ActivityContentDocument
 {
-    public required StudyFacilityDocument[] Facilities { get; init; }
+    public required FacilityDocument[] Facilities { get; init; }
 
-    public required StudyCourseDocument[] Courses { get; init; }
+    public required CourseDocument[] Courses { get; init; }
+
+    public required CompanyDocument[] Companies { get; init; }
+
+    public required CrimeDocument[] Crimes { get; init; }
 }
 
-internal sealed record StudyFacilityDocument
+internal sealed record FacilityDocument
 {
     public required string Id { get; init; }
 
@@ -52,7 +56,7 @@ internal sealed record StudyFacilityDocument
     public required decimal CostMultiplier { get; init; }
 }
 
-internal sealed record StudyCourseDocument
+internal sealed record CourseDocument
 {
     public required string Id { get; init; }
 
@@ -60,9 +64,67 @@ internal sealed record StudyCourseDocument
 
     public required decimal CostPerSecond { get; init; }
 
-    public required double HackingExperiencePerSecond { get; init; }
+    public required Dictionary<string, double> ExperiencePerSecond { get; init; }
 
     public required string[] AllowedFacilityIds { get; init; }
+}
+
+internal sealed record CompanyDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public required CompanyRankDocument[] Ranks { get; init; }
+}
+
+internal sealed record CompanyRankDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required decimal SalaryPerSecond { get; init; }
+
+    public required double ReputationPerSecond { get; init; }
+
+    public required Dictionary<string, double> ExperiencePerSecond { get; init; }
+
+    public required RequirementsDocument Requirements { get; init; }
+}
+
+internal sealed record RequirementsDocument
+{
+    public required Dictionary<string, int> Skills { get; init; }
+
+    public required decimal Money { get; init; }
+
+    public required int InstalledAugmentations { get; init; }
+
+    public required string CompanyId { get; init; }
+
+    public required double CompanyReputation { get; init; }
+}
+
+internal sealed record CrimeDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public required double DurationSeconds { get; init; }
+
+    public required double SuccessChance { get; init; }
+
+    public required decimal MoneyReward { get; init; }
+
+    public required Dictionary<string, double> SuccessExperience { get; init; }
+
+    public required Dictionary<string, double> FailureExperience { get; init; }
 }
 
 internal sealed record FactionContentDocument
@@ -78,20 +140,11 @@ internal sealed record FactionDocument
 
     public required string Description { get; init; }
 
-    public required FactionRequirementsDocument Requirements { get; init; }
+    public required RequirementsDocument Requirements { get; init; }
 
     public required string[] Enemies { get; init; }
 
     public required FactionWorkKind[] WorkKinds { get; init; }
-}
-
-internal sealed record FactionRequirementsDocument
-{
-    public int HackingLevel { get; init; }
-
-    public decimal Money { get; init; }
-
-    public int InstalledAugmentations { get; init; }
 }
 
 internal sealed record AugmentationContentDocument

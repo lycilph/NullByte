@@ -59,7 +59,7 @@ public sealed class ContentLoader
         }
 
         var narrativeFile = ResolveFile(root, manifest.Narrative, "narrative");
-        var studyFile = ResolveFile(root, manifest.Study, "study");
+        var activitiesFile = ResolveFile(root, manifest.Activities, "activities");
         var factionsFile = ResolveFile(root, manifest.Factions, "factions");
         var augmentationsFile = ResolveFile(root, manifest.Augmentations, "augmentations");
         var hardwareFile = ResolveFile(root, manifest.Hardware, "hardware");
@@ -67,12 +67,14 @@ public sealed class ContentLoader
         var networkFile = ResolveFile(root, manifest.Network, "network");
 
         var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.FullPath, narrativeFile.RelativePath);
-        var study = ReadJson<StudyContentDocument>(studyFile.FullPath, studyFile.RelativePath);
+        var activities = ReadJson<ActivityContentDocument>(activitiesFile.FullPath, activitiesFile.RelativePath);
         var content = new GameContent
         {
             NarrativeEntries = MapNarrative(narrative, narrativeFile.RelativePath),
-            StudyFacilities = MapStudyFacilities(study, studyFile.RelativePath),
-            StudyCourses = MapStudyCourses(study, studyFile.RelativePath),
+            Facilities = MapFacilities(activities, activitiesFile.RelativePath),
+            Courses = MapCourses(activities, activitiesFile.RelativePath),
+            Companies = MapCompanies(activities, activitiesFile.RelativePath),
+            Crimes = MapCrimes(activities, activitiesFile.RelativePath),
             Factions = MapFactions(ReadJson<FactionContentDocument>(factionsFile.FullPath, factionsFile.RelativePath), factionsFile.RelativePath),
             Augmentations = MapAugmentations(ReadJson<AugmentationContentDocument>(augmentationsFile.FullPath, augmentationsFile.RelativePath), augmentationsFile.RelativePath),
             Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.FullPath, hardwareFile.RelativePath), hardwareFile.RelativePath)
@@ -154,11 +156,11 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<StudyFacilityDefinition> MapStudyFacilities(StudyContentDocument document, string file)
+    private static ImmutableArray<FacilityDefinition> MapFacilities(ActivityContentDocument document, string file)
     {
         var facilities = RequireCollection(document.Facilities, file, "facilities");
         return facilities
-            .Select(facility => new StudyFacilityDefinition(
+            .Select(facility => new FacilityDefinition(
                 RequireString(facility?.Id, file, "facilities[].id"),
                 RequireString(facility?.Name, file, "facilities[].name"),
                 facility?.ExperienceMultiplier ?? 0d,
@@ -166,17 +168,99 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<StudyCourseDefinition> MapStudyCourses(StudyContentDocument document, string file)
+    private static ImmutableArray<CourseDefinition> MapCourses(ActivityContentDocument document, string file)
     {
         var courses = RequireCollection(document.Courses, file, "courses");
         return courses
-            .Select(course => new StudyCourseDefinition(
+            .Select(course => new CourseDefinition(
                 RequireString(course?.Id, file, "courses[].id"),
                 RequireString(course?.Name, file, "courses[].name"),
                 course?.CostPerSecond ?? 0m,
-                course?.HackingExperiencePerSecond ?? 0d,
+                MapSkillRates(course?.ExperiencePerSecond, file, "courses[].experiencePerSecond"),
                 RequireCollection(course?.AllowedFacilityIds, file, "courses[].allowedFacilityIds").ToImmutableArray()))
             .ToImmutableArray();
+    }
+
+    private static ImmutableArray<CompanyDefinition> MapCompanies(ActivityContentDocument document, string file)
+    {
+        var companies = RequireCollection(document.Companies, file, "companies");
+        return companies
+            .Select(company =>
+            {
+                if (company is null)
+                    throw Invalid(file, "companies cannot contain null entries.");
+                var ranks = RequireCollection(company.Ranks, file, "companies[].ranks")
+                    .Select(rank =>
+                    {
+                        if (rank is null)
+                            throw Invalid(file, "companies[].ranks cannot contain null entries.");
+                        if (rank.Requirements is null)
+                            throw Invalid(file, "companies[].ranks[].requirements is required.");
+                        return new CompanyRankDefinition(
+                            RequireString(rank.Id, file, "companies[].ranks[].id"),
+                            RequireString(rank.Name, file, "companies[].ranks[].name"),
+                            rank.SalaryPerSecond,
+                            rank.ReputationPerSecond,
+                            MapSkillRates(rank.ExperiencePerSecond, file, "companies[].ranks[].experiencePerSecond"),
+                            MapRequirements(rank.Requirements, file));
+                    })
+                    .ToImmutableArray();
+                return new CompanyDefinition(
+                    RequireString(company.Id, file, "companies[].id"),
+                    RequireString(company.Name, file, "companies[].name"),
+                    RequireString(company.Description, file, "companies[].description"),
+                    ranks);
+            })
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<CrimeDefinition> MapCrimes(ActivityContentDocument document, string file)
+    {
+        var crimes = RequireCollection(document.Crimes, file, "crimes");
+        return crimes
+            .Select(crime =>
+            {
+                if (crime is null)
+                    throw Invalid(file, "crimes cannot contain null entries.");
+                if (!double.IsFinite(crime.DurationSeconds) ||
+                    crime.DurationSeconds <= 0d ||
+                    crime.DurationSeconds > TimeSpan.MaxValue.TotalSeconds)
+                {
+                    throw Invalid(file, $"Crime '{crime.Id}' durationSeconds must be finite and positive.");
+                }
+                return new CrimeDefinition(
+                    RequireString(crime.Id, file, "crimes[].id"),
+                    RequireString(crime.Name, file, "crimes[].name"),
+                    RequireString(crime.Description, file, "crimes[].description"),
+                    TimeSpan.FromSeconds(crime.DurationSeconds),
+                    crime.SuccessChance,
+                    crime.MoneyReward,
+                    MapSkillRates(crime.SuccessExperience, file, "crimes[].successExperience"),
+                    MapSkillRates(crime.FailureExperience, file, "crimes[].failureExperience"));
+            })
+            .ToImmutableArray();
+    }
+
+    private static ImmutableDictionary<string, double> MapSkillRates(
+        Dictionary<string, double>? rates,
+        string file,
+        string field)
+    {
+        if (rates is null)
+            throw Invalid(file, $"'{field}' is required.");
+        return rates.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+    }
+
+    private static ProgressionRequirements MapRequirements(RequirementsDocument requirements, string file)
+    {
+        if (requirements.Skills is null)
+            throw Invalid(file, "'requirements.skills' is required.");
+        return new ProgressionRequirements(
+            requirements.Skills.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+            requirements.Money,
+            requirements.InstalledAugmentations,
+            requirements.CompanyId,
+            requirements.CompanyReputation);
     }
 
     private static ImmutableArray<FactionDefinition> MapFactions(FactionContentDocument document, string file)
@@ -185,16 +269,15 @@ public sealed class ContentLoader
         return factions
             .Select(faction =>
             {
-                var requirements = faction?.Requirements
-                    ?? throw Invalid(file, "factions[].requirements is required.");
+                if (faction is null)
+                    throw Invalid(file, "factions cannot contain null entries.");
+                if (faction.Requirements is null)
+                    throw Invalid(file, "factions[].requirements is required.");
                 return new FactionDefinition(
                     RequireString(faction.Id, file, "factions[].id"),
                     RequireString(faction.Name, file, "factions[].name"),
                     RequireString(faction.Description, file, "factions[].description"),
-                    new FactionRequirements(
-                        requirements.HackingLevel,
-                        requirements.Money,
-                        requirements.InstalledAugmentations),
+                    MapRequirements(faction.Requirements, file),
                     RequireCollection(faction.Enemies, file, "factions[].enemies").ToImmutableArray(),
                     RequireCollection(faction.WorkKinds, file, "factions[].workKinds").ToImmutableArray());
             })

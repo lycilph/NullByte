@@ -149,7 +149,7 @@ public sealed class TerminalCompletionViewModelTests
         Assert.True(await viewModel.CompleteAsync());
         Assert.Equal("study ", viewModel.Input);
         Assert.True(viewModel.IsCompletionOpen);
-        Assert.Equal(["algorithms", "computer-science"], viewModel.CompletionCandidates);
+        Assert.Equal(["algorithms", "computer-science", "management"], viewModel.CompletionCandidates);
 
         viewModel.Input = "study algo";
         Assert.True(await viewModel.CompleteAsync());

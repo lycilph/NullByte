@@ -5,6 +5,7 @@ using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Presentation.Tests.Activities;
 
@@ -27,7 +28,7 @@ public sealed class ActivityPresenterTests
                 mode,
                 duration,
                 0m,
-                4.5d,
+                ImmutableDictionary<string, double>.Empty.Add("hacking", 4.5d),
                 factionId,
                 FactionWorkKind.Hacking,
                 800.25d)
@@ -38,28 +39,36 @@ public sealed class ActivityPresenterTests
                 mode,
                 duration,
                 12.5m,
-                3.25d);
+                ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d));
     }
 
-    private static StudyCatalogView CreateCatalog(string courseName = "Algorithms") => new(
+    private static ActivityCatalogView CreateCatalog(string courseName = "Algorithms") => new(
         [
-            new StudyFacilityView("rothman-university", "Rothman University", 1d, 1m),
-            new StudyFacilityView("summit-university", "Summit University", 2d, 3m)
+            new FacilityView("rothman-university", "Rothman University", 1d, 1m),
+            new FacilityView("summit-university", "Summit University", 2d, 3m)
         ],
         [
-            new StudyCourseView(
+            new CourseView(
                 "algorithms",
                 courseName,
                 40m,
                 [],
-                [new StudyOfferView("rothman-university", 40m, 2d)]),
-            new StudyCourseView(
+                [new CourseOfferView(
+                    "rothman-university",
+                    40m,
+                    ImmutableDictionary<string, double>.Empty.Add("hacking", 2d))]),
+            new CourseView(
                 "computer-science",
                 "Computer Science",
                 60m,
                 [],
-                [new StudyOfferView("rothman-university", 60m, 3d)])
-        ]);
+                [new CourseOfferView(
+                    "rothman-university",
+                    60m,
+                    ImmutableDictionary<string, double>.Empty.Add("hacking", 3d))])
+        ],
+        [],
+        []);
 
     private static FactionsView CreateFactions() => new(
     [
@@ -82,7 +91,7 @@ public sealed class ActivityPresenterTests
         var game = new FakeGame();
         game.QueryHandler = query => query switch
         {
-            GetStudyCatalogQuery => CreateCatalog(),
+            GetActivityCatalogQuery => CreateCatalog(),
             GetFactionsQuery => CreateFactions(),
             _ => null
         };
@@ -129,6 +138,104 @@ public sealed class ActivityPresenterTests
         Assert.Equal("FOCUSED · FACTION WORK", presenter.Heading);
         Assert.Equal("Hacking work for Test Lab", presenter.ActivityLabel);
         Assert.Equal("01:05 elapsed · 800.25 reputation · 4.5 Hacking XP", presenter.Details);
+    }
+
+    [Fact]
+    public void Constructor_WithFocusedCompanyWork_ProjectsCompanyHeadingAndLabel()
+    {
+        var game = new FakeGame();
+        game.QueryHandler = query => query switch
+        {
+            GetActivityCatalogQuery => new ActivityCatalogView(
+                [],
+                [],
+                [
+                    new CompanyView(
+                        "test-co",
+                        "Test Co",
+                        "Test company.",
+                        12.5d,
+                        true,
+                        "tester",
+                        [
+                            new CompanyRankView(
+                                "tester",
+                                "Tester",
+                                10m,
+                                5d,
+                                ImmutableDictionary<string, double>.Empty,
+                                ImmutableDictionary<string, int>.Empty,
+                                0d,
+                                "No additional requirements",
+                                true)
+                        ])
+                ],
+                []),
+            _ => null
+        };
+        game.Publish(FakeGame.CreateView(activity: new ActivityView(
+            ActivityKind.CompanyWork,
+            string.Empty,
+            string.Empty,
+            ActivityMode.Focused,
+            TimeSpan.FromSeconds(65),
+            0m,
+            ImmutableDictionary<string, double>.Empty.Add("charisma", 4.5d),
+            CompanyId: "test-co",
+            RankId: "tester",
+            MoneyEarned: 12.5m,
+            CompanyReputationGained: 8d)));
+
+        using var presenter = new ActivityPresenter(game, new ImmediateDispatcher());
+
+        Assert.True(presenter.IsBlocking);
+        Assert.Equal("FOCUSED · COMPANY WORK", presenter.Heading);
+        Assert.Equal("Tester at Test Co", presenter.ActivityLabel);
+        Assert.Equal(
+            "01:05 elapsed · $12.50 earned · 8 reputation · 4.5 Charisma XP",
+            presenter.Details);
+    }
+
+    [Fact]
+    public void Constructor_WithFocusedCrime_ProjectsCrimeHeadingAndLabel()
+    {
+        var game = new FakeGame();
+        game.QueryHandler = query => query switch
+        {
+            GetActivityCatalogQuery => new ActivityCatalogView(
+                [],
+                [],
+                [],
+                [
+                    new CrimeView(
+                        "mug",
+                        "Mug",
+                        "Test crime.",
+                        TimeSpan.FromSeconds(1),
+                        0.6d,
+                        150m,
+                        ImmutableDictionary<string, double>.Empty.Add("hacking", 6d),
+                        ImmutableDictionary<string, double>.Empty.Add("hacking", 1.5d))
+                ]),
+            _ => null
+        };
+        game.Publish(FakeGame.CreateView(activity: new ActivityView(
+            ActivityKind.Crime,
+            string.Empty,
+            string.Empty,
+            ActivityMode.Focused,
+            TimeSpan.FromSeconds(65),
+            0m,
+            ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d),
+            CrimeId: "mug",
+            MoneyEarned: 150m)));
+
+        using var presenter = new ActivityPresenter(game, new ImmediateDispatcher());
+
+        Assert.True(presenter.IsBlocking);
+        Assert.Equal("FOCUSED · CRIME", presenter.Heading);
+        Assert.Equal("Mug", presenter.ActivityLabel);
+        Assert.Equal("01:05 elapsed · $150.00 earned · 3.25 Hacking XP", presenter.Details);
     }
 
     [Fact]
@@ -201,7 +308,7 @@ public sealed class ActivityPresenterTests
         var queries = 0;
         game.AsyncQueryHandler = (query, _) =>
         {
-            if (query is not GetStudyCatalogQuery)
+            if (query is not GetActivityCatalogQuery)
                 throw new NotSupportedException();
             queries++;
             return queries == 1
@@ -227,7 +334,7 @@ public sealed class ActivityPresenterTests
     {
         var staleCatalog = new TaskCompletionSource<object?>();
         var game = new FakeGame();
-        game.AsyncQueryHandler = (query, _) => query is GetStudyCatalogQuery
+        game.AsyncQueryHandler = (query, _) => query is GetActivityCatalogQuery
             ? staleCatalog.Task
             : throw new NotSupportedException();
         game.Publish(FakeGame.CreateView(activity: CreateActivity()));

@@ -3,6 +3,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
@@ -15,11 +16,11 @@ internal sealed partial class GameEngine
         if (command.Level < 1)
             return CommandResult<SetHackingLevelResult>.Rejected("invalid-hacking-level", "Hacking level must be at least 1.");
 
-        var skillMultiplier = state.GetAugmentationModifiers().Get(AugmentationModifier.HackingSkill);
+        var modifiers = state.GetAugmentationModifiers();
         double threshold;
         try
         {
-            threshold = HackingFormulas.CalculateExperienceForLevel(command.Level, state.Balance, skillMultiplier);
+            threshold = SkillRules.CalculateExperienceForLevel(SkillIds.Hacking, command.Level, state.Balance, modifiers);
         }
         catch (Exception exception) when (exception is ArgumentOutOfRangeException or InvalidOperationException)
         {
@@ -31,21 +32,23 @@ internal sealed partial class GameEngine
             return CommandResult<SetHackingLevelResult>.Rejected("hacking-level-too-high", "That hacking level is too high.");
 
         var levelBefore = state.GetHackingLevel();
-        state.Player.HackingExperience = experience;
+        state.Player.SetExperience(SkillIds.Hacking, experience);
         var levelAfter = state.GetHackingLevel();
         if (levelAfter > levelBefore)
-            Emit(new SkillLevelGained("hacking", levelBefore, levelAfter));
+            Emit(new SkillLevelGained(SkillIds.Hacking, levelBefore, levelAfter));
 
         return CommandResult<SetHackingLevelResult>.Success(
             new SetHackingLevelResult(levelAfter, experience));
     }
 
-    private PlayerProfileView Handle(GetPlayerProfileQuery _) => new(
-        state.Player.Money,
-        state.Player.HomeServer,
-        state.Player.CurrentServer,
-        state.Player.CurrentDirectory,
-        state.GetHackingLevel(),
-        state.Player.HackingExperience,
-        state.Player.DiscoveredServers.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray());
+    private PlayerProfileView Handle(GetPlayerProfileQuery _) =>
+        new(
+            state.Player.Money,
+            state.Player.HomeServer,
+            state.Player.CurrentServer,
+            state.Player.CurrentDirectory,
+            state.GetHackingLevel(),
+            state.Player.HackingExperience,
+            state.Player.DiscoveredServers.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
+            CreateSkillViews(state, state.GetAugmentationModifiers()));
 }

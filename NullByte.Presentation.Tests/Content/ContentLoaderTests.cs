@@ -18,8 +18,12 @@ public sealed class ContentLoaderTests
         var setup = new ContentLoader().LoadDefault();
 
         Assert.Equal(4, setup.Content.NarrativeEntries.Length);
-        Assert.Equal(2, setup.Content.StudyFacilities.Length);
-        Assert.Equal(2, setup.Content.StudyCourses.Length);
+        Assert.Equal(2, setup.Content.Facilities.Length);
+        Assert.Equal(3, setup.Content.Courses.Length);
+        Assert.Single(setup.Content.Companies);
+        Assert.Single(setup.Content.Crimes);
+
+        Assert.Equal(6, setup.Content.Factions.Length);
         Assert.Equal(6, setup.Content.Factions.Length);
         Assert.Equal(15, setup.Content.Augmentations.Length);
         Assert.Single(setup.Content.Hardware);
@@ -27,15 +31,27 @@ public sealed class ContentLoaderTests
         Assert.Equal(
             "First successful breach on {TargetHostname}. Something is listening back.",
             setup.Content.FindNarrativeEntry(GameContent.FirstHackEntryId)!.TextTemplate);
-        var algorithms = setup.Content.FindStudyCourse("algorithms")!;
+        var algorithms = setup.Content.FindCourse("algorithms")!;
         Assert.Equal(40m, algorithms.CostPerSecond);
         Assert.Empty(algorithms.AllowedFacilityIds);
-        Assert.Equal(1d, setup.Content.FindStudyFacility("rothman-university")!.ExperienceMultiplier);
+        Assert.Equal(1d, setup.Content.FindFacility("rothman-university")!.ExperienceMultiplier);
 
         var ghostline = setup.Content.FindFaction(GameContent.GhostlineFactionId)!;
-        Assert.Equal(3, ghostline.Requirements.HackingLevel);
+        Assert.Equal(3, ghostline.Requirements.Skills["hacking"]);
         Assert.Equal(5_000m, ghostline.Requirements.Money);
         Assert.Equal([FactionWorkKind.Hacking], ghostline.WorkKinds);
+        var management = setup.Content.FindCourse("management")!;
+        Assert.Equal(1.5d, management.ExperiencePerSecond["charisma"]);
+        var omnitech = setup.Content.FindCompany(GameContent.OmnitechCompanyId)!;
+        Assert.Equal(3, omnitech.Ranks.Length);
+        Assert.Equal(2, omnitech.Ranks[1].Requirements.Skills["charisma"]);
+        Assert.Equal(20d, omnitech.Ranks[2].Requirements.CompanyReputation);
+        var mug = setup.Content.FindCrime(GameContent.MugCrimeId)!;
+        Assert.Equal(TimeSpan.FromSeconds(1), mug.Duration);
+        Assert.Equal(0.6d, mug.SuccessChance);
+        Assert.Equal(6d, mug.SuccessExperience["hacking"]);
+        Assert.Equal(3d, mug.SuccessExperience["charisma"]);
+        Assert.Equal(1.5d, mug.FailureExperience["hacking"]);
 
         var cacheOptimizer = setup.Content.FindAugmentation("cache-optimizer")!;
         Assert.Equal(120_000m, cacheOptimizer.BasePrice);
@@ -67,6 +83,53 @@ public sealed class ContentLoaderTests
             file.Hostname == GameContent.HardwareAdvertHostname &&
             file.Path == GameContent.HardwareAdvertPath &&
             file.Content.Contains("Kestrel-IX", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Load_MissingActivitiesFile_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.DeleteFile("activities.json");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("activities.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_UnknownSkillInCourse_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("activities.json", document =>
+            document["courses"]!.AsArray()[0]!["experiencePerSecond"]!["luck"] = 1.0);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("unknown skill", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Load_CrimeWithNonPositiveDuration_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("activities.json", document =>
+            document["crimes"]!.AsArray()[0]!["durationSeconds"] = 0.0);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("durationSeconds", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_CompanyRankWithDanglingCompanyRequirement_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("activities.json", document =>
+            document["companies"]!.AsArray()[0]!["ranks"]!.AsArray()[2]!["requirements"]!["companyId"] = "missing");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("unknown company", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

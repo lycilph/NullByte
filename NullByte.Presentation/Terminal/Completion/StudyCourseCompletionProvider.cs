@@ -15,7 +15,7 @@ public sealed class StudyCourseCompletionProvider : ITerminalCompletionProvider
         try
         {
             var catalog = await context.Game
-                .QueryAsync(new GetStudyCatalogQuery(), cancellationToken)
+                .QueryAsync(new GetActivityCatalogQuery(), cancellationToken)
                 .ConfigureAwait(false);
             return catalog.Courses.IsDefaultOrEmpty
                 ? []

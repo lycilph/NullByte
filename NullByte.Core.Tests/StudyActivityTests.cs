@@ -4,9 +4,11 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
 
@@ -26,11 +28,11 @@ public sealed class StudyActivityTests
     }
 
     [Fact]
-    public void GetStudyCatalogQuery_StarterContent_ReturnsFacilitiesAndEffectiveFocusedOffers()
+    public void GetActivityCatalogQuery_StarterContent_ReturnsFacilitiesAndEffectiveFocusedOffers()
     {
         var engine = CreateStudyEngine();
 
-        var catalog = engine.ExecuteQuery(new GetStudyCatalogQuery());
+        var catalog = engine.ExecuteQuery(new GetActivityCatalogQuery());
 
         Assert.Collection(
             catalog.Facilities,
@@ -56,7 +58,7 @@ public sealed class StudyActivityTests
         var freeOffer = Assert.Single(computerScience.Offers);
         Assert.Equal("rothman-university", freeOffer.FacilityId);
         Assert.Equal(0m, freeOffer.CostPerSecond);
-        Assert.Equal(0.5d, freeOffer.HackingExperiencePerSecond, 6);
+        Assert.Equal(0.5d, freeOffer.ExperiencePerSecond[SkillIds.Hacking], 6);
 
         var algorithms = Assert.Single(catalog.Courses, course => course.Id == "algorithms");
         Assert.Equal("Algorithms", algorithms.Name);
@@ -68,18 +70,24 @@ public sealed class StudyActivityTests
             {
                 Assert.Equal("rothman-university", offer.FacilityId);
                 Assert.Equal(40m, offer.CostPerSecond);
-                Assert.Equal(2d, offer.HackingExperiencePerSecond, 6);
+                Assert.Equal(2d, offer.ExperiencePerSecond[SkillIds.Hacking], 6);
             },
             offer =>
             {
                 Assert.Equal("summit-university", offer.FacilityId);
                 Assert.Equal(120m, offer.CostPerSecond);
-                Assert.Equal(4d, offer.HackingExperiencePerSecond, 6);
+                Assert.Equal(4d, offer.ExperiencePerSecond[SkillIds.Hacking], 6);
             });
+
+        var management = Assert.Single(catalog.Courses, course => course.Id == "management");
+        Assert.Equal("Management", management.Name);
+        Assert.Equal(20m, management.CostPerSecond);
+        Assert.Equal(1.5d, management.Offers[0].ExperiencePerSecond[SkillIds.Charisma], 6);
+        Assert.False(management.Offers[0].ExperiencePerSecond.ContainsKey(SkillIds.Hacking));
     }
 
     [Fact]
-    public void GetStudyCatalogQuery_BalanceOverrides_ApplyCostAndExperienceMultipliers()
+    public void GetActivityCatalogQuery_BalanceOverrides_ApplyCostAndExperienceMultipliers()
     {
         var setup = TestSetup.Starter with
         {
@@ -91,24 +99,24 @@ public sealed class StudyActivityTests
         };
         var engine = CreateStudyEngine(setup: setup);
 
-        var catalog = engine.ExecuteQuery(new GetStudyCatalogQuery());
+        var catalog = engine.ExecuteQuery(new GetActivityCatalogQuery());
 
         var algorithms = Assert.Single(catalog.Courses, course => course.Id == "algorithms");
         Assert.Equal(80m, algorithms.Offers[0].CostPerSecond);
-        Assert.Equal(6d, algorithms.Offers[0].HackingExperiencePerSecond, 6);
+        Assert.Equal(6d, algorithms.Offers[0].ExperiencePerSecond[SkillIds.Hacking], 6);
         Assert.Equal(240m, algorithms.Offers[1].CostPerSecond);
-        Assert.Equal(12d, algorithms.Offers[1].HackingExperiencePerSecond, 6);
+        Assert.Equal(12d, algorithms.Offers[1].ExperiencePerSecond[SkillIds.Hacking], 6);
         var computerScience = Assert.Single(catalog.Courses, course => course.Id == "computer-science");
         Assert.Equal(0m, computerScience.Offers[0].CostPerSecond);
-        Assert.Equal(1.5d, computerScience.Offers[0].HackingExperiencePerSecond, 6);
+        Assert.Equal(1.5d, computerScience.Offers[0].ExperiencePerSecond[SkillIds.Hacking], 6);
     }
 
     [Fact]
-    public void GetStudyCatalogQuery_EmptyContent_ReturnsEmptyCatalog()
+    public void GetActivityCatalogQuery_EmptyContent_ReturnsEmptyCatalog()
     {
         var engine = CreateStudyEngine(setup: TestSetup.Starter with { Content = new GameContent() });
 
-        var catalog = engine.ExecuteQuery(new GetStudyCatalogQuery());
+        var catalog = engine.ExecuteQuery(new GetActivityCatalogQuery());
 
         Assert.Empty(catalog.Facilities);
         Assert.Empty(catalog.Courses);
@@ -135,7 +143,7 @@ public sealed class StudyActivityTests
         Assert.Equal(ActivityMode.Focused, publication.View.Activity.Mode);
         Assert.Equal(TimeSpan.Zero, publication.View.Activity.Elapsed);
         Assert.Equal(0m, publication.View.Activity.MoneySpent);
-        Assert.Equal(0d, publication.View.Activity.HackingExperienceGained);
+        Assert.Equal(0d, publication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"));
         Assert.Equal(1_000m, publication.View.Player.Money);
         Assert.Equal(0d, publication.View.Player.HackingExperience);
     }
@@ -218,7 +226,7 @@ public sealed class StudyActivityTests
         Assert.Equal(0.1d, publication.View.Player.HackingExperience, 6);
         Assert.Equal(TimeSpan.FromMilliseconds(50), publication.View.Activity!.Elapsed);
         Assert.Equal(2m, publication.View.Activity.MoneySpent);
-        Assert.Equal(0.1d, publication.View.Activity.HackingExperienceGained, 6);
+        Assert.Equal(0.1d, publication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 6);
         Assert.Empty(publication.Events);
     }
 
@@ -235,7 +243,7 @@ public sealed class StudyActivityTests
         Assert.Equal(1_000m, publication.View.Player.Money);
         Assert.Equal(0.025d, publication.View.Player.HackingExperience, 6);
         Assert.Equal(0m, publication.View.Activity!.MoneySpent);
-        Assert.Equal(0.025d, publication.View.Activity.HackingExperienceGained, 6);
+        Assert.Equal(0.025d, publication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 6);
     }
 
     [Fact]
@@ -243,13 +251,13 @@ public sealed class StudyActivityTests
     {
         var content = new GameContent
         {
-            StudyFacilities =
+            Facilities =
             [
-                new StudyFacilityDefinition("free-university", "Free University", 2d, 1m)
+                new FacilityDefinition("free-university", "Free University", 2d, 1m)
             ],
-            StudyCourses =
+            Courses =
             [
-                new StudyCourseDefinition("free-course", "Free Course", 0m, 1d)
+                new CourseDefinition("free-course", "Free Course", 0m, TestContent.HackingRates(1d))
             ]
         };
         var engine = CreateStudyEngine(setup: TestSetup.Starter with { Content = content });
@@ -259,7 +267,7 @@ public sealed class StudyActivityTests
         TestGame.RunSteps(engine, 1);
         var publication = engine.Commit();
 
-        Assert.Equal(0.05d, publication.View.Activity!.HackingExperienceGained, 6);
+        Assert.Equal(0.05d, publication.View.Activity!.ExperienceGained.GetValueOrDefault("hacking"), 6);
     }
 
     [Fact]
@@ -277,7 +285,7 @@ public sealed class StudyActivityTests
         Assert.Equal(994m, publication.View.Player.Money);
         Assert.Equal(0.2d, publication.View.Player.HackingExperience, 6);
         Assert.Equal(6m, publication.View.Activity!.MoneySpent);
-        Assert.Equal(0.2d, publication.View.Activity.HackingExperienceGained, 6);
+        Assert.Equal(0.2d, publication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 6);
     }
 
     [Fact]
@@ -294,7 +302,7 @@ public sealed class StudyActivityTests
 
         Assert.Equal(998m, publication.View.Player.Money);
         Assert.Equal(0.08d, publication.View.Player.HackingExperience, 6);
-        Assert.Equal(0.08d, publication.View.Activity!.HackingExperienceGained, 6);
+        Assert.Equal(0.08d, publication.View.Activity!.ExperienceGained.GetValueOrDefault("hacking"), 6);
         Assert.Equal(2m, publication.View.Activity.MoneySpent);
     }
 
@@ -391,7 +399,7 @@ public sealed class StudyActivityTests
         Assert.Equal(994m, publication.View.Player.Money);
         Assert.Equal(TimeSpan.FromMilliseconds(150), publication.View.Activity!.Elapsed);
         Assert.Equal(6m, publication.View.Activity.MoneySpent);
-        Assert.Equal(0.3d, publication.View.Activity.HackingExperienceGained, 6);
+        Assert.Equal(0.3d, publication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 6);
         var levelEvent = Assert.IsType<SkillLevelGained>(Assert.Single(publication.Events));
         Assert.Equal(2, levelEvent.NewLevel);
     }
@@ -480,12 +488,12 @@ public sealed class StudyActivityTests
         Assert.Equal(ActivityMode.Background, switchedPublication.View.Activity!.Mode);
         Assert.Equal(TimeSpan.FromMilliseconds(50), switchedPublication.View.Activity.Elapsed);
         Assert.Equal(2m, switchedPublication.View.Activity.MoneySpent);
-        Assert.Equal(0.1d, switchedPublication.View.Activity.HackingExperienceGained, 6);
+        Assert.Equal(0.1d, switchedPublication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 6);
         Assert.Equal(996m, publication.View.Player.Money);
         Assert.Equal(0.18d, publication.View.Player.HackingExperience, 6);
         Assert.Equal(TimeSpan.FromMilliseconds(100), publication.View.Activity!.Elapsed);
         Assert.Equal(4m, publication.View.Activity.MoneySpent);
-        Assert.Equal(0.18d, publication.View.Activity.HackingExperienceGained, 6);
+        Assert.Equal(0.18d, publication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 6);
     }
 
     [Fact]
@@ -526,7 +534,7 @@ public sealed class StudyActivityTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(5, snapshot.Version);
+        Assert.Equal(6, snapshot.Version);
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
         Assert.Equal(ActivityKind.Study, savedActivity.Kind);
         Assert.Equal("algorithms", savedActivity.CourseId);
@@ -534,7 +542,7 @@ public sealed class StudyActivityTests
         Assert.Equal(ActivityMode.Background, savedActivity.Mode);
         Assert.Equal(TimeSpan.FromMilliseconds(150), savedActivity.Elapsed);
         Assert.Equal(6m, savedActivity.MoneySpent);
-        Assert.Equal(0.24d, savedActivity.HackingExperienceGained, 6);
+        Assert.Equal(0.24d, savedActivity.ExperienceGained!.GetValueOrDefault("hacking"), 6);
 
         var restored = TestGame.CreateRestoredEngine(snapshot, setup);
         Assert.Equal(original.Current.Activity, restored.Current.Activity);
@@ -549,7 +557,7 @@ public sealed class StudyActivityTests
         Assert.Equal(originalPublication.View.Activity, restoredPublication.View.Activity);
         Assert.Equal(originalPublication.View.Player, restoredPublication.View.Player);
         Assert.Equal(8m, restoredPublication.View.Activity!.MoneySpent);
-        Assert.Equal(0.32d, restoredPublication.View.Activity.HackingExperienceGained, 6);
+        Assert.Equal(0.32d, restoredPublication.View.Activity.ExperienceGained.GetValueOrDefault("hacking"), 6);
     }
 
     [Fact]
@@ -586,7 +594,7 @@ public sealed class StudyActivityTests
             ActivityMode.Focused,
             TimeSpan.FromSeconds(1),
             0m,
-            0d);
+            ImmutableDictionary<string, double>.Empty);
         var invalid = caseName switch
         {
             "missing-course" => valid with { CourseId = "missing" },
@@ -596,8 +604,8 @@ public sealed class StudyActivityTests
             "invalid-mode" => valid with { Mode = (ActivityMode)99 },
             "negative-elapsed" => valid with { Elapsed = TimeSpan.FromTicks(-1) },
             "negative-spent" => valid with { MoneySpent = -1m },
-            "negative-xp" => valid with { HackingExperienceGained = -1d },
-            "nan-xp" => valid with { HackingExperienceGained = double.NaN },
+            "negative-xp" => valid with { ExperienceGained = ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, -1d) },
+            "nan-xp" => valid with { ExperienceGained = ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, double.NaN) },
             _ => throw new ArgumentOutOfRangeException(nameof(caseName))
         };
 
@@ -622,10 +630,10 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                StudyFacilities =
+                Facilities =
                 [
-                    new StudyFacilityDefinition("school", "A", 1d, 1m),
-                    new StudyFacilityDefinition("SCHOOL", "B", 1d, 1m)
+                    new FacilityDefinition("school", "A", 1d, 1m),
+                    new FacilityDefinition("SCHOOL", "B", 1d, 1m)
                 ]
             }
         }));
@@ -634,8 +642,8 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                StudyFacilities = [new StudyFacilityDefinition("school", "School", 1d, 1m)],
-                StudyCourses = [new StudyCourseDefinition("course", "Course", 0m, 1d, ["missing"])]
+                Facilities = [new FacilityDefinition("school", "School", 1d, 1m)],
+                Courses = [new CourseDefinition("course", "Course", 0m, TestContent.HackingRates(1d), ["missing"])]
             }
         }));
 
@@ -643,7 +651,7 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                StudyFacilities = [new StudyFacilityDefinition("school", "School", 0d, 1m)]
+                Facilities = [new FacilityDefinition("school", "School", 0d, 1m)]
             }
         }));
 
@@ -651,7 +659,7 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                StudyFacilities = [new StudyFacilityDefinition("school", "School", 1d, 0m)]
+                Facilities = [new FacilityDefinition("school", "School", 1d, 0m)]
             }
         }));
 
@@ -659,8 +667,8 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                StudyFacilities = [new StudyFacilityDefinition("school", "School", 1d, 1m)],
-                StudyCourses = [new StudyCourseDefinition("course", "Course", -1m, 1d)]
+                Facilities = [new FacilityDefinition("school", "School", 1d, 1m)],
+                Courses = [new CourseDefinition("course", "Course", -1m, TestContent.HackingRates(1d))]
             }
         }));
 
@@ -668,8 +676,8 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                StudyFacilities = [new StudyFacilityDefinition("school", "School", 1d, 1m)],
-                StudyCourses = [new StudyCourseDefinition("course", "Course", 0m, double.NaN)]
+                Facilities = [new FacilityDefinition("school", "School", 1d, 1m)],
+                Courses = [new CourseDefinition("course", "Course", 0m, TestContent.HackingRates(double.NaN))]
             }
         }));
     }

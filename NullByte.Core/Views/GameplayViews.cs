@@ -9,7 +9,8 @@ public sealed record PlayerProfileView(
     string CurrentDirectory,
     int HackingLevel,
     double HackingExperience,
-    ImmutableArray<string> DiscoveredServers);
+    ImmutableArray<string> DiscoveredServers,
+    ImmutableArray<SkillView> Skills = default);
 
 public sealed record NetworkOverviewView(
     int DiscoveredServerCount,
