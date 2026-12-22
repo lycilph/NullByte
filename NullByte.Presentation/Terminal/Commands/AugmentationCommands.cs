@@ -1,7 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Presentation.Runtime;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -9,14 +8,14 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class AugmentationCommands
 {
     private readonly IGame game;
-    private readonly RunResetCoordinator runReset;
+    private readonly ScriptRunner scripts;
 
-    public AugmentationCommands(IGame game, RunResetCoordinator runReset)
+    public AugmentationCommands(IGame game, ScriptRunner scripts)
     {
         ArgumentNullException.ThrowIfNull(game);
-        ArgumentNullException.ThrowIfNull(runReset);
+        ArgumentNullException.ThrowIfNull(scripts);
         this.game = game;
-        this.runReset = runReset;
+        this.scripts = scripts;
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
@@ -66,13 +65,22 @@ public sealed class AugmentationCommands
         if (arguments.Count != 1)
             return [TerminalFormat.Error("Usage: install")];
 
-        var result = await runReset.InstallAsync(Actor.Terminal, cancellationToken).ConfigureAwait(false);
+        var catalog = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken)
+            .ConfigureAwait(false);
+        if (catalog.Queued.IsDefaultOrEmpty)
+            return [TerminalFormat.Error("No augmentations are queued for installation.")];
+
+        await scripts.CancelAllAsync().ConfigureAwait(false);
+
+        var result = await game.SendAsync(new InstallAugmentationsCommand(), Actor.Terminal, cancellationToken)
+            .ConfigureAwait(false);
         if (!result.IsSuccess)
             return [TerminalFormat.Error(result.Message ?? "Unable to install augmentations.")];
 
-        var catalog = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken).ConfigureAwait(false);
+        var installedCatalog = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken)
+            .ConfigureAwait(false);
         var names = result.Value!.Installed
-            .Select(id => catalog.Offers.FirstOrDefault(offer =>
+            .Select(id => installedCatalog.Offers.FirstOrDefault(offer =>
                 string.Equals(offer.Id, id, StringComparison.OrdinalIgnoreCase))?.Name ?? id)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
