@@ -58,7 +58,7 @@
                     <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Visible" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding FocusedActivity.IsBlocking}" Value="True">
+                            <DataTrigger Binding="{Binding Activity.IsBlocking}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -106,7 +106,7 @@
                     <Style TargetType="Border">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding FocusedActivity.IsBlocking}" Value="True">
+                            <DataTrigger Binding="{Binding Activity.IsBlocking}" Value="True">
                                 <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -118,25 +118,25 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="{Binding FocusedActivity.Heading}"
+                        <TextBlock Text="{Binding Activity.Heading}"
                                    FontFamily="Consolas"
                                    FontSize="11"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource AccentBrush}" />
-                        <TextBlock Text="{Binding FocusedActivity.ActivityLabel}"
+                        <TextBlock Text="{Binding Activity.ActivityLabel}"
                                    FontFamily="Consolas"
                                    FontSize="14"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,2,0,0" />
-                        <TextBlock Text="{Binding FocusedActivity.Details}"
+                        <TextBlock Text="{Binding Activity.Details}"
                                    FontFamily="Consolas"
                                    FontSize="12"
                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,2,0,0" />
-                        <TextBlock Text="{Binding FocusedActivity.Status}"
+                        <TextBlock Text="{Binding Activity.Status}"
                                    FontFamily="Consolas"
                                    FontSize="12"
                                    Foreground="{DynamicResource DangerBrush}"
@@ -145,7 +145,7 @@
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding FocusedActivity.Status}" Value="">
+                                        <DataTrigger Binding="{Binding Activity.Status}" Value="">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -163,7 +163,7 @@
                                 MinWidth="110"
                                 FontFamily="Consolas"
                                 FontSize="12"
-                                Command="{Binding FocusedActivity.BackgroundCommand}" />
+                                Command="{Binding Activity.BackgroundCommand}" />
                         <Button x:Name="StopButton"
                                 Content="STOP"
                                 Padding="14,6"
@@ -174,7 +174,7 @@
                                 Foreground="{DynamicResource AccentForegroundBrush}"
                                 Background="{DynamicResource AccentBrush}"
                                 BorderThickness="0"
-                                Command="{Binding FocusedActivity.StopCommand}" />
+                                Command="{Binding Activity.StopCommand}" />
                     </StackPanel>
                 </Grid>
             </Border>

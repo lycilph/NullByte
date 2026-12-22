@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Presentation.Activities;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -110,42 +111,29 @@ public sealed class ActivityCommands
         if (activity is null)
             return [new("No active activity.", TerminalEntryKind.System)];
 
-        var mode = activity.Mode == ActivityMode.Focused ? "Focused" : "Background";
+        var mode = ActivityDisplay.ModeLabel(activity.Mode);
         if (activity.Kind == ActivityKind.FactionWork)
         {
-            var factions = await game.QueryAsync(new GetFactionsQuery(), cancellationToken).ConfigureAwait(false);
-            var factionName = factions.Factions.FirstOrDefault(faction =>
-                    string.Equals(faction.Id, activity.FactionId, StringComparison.OrdinalIgnoreCase))?.Name
-                ?? activity.FactionId;
+            var factionName = await ActivityDisplay
+                .ResolveFactionNameAsync(game, activity.FactionId, cancellationToken)
+                .ConfigureAwait(false);
             var work = activity.WorkKind.ToString().ToLowerInvariant();
             return
             [
                 new($"Active faction work: {work} for {factionName}", TerminalEntryKind.Output),
                 new($"Mode: {mode}", TerminalEntryKind.Output),
-                new(
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"Elapsed: {FormatElapsed(activity.Elapsed)} | Reputation: {activity.FactionReputationGained:0.##} | Hacking XP: {activity.HackingExperienceGained:0.##}"),
-                    TerminalEntryKind.Output)
+                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
             ];
         }
 
-        var catalog = await game.QueryAsync(new GetStudyCatalogQuery(), cancellationToken).ConfigureAwait(false);
-        var courseName = catalog.Courses.FirstOrDefault(course =>
-                string.Equals(course.Id, activity.CourseId, StringComparison.OrdinalIgnoreCase))?.Name
-            ?? activity.CourseId;
-        var facilityName = catalog.Facilities.FirstOrDefault(facility =>
-                string.Equals(facility.Id, activity.FacilityId, StringComparison.OrdinalIgnoreCase))?.Name
-            ?? activity.FacilityId;
+        var names = await ActivityDisplay
+            .ResolveStudyNamesAsync(game, activity.CourseId, activity.FacilityId, cancellationToken)
+            .ConfigureAwait(false);
         return
         [
-            new($"Active study: {courseName} at {facilityName}", TerminalEntryKind.Output),
+            new($"Active study: {ActivityDisplay.StudyLabel(names.CourseName, names.FacilityName)}", TerminalEntryKind.Output),
             new($"Mode: {mode}", TerminalEntryKind.Output),
-            new(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Elapsed: {FormatElapsed(activity.Elapsed)} | Tuition: ${activity.MoneySpent:N2} | Hacking XP: {activity.HackingExperienceGained:0.##}"),
-                TerminalEntryKind.Output)
+            new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
         ];
     }
 
@@ -204,9 +192,4 @@ public sealed class ActivityCommands
         catalog.Facilities.FirstOrDefault(facility =>
             string.Equals(facility.Id, input, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(facility.Name, input, StringComparison.OrdinalIgnoreCase));
-
-    private static string FormatElapsed(TimeSpan elapsed) =>
-        elapsed.TotalHours >= 1
-            ? elapsed.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
-            : elapsed.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
 }

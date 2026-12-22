@@ -43,11 +43,4 @@ public static class TerminalFormat
             $"security {hack.SecurityAfter.ToString("0.00", CultureInfo.InvariantCulture)}, " +
             $"+{hack.ExperienceGained.ToString("0.0", CultureInfo.InvariantCulture)} XP.",
             TerminalEntryKind.System);
-
-    public static bool IsOperationEvent(GameEvent gameEvent, long operationId) => gameEvent switch
-    {
-        HackCompleted hack => hack.OperationId == operationId,
-        OperationCanceled canceled => canceled.OperationId == operationId,
-        _ => false
-    };
 }

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
+using NullByte.Presentation.Activities;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Persistence;
@@ -34,7 +35,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public partial OperationsViewModel? Operations { get; set; }
 
     [ObservableProperty]
-    public partial FocusedActivityViewModel? FocusedActivity { get; set; }
+    public partial ActivityPresenter? Activity { get; set; }
 
     [ObservableProperty]
     public partial TerminalViewModel? Terminal { get; set; }
@@ -75,16 +76,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         subscriptions.Add(Status);
         Operations = new OperationsViewModel(game, dispatcher);
         subscriptions.Add(Operations);
-        FocusedActivity = new FocusedActivityViewModel(game, dispatcher);
-        FocusedActivity.BlockingChanged += OnFocusedActivityBlockingChanged;
-        subscriptions.Add(FocusedActivity);
+        var activity = new ActivityPresenter(game, dispatcher);
+        Activity = activity;
+        activity.PropertyChanged += OnActivityPropertyChanged;
+        subscriptions.Add(activity);
         Terminal = new TerminalViewModel(
             terminal,
             dispatcher,
             catalog,
             new TerminalCompletionContext(game, saveService))
         {
-            IsBlocked = FocusedActivity.IsBlocking
+            IsBlocked = activity.IsBlocking
         };
         subscriptions.Add(Terminal);
         Debug = new DebugViewModel(game, dispatcher);
@@ -98,7 +100,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Enhanced = new EnhancedShellViewModel(
                 game,
                 Terminal,
-                FocusedActivity,
+                activity,
                 interfaceSelection,
                 saveService,
                 dispatcher);
@@ -111,8 +113,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Startup.PropertyChanged -= OnStartupPropertyChanged;
         if (InterfaceSelection is not null)
             InterfaceSelection.Changed -= OnInterfaceSelectionChanged;
-        if (FocusedActivity is not null)
-            FocusedActivity.BlockingChanged -= OnFocusedActivityBlockingChanged;
+        if (Activity is not null)
+            Activity.PropertyChanged -= OnActivityPropertyChanged;
         subscriptions.Dispose();
     }
 
@@ -136,10 +138,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ToggleDebugPanelCommand.NotifyCanExecuteChanged();
     }
 
-    private void OnFocusedActivityBlockingChanged(bool blocked)
+    private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName != nameof(ActivityPresenter.IsBlocking))
+            return;
         if (Terminal is not null)
-            Terminal.IsBlocked = blocked;
+            Terminal.IsBlocked = Activity?.IsBlocking == true;
     }
 
     private void OnInterfaceSelectionChanged()

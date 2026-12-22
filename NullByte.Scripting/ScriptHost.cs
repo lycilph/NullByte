@@ -33,11 +33,13 @@ public sealed record ScriptRunResult(
 public sealed class ScriptHost
 {
     private readonly IGame game;
+    private readonly HackOperationWaiter hackWaiter;
 
     public ScriptHost(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
+        hackWaiter = new HackOperationWaiter(game);
     }
 
     public async Task<ScriptRunResult> RunAsync(
@@ -75,7 +77,7 @@ public sealed class ScriptHost
             return new ScriptRunResult(ScriptRunStatus.CompilationFailed, compilation.Diagnostics, "Script compilation failed.");
 
         var actor = Actor.Script(scriptId);
-        var api = new ScriptApiAdapter(game, actor, output, cancellationToken);
+        var api = new ScriptApiAdapter(game, actor, output, cancellationToken, hackWaiter);
         try
         {
             await ScriptAssemblyLoader.RunAsync(compilation.Assembly, api).ConfigureAwait(false);
