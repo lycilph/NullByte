@@ -13,6 +13,32 @@
 
 `NullByte.Domain`, `NullByte.Content`, `NullByte.Infrastructure` and `NullByte.Wpf.Resources` are merged into Core/Presentation. `NullByte.ContentEditor` is dropped for now.
 
+## Core concern vocabulary (agreed; code migration specified in `Specs/CORE_VOCABULARY.md`)
+
+Core code is named by concern. The chosen vocabulary splits the former `Progression` concept into four terms; `Progression` remains ordinary English for advancement but is not used in Core type, file, folder, namespace or content-discriminator names.
+
+| Term | Concern | Home / naming |
+|---|---|---|
+| **Chronicle** | Loop-owned record of completed rules, unlocks, narrative entries, discoveries and dialogue history, including snapshot and prestige carry | `Gameplay/Chronicle` (`ChronicleState`, `SnapshotChronicle`, `PermanentChronicle`, `UnlockIds`, `PresentationUnlockIds`) |
+| **EventRules** | Event-matched rules with pre-validated effects; off-thread matching service and loop-thread execution | `Gameplay/EventRules` (`EventRule`, `EventRules`, `EventRuleService`, `RuleEffect`, `RuleExecutor`) |
+| **Lifetime** | Whether a recorded fact survives one run or permanently | `Gameplay/Lifetime.cs` (`Lifetime.Run`, `Lifetime.Permanent`) |
+| **Requirements** | Pure gating criteria and their formatting, shared by factions, company ranks and augmentations | `Content/Requirements.cs` (`Requirements`) and `Gameplay/Requirements/RequirementRules.cs` |
+
+Other concern terms used when naming files:
+
+- **Definition**: immutable authored content records and catalogs (`Content/*Definition.cs`, `GameSetup`, `BalanceConfig`). Never mutable state, events or handlers.
+- **State**: mutable per-feature world data with domain operations and save mapping (`*State.cs`). Never events, `IGame` or published views.
+- **Formula**: deterministic numeric derivation from explicit values and modifiers (`*Formulas.cs`). Never state lookup, mutation or read-model construction.
+- **Message**: typed command, query, result and event contracts (`ICommand`, `IQuery`, `GameEvent`). Read models are **views**.
+- **View**: immutable published or query-result shape (`Views/`, `GameView` sections). Never mutation or events.
+- **Handler**: loop-thread execution of one message: validate, mutate, emit; or read state for a query.
+- **Simulation**: fixed-step advancement rules and their order.
+- **Projection**: assembly of the immutable `GameView` from state for publication.
+- **Snapshot**: immutable saved shape, shape validation and capture/restore beside its owning state.
+- **Loop**: owner thread, mailbox, clock accumulation, batching, publication and hot-swap session (`GameRuntime`, `GameSession`).
+
+Naming rules: one concern per file name; split or rename a file that mixes concerns. The terms do not change the hard invariants: definitions are immutable, state mutates only on the loop through typed commands, views and snapshots are immutable, event matching stays off-thread using event payloads only, and rules apply on the loop with validation before mutation.
+
 ## Core contracts (implemented)
 
 ```csharp
