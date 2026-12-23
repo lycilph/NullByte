@@ -1,7 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -172,5 +172,5 @@ public sealed class NetworkCommands
     }
 
     private bool IsConnectAvailable() =>
-        game.Current.Progression.Unlocked.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal));
+        game.Current.Unlocks.Unlocked.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal));
 }

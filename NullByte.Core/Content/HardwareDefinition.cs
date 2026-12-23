@@ -1,5 +1,4 @@
 using NullByte.Core.Gameplay.Hardware;
-using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Content;

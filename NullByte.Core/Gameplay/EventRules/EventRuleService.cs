@@ -1,20 +1,20 @@
 using NullByte.Core.Contracts;
 
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.EventRules;
 
-public sealed class ProgressionRuleService : IDisposable
+public sealed class EventRuleService : IDisposable
 {
     private readonly IGame game;
-    private readonly IReadOnlyList<ProgressionRule> rules;
+    private readonly IReadOnlyList<EventRule> rules;
     private readonly IDisposable subscription;
     private int disposed;
 
-    public ProgressionRuleService(IGame game)
-        : this(game, ProgressionRules.All)
+    public EventRuleService(IGame game)
+        : this(game, EventRules.All)
     {
     }
 
-    internal ProgressionRuleService(IGame game, IReadOnlyList<ProgressionRule> rules)
+    internal EventRuleService(IGame game, IReadOnlyList<EventRule> rules)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(rules);

@@ -1,8 +1,8 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
-using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Views;
@@ -10,12 +10,12 @@ namespace NullByte.Core.Views;
 public sealed record GameView(
     PlayerView Player,
     OperationsView Operations,
-    ProgressionView Progression,
+    UnlocksView Unlocks,
     NarrativeView Narrative,
     ActivityView? Activity = null,
     HardwareView? Hardware = null);
 
-public sealed record ProgressionView(
+public sealed record UnlocksView(
     ImmutableArray<string> Unlocked,
     ImmutableArray<UnlockView> Unlocks = default);
 
@@ -41,7 +41,7 @@ public sealed record NarrativeEntryView(
     long EntryId,
     string DefinitionId,
     string Text,
-    ProgressionScope Scope,
+    Lifetime Lifetime,
     bool Seen);
 
 public sealed record PlayerView(

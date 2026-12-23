@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
@@ -98,7 +99,7 @@ internal sealed class TerminalTestHost : IDisposable
             interfaceOwner = created;
         }
 
-        IDisposable? ruleOwner = useRules ? new ProgressionRuleService(game) : null;
+        IDisposable? ruleOwner = useRules ? new EventRuleService(game) : null;
         var scriptHost = new ScriptHost(game);
         var terminal = new CommandTerminal(game, scriptHost, saves, exitApplication, interfaceSelection);
         return new TerminalTestHost(

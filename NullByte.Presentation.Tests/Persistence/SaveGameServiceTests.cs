@@ -6,7 +6,8 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
@@ -43,7 +44,7 @@ public sealed class SaveGameServiceTests
         await original.SendAsync(new ChangeDirectoryCommand("notes"), Actor.Terminal, TestCancellation);
         await original.SendAsync(
             new ApplyRuleCommand(
-                ProgressionRules.FirstSuccessfulHackId,
+                EventRules.FirstSuccessfulHackId,
                 new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
             Actor.System,
             TestCancellation);
@@ -58,7 +59,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 8", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 9", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -75,7 +76,7 @@ public sealed class SaveGameServiceTests
             Assert.Equal("notes", loaded.Current.Player.CurrentDirectory);
             Assert.True(loaded.Clock.IsPaused);
             Assert.Equal(2d, loaded.Clock.Speed);
-            Assert.Contains(UnlockIds.RemoteConnect, loaded.Current.Progression.Unlocked);
+            Assert.Contains(UnlockIds.RemoteConnect, loaded.Current.Unlocks.Unlocked);
 
             var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
             AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
@@ -112,7 +113,7 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             [
                 "version", "clock", "randomState", "player", "servers", "files", "directories",
-                "activity", "companies", "factions", "augmentations", "hardware", "programs", "progression"
+                "activity", "companies", "factions", "augmentations", "hardware", "programs", "chronicle"
             ],
             root.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.Equal(["elapsed", "speed", "isPaused"], PropertyNames(root.GetProperty("clock")));
@@ -153,7 +154,7 @@ public sealed class SaveGameServiceTests
                 "nextEntryId", "entries", "discoveries", "queuedDialogueScenes",
                 "completedDialogueEntries", "dialogueChoices"
             ],
-            PropertyNames(root.GetProperty("progression")));
+            PropertyNames(root.GetProperty("chronicle")));
     }
 
     [Fact]
@@ -303,6 +304,23 @@ public sealed class SaveGameServiceTests
     }
 
     [Fact]
+    public async Task SaveGameService_LoadAsync_WithVersionEight_ThrowsNotSupportedException()
+    {
+        using var directory = new TemporaryDirectory();
+        await File.WriteAllTextAsync(
+            Path.Combine(directory.Path, "v8.json"),
+            """{"version":8}""",
+            TestCancellation);
+        var time = new FakeTimeProvider();
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(
+            () => service.LoadAsync("v8", TestCancellation));
+
+        Assert.Contains("8", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SaveGameService_LoadAsync_WithMissingVersion_ThrowsNotSupportedException()
     {
         using var directory = new TemporaryDirectory();
@@ -399,19 +417,19 @@ public sealed class SaveGameServiceTests
         Assert.Equal(expected.Files.ToArray(), actual.Files.ToArray());
         Assert.Equal(expected.Directories.ToArray(), actual.Directories.ToArray());
         Assert.Equal(
-            expected.Progression.PermanentCompletedRules.ToArray(),
-            actual.Progression.PermanentCompletedRules.ToArray());
+            expected.Chronicle.PermanentCompletedRules.ToArray(),
+            actual.Chronicle.PermanentCompletedRules.ToArray());
         Assert.Equal(
-            expected.Progression.RunCompletedRules.ToArray(),
-            actual.Progression.RunCompletedRules.ToArray());
+            expected.Chronicle.RunCompletedRules.ToArray(),
+            actual.Chronicle.RunCompletedRules.ToArray());
         Assert.Equal(
-            expected.Progression.PermanentUnlocks.ToArray(),
-            actual.Progression.PermanentUnlocks.ToArray());
+            expected.Chronicle.PermanentUnlocks.ToArray(),
+            actual.Chronicle.PermanentUnlocks.ToArray());
         Assert.Equal(
-            expected.Progression.RunUnlocks.ToArray(),
-            actual.Progression.RunUnlocks.ToArray());
-        Assert.Equal(expected.Progression.NextEntryId, actual.Progression.NextEntryId);
-        Assert.Equal(expected.Progression.Entries.ToArray(), actual.Progression.Entries.ToArray());
+            expected.Chronicle.RunUnlocks.ToArray(),
+            actual.Chronicle.RunUnlocks.ToArray());
+        Assert.Equal(expected.Chronicle.NextEntryId, actual.Chronicle.NextEntryId);
+        Assert.Equal(expected.Chronicle.Entries.ToArray(), actual.Chronicle.Entries.ToArray());
         Assert.Equal(expected.Activity, actual.Activity);
         Assert.Equal(expected.Programs.Owned.ToArray(), actual.Programs.Owned.ToArray());
     }

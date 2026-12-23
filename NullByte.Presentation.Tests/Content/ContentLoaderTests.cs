@@ -3,7 +3,7 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Presentation.Content;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -203,11 +203,39 @@ public sealed class ContentLoaderTests
     public void Load_UnsupportedFormatVersion_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 2);
+        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 1);
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("format version 2", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("format version 1", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_HardwareGameplayUnlockKind_MapsGrantGameplayUnlockEffect()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("hardware.json", document =>
+            document["hardware"]!.AsArray()[0]!["effects"] = new JsonArray(
+                new JsonObject { ["kind"] = "grantGameplayUnlock", ["unlockId"] = "unlocks.test" }));
+
+        var setup = new ContentLoader().Load(content.Path);
+
+        var hardware = Assert.Single(setup.Content.Hardware);
+        var effect = Assert.IsType<GrantGameplayUnlockEffect>(Assert.Single(hardware.Effects));
+        Assert.Equal("unlocks.test", effect.UnlockId);
+    }
+
+    [Fact]
+    public void Load_HardwareRetiredProgressionUnlockKind_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("hardware.json", document =>
+            document["hardware"]!.AsArray()[0]!["effects"] = new JsonArray(
+                new JsonObject { ["kind"] = "grantProgressionUnlock", ["unlockId"] = "unlocks.test" }));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("Unknown hardware effect kind", exception.Message, StringComparison.Ordinal);
     }
 
     public static TheoryData<string> PathEscapeCases => new()

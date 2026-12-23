@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
@@ -16,8 +17,8 @@ public sealed class EnhancedJournalViewModelTests
         var game = new FakeGame();
         game.Publish(FakeGame.CreateView(narrative:
         [
-            new NarrativeEntryView(1, "entries.first", "First entry.", ProgressionScope.Permanent, false),
-            new NarrativeEntryView(2, "entries.second", "Second entry.", ProgressionScope.Run, true)
+            new NarrativeEntryView(1, "entries.first", "First entry.", Lifetime.Permanent, false),
+            new NarrativeEntryView(2, "entries.second", "Second entry.", Lifetime.Run, true)
         ]));
 
         using var viewModel = new EnhancedJournalViewModel(game, new ImmediateDispatcher());
@@ -28,14 +29,14 @@ public sealed class EnhancedJournalViewModelTests
             {
                 Assert.Equal(1, entry.EntryId);
                 Assert.Equal("First entry.", entry.Text);
-                Assert.Equal(ProgressionScope.Permanent, entry.Scope);
+                Assert.Equal(Lifetime.Permanent, entry.Lifetime);
                 Assert.True(entry.IsUnseen);
             },
             entry =>
             {
                 Assert.Equal(2, entry.EntryId);
                 Assert.Equal("Second entry.", entry.Text);
-                Assert.Equal(ProgressionScope.Run, entry.Scope);
+                Assert.Equal(Lifetime.Run, entry.Lifetime);
                 Assert.False(entry.IsUnseen);
             });
         Assert.True(viewModel.HasUnseenEntries);
@@ -47,9 +48,9 @@ public sealed class EnhancedJournalViewModelTests
         var game = new FakeGame();
         var narrative = new[]
         {
-            new NarrativeEntryView(1, "entries.first", "First entry.", ProgressionScope.Permanent, false),
-            new NarrativeEntryView(2, "entries.second", "Second entry.", ProgressionScope.Run, false),
-            new NarrativeEntryView(3, "entries.third", "Third entry.", ProgressionScope.Permanent, true)
+            new NarrativeEntryView(1, "entries.first", "First entry.", Lifetime.Permanent, false),
+            new NarrativeEntryView(2, "entries.second", "Second entry.", Lifetime.Run, false),
+            new NarrativeEntryView(3, "entries.third", "Third entry.", Lifetime.Permanent, true)
         };
         game.Publish(FakeGame.CreateView(narrative: [.. narrative]));
         game.SendHandler = (_, _) => Task.FromResult<object?>(CommandResult<bool>.Success(true));
@@ -85,8 +86,8 @@ public sealed class EnhancedJournalViewModelTests
 
         game.Publish(FakeGame.CreateView(narrative:
         [
-            new NarrativeEntryView(1, "entries.first", "First entry.", ProgressionScope.Permanent, false),
-            new NarrativeEntryView(2, "entries.second", "Second entry.", ProgressionScope.Run, true)
+            new NarrativeEntryView(1, "entries.first", "First entry.", Lifetime.Permanent, false),
+            new NarrativeEntryView(2, "entries.second", "Second entry.", Lifetime.Run, true)
         ]));
         Assert.Equal(2, viewModel.EntryCount);
 
@@ -100,7 +101,7 @@ public sealed class EnhancedJournalViewModelTests
         var game = new FakeGame();
         game.Publish(FakeGame.CreateView(narrative:
         [
-            new NarrativeEntryView(1, "entries.first", "First entry.", ProgressionScope.Permanent, false)
+            new NarrativeEntryView(1, "entries.first", "First entry.", Lifetime.Permanent, false)
         ]));
         game.SendHandler = (_, _) => Task.FromResult<object?>(
             CommandResult<bool>.Rejected("narrative-entry-not-found", "Missing entry."));

@@ -1,6 +1,7 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
@@ -9,9 +10,9 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.EventRules;
 
-internal static class ProgressionRules
+internal static class EventRules
 {
     public const string FirstSuccessfulHackId = "rules.first-successful-hack";
     public const string FirstScanId = "rules.first-scan";
@@ -20,39 +21,39 @@ internal static class ProgressionRules
     public const string BootstrapLogId = "rules.bootstrap-log";
     public const string EvaluateFactionInvitationsId = "rules.evaluate-faction-invitations";
 
-    public static ImmutableArray<ProgressionRule> All { get; } =
+    public static ImmutableArray<EventRule> All { get; } =
     [
-        new ProgressionRule(
+        new EventRule(
             FirstSuccessfulHackId,
-            ProgressionScope.Permanent,
+            Lifetime.Permanent,
             static gameEvent => gameEvent is HackCompleted { Succeeded: true },
             null,
             [new LogEntryEffect(GameContent.FirstHackEntryId)]),
-        new ProgressionRule(
+        new EventRule(
             FirstScanId,
-            ProgressionScope.Permanent,
+            Lifetime.Permanent,
             static gameEvent => gameEvent is ServersDiscovered,
             null,
             [new GrantUnlockEffect(UnlockIds.RemoteConnect),
              new LogEntryEffect(GameContent.FirstScanEntryId)]),
-        new ProgressionRule(
+        new EventRule(
             ReadHardwareAdvertId,
-            ProgressionScope.Permanent,
+            Lifetime.Permanent,
             static gameEvent => gameEvent is FileRead file &&
                 string.Equals(file.Hostname, GameContent.HardwareAdvertHostname, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(file.Path, GameContent.HardwareAdvertPath, StringComparison.OrdinalIgnoreCase),
             null,
             [new GrantUnlockEffect(UnlockIds.HardwareCommand),
              new LogEntryEffect(GameContent.HardwareAdvertEntryId)]),
-        new ProgressionRule(
+        new EventRule(
             HardwarePurchasedId,
-            ProgressionScope.Permanent,
+            Lifetime.Permanent,
             static gameEvent => gameEvent is HardwarePurchased hardware,
             null,
             [new LogEntryEffect(GameContent.HardwarePurchasedEntryId)]),
-        new ProgressionRule(
+        new EventRule(
             BootstrapLogId,
-            ProgressionScope.Permanent,
+            Lifetime.Permanent,
             static gameEvent => gameEvent is FileRead file &&
                 string.Equals(file.Hostname, GameContent.BootstrapLogHostname, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(file.Path, GameContent.BootstrapLogPath, StringComparison.OrdinalIgnoreCase),
@@ -60,9 +61,9 @@ internal static class ProgressionRules
             [new RecordDiscoveryEffect(GameContent.BootstrapDiscoveryId),
              new QueueDialogueSceneEffect(GameContent.BootstrapDialogueId),
              new GrantUnlockEffect(UnlockIds.DialogueCommand)]),
-        new ProgressionRule(
+        new EventRule(
             EvaluateFactionInvitationsId,
-            ProgressionScope.Run,
+            Lifetime.Run,
             static gameEvent => gameEvent is SkillLevelGained
                 or MoneyEarned
                 or HackCompleted { Succeeded: true }
@@ -76,6 +77,6 @@ internal static class ProgressionRules
             Repeatable: true)
     ];
 
-    public static ProgressionRule? Find(string ruleId) =>
+    public static EventRule? Find(string ruleId) =>
         All.FirstOrDefault(rule => string.Equals(rule.Id, ruleId, StringComparison.Ordinal));
 }

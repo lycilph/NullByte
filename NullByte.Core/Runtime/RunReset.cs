@@ -78,7 +78,7 @@ internal static class RunReset
             favor,
             current.Hardware.CapturePermanent(),
             current.Programs.CapturePermanent(),
-            current.Progression.CapturePermanent(),
+            current.Chronicle.CapturePermanent(),
             homeFiles,
             homeDirectories);
 
@@ -117,7 +117,7 @@ internal static class RunReset
         state.Factions.ReplaceFavor(permanent.FactionFavor);
         state.Hardware.ReplacePermanent(permanent.PermanentHardwareIds);
         state.Programs.ReplacePermanent(permanent.ProgramIds);
-        state.Progression.ReplacePermanent(permanent.Progression);
+        state.Chronicle.ReplacePermanent(permanent.Chronicle);
         state.Files.ReplaceHost(state.Player.HomeServer, permanent.HomeDirectories, permanent.HomeFiles);
     }
 }

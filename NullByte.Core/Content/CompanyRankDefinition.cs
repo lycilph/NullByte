@@ -8,4 +8,4 @@ public sealed record CompanyRankDefinition(
     decimal SalaryPerSecond,
     double ReputationPerSecond,
     ImmutableDictionary<string, double> ExperiencePerSecond,
-    ProgressionRequirements Requirements);
+    Requirements Requirements);

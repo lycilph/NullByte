@@ -1,13 +1,15 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 using System.Globalization;
+using RequirementsRecord = NullByte.Core.Content.Requirements;
 
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.Requirements;
 
 internal static class RequirementRules
 {
-    public static bool Meets(GameState state, ProgressionRequirements requirements, string? owningCompanyId = null)
+    public static bool Meets(GameState state, RequirementsRecord requirements, string? owningCompanyId = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(requirements);
@@ -36,7 +38,7 @@ internal static class RequirementRules
         return true;
     }
 
-    public static string Format(GameContent content, ProgressionRequirements requirements)
+    public static string Format(GameContent content, RequirementsRecord requirements)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(requirements);
@@ -68,5 +70,5 @@ internal static class RequirementRules
     }
 
     private static string SkillName(string skillId) =>
-        Gameplay.Skills.SkillIds.GetDisplayName(skillId);
+        SkillIds.GetDisplayName(skillId);
 }

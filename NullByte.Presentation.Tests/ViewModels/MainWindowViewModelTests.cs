@@ -1,6 +1,6 @@
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Hardware;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;

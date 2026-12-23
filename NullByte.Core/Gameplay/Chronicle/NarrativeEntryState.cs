@@ -1,10 +1,10 @@
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.Chronicle;
 
 internal sealed class NarrativeEntryState(
     long id,
     string definitionId,
     string text,
-    ProgressionScope scope)
+    Lifetime lifetime)
 {
     public long Id { get; } = id;
 
@@ -12,7 +12,7 @@ internal sealed class NarrativeEntryState(
 
     public string Text { get; } = text;
 
-    public ProgressionScope Scope { get; } = scope;
+    public Lifetime Lifetime { get; } = lifetime;
 
     public bool Seen { get; set; }
 }

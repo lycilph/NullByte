@@ -1,5 +1,5 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Settings;
 

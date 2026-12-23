@@ -2,7 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
@@ -74,7 +74,7 @@ internal sealed partial class GameEngine
         if (string.IsNullOrWhiteSpace(command.Hostname))
             return CommandResult<string>.Rejected("invalid-target", "A server name is required.");
 
-        if (!state.Progression.IsUnlocked(UnlockIds.RemoteConnect))
+        if (!state.Chronicle.IsUnlocked(UnlockIds.RemoteConnect))
         {
             return CommandResult<string>.Rejected(
                 "unlock-required",

@@ -2,9 +2,9 @@ using NullByte.Core.Content;
 using NullByte.Core.Persistence;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.Chronicle;
 
-internal sealed class ProgressionState
+internal sealed class ChronicleState
 {
     private readonly List<NarrativeEntryState> entries = [];
     private readonly HashSet<string> permanentCompletedRules = new(StringComparer.Ordinal);
@@ -36,19 +36,19 @@ internal sealed class ProgressionState
     public ImmutableArray<string> EffectiveCompletedDialogueEntries =>
         completedDialogueEntries.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray();
 
-    public bool IsCompleted(ProgressionScope scope, string ruleId) =>
-        CompletedRules(scope).Contains(ruleId);
+    public bool IsCompleted(Lifetime lifetime, string ruleId) =>
+        CompletedRules(lifetime).Contains(ruleId);
 
-    public void Complete(ProgressionScope scope, string ruleId) => CompletedRules(scope).Add(ruleId);
+    public void Complete(Lifetime lifetime, string ruleId) => CompletedRules(lifetime).Add(ruleId);
 
     public bool IsUnlocked(string unlockId) =>
         permanentUnlocks.Contains(unlockId) || runUnlocks.Contains(unlockId);
 
-    public bool Grant(ProgressionScope scope, string unlockId) => Unlocks(scope).Add(unlockId);
+    public bool Grant(Lifetime lifetime, string unlockId) => Unlocks(lifetime).Add(unlockId);
 
-    public NarrativeEntryState AddEntry(ProgressionScope scope, string definitionId, string text)
+    public NarrativeEntryState AddEntry(Lifetime lifetime, string definitionId, string text)
     {
-        var entry = new NarrativeEntryState(nextEntryId++, definitionId, text, scope);
+        var entry = new NarrativeEntryState(nextEntryId++, definitionId, text, lifetime);
         entries.Add(entry);
         return entry;
     }
@@ -104,31 +104,31 @@ internal sealed class ProgressionState
 
     public bool IsDialogueEntryCompleted(string entryId) => completedDialogueEntries.Contains(entryId);
 
-    internal static void ValidateSnapshot(SnapshotProgression? progression, SnapshotValidationContext context)
+    internal static void ValidateSnapshot(SnapshotChronicle? chronicle, SnapshotValidationContext context)
     {
-        if (progression is null)
-            throw new ArgumentException("Save snapshot is missing progression state.");
-        if (progression.PermanentCompletedRules.IsDefault ||
-            progression.RunCompletedRules.IsDefault ||
-            progression.PermanentUnlocks.IsDefault ||
-            progression.RunUnlocks.IsDefault ||
-            progression.Entries.IsDefault ||
-            progression.Discoveries.IsDefault ||
-            progression.QueuedDialogueScenes.IsDefault ||
-            progression.CompletedDialogueEntries.IsDefault ||
-            progression.DialogueChoices.IsDefault)
+        if (chronicle is null)
+            throw new ArgumentException("Save snapshot is missing chronicle state.");
+        if (chronicle.PermanentCompletedRules.IsDefault ||
+            chronicle.RunCompletedRules.IsDefault ||
+            chronicle.PermanentUnlocks.IsDefault ||
+            chronicle.RunUnlocks.IsDefault ||
+            chronicle.Entries.IsDefault ||
+            chronicle.Discoveries.IsDefault ||
+            chronicle.QueuedDialogueScenes.IsDefault ||
+            chronicle.CompletedDialogueEntries.IsDefault ||
+            chronicle.DialogueChoices.IsDefault)
         {
-            throw new ArgumentException("Save snapshot is missing progression collections.");
+            throw new ArgumentException("Save snapshot is missing chronicle collections.");
         }
 
-        ValidateRuleIds(progression.PermanentCompletedRules, "permanent");
-        ValidateRuleIds(progression.RunCompletedRules, "run");
-        ValidateUnlockIds(progression.PermanentUnlocks, "permanent");
-        ValidateUnlockIds(progression.RunUnlocks, "run");
+        ValidateRuleIds(chronicle.PermanentCompletedRules, "permanent");
+        ValidateRuleIds(chronicle.RunCompletedRules, "run");
+        ValidateUnlockIds(chronicle.PermanentUnlocks, "permanent");
+        ValidateUnlockIds(chronicle.RunUnlocks, "run");
 
         var entryIds = new HashSet<long>();
         long highestEntryId = 0;
-        foreach (var entry in progression.Entries)
+        foreach (var entry in chronicle.Entries)
         {
             if (entry is null)
                 throw new ArgumentException("Save snapshot contains a null narrative entry.");
@@ -138,18 +138,18 @@ internal sealed class ProgressionState
                 throw new ArgumentException("Save snapshot narrative entries require a definition ID.");
             if (string.IsNullOrWhiteSpace(entry.Text))
                 throw new ArgumentException("Save snapshot narrative entries require text.");
-            if (!Enum.IsDefined(entry.Scope))
-                throw new ArgumentException($"Save snapshot narrative entry {entry.Id} has an unknown scope.");
+            if (!Enum.IsDefined(entry.Lifetime))
+                throw new ArgumentException($"Save snapshot narrative entry {entry.Id} has an unknown lifetime.");
             highestEntryId = Math.Max(highestEntryId, entry.Id);
         }
 
-        if (progression.NextEntryId < 1 || progression.NextEntryId <= highestEntryId)
+        if (chronicle.NextEntryId < 1 || chronicle.NextEntryId <= highestEntryId)
             throw new ArgumentException("Save snapshot next narrative entry ID is invalid.");
 
-        ValidateDiscoveries(progression.Discoveries);
-        ValidateQueuedDialogueScenes(progression.QueuedDialogueScenes, progression.CompletedDialogueEntries, context.Content);
-        ValidateCompletedDialogueEntries(progression.CompletedDialogueEntries, context.Content);
-        ValidateDialogueChoices(progression.DialogueChoices, context.Content);
+        ValidateDiscoveries(chronicle.Discoveries);
+        ValidateQueuedDialogueScenes(chronicle.QueuedDialogueScenes, chronicle.CompletedDialogueEntries, context.Content);
+        ValidateCompletedDialogueEntries(chronicle.CompletedDialogueEntries, context.Content);
+        ValidateDialogueChoices(chronicle.DialogueChoices, context.Content);
     }
 
     private static void ValidateDiscoveries(ImmutableArray<string> discoveryIds)
@@ -239,31 +239,31 @@ internal sealed class ProgressionState
         node.Replies.FirstOrDefault(reply =>
             reply is not null && string.Equals(reply.Id, replyId, StringComparison.OrdinalIgnoreCase));
 
-    private static void ValidateRuleIds(ImmutableArray<string> ruleIds, string scope)
+    private static void ValidateRuleIds(ImmutableArray<string> ruleIds, string lifetimeName)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var ruleId in ruleIds)
         {
             if (string.IsNullOrWhiteSpace(ruleId))
-                throw new ArgumentException($"Save snapshot contains an empty {scope} completed rule ID.");
+                throw new ArgumentException($"Save snapshot contains an empty {lifetimeName} completed rule ID.");
             if (!seen.Add(ruleId))
-                throw new ArgumentException($"Save snapshot contains duplicate {scope} completed rule '{ruleId}'.");
+                throw new ArgumentException($"Save snapshot contains duplicate {lifetimeName} completed rule '{ruleId}'.");
         }
     }
 
-    private static void ValidateUnlockIds(ImmutableArray<string> unlockIds, string scope)
+    private static void ValidateUnlockIds(ImmutableArray<string> unlockIds, string lifetimeName)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var unlockId in unlockIds)
         {
             if (string.IsNullOrWhiteSpace(unlockId))
-                throw new ArgumentException($"Save snapshot contains an empty {scope} unlock ID.");
+                throw new ArgumentException($"Save snapshot contains an empty {lifetimeName} unlock ID.");
             if (!seen.Add(unlockId))
-                throw new ArgumentException($"Save snapshot contains duplicate {scope} unlock '{unlockId}'.");
+                throw new ArgumentException($"Save snapshot contains duplicate {lifetimeName} unlock '{unlockId}'.");
         }
     }
 
-    public SnapshotProgression Capture() => new(
+    public SnapshotChronicle Capture() => new(
         permanentCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
         runCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
         permanentUnlocks.Order(StringComparer.Ordinal).ToImmutableArray(),
@@ -274,7 +274,7 @@ internal sealed class ProgressionState
                 entry.Id,
                 entry.DefinitionId,
                 entry.Text,
-                entry.Scope,
+                entry.Lifetime,
                 entry.Seen))
             .ToImmutableArray(),
         discoveries.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
@@ -286,7 +286,7 @@ internal sealed class ProgressionState
             .Select(choice => new SnapshotDialogueChoice(choice.EntryId, choice.NodeId, choice.ReplyId))
             .ToImmutableArray());
 
-    public void Restore(SnapshotProgression snapshot)
+    public void Restore(SnapshotChronicle snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
@@ -310,7 +310,7 @@ internal sealed class ProgressionState
             runUnlocks.Add(unlockId);
         foreach (var saved in snapshot.Entries)
         {
-            var entry = new NarrativeEntryState(saved.Id, saved.DefinitionId, saved.Text, saved.Scope)
+            var entry = new NarrativeEntryState(saved.Id, saved.DefinitionId, saved.Text, saved.Lifetime)
             {
                 Seen = saved.Seen
             };
@@ -328,12 +328,12 @@ internal sealed class ProgressionState
         nextEntryId = snapshot.NextEntryId;
     }
 
-    public PermanentProgression CapturePermanent() => new(
+    public PermanentChronicle CapturePermanent() => new(
         permanentCompletedRules.Order(StringComparer.Ordinal).ToImmutableArray(),
         permanentUnlocks.Order(StringComparer.Ordinal).ToImmutableArray(),
         nextEntryId,
         entries
-            .Where(entry => entry.Scope == ProgressionScope.Permanent)
+            .Where(entry => entry.Lifetime == Lifetime.Permanent)
             .Select(entry => new PermanentNarrativeEntry(
                 entry.Id,
                 entry.DefinitionId,
@@ -344,13 +344,13 @@ internal sealed class ProgressionState
         completedDialogueEntries.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
         dialogueChoices.ToImmutableArray());
 
-    public void ReplacePermanent(PermanentProgression permanent)
+    public void ReplacePermanent(PermanentChronicle permanent)
     {
         ArgumentNullException.ThrowIfNull(permanent);
 
         permanentCompletedRules.Clear();
         permanentUnlocks.Clear();
-        entries.RemoveAll(entry => entry.Scope == ProgressionScope.Permanent);
+        entries.RemoveAll(entry => entry.Lifetime == Lifetime.Permanent);
         discoveries.Clear();
         completedDialogueEntries.Clear();
         dialogueChoices.Clear();
@@ -361,7 +361,7 @@ internal sealed class ProgressionState
             permanentUnlocks.Add(unlockId);
         foreach (var saved in permanent.Entries)
         {
-            entries.Add(new NarrativeEntryState(saved.Id, saved.DefinitionId, saved.Text, ProgressionScope.Permanent)
+            entries.Add(new NarrativeEntryState(saved.Id, saved.DefinitionId, saved.Text, Lifetime.Permanent)
             {
                 Seen = saved.Seen
             });
@@ -376,17 +376,17 @@ internal sealed class ProgressionState
         nextEntryId = permanent.NextEntryId;
     }
 
-    private HashSet<string> CompletedRules(ProgressionScope scope) => scope switch
+    private HashSet<string> CompletedRules(Lifetime lifetime) => lifetime switch
     {
-        ProgressionScope.Run => runCompletedRules,
-        ProgressionScope.Permanent => permanentCompletedRules,
-        _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown progression scope.")
+        Lifetime.Run => runCompletedRules,
+        Lifetime.Permanent => permanentCompletedRules,
+        _ => throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime, "Unknown lifetime.")
     };
 
-    private HashSet<string> Unlocks(ProgressionScope scope) => scope switch
+    private HashSet<string> Unlocks(Lifetime lifetime) => lifetime switch
     {
-        ProgressionScope.Run => runUnlocks,
-        ProgressionScope.Permanent => permanentUnlocks,
-        _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown progression scope.")
+        Lifetime.Run => runUnlocks,
+        Lifetime.Permanent => permanentUnlocks,
+        _ => throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime, "Unknown lifetime.")
     };
 }

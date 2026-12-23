@@ -1,5 +1,5 @@
 using NullByte.Core.Gameplay;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 

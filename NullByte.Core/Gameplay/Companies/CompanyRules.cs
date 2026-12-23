@@ -1,6 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Runtime;
 
 namespace NullByte.Core.Gameplay.Companies;

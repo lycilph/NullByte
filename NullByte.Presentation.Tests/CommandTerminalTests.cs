@@ -3,7 +3,8 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -206,7 +207,7 @@ public sealed class CommandTerminalTests
     public async Task ExecuteAsync_FirstScanWithRuleService_UnlocksConnectAndUpdatesHelp()
     {
         using var runtime = CreateLockedRuntime();
-        using var rules = new ProgressionRuleService(runtime);
+        using var rules = new EventRuleService(runtime);
         var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
         var unlocked = new TaskCompletionSource<UnlockGranted>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.Subscribe(gameEvent =>
@@ -224,7 +225,7 @@ public sealed class CommandTerminalTests
         await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
 
         Assert.Equal(UnlockIds.RemoteConnect, unlockEvent.UnlockId);
-        Assert.Equal(ProgressionScope.Permanent, unlockEvent.Scope);
+        Assert.Equal(Lifetime.Permanent, unlockEvent.Lifetime);
         var help = await terminal.ExecuteAsync("help", TestCancellation);
         Assert.Contains(help, entry => entry.Text.Contains("connect <server>", StringComparison.Ordinal));
         var connect = await terminal.ExecuteAsync("connect n00dles", TestCancellation);

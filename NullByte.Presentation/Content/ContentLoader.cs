@@ -2,7 +2,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Programs;
 using System.Collections.Immutable;
 using System.IO;
@@ -17,7 +17,7 @@ namespace NullByte.Presentation.Content;
 /// </summary>
 public sealed class ContentLoader
 {
-    public const int CurrentFormatVersion = 1;
+    public const int CurrentFormatVersion = 2;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -336,11 +336,11 @@ public sealed class ContentLoader
         return rates.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
     }
 
-    private static ProgressionRequirements MapRequirements(RequirementsDocument requirements, string file)
+    private static Requirements MapRequirements(RequirementsDocument requirements, string file)
     {
         if (requirements.Skills is null)
             throw Invalid(file, "'requirements.skills' is required.");
-        return new ProgressionRequirements(
+        return new Requirements(
             requirements.Skills.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
             requirements.Money,
             requirements.InstalledAugmentations,
@@ -438,10 +438,10 @@ public sealed class ContentLoader
             "unlockPresentation" when effect.UnlockId is null =>
                 new UnlockPresentationEffect(
                     RequireString(effect.FeatureId, file, "hardware[].effects[].featureId")),
-            "grantProgressionUnlock" when effect.FeatureId is null =>
-                new GrantProgressionUnlockEffect(
+            "grantGameplayUnlock" when effect.FeatureId is null =>
+                new GrantGameplayUnlockEffect(
                     RequireString(effect.UnlockId, file, "hardware[].effects[].unlockId")),
-            "unlockPresentation" or "grantProgressionUnlock" =>
+            "unlockPresentation" or "grantGameplayUnlock" =>
                 throw Invalid(file, $"Hardware effect '{effect.Kind}' has an unexpected property."),
             _ => throw Invalid(file, $"Unknown hardware effect kind '{effect.Kind}'.")
         };

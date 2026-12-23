@@ -1,7 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Requirements;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;

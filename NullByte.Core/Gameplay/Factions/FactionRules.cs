@@ -1,5 +1,5 @@
 using NullByte.Core.Content;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 

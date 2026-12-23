@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Gameplay.Progression;
+namespace NullByte.Core.Gameplay.Chronicle;
 
-internal sealed record PermanentProgression(
+internal sealed record PermanentChronicle(
     ImmutableArray<string> CompletedRules,
     ImmutableArray<string> Unlocks,
     long NextEntryId,

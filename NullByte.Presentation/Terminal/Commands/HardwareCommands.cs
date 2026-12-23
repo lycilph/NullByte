@@ -1,6 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Hardware;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -106,7 +106,7 @@ public sealed class HardwareCommands
     }
 
     private bool IsHardwareAvailable() =>
-        game.Current.Progression.Unlocked.Any(id =>
+        game.Current.Unlocks.Unlocked.Any(id =>
             string.Equals(id, UnlockIds.HardwareCommand, StringComparison.Ordinal));
 
     private static string ScopeText(HardwareOwnershipScope scope) => scope switch
@@ -128,7 +128,7 @@ public sealed class HardwareCommands
     private static string EffectText(HardwareEffect effect) => effect switch
     {
         UnlockPresentationEffect presentation => $"Presentation unlock: {presentation.FeatureId}",
-        GrantProgressionUnlockEffect grant => $"Progression unlock: {grant.UnlockId}",
+        GrantGameplayUnlockEffect grant => $"Progression unlock: {grant.UnlockId}",
         _ => effect.ToString() ?? string.Empty
     };
 }

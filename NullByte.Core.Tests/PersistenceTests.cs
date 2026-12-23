@@ -5,7 +5,9 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
@@ -26,7 +28,7 @@ public sealed class PersistenceTests
         ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         ExecuteSuccess(
             engine,
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System);
         ExecuteSuccess(engine, new WriteFileCommand("hello.txt", "hello world"), Actor.Terminal);
         ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
@@ -35,7 +37,7 @@ public sealed class PersistenceTests
         ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                ProgressionRules.FirstSuccessfulHackId,
+                EventRules.FirstSuccessfulHackId,
                 new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
             Actor.System);
         ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
@@ -64,7 +66,7 @@ public sealed class PersistenceTests
             snapshot.Directories,
             directory => directory.Hostname == "n00dles" && directory.Path == "notes");
         Assert.Collection(
-            snapshot.Progression.Entries,
+            snapshot.Chronicle.Entries,
             entry =>
             {
                 Assert.Equal(1, entry.Id);
@@ -72,7 +74,7 @@ public sealed class PersistenceTests
                 Assert.Equal(
                     "You have opened the door to a wider world, you can now <connect> to other servers.",
                     entry.Text);
-                Assert.Equal(ProgressionScope.Permanent, entry.Scope);
+                Assert.Equal(Lifetime.Permanent, entry.Lifetime);
                 Assert.True(entry.Seen);
             },
             entry =>
@@ -80,14 +82,14 @@ public sealed class PersistenceTests
                 Assert.Equal(2, entry.Id);
                 Assert.Equal(GameContent.FirstHackEntryId, entry.DefinitionId);
                 Assert.Equal("First successful breach on n00dles. Something is listening back.", entry.Text);
-                Assert.Equal(ProgressionScope.Permanent, entry.Scope);
+                Assert.Equal(Lifetime.Permanent, entry.Lifetime);
                 Assert.False(entry.Seen);
             });
-        Assert.Equal(3, snapshot.Progression.NextEntryId);
-        Assert.Contains(ProgressionRules.FirstSuccessfulHackId, snapshot.Progression.PermanentCompletedRules);
-        Assert.Empty(snapshot.Progression.RunCompletedRules);
-        Assert.Equal([UnlockIds.RemoteConnect], snapshot.Progression.PermanentUnlocks);
-        Assert.Equal([UnlockIds.RemoteConnect], snapshot.Progression.RunUnlocks);
+        Assert.Equal(3, snapshot.Chronicle.NextEntryId);
+        Assert.Contains(EventRules.FirstSuccessfulHackId, snapshot.Chronicle.PermanentCompletedRules);
+        Assert.Empty(snapshot.Chronicle.RunCompletedRules);
+        Assert.Equal([UnlockIds.RemoteConnect], snapshot.Chronicle.PermanentUnlocks);
+        Assert.Equal([UnlockIds.RemoteConnect], snapshot.Chronicle.RunUnlocks);
 
         var moneyAtCapture = snapshot.Player.Money;
         ExecuteSuccess(engine, new EarnMoneyCommand(100m), Actor.Terminal);
@@ -107,7 +109,7 @@ public sealed class PersistenceTests
         ExecuteSuccess(original, new ConnectCommand("n00dles"), Actor.Terminal);
         ExecuteSuccess(
             original,
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System);
         ExecuteSuccess(original, new MakeDirectoryCommand("notes"), Actor.Terminal);
         ExecuteSuccess(original, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
@@ -115,7 +117,7 @@ public sealed class PersistenceTests
         ExecuteSuccess(
             original,
             new ApplyRuleCommand(
-                ProgressionRules.FirstSuccessfulHackId,
+                EventRules.FirstSuccessfulHackId,
                 new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
             Actor.System);
         ExecuteSuccess(original, new MarkNarrativeSeenCommand(1), Actor.Terminal);
@@ -132,9 +134,9 @@ public sealed class PersistenceTests
             original.Current.Narrative.Entries.ToArray(),
             restored.Current.Narrative.Entries.ToArray());
         Assert.Equal(
-            original.Current.Progression.Unlocked.ToArray(),
-            restored.Current.Progression.Unlocked.ToArray());
-        Assert.Contains(UnlockIds.RemoteConnect, restored.Current.Progression.Unlocked);
+            original.Current.Unlocks.Unlocked.ToArray(),
+            restored.Current.Unlocks.Unlocked.ToArray());
+        Assert.Contains(UnlockIds.RemoteConnect, restored.Current.Unlocks.Unlocked);
         Assert.Empty(restored.Current.Operations.Active);
         Assert.Equal(original.Clock, restored.Clock);
 
@@ -161,8 +163,8 @@ public sealed class PersistenceTests
         Assert.Equal(originalServer.Security, restoredServer.Security);
 
         var restoredSnapshot = restored.ExecuteQuery(new GetSaveSnapshotQuery());
-        Assert.Contains(UnlockIds.RemoteConnect, restoredSnapshot.Progression.PermanentUnlocks);
-        Assert.Contains(UnlockIds.RemoteConnect, restoredSnapshot.Progression.RunUnlocks);
+        Assert.Contains(UnlockIds.RemoteConnect, restoredSnapshot.Chronicle.PermanentUnlocks);
+        Assert.Contains(UnlockIds.RemoteConnect, restoredSnapshot.Chronicle.RunUnlocks);
 
         ExecuteSuccess(restored, new HomeCommand(), Actor.Terminal);
         var reconnected = restored.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
@@ -171,7 +173,7 @@ public sealed class PersistenceTests
         restored.Commit();
 
         var repeatedScanRule = restored.ExecuteCommand(
-            new ApplyRuleCommand(ProgressionRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
             Actor.System);
         Assert.True(repeatedScanRule.IsSuccess);
         Assert.False(repeatedScanRule.Value);
@@ -179,7 +181,7 @@ public sealed class PersistenceTests
 
         var repeatedRule = restored.ExecuteCommand(
             new ApplyRuleCommand(
-                ProgressionRules.FirstSuccessfulHackId,
+                EventRules.FirstSuccessfulHackId,
                 new HackCompleted(2, "n00dles", true, 10m, 3.002, 12.5)),
             Actor.System);
         Assert.True(repeatedRule.IsSuccess);
@@ -236,6 +238,15 @@ public sealed class PersistenceTests
 
         Assert.Throws<NotSupportedException>(() =>
             TestGame.CreateRestoredEngine(snapshot with { Version = 1 }));
+    }
+
+    [Fact]
+    public void GameEngine_FromSnapshot_WithVersionEight_ThrowsNotSupportedException()
+    {
+        var snapshot = CreateStatefulSnapshot();
+
+        Assert.Throws<NotSupportedException>(() =>
+            TestGame.CreateRestoredEngine(snapshot with { Version = 8 }));
     }
 
     [Fact]
@@ -296,33 +307,33 @@ public sealed class PersistenceTests
     }
 
     [Fact]
-    public void GameEngine_FromSnapshot_WithInvalidProgressionNextId_ThrowsArgumentException()
+    public void GameEngine_FromSnapshot_WithInvalidChronicleNextId_ThrowsArgumentException()
     {
         var snapshot = CreateStatefulSnapshot();
         var invalid = snapshot with
         {
-            Progression = snapshot.Progression with { NextEntryId = 1 }
+            Chronicle = snapshot.Chronicle with { NextEntryId = 1 }
         };
 
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(invalid));
     }
 
     [Fact]
-    public void ProgressionState_Restore_PreservesCompletedRulesAndNextEntryId()
+    public void ChronicleState_Restore_PreservesCompletedRulesAndNextEntryId()
     {
-        var source = new ProgressionState();
-        source.Complete(ProgressionScope.Permanent, "rules.source");
-        source.Grant(ProgressionScope.Permanent, "unlocks.permanent");
-        source.Grant(ProgressionScope.Run, "unlocks.run");
-        source.AddEntry(ProgressionScope.Permanent, "entries.source", "Source entry.");
+        var source = new ChronicleState();
+        source.Complete(Lifetime.Permanent, "rules.source");
+        source.Grant(Lifetime.Permanent, "unlocks.permanent");
+        source.Grant(Lifetime.Run, "unlocks.run");
+        source.AddEntry(Lifetime.Permanent, "entries.source", "Source entry.");
         var snapshot = source.Capture();
 
-        var restored = new ProgressionState();
+        var restored = new ChronicleState();
         restored.Restore(snapshot);
-        var next = restored.AddEntry(ProgressionScope.Run, "entries.next", "Next entry.");
+        var next = restored.AddEntry(Lifetime.Run, "entries.next", "Next entry.");
 
-        Assert.True(restored.IsCompleted(ProgressionScope.Permanent, "rules.source"));
-        Assert.False(restored.IsCompleted(ProgressionScope.Run, "rules.source"));
+        Assert.True(restored.IsCompleted(Lifetime.Permanent, "rules.source"));
+        Assert.False(restored.IsCompleted(Lifetime.Run, "rules.source"));
         Assert.True(restored.IsUnlocked("unlocks.permanent"));
         Assert.True(restored.IsUnlocked("unlocks.run"));
         Assert.False(restored.IsUnlocked("unlocks.missing"));
@@ -336,9 +347,9 @@ public sealed class PersistenceTests
         var snapshot = CreateStatefulSnapshot();
 
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
-            snapshot with { Progression = snapshot.Progression with { PermanentUnlocks = default } }));
+            snapshot with { Chronicle = snapshot.Chronicle with { PermanentUnlocks = default } }));
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
-            snapshot with { Progression = snapshot.Progression with { RunUnlocks = default } }));
+            snapshot with { Chronicle = snapshot.Chronicle with { RunUnlocks = default } }));
     }
 
     [Fact]
@@ -347,11 +358,11 @@ public sealed class PersistenceTests
         var snapshot = CreateStatefulSnapshot();
 
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
-            snapshot with { Progression = snapshot.Progression with { PermanentUnlocks = [" "] } }));
+            snapshot with { Chronicle = snapshot.Chronicle with { PermanentUnlocks = [" "] } }));
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
             snapshot with
             {
-                Progression = snapshot.Progression with
+                Chronicle = snapshot.Chronicle with
                 {
                     RunUnlocks = [UnlockIds.RemoteConnect, UnlockIds.RemoteConnect]
                 }
@@ -398,7 +409,7 @@ public sealed class PersistenceTests
         ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                ProgressionRules.FirstSuccessfulHackId,
+                EventRules.FirstSuccessfulHackId,
                 new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
             Actor.System);
         engine.Commit();
@@ -422,7 +433,7 @@ public sealed class PersistenceTests
             Current = new GameView(
                 new PlayerView(money, server, "home", string.Empty, 1, 0d),
                 new OperationsView([]),
-                new ProgressionView([]),
+                new UnlocksView([]),
                 new NarrativeView([]));
         }
 

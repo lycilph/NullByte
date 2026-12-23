@@ -1,5 +1,5 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
@@ -137,7 +137,7 @@ public sealed class NarrativeCommands
     }
 
     private bool IsDialogueAvailable() =>
-        game.Current.Progression.Unlocked.Any(id =>
+        game.Current.Unlocks.Unlocked.Any(id =>
             string.Equals(id, UnlockIds.DialogueCommand, StringComparison.Ordinal));
 
     private IReadOnlyList<TerminalEntry> ListDialogueScenes()

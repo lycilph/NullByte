@@ -6,7 +6,7 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
@@ -32,7 +32,7 @@ public sealed class HardwareTests
                 HardwareOwnershipScope.Run,
                 [],
                 [
-                    new GrantProgressionUnlockEffect("unlocks.run-upgrade"),
+                    new GrantGameplayUnlockEffect("unlocks.run-upgrade"),
                     new UnlockPresentationEffect("presentation.run-upgrade")
                 ]),
             new HardwareDefinition(
@@ -43,7 +43,7 @@ public sealed class HardwareTests
                 HardwareOwnershipScope.Permanent,
                 [],
                 [
-                    new GrantProgressionUnlockEffect("unlocks.permanent-upgrade"),
+                    new GrantGameplayUnlockEffect("unlocks.permanent-upgrade"),
                     new UnlockPresentationEffect("presentation.permanent-upgrade")
                 ]),
             new HardwareDefinition(
@@ -53,7 +53,7 @@ public sealed class HardwareTests
                 300m,
                 HardwareOwnershipScope.Permanent,
                 [PermanentHardwareId],
-                [new GrantProgressionUnlockEffect(UnlockIds.RemoteConnect)])
+                [new GrantGameplayUnlockEffect(UnlockIds.RemoteConnect)])
         ]
     };
 
@@ -155,7 +155,7 @@ public sealed class HardwareTests
         Assert.Equal(
             [PresentationUnlockIds.EnhancedInterface],
             publication.View.Hardware.PresentationUnlockIds);
-        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Progression.Unlocked);
+        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
         var purchased = Assert.Single(publication.Events);
         var hardwarePurchased = Assert.IsType<HardwarePurchased>(purchased);
         Assert.Equal(GameContent.KestrelIxHardwareId, hardwarePurchased.HardwareId);
@@ -271,9 +271,9 @@ public sealed class HardwareTests
                     HardwareOwnershipScope.Run,
                     [],
                     [
-                        new GrantProgressionUnlockEffect("unlocks.first"),
+                        new GrantGameplayUnlockEffect("unlocks.first"),
                         new UnlockPresentationEffect("presentation.multi"),
-                        new GrantProgressionUnlockEffect("unlocks.second")
+                        new GrantGameplayUnlockEffect("unlocks.second")
                     ])
             ]
         };
@@ -297,13 +297,13 @@ public sealed class HardwareTests
             {
                 var granted = Assert.IsType<UnlockGranted>(gameEvent);
                 Assert.Equal("unlocks.first", granted.UnlockId);
-                Assert.Equal(ProgressionScope.Run, granted.Scope);
+                Assert.Equal(Lifetime.Run, granted.Lifetime);
             },
             gameEvent =>
             {
                 var granted = Assert.IsType<UnlockGranted>(gameEvent);
                 Assert.Equal("unlocks.second", granted.UnlockId);
-                Assert.Equal(ProgressionScope.Run, granted.Scope);
+                Assert.Equal(Lifetime.Run, granted.Lifetime);
             });
         Assert.Equal(
             ["presentation.multi"],
@@ -311,7 +311,7 @@ public sealed class HardwareTests
         Assert.Equal(["multi"], publication.View.Hardware.OwnedHardwareIds);
         Assert.Equal(
             ["unlocks.first", UnlockIds.HardwareCommand, "unlocks.second"],
-            publication.View.Progression.Unlocked);
+            publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public sealed class HardwareTests
                     10m,
                     HardwareOwnershipScope.Permanent,
                     [],
-                    [new GrantProgressionUnlockEffect(unlockId)])
+                    [new GrantGameplayUnlockEffect(unlockId)])
             ]
         };
         var setup = TestSetup.Starter with
@@ -350,9 +350,9 @@ public sealed class HardwareTests
             publication.Events,
             gameEvent => Assert.IsType<HardwarePurchased>(gameEvent));
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
-        Assert.Equal([unlockId], snapshot.Progression.PermanentUnlocks);
-        Assert.Equal([unlockId, UnlockIds.HardwareCommand], snapshot.Progression.RunUnlocks);
-        Assert.Equal([unlockId, UnlockIds.HardwareCommand], publication.View.Progression.Unlocked);
+        Assert.Equal([unlockId], snapshot.Chronicle.PermanentUnlocks);
+        Assert.Equal([unlockId, UnlockIds.HardwareCommand], snapshot.Chronicle.RunUnlocks);
+        Assert.Equal([unlockId, UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -386,7 +386,7 @@ public sealed class HardwareTests
             publication.View.Hardware.PresentationUnlockIds);
         Assert.Equal(
             [UnlockIds.HardwareCommand, "unlocks.permanent-upgrade"],
-            publication.View.Progression.Unlocked);
+            publication.View.Unlocks.Unlocked);
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal([PermanentHardwareId], snapshot.Hardware.PermanentOwned);
@@ -405,7 +405,7 @@ public sealed class HardwareTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(8, snapshot.Version);
+        Assert.Equal(9, snapshot.Version);
         Assert.Equal([PermanentHardwareId], snapshot.Hardware.PermanentOwned);
         Assert.Equal([RunHardwareId], snapshot.Hardware.RunOwned);
 
@@ -420,7 +420,7 @@ public sealed class HardwareTests
             publication.View.Hardware.PresentationUnlockIds);
         Assert.Equal(
             [UnlockIds.HardwareCommand, "unlocks.permanent-upgrade", "unlocks.run-upgrade"],
-            publication.View.Progression.Unlocked);
+            publication.View.Unlocks.Unlocked);
         var restoredSnapshot = restored.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(snapshot.Hardware.PermanentOwned.ToArray(), restoredSnapshot.Hardware.PermanentOwned.ToArray());
         Assert.Equal(snapshot.Hardware.RunOwned.ToArray(), restoredSnapshot.Hardware.RunOwned.ToArray());
@@ -512,7 +512,7 @@ public sealed class HardwareTests
         "empty-effects",
         "null-effect",
         "blank-presentation-feature",
-        "blank-progression-unlock",
+        "blank-gameplay-unlock",
         "unsupported-effect",
         "blank-prerequisite",
         "duplicate-prerequisite",
@@ -546,9 +546,9 @@ public sealed class HardwareTests
             {
                 Effects = [new UnlockPresentationEffect(" ")]
             },
-            "blank-progression-unlock" => valid with
+            "blank-gameplay-unlock" => valid with
             {
-                Effects = [new GrantProgressionUnlockEffect(" ")]
+                Effects = [new GrantGameplayUnlockEffect(" ")]
             },
             "unsupported-effect" => valid with { Effects = [new UnsupportedHardwareEffect()] },
             "blank-prerequisite" => valid with { Prerequisites = [" "] },

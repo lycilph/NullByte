@@ -2,6 +2,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
@@ -9,7 +10,6 @@ using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
@@ -38,9 +38,9 @@ internal sealed class GameState
         Augmentations = new AugmentationState();
         Hardware = new HardwareState();
         Programs = new ProgramState();
-        Progression = new ProgressionState();
+        Chronicle = new ChronicleState();
         foreach (var unlockId in setup.InitialUnlocks)
-            Progression.Grant(ProgressionScope.Run, unlockId);
+            Chronicle.Grant(Lifetime.Run, unlockId);
         Random = new DeterministicRandom(setup.RandomSeed);
     }
 
@@ -71,8 +71,8 @@ internal sealed class GameState
         Hardware.Restore(snapshot.Hardware);
         Programs = new ProgramState();
         Programs.Restore(snapshot.Programs);
-        Progression = new ProgressionState();
-        Progression.Restore(snapshot.Progression);
+        Chronicle = new ChronicleState();
+        Chronicle.Restore(snapshot.Chronicle);
         Random = new DeterministicRandom(snapshot.RandomState);
         Speed = snapshot.Clock.Speed;
         IsPaused = snapshot.Clock.IsPaused;
@@ -102,7 +102,7 @@ internal sealed class GameState
 
     public ProgramState Programs { get; }
 
-    public ProgressionState Progression { get; }
+    public ChronicleState Chronicle { get; }
 
     public DeterministicRandom Random { get; }
 
@@ -136,6 +136,6 @@ internal sealed class GameState
         Augmentations = Augmentations.Capture(),
         Hardware = Hardware.Capture(),
         Programs = Programs.Capture(),
-        Progression = Progression.Capture()
+        Chronicle = Chronicle.Capture()
     };
 }

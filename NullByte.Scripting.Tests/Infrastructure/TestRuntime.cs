@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
 using System.Reactive.Concurrency;
 
