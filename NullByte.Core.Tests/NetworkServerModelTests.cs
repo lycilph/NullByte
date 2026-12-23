@@ -5,7 +5,6 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;

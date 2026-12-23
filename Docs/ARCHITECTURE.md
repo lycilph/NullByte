@@ -29,8 +29,8 @@ Other concern terms used when naming files:
 - **Definition**: immutable authored content records and catalogs (`Content/*Definition.cs`, `GameSetup`, `BalanceConfig`). Never mutable state, events or handlers.
 - **State**: mutable per-feature world data with domain operations and save mapping (`*State.cs`). Never events, `IGame` or published views.
 - **Formula**: deterministic numeric derivation from explicit values and modifiers (`*Formulas.cs`). Never state lookup, mutation or read-model construction.
-- **Message**: typed command, query, result and event contracts (`ICommand`, `IQuery`, `GameEvent`). Read models are **views**.
-- **View**: immutable published or query-result shape (`Views/`, `GameView` sections). Never mutation or events.
+- **Message**: typed command, query, result and event contracts (`ICommand`, `IQuery`, `GameEvent`). Feature messages live in one `Gameplay/<Feature>/*Messages.cs` file; read models are **views**.
+- **View**: immutable published or query-result shape. All read models live in `Views/` grouped by feature (`Views/PlayerViews.cs`, `Views/HardwareViews.cs`, ...); published `GameView` sections live beside their feature's query views, while `Views/GameView.cs` holds only the `GameView` envelope. Never mutation or events.
 - **Handler**: loop-thread execution of one message: validate, mutate, emit; or read state for a query.
 - **Simulation**: fixed-step advancement rules and their order.
 - **Projection**: assembly of the immutable `GameView` from state for publication.

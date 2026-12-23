@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Projection;

@@ -1,5 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Views;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Augmentations;

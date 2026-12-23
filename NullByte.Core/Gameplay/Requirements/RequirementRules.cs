@@ -1,7 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Runtime;
-using System.Collections.Immutable;
 using System.Globalization;
 using RequirementsRecord = NullByte.Core.Content.Requirements;
 

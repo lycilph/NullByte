@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Skills;
+using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using System.Collections.Immutable;
 using System.Globalization;

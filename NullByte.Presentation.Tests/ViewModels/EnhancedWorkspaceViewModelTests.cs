@@ -1,6 +1,6 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
