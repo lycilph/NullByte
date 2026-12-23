@@ -1,5 +1,5 @@
-using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Views;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Tests.Infrastructure;

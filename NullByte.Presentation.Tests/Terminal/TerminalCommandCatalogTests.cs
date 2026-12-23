@@ -1,6 +1,6 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.Economy;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Tests.Infrastructure;
 

@@ -1,34 +1,7 @@
-using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Augmentations;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Gameplay.Augmentations;
-
-public enum AugmentationAvailability
-{
-    Available,
-    AlreadyOwned,
-    NeedsFactionMembership,
-    MissingPrerequisites,
-    NeedsReputation,
-    NeedsMoney
-}
-
-public sealed record PurchaseAugmentationCommand(
-    string AugmentationId,
-    string? FactionId = null) : ICommand<AugmentationPurchaseResult>;
-
-public sealed record AugmentationPurchaseResult(
-    string AugmentationId,
-    string FactionId,
-    decimal Price);
-
-public sealed record InstallAugmentationsCommand : ICommand<AugmentationInstallResult>;
-
-public sealed record AugmentationInstallResult(
-    ImmutableArray<string> Installed,
-    int InstallCount);
-
-public sealed record GetAugmentationCatalogQuery : IQuery<AugmentationCatalogView>;
+namespace NullByte.Core.Views;
 
 public sealed record AugmentationCatalogView(
     ImmutableArray<AugmentationOfferView> Offers,
@@ -62,14 +35,3 @@ public sealed record AugmentationEffectView(
     double Multiplier);
 
 public sealed record InstalledAugmentationView(string Id, int Level);
-
-public sealed record AugmentationPurchased(
-    string AugmentationId,
-    string FactionId,
-    decimal Price) : GameEvent;
-
-public sealed record AugmentationInstalled(
-    string AugmentationId,
-    int Level) : GameEvent;
-
-public sealed record PrestigeCompleted(int InstallCount) : GameEvent;

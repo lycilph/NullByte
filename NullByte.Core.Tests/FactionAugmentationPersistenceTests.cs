@@ -8,6 +8,7 @@ using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Views;
 
 namespace NullByte.Core.Tests;
 
