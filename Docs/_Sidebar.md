@@ -6,7 +6,7 @@
 
 ## Architecture
 - [Architecture](ARCHITECTURE)
-- [Gameplay and Progression](GAMEPLAY)
+- [Gameplay and Progression](GAMEPLAY)\n- [Visual Architecture](VISUAL_ARCHITECTURE)
 
 ## Development
 - [Development](DEVELOPMENT)
