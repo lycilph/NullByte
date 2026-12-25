@@ -16,7 +16,7 @@ The complete guides live in `Docs/architecture/` in the repository. Mermaid diag
 - [Gameplay flows](https://github.com/lycilph/NullByte/blob/master/Docs/architecture/gameplay-flows.md)
 - [Cloud server flow](https://github.com/lycilph/NullByte/blob/master/Docs/architecture/cloud-server-flow.md)
 - [Persistence](https://github.com/lycilph/NullByte/blob/master/Docs/architecture/persistence.md)
-- [Cross-check and reconciliation](https://github.com/lycilph/NullByte/blob/master/Docs/architecture/reconciliation.md)
+- [Cross-check and reconciliation](https://github.com/lycilph/NullByte/blob/master/Docs/architecture/reconciliation.md)\n- [Documentation integration](https://github.com/lycilph/NullByte/blob/master/Docs/architecture/integration.md)
 
 The links target `master`, where the guides will be available after the feature branch is reviewed and merged. During branch review, use the matching `feature/visual-architecture-documentation` paths instead.
 
