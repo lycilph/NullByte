@@ -13,7 +13,7 @@ Milestones are completed in order unless a dependency or review identifies a rea
 
 | ID | Milestone | Scope and deliverable | Status |
 |---|---|---|---|
-| M1 | Codebase inventory | Inventory projects, folders, major classes, services, entry points and existing architecture documentation. | In progress |
+| M1 | Codebase inventory | Inventory projects, folders, major classes, services, entry points and existing architecture documentation. | Complete |
 | M2 | Architecture overview | High-level component map and dependency diagrams. | Not started |
 | M3 | Component breakdown | Component responsibilities, public boundaries, interactions and important internal collaborators. | Not started |
 | M4 | State ownership | Identify authoritative mutable state, immutable views, snapshots and state transition boundaries. | Not started |
