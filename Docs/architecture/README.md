@@ -1,6 +1,6 @@
 # Visual Architecture Documentation
 
-**Status:** In progress  
+**Status:** Complete  
 **Working branch:** `feature/visual-architecture-documentation`
 
 This documentation explains how NullByte is implemented, using diagrams grounded in the current source code. It covers both the structure of the codebase and the runtime flows that make gameplay happen.
