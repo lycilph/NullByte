@@ -28,7 +28,7 @@ jobs:
           # Docs/ is authoritative; wiki/ is generated during this workflow.
           sources=(
             "README.md|Home.md"
-            "Docs/ARCHITECTURE.md|ARCHITECTURE.md"
+            "Docs/ARCHITECTURE.md|ARCHITECTURE.md"\n            "Docs/architecture/WIKI.md|VISUAL_ARCHITECTURE.md"
             "Docs/GAMEPLAY.md|GAMEPLAY.md"
             "Docs/DEVELOPMENT.md|DEVELOPMENT.md"
             "Docs/DESIGN.md|DESIGN.md"
