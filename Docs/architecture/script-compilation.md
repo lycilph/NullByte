@@ -1,6 +1,6 @@
 # M6 — Script compilation
 
-**Status:** Draft for review  
+**Status:** Complete  
 **Branch:** `feature/visual-architecture-documentation`
 
 This milestone documents the compilation half of the script pipeline. It starts when a terminal `run <path>` command resolves and reads a virtual file, and ends with either mapped compiler diagnostics or an in-memory managed assembly. Script execution, assembly loading, Script API calls and operation waits are covered by M7.
