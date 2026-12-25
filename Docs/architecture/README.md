@@ -26,6 +26,8 @@ Milestones are completed in order unless a dependency or review identifies a rea
 | M11 | Cross-check and reconciliation | Validate diagrams against source and tests; resolve inaccuracies and explicitly record any implementation/documentation mismatches. | Not started |
 | M12 | Documentation integration | Finalize navigation and integrate the material with the repository's generated documentation/wiki workflow. | Not started |
 
+M2 draft: [Architecture overview](overview.md).
+
 ## Visual conventions
 
 Use these conventions consistently across diagrams. Color is supplementary: every node must also have a clear label or shape so that meaning survives grayscale rendering and color-vision differences.
