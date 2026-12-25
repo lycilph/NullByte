@@ -1,6 +1,6 @@
 # M5 — Main game loop
 
-**Status:** Draft for review  
+**Status:** Complete  
 **Branch:** `feature/visual-architecture-documentation`
 
 This milestone traces the live runtime loop from queued work or a due simulation step through state mutation, publication and completion. It is based on `GameRuntime`, `GameEngine` and the runtime tests.
