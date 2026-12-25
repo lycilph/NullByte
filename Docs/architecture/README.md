@@ -17,8 +17,8 @@ Milestones are completed in order unless a dependency or review identifies a rea
 | M2 | Architecture overview | High-level component map and dependency diagrams. | Complete |
 | M3 | Component breakdown | Component responsibilities, public boundaries, interactions and important internal collaborators. | Complete |
 | M4 | State ownership | Identify authoritative mutable state, immutable views, snapshots and state transition boundaries. | Complete |
-| M5 | Main game loop | Explain the owner thread, wait/wake behavior, clock, fixed-step simulation, command/query mailbox, batching, commit and publication lifecycle. | Draft for review |
-| M6 | Script compilation | Trace script source from virtual file loading through parsing, source generation, Roslyn compilation, diagnostics and assembly output. | Not started |
+| M5 | Main game loop | Explain the owner thread, wait/wake behavior, clock, fixed-step simulation, command/query mailbox, batching, commit and publication lifecycle. | Complete |
+| M6 | Script compilation | Trace script source from virtual file loading through parsing, source generation, Roslyn compilation, diagnostics and assembly output. | Draft for review |
 | M7 | Script execution | Trace script hosting, load context, Script API adapter, actor identity, game commands/queries, asynchronous operations, cancellation and terminal notifications. | Not started |
 | M8 | Gameplay flows | Document major player actions, including discovery, connections, hacking, programs, purchasing, activities and advancement. | Not started |
 | M9 | Cloud server flow | Document cloud-server creation/configuration, discovery, connections, gameplay behavior and lifecycle once implemented. | Not started |
@@ -30,6 +30,7 @@ Milestones are completed in order unless a dependency or review identifies a rea
 - [M3 — Component breakdown](components.md)
 - [M4 — State ownership](state-ownership.md)
 - [M5 — Main game loop](game-loop.md)
+- [M6 — Script compilation](script-compilation.md)
 
 ## Visual conventions
 
