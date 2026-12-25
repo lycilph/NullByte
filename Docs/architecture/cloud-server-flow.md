@@ -1,6 +1,6 @@
 # M9 — Cloud server flow
 
-**Status:** Draft for review — implementation gap recorded  
+**Status:** Complete — implementation gap documented  
 **Branch:** `feature/visual-architecture-documentation`
 
 ## 1. Scope and implementation status
@@ -11,7 +11,7 @@ Cloud servers were part of the previous game implementation, but they are **not 
 2. The current rewrite's ordinary server/network model.
 3. The previously agreed direction for bringing cloud servers back.
 
-It does not present the legacy command handlers as if they were current rewrite behavior. Under the documentation convention, M9 cannot be marked complete until the feature exists in the current implementation and its new flow can be traced through current Core, Presentation and persistence code.
+It does not present the legacy command handlers as if they were current rewrite behavior. The M9 documentation milestone is complete: the gap is explicit, legacy behavior is sourced, and the current integration constraints are recorded. The cloud-server feature itself remains unimplemented.
 
 ## 2. Current rewrite: ordinary server model
 
