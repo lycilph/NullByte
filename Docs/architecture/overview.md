@@ -15,7 +15,6 @@ flowchart TB
         UI["Views and ViewModels"]
         Terminal["Terminal and command adapters"]
         Composition["App composition root"]
-        UI --- Terminal
         Composition --> UI
         Composition --> Terminal
     end
@@ -51,6 +50,17 @@ flowchart TB
     Presentation --> Scripting
     Scripting --> Core
     Scripting --> ScriptApi
+
+    classDef presentation fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef gameplay fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef orchestration fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef support fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+    class UI,Terminal,Composition presentation
+    class Host orchestration
+    class Compiler,Loader,Adapter orchestration
+    class Contract support
+    class Contracts,Runtime,Gameplay,Views gameplay
+    class Persistence support
 ```
 
 ### Project responsibilities
@@ -103,9 +113,20 @@ flowchart TB
     Terminal -->|commands and queries| Session
     Rules -.->|subscribes to events; may submit rule commands| Session
     Scripts -->|IGame calls via adapter| Session
-    Save -->|snapshot query / runtime factory| Session
+    Terminal -->|save/load commands| Save
     Interface -->|session and UI coordination| Session
     Session -.->|Current, Views, Events| Shell
+
+    classDef presentation fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef gameplay fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef orchestration fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef support fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+    class App,Shell,Terminal presentation
+    class Rules,Save,Interface support
+    class Scripts orchestration
+    class Session,Runtime orchestration
+    class Engine,State gameplay
+    class Published support
 ```
 
 ### Reading the runtime view
