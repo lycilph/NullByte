@@ -14,8 +14,8 @@ Milestones are completed in order unless a dependency or review identifies a rea
 | ID | Milestone | Scope and deliverable | Status |
 |---|---|---|---|
 | M1 | Codebase inventory | Inventory projects, folders, major classes, services, entry points and existing architecture documentation. | Complete |
-| M2 | Architecture overview | High-level component map and dependency diagrams. | Draft for review |
-| M3 | Component breakdown | Component responsibilities, public boundaries, interactions and important internal collaborators. | Not started |
+| M2 | Architecture overview | High-level component map and dependency diagrams. | Complete |
+| M3 | Component breakdown | Component responsibilities, public boundaries, interactions and important internal collaborators. | Draft for review |
 | M4 | State ownership | Identify authoritative mutable state, immutable views, snapshots and state transition boundaries. | Not started |
 | M5 | Main game loop | Explain the owner thread, wait/wake behavior, clock, fixed-step simulation, command/query mailbox, batching, commit and publication lifecycle. | Not started |
 | M6 | Script compilation | Trace script source from virtual file loading through parsing, source generation, Roslyn compilation, diagnostics and assembly output. | Not started |
@@ -26,7 +26,8 @@ Milestones are completed in order unless a dependency or review identifies a rea
 | M11 | Cross-check and reconciliation | Validate diagrams against source and tests; resolve inaccuracies and explicitly record any implementation/documentation mismatches. | Not started |
 | M12 | Documentation integration | Finalize navigation and integrate the material with the repository's generated documentation/wiki workflow. | Not started |
 
-M2 draft: [Architecture overview](overview.md).
+- [M2 — Architecture overview](overview.md)
+- [M3 — Component breakdown](components.md)
 
 ## Visual conventions
 
