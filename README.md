@@ -26,7 +26,7 @@ The agreed target design is in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`; living 
 
 | File | Purpose |
 |---|---|
-| `Docs/ARCHITECTURE.md` | Project boundaries, runtime contracts, loop, views, events and planned model |
+| `Docs/ARCHITECTURE.md` | Project boundaries, runtime contracts, loop, views, events and planned model |\n| `Docs/architecture/README.md` | Visual architecture index, milestone tracker and Mermaid conventions |
 | `Docs/GAMEPLAY.md` | Progression, narrative, rules and content model |
 | `Docs/DEVELOPMENT.md` | Build/test/format commands, conventions and workflow |
 | `Docs/DESIGN.md` | Game feel, narrative tone and content principles |
