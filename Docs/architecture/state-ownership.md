@@ -1,6 +1,6 @@
 # M4 — State ownership
 
-**Status:** Draft for review  
+**Status:** Complete  
 **Branch:** `feature/visual-architecture-documentation`
 
 This milestone distinguishes the authoritative mutable game state from its read-only projections, committed event notifications, and durable save representation. The key rule is that gameplay state is owned by `GameEngine` through its `GameState` aggregate and is accessed on the game-owner thread.
