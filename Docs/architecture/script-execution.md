@@ -1,6 +1,6 @@
 # M7 — Script execution
 
-**Status:** Draft for review  
+**Status:** Complete  
 **Branch:** `feature/visual-architecture-documentation`
 
 This milestone follows a successfully compiled script through assembly loading, invocation, calls through the public Script API, timed-operation coordination, cancellation and terminal reporting. Source resolution and Roslyn compilation are covered in [M6 — Script compilation](script-compilation.md).
