@@ -31,6 +31,7 @@ Milestones are completed in order unless a dependency or review identifies a rea
 - [M4 — State ownership](state-ownership.md)
 - [M5 — Main game loop](game-loop.md)
 - [M6 — Script compilation](script-compilation.md)
+- [M7 — Script execution](script-execution.md)
 
 ## Visual conventions
 
