@@ -2,7 +2,7 @@
 
 **Status:** The rewrite is in progress. Sections marked **implemented** describe code in the tree; sections marked **planned** are agreed targets from `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`. Implemented slices include the playable network/filesystem/hacking/clock slice, scripting validation, JSON content loading/validation, narrative and unlock progression, generalized skills and activities (courses, company careers, crimes), factions/augmentations/prestige, hardware upgrades with the Enhanced interface, the network server model with ports/root/backdoor state, generalized timed operations and port-opening programs, and narrative completion with file-derived discoveries, queued dialogue scenes, unlock metadata/journal guide content and content-driven command gating.
 
-## Project layout
+## Visual architecture guides\n\nFor implementation-backed component maps and flow diagrams, see the [Visual Architecture guide](architecture/README.md). It covers project boundaries, state ownership, the main game loop, script compilation and execution, gameplay flows, cloud-server compatibility, persistence and the final source cross-check. The detailed guides are maintained as Markdown/Mermaid in `Docs/architecture/`; the generated wiki links back to those canonical files.\n\n## Project layout
 
 | Project | Target | Responsibility | Dependencies |
 |---|---|---|---|
