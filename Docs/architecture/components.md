@@ -1,6 +1,6 @@
 # M3 — Component breakdown
 
-**Status:** Draft for review  
+**Status:** Complete  
 **Branch:** `feature/visual-architecture-documentation`
 
 This milestone decomposes the project-level architecture into the main implementation components, their responsibilities, and the boundaries between them. It describes the code as it exists; it does not imply that every folder or feature area is an independently composed service.
