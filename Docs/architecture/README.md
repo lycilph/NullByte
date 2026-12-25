@@ -20,8 +20,8 @@ Milestones are completed in order unless a dependency or review identifies a rea
 | M5 | Main game loop | Explain the owner thread, wait/wake behavior, clock, fixed-step simulation, command/query mailbox, batching, commit and publication lifecycle. | Complete |
 | M6 | Script compilation | Trace script source from virtual file loading through parsing, source generation, Roslyn compilation, diagnostics and assembly output. | Complete |
 | M7 | Script execution | Trace script hosting, load context, Script API adapter, actor identity, game commands/queries, asynchronous operations, cancellation and terminal notifications. | Complete |
-| M8 | Gameplay flows | Document major player actions, including discovery, connections, hacking, programs, purchasing, activities and advancement. | Draft for review |
-| M9 | Cloud server flow | Document cloud-server creation/configuration, discovery, connections, gameplay behavior and lifecycle once implemented. | Not started |
+| M8 | Gameplay flows | Document major player actions, including discovery, connections, hacking, programs, purchasing, activities and advancement. | Complete |
+| M9 | Cloud server flow | Document cloud-server behavior, legacy compatibility, current implementation gap and integration requirements. | Draft for review — implementation gap |
 | M10 | Persistence | Explain snapshot capture, validation, serialization, restoration, runtime replacement and interactions with active scripts/operations. | Not started |
 | M11 | Cross-check and reconciliation | Validate diagrams against source and tests; resolve inaccuracies and explicitly record any implementation/documentation mismatches. | Not started |
 | M12 | Documentation integration | Finalize navigation and integrate the material with the repository's generated documentation/wiki workflow. | Not started |
@@ -33,6 +33,7 @@ Milestones are completed in order unless a dependency or review identifies a rea
 - [M6 — Script compilation](script-compilation.md)
 - [M7 — Script execution](script-execution.md)
 - [M8 — Gameplay flows](gameplay-flows.md)
+- [M9 — Cloud server flow](cloud-server-flow.md)
 
 ## Visual conventions
 
