@@ -21,19 +21,19 @@ Milestones are completed in order unless a dependency or review identifies a rea
 | M6 | Script compilation | Trace script source from virtual file loading through parsing, source generation, Roslyn compilation, diagnostics and assembly output. | Complete |
 | M7 | Script execution | Trace script hosting, load context, Script API adapter, actor identity, game commands/queries, asynchronous operations, cancellation and terminal notifications. | Complete |
 | M8 | Gameplay flows | Document major player actions, including discovery, connections, hacking, programs, purchasing, activities and advancement. | Complete |
-| M9 | Cloud server flow | Document cloud-server behavior, legacy compatibility, current implementation gap and integration requirements. | Draft for review — implementation gap |
-| M10 | Persistence | Explain snapshot capture, validation, serialization, restoration, runtime replacement and interactions with active scripts/operations. | Not started |
-| M11 | Cross-check and reconciliation | Validate diagrams against source and tests; resolve inaccuracies and explicitly record any implementation/documentation mismatches. | Not started |
-| M12 | Documentation integration | Finalize navigation and integrate the material with the repository's generated documentation/wiki workflow. | Not started |
+| M9 | Cloud server flow | Document cloud-server behavior, legacy compatibility, current implementation gap and integration requirements. | Complete — implementation gap documented |
+| M10 | Persistence | Explain snapshot capture, validation, serialization, restoration, runtime replacement and interactions with active scripts/operations. | Complete |
+| M11 | Cross-check and reconciliation | Validate diagrams against source and tests; resolve inaccuracies and explicitly record any implementation/documentation mismatches. | Complete |
+| M12 | Documentation integration | Finalize navigation and integrate the material with the repository's generated documentation/wiki workflow. | Complete |
 
-- [M2 — Architecture overview](overview.md)
+- [M1 — Codebase inventory](inventory.md)\n- [M2 — Architecture overview](overview.md)
 - [M3 — Component breakdown](components.md)
 - [M4 — State ownership](state-ownership.md)
 - [M5 — Main game loop](game-loop.md)
 - [M6 — Script compilation](script-compilation.md)
 - [M7 — Script execution](script-execution.md)
 - [M8 — Gameplay flows](gameplay-flows.md)
-- [M9 — Cloud server flow](cloud-server-flow.md)
+- [M9 — Cloud server flow](cloud-server-flow.md)\n- [M10 — Persistence](persistence.md)\n- [M11 — Cross-check and reconciliation](reconciliation.md)\n- [M12 — Documentation integration](integration.md)
 
 ## Visual conventions
 
