@@ -8,6 +8,7 @@ using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
@@ -22,9 +23,14 @@ public partial class App : Application
     private MainWindowViewModel? viewModel;
     private InterfaceSelectionService? interfaceSelection;
     private ISettingsService? settings;
+    private AutosaveSettingsService? autosaveSettings;
+    private AutosaveService? autosave;
     private string? initialInterfacePreference;
     private UIDispatcher? uiDispatcher;
+    private Task? startupTask;
     private bool gameStarted;
+    private bool shutdownStarted;
+    private bool shutdownCompleted;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -33,10 +39,12 @@ public partial class App : Application
         settings = new SettingsService();
         initialInterfacePreference = settings.Load().Interface;
         uiDispatcher = new UIDispatcher(Dispatcher);
+        autosaveSettings = new AutosaveSettingsService(settings, uiDispatcher);
         var startup = new StartupViewModel();
         viewModel = new MainWindowViewModel(startup, uiDispatcher);
         startup.RevealRequested += OnStartupRevealRequested;
         var window = new ShellWindow { DataContext = viewModel };
+        window.Closing += OnMainWindowClosing;
         MainWindow = window;
         window.Show();
     }
@@ -44,6 +52,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         viewModel?.Dispose();
+        autosave?.Dispose();
+        autosaveSettings?.Dispose();
         interfaceSelection?.Dispose();
         terminal?.Dispose();
         rules?.Dispose();
@@ -51,16 +61,19 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private void OnStartupRevealRequested(object? sender, EventArgs e)
+    private async void OnStartupRevealRequested(object? sender, EventArgs e)
     {
         if (gameStarted)
             return;
 
         gameStarted = true;
+        startupTask = InitializeGameAsync();
+        await startupTask;
+    }
+
+    private async Task InitializeGameAsync()
+    {
         var setup = new ContentLoader().LoadDefault();
-        session = new GameSession(new GameRuntime(setup));
-        rules = new EventRuleService(session);
-        var scripts = new ScriptHost(session);
         var saveDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "NullByte",
@@ -68,17 +81,105 @@ public partial class App : Application
         var saves = new SaveGameService(
             saveDirectory,
             snapshot => new GameRuntime(setup, GameLoopOptions.Default, snapshot));
+        var loadedSettings = settings ?? new SettingsService();
+        var loadedAutosaveSettings = autosaveSettings ??
+            new AutosaveSettingsService(loadedSettings, uiDispatcher ?? new UIDispatcher(Dispatcher));
+        autosaveSettings = loadedAutosaveSettings;
+        var restore = await AutosaveService.RestoreAsync(
+            saves,
+            () => new GameRuntime(setup),
+            loadedAutosaveSettings.SaveOnCloseAndLoadOnStart);
+        if (shutdownStarted)
+        {
+            if (restore.Game is IDisposable disposable)
+                disposable.Dispose();
+            return;
+        }
+
+        session = new GameSession(restore.Game);
+        rules = new EventRuleService(session);
+        var scripts = new ScriptHost(session);
         interfaceSelection = new InterfaceSelectionService(
             session,
-            settings ?? new SettingsService(),
+            loadedSettings,
             uiDispatcher ?? new UIDispatcher(Dispatcher),
             initialInterfacePreference);
+        autosave = new AutosaveService(
+            saves,
+            loadedAutosaveSettings,
+            session,
+            automaticWritesBlocked: restore.AutomaticWritesBlocked);
         terminal = new CommandTerminal(
             session,
             scripts,
             saves,
-            () => Dispatcher.BeginInvoke(new Action(Shutdown)),
+            () => Dispatcher.BeginInvoke(new Action(() => MainWindow?.Close())),
             interfaceSelection);
-        viewModel?.AttachGame(session, terminal, terminal.Catalog, saves, interfaceSelection);
+        var startupNotice = restore.Error is null
+            ? null
+            : $"Autosave could not be loaded: {restore.Error.Message} " +
+              "A new game was started and automatic saves are disabled for this run.";
+        viewModel?.AttachGame(
+            session,
+            terminal,
+            terminal.Catalog,
+            saves,
+            interfaceSelection,
+            loadedAutosaveSettings,
+            startupNotice);
+        autosave.Start();
+    }
+
+    private void OnMainWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (shutdownCompleted)
+            return;
+
+        e.Cancel = true;
+        if (shutdownStarted)
+            return;
+
+        shutdownStarted = true;
+        _ = CompleteShutdownAsync();
+    }
+
+    private async Task CompleteShutdownAsync()
+    {
+        string? error = null;
+        try
+        {
+            if (startupTask is not null)
+            {
+                try
+                {
+                    await startupTask;
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            if (autosave is not null)
+                error = await autosave.ShutdownAsync();
+        }
+        catch (Exception exception)
+        {
+            error = exception.Message;
+        }
+        finally
+        {
+            if (error is not null)
+            {
+                MessageBox.Show(
+                    "The game could not be saved while closing. " +
+                    $"Your most recent autosave may be older than your current progress.\n\n{error}",
+                    "Autosave failed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+
+            shutdownCompleted = true;
+            _ = Dispatcher.BeginInvoke(new Action(() => MainWindow?.Close()));
+        }
     }
 }

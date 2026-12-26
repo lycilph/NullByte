@@ -112,6 +112,59 @@ public sealed class EnhancedSettingsViewModelTests
         Assert.True(viewModel.SelectClassicCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task AutosaveToggles_PersistCombinedPreferenceWithoutChangingInterfacePreference()
+    {
+        using var directory = new TemporaryDirectory();
+        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
+        settings.Save(new PresentationSettings { Interface = InterfaceKinds.Enhanced });
+        using var autosaveSettings = new AutosaveSettingsService(settings, new ImmediateDispatcher());
+        var selection = new StubInterfaceSelection();
+        using var viewModel = new EnhancedSettingsViewModel(selection, autosaveSettings);
+
+        Assert.True(viewModel.AutosaveEnabled);
+        Assert.True(viewModel.SaveOnCloseAndLoadOnStart);
+        Assert.True(viewModel.CanEditAutosave);
+        Assert.True(viewModel.ToggleAutosaveCommand.CanExecute(null));
+        Assert.True(viewModel.ToggleSaveOnCloseAndLoadOnStartCommand.CanExecute(null));
+
+        await viewModel.ToggleAutosaveCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.AutosaveEnabled);
+        Assert.True(viewModel.SaveOnCloseAndLoadOnStart);
+        var afterAutosave = settings.Load();
+        Assert.Equal(InterfaceKinds.Enhanced, afterAutosave.Interface);
+        Assert.False(afterAutosave.AutosaveEnabled);
+        Assert.True(afterAutosave.SaveOnCloseAndLoadOnStart);
+
+        await viewModel.ToggleSaveOnCloseAndLoadOnStartCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.AutosaveEnabled);
+        Assert.False(viewModel.SaveOnCloseAndLoadOnStart);
+        var afterCombined = settings.Load();
+        Assert.Equal(InterfaceKinds.Enhanced, afterCombined.Interface);
+        Assert.False(afterCombined.AutosaveEnabled);
+        Assert.False(afterCombined.SaveOnCloseAndLoadOnStart);
+    }
+
+    [Fact]
+    public async Task AutosaveToggle_WhenRejected_ShowsStatusAndKeepsValue()
+    {
+        var autosave = new StubAutosaveSettings
+        {
+            AutosaveHandler = _ => Task.FromResult(AutosaveSettingsResult.Rejected("Unable to save autosave settings."))
+        };
+        using var viewModel = new EnhancedSettingsViewModel(new StubInterfaceSelection(), autosave);
+
+        await viewModel.ToggleAutosaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("Unable to save autosave settings.", viewModel.Status);
+        Assert.True(viewModel.AutosaveEnabled);
+        Assert.False(viewModel.IsBusy);
+        Assert.True(viewModel.ToggleAutosaveCommand.CanExecute(null));
+        Assert.Equal([false], autosave.AutosaveRequests);
+    }
+
     private sealed class StubInterfaceSelection : IInterfaceSelection
     {
         public InterfaceKind EffectiveInterface { get; set; } = InterfaceKind.Classic;
@@ -142,5 +195,32 @@ public sealed class EnhancedSettingsViewModelTests
         }
 
         public void RaiseChanged() => Changed?.Invoke();
+    }
+
+    private sealed class StubAutosaveSettings : IAutosaveSettings
+    {
+        public bool AutosaveEnabled { get; set; } = true;
+
+        public bool SaveOnCloseAndLoadOnStart { get; set; } = true;
+
+        public event Action? Changed;
+
+        public List<bool> AutosaveRequests { get; } = [];
+
+        public Func<bool, Task<AutosaveSettingsResult>> AutosaveHandler { get; set; } =
+            _ => Task.FromResult(AutosaveSettingsResult.Success());
+
+        public Task<AutosaveSettingsResult> SetAutosaveEnabledAsync(bool enabled)
+        {
+            AutosaveRequests.Add(enabled);
+            return AutosaveHandler(enabled);
+        }
+
+        public Task<AutosaveSettingsResult> SetSaveOnCloseAndLoadOnStartAsync(bool enabled)
+        {
+            SaveOnCloseAndLoadOnStart = enabled;
+            Changed?.Invoke();
+            return Task.FromResult(AutosaveSettingsResult.Success());
+        }
     }
 }

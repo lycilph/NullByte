@@ -25,6 +25,9 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider SaveSlots { get; } =
         new SaveSlotCompletionProvider();
 
+    public ITerminalCompletionProvider ManualSaveSlots { get; } =
+        new SaveSlotCompletionProvider(includeAutosave: false);
+
     public ITerminalCompletionProvider StudyCourses { get; } =
         new StudyCourseCompletionProvider();
 

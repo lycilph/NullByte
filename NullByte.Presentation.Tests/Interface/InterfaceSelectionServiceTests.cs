@@ -289,6 +289,13 @@ public sealed class InterfaceSelectionServiceTests
 
         public PresentationSettings Load() => new();
 
+        public PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update)
+        {
+            var updated = update(Load());
+            Save(updated);
+            return updated;
+        }
+
         public void Save(PresentationSettings settings)
         {
             var call = Interlocked.Increment(ref saveCalls);

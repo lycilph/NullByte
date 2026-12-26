@@ -139,6 +139,7 @@ public sealed class TerminalCompletionTests
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-2.json"), "{}", TestCancellation);
         await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-1.json"), "{}", TestCancellation);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "autosave.json"), "{}", TestCancellation);
         await File.WriteAllTextAsync(Path.Combine(directory.Path, "bad!.json"), "{}", TestCancellation);
         await File.WriteAllTextAsync(Path.Combine(directory.Path, ".slot-1.guid.tmp"), "{}", TestCancellation);
         var saves = new SaveGameService(
@@ -147,7 +148,7 @@ public sealed class TerminalCompletionTests
         using var host = TerminalTestHost.Create(connectUnlocked: true, useSession: true, saves: saves);
 
         Assert.Equal(["slot-1", "slot-2"], await CandidatesAsync(host, "save"));
-        Assert.Equal(["slot-1", "slot-2"], await CandidatesAsync(host, "load"));
+        Assert.Equal(["autosave", "slot-1", "slot-2"], await CandidatesAsync(host, "load"));
     }
 
     [Fact]

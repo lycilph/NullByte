@@ -140,6 +140,13 @@ public sealed class TerminalPersistenceTests
 
         var invalidLoad = await terminal.ExecuteAsync("load bad!", TestCancellation);
         Assert.Contains(invalidLoad, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("Invalid save slot", StringComparison.Ordinal));
+
+        var reservedSave = await terminal.ExecuteAsync("save autosave", TestCancellation);
+        Assert.Contains(
+            reservedSave,
+            entry => entry.Kind == TerminalEntryKind.Error &&
+                entry.Text == "Save slot 'autosave' is reserved for automatic saves.");
+        Assert.False(File.Exists(Path.Combine(directory.Path, "autosave.json")));
     }
 
     [Fact]

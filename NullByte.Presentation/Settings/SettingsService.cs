@@ -17,6 +17,7 @@ public sealed class SettingsService : ISettingsService
     };
 
     private readonly string filePath;
+    private readonly Lock gate = new();
 
     public SettingsService()
         : this(DefaultFilePath)
@@ -36,6 +37,33 @@ public sealed class SettingsService : ISettingsService
 
     public PresentationSettings Load()
     {
+        lock (gate)
+            return LoadCore();
+    }
+
+    public void Save(PresentationSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        lock (gate)
+            WriteCore(Normalize(settings));
+    }
+
+    public PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        lock (gate)
+        {
+            var updated = update(LoadCore());
+            var normalized = Normalize(updated);
+            WriteCore(normalized);
+            return normalized;
+        }
+    }
+
+    private PresentationSettings LoadCore()
+    {
         if (!File.Exists(filePath))
             return new PresentationSettings();
 
@@ -46,10 +74,7 @@ public sealed class SettingsService : ISettingsService
                 JsonOptions);
             if (settings is null)
                 return new PresentationSettings();
-            return new PresentationSettings
-            {
-                Interface = InterfaceKinds.ToPreference(InterfaceKinds.ParseOrDefault(settings.Interface))
-            };
+            return Normalize(settings);
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -57,22 +82,16 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
-    public void Save(PresentationSettings settings)
+    private void WriteCore(PresentationSettings settings)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-
         var directory = Path.GetDirectoryName(filePath);
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
         var temporaryPath = $"{filePath}.{Guid.NewGuid():N}.tmp";
-        var normalized = new PresentationSettings
-        {
-            Interface = InterfaceKinds.ToPreference(InterfaceKinds.ParseOrDefault(settings.Interface))
-        };
         try
         {
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(normalized, JsonOptions));
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(settings, JsonOptions));
             File.Move(temporaryPath, filePath, overwrite: true);
         }
         finally
@@ -81,4 +100,11 @@ public sealed class SettingsService : ISettingsService
                 File.Delete(temporaryPath);
         }
     }
+
+    private static PresentationSettings Normalize(PresentationSettings settings) => new()
+    {
+        Interface = InterfaceKinds.ToPreference(InterfaceKinds.ParseOrDefault(settings.Interface)),
+        AutosaveEnabled = settings.AutosaveEnabled,
+        SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart
+    };
 }

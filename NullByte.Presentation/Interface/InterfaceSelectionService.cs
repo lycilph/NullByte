@@ -271,10 +271,7 @@ public sealed class InterfaceSelectionService : IInterfaceSelection, IDisposable
     {
         try
         {
-            settings.Save(new PresentationSettings
-            {
-                Interface = InterfaceKinds.ToPreference(kind)
-            });
+            settings.Update(current => current with { Interface = InterfaceKinds.ToPreference(kind) });
             completion.TrySetResult(null);
         }
         catch (Exception exception)

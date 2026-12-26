@@ -68,24 +68,53 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-
-                    <TextBlock Text="{Binding Status}"
-                               Foreground="{DynamicResource DangerBrush}"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               Margin="0,12,0,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Status}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
                 </StackPanel>
             </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="Autosave &amp; startup"
+                               Style="{StaticResource HeadingTextStyle}"
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="Autosave writes to the reserved autosave slot. The combined close/start option saves the autosave when closing and restores it on the next launch."
+                               Style="{StaticResource SecondaryTextStyle}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,16" />
+
+                    <CheckBox Content="Autosave every 5 minutes"
+                              IsChecked="{Binding AutosaveEnabled, Mode=OneWay}"
+                              IsEnabled="{Binding CanEditAutosave}"
+                              Command="{Binding ToggleAutosaveCommand}"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              FontFamily="Consolas"
+                              FontSize="13"
+                              Margin="0,0,0,10" />
+
+                    <CheckBox Content="Save on close and load on start"
+                              IsChecked="{Binding SaveOnCloseAndLoadOnStart, Mode=OneWay}"
+                              IsEnabled="{Binding CanEditAutosave}"
+                              Command="{Binding ToggleSaveOnCloseAndLoadOnStartCommand}"
+                              Foreground="{DynamicResource PrimaryTextBrush}"
+                              FontFamily="Consolas"
+                              FontSize="13" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding Status}"
+                       Foreground="{DynamicResource DangerBrush}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Margin="0,12,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

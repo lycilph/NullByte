@@ -9,14 +9,18 @@ namespace NullByte.Presentation.Persistence;
 /// <summary>
 /// Presentation adapter for versioned JSON save files. Serialization and file I/O happen
 /// off the game loop; loading returns a validated replacement game without swapping it.
+/// Save/load operations are serialized so automatic and manual writes cannot interleave
+/// with a load-and-replace transaction.
 /// </summary>
 public sealed class SaveGameService : ISaveGameService
 {
     public const string DefaultSlot = "default";
+    public const string AutosaveSlot = "autosave";
     public const int MaxSlotLength = 32;
 
     private readonly string saveDirectory;
     private readonly Func<GameSnapshot, IGame> createGame;
+    private readonly SemaphoreSlim operationGate = new(1, 1);
     private readonly JsonSerializerOptions jsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
@@ -42,34 +46,45 @@ public sealed class SaveGameService : ISaveGameService
         slot.All(character =>
             char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
+    public static bool IsReservedSlotName(string? slot) =>
+        string.Equals(slot, AutosaveSlot, StringComparison.OrdinalIgnoreCase);
+
     public async Task SaveAsync(IGame game, string slot, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(game);
         ValidateSlot(slot);
 
-        var snapshot = await game.QueryAsync(new GetSaveSnapshotQuery(), cancellationToken).ConfigureAwait(false);
-        var path = GetSlotPath(slot);
-        var temporaryPath = Path.Combine(saveDirectory, $".{slot}.{Guid.NewGuid():N}.tmp");
-        Directory.CreateDirectory(saveDirectory);
+        await operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await using (var stream = new FileStream(
-                temporaryPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 4096,
-                useAsync: true))
+            var snapshot = await game.QueryAsync(new GetSaveSnapshotQuery(), cancellationToken).ConfigureAwait(false);
+            var path = GetSlotPath(slot);
+            var temporaryPath = Path.Combine(saveDirectory, $".{slot}.{Guid.NewGuid():N}.tmp");
+            Directory.CreateDirectory(saveDirectory);
+            try
             {
-                await JsonSerializer.SerializeAsync(stream, snapshot, jsonOptions, cancellationToken).ConfigureAwait(false);
-            }
+                await using (var stream = new FileStream(
+                    temporaryPath,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None,
+                    bufferSize: 4096,
+                    useAsync: true))
+                {
+                    await JsonSerializer.SerializeAsync(stream, snapshot, jsonOptions, cancellationToken).ConfigureAwait(false);
+                }
 
-            File.Move(temporaryPath, path, overwrite: true);
+                File.Move(temporaryPath, path, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
         }
         finally
         {
-            if (File.Exists(temporaryPath))
-                File.Delete(temporaryPath);
+            operationGate.Release();
         }
     }
 
@@ -77,27 +92,42 @@ public sealed class SaveGameService : ISaveGameService
     {
         ValidateSlot(slot);
 
-        var path = GetSlotPath(slot);
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Save slot '{slot}' was not found.", path);
+        await operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await LoadCoreAsync(slot, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            operationGate.Release();
+        }
+    }
 
-        await using var stream = new FileStream(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            bufferSize: 4096,
-            useAsync: true);
-        var snapshot = await JsonSerializer.DeserializeAsync<GameSnapshot>(
-            stream,
-            jsonOptions,
-            cancellationToken).ConfigureAwait(false);
-        if (snapshot is null)
-            throw new InvalidDataException("The save file is empty.");
-        if (snapshot.Version != GameSnapshot.CurrentVersion)
-            throw new NotSupportedException($"Save version {snapshot.Version} is not supported.");
+    public async Task LoadAndReplaceAsync(
+        string slot,
+        Func<IGame, Task> beforeReplace,
+        Action<IGame> replace,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(beforeReplace);
+        ArgumentNullException.ThrowIfNull(replace);
+        ValidateSlot(slot);
 
-        return createGame(snapshot);
+        await operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        IGame? replacement = null;
+        try
+        {
+            replacement = await LoadCoreAsync(slot, cancellationToken).ConfigureAwait(false);
+            await beforeReplace(replacement).ConfigureAwait(false);
+            replace(replacement);
+            replacement = null;
+        }
+        finally
+        {
+            if (replacement is IDisposable disposable)
+                disposable.Dispose();
+            operationGate.Release();
+        }
     }
 
     public Task<IReadOnlyList<string>> ListSlotsAsync(CancellationToken cancellationToken = default) =>
@@ -130,6 +160,31 @@ public sealed class SaveGameService : ISaveGameService
             slots.Sort(StringComparer.OrdinalIgnoreCase);
             return slots;
         }, cancellationToken);
+
+    private async Task<IGame> LoadCoreAsync(string slot, CancellationToken cancellationToken)
+    {
+        var path = GetSlotPath(slot);
+        if (!File.Exists(path))
+            throw new FileNotFoundException($"Save slot '{slot}' was not found.", path);
+
+        await using var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 4096,
+            useAsync: true);
+        var snapshot = await JsonSerializer.DeserializeAsync<GameSnapshot>(
+            stream,
+            jsonOptions,
+            cancellationToken).ConfigureAwait(false);
+        if (snapshot is null)
+            throw new InvalidDataException("The save file is empty.");
+        if (snapshot.Version != GameSnapshot.CurrentVersion)
+            throw new NotSupportedException($"Save version {snapshot.Version} is not supported.");
+
+        return createGame(snapshot);
+    }
 
     private string GetSlotPath(string slot) => Path.Combine(saveDirectory, slot + ".json");
 
