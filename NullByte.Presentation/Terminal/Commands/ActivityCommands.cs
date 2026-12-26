@@ -197,14 +197,14 @@ public sealed class ActivityCommands
             return [new("No active activity.", TerminalEntryKind.System)];
 
         var mode = ActivityDisplay.ModeLabel(activity.Mode);
-        switch (activity.Kind)
+        switch (activity.Target)
         {
-            case ActivityKind.FactionWork:
+            case ActivityTarget.FactionWork faction:
                 {
                     var factionName = await ActivityDisplay
-                        .ResolveFactionNameAsync(game, activity.FactionId, cancellationToken)
+                        .ResolveFactionNameAsync(game, faction.FactionId, cancellationToken)
                         .ConfigureAwait(false);
-                    var work = activity.WorkKind.ToString().ToLowerInvariant();
+                    var work = faction.WorkKind.ToString().ToLowerInvariant();
                     return
                     [
                         new($"Active faction work: {work} for {factionName}", TerminalEntryKind.Output),
@@ -212,10 +212,10 @@ public sealed class ActivityCommands
                     new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
                     ];
                 }
-            case ActivityKind.CompanyWork:
+            case ActivityTarget.CompanyWork company:
                 {
                     var names = await ActivityDisplay
-                        .ResolveCompanyNamesAsync(game, activity.CompanyId, activity.RankId, cancellationToken)
+                        .ResolveCompanyNamesAsync(game, company.CompanyId, company.RankId, cancellationToken)
                         .ConfigureAwait(false);
                     return
                     [
@@ -224,10 +224,10 @@ public sealed class ActivityCommands
                     new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
                     ];
                 }
-            case ActivityKind.Crime:
+            case ActivityTarget.Crime crime:
                 {
                     var crimeName = await ActivityDisplay
-                        .ResolveCrimeNameAsync(game, activity.CrimeId, cancellationToken)
+                        .ResolveCrimeNameAsync(game, crime.CrimeId, cancellationToken)
                         .ConfigureAwait(false);
                     return
                     [
@@ -236,10 +236,10 @@ public sealed class ActivityCommands
                     new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
                     ];
                 }
-            default:
+            case ActivityTarget.Study study:
                 {
                     var names = await ActivityDisplay
-                        .ResolveStudyNamesAsync(game, activity.CourseId, activity.FacilityId, cancellationToken)
+                        .ResolveStudyNamesAsync(game, study.CourseId, study.FacilityId, cancellationToken)
                         .ConfigureAwait(false);
                     return
                     [
@@ -248,6 +248,8 @@ public sealed class ActivityCommands
                     new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
                     ];
                 }
+            default:
+                throw new InvalidOperationException("Unknown activity target.");
         }
     }
 

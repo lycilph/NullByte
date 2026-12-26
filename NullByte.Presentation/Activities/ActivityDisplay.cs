@@ -10,12 +10,13 @@ namespace NullByte.Presentation.Activities;
 
 internal static class ActivityDisplay
 {
-    public static string Heading(ActivityKind kind) => kind switch
+    public static string Heading(ActivityTarget target) => target switch
     {
-        ActivityKind.FactionWork => "FOCUSED · FACTION WORK",
-        ActivityKind.CompanyWork => "FOCUSED · COMPANY WORK",
-        ActivityKind.Crime => "FOCUSED · CRIME",
-        _ => "FOCUSED · STUDY"
+        ActivityTarget.FactionWork => "FOCUSED · FACTION WORK",
+        ActivityTarget.CompanyWork => "FOCUSED · COMPANY WORK",
+        ActivityTarget.Crime => "FOCUSED · CRIME",
+        ActivityTarget.Study => "FOCUSED · STUDY",
+        _ => throw new InvalidOperationException("Unknown activity target.")
     };
 
     public static string ModeLabel(ActivityMode mode) =>
@@ -36,36 +37,38 @@ internal static class ActivityDisplay
 
     public static string CrimeLabel(string crimeName) => crimeName;
 
-    public static string Details(ActivityView activity) => activity.Kind switch
+    public static string Details(ActivityView activity) => activity.Target switch
     {
-        ActivityKind.FactionWork => string.Create(
+        ActivityTarget.FactionWork => string.Create(
             CultureInfo.InvariantCulture,
             $"{Elapsed(activity.Elapsed)} elapsed · {activity.FactionReputationGained:0.##} reputation · {FormatExperience(activity.ExperienceGained)}"),
-        ActivityKind.CompanyWork => string.Create(
+        ActivityTarget.CompanyWork => string.Create(
             CultureInfo.InvariantCulture,
             $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneyEarned:N2} earned · {activity.CompanyReputationGained:0.##} reputation · {FormatExperience(activity.ExperienceGained)}"),
-        ActivityKind.Crime => string.Create(
+        ActivityTarget.Crime => string.Create(
             CultureInfo.InvariantCulture,
             $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneyEarned:N2} earned · {FormatExperience(activity.ExperienceGained)}"),
-        _ => string.Create(
+        ActivityTarget.Study => string.Create(
             CultureInfo.InvariantCulture,
-            $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneySpent:N2} tuition · {FormatExperience(activity.ExperienceGained)}")
+            $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneySpent:N2} tuition · {FormatExperience(activity.ExperienceGained)}"),
+        _ => throw new InvalidOperationException("Unknown activity target.")
     };
 
-    public static string TerminalDetails(ActivityView activity) => activity.Kind switch
+    public static string TerminalDetails(ActivityView activity) => activity.Target switch
     {
-        ActivityKind.FactionWork => string.Create(
+        ActivityTarget.FactionWork => string.Create(
             CultureInfo.InvariantCulture,
             $"Elapsed: {Elapsed(activity.Elapsed)} | Reputation: {activity.FactionReputationGained:0.##} | {FormatExperience(activity.ExperienceGained)}"),
-        ActivityKind.CompanyWork => string.Create(
+        ActivityTarget.CompanyWork => string.Create(
             CultureInfo.InvariantCulture,
             $"Elapsed: {Elapsed(activity.Elapsed)} | Earned: ${activity.MoneyEarned:N2} | Company reputation: {activity.CompanyReputationGained:0.##} | {FormatExperience(activity.ExperienceGained)}"),
-        ActivityKind.Crime => string.Create(
+        ActivityTarget.Crime => string.Create(
             CultureInfo.InvariantCulture,
             $"Elapsed: {Elapsed(activity.Elapsed)} | Earned: ${activity.MoneyEarned:N2} | {FormatExperience(activity.ExperienceGained)}"),
-        _ => string.Create(
+        ActivityTarget.Study => string.Create(
             CultureInfo.InvariantCulture,
-            $"Elapsed: {Elapsed(activity.Elapsed)} | Tuition: ${activity.MoneySpent:N2} | {FormatExperience(activity.ExperienceGained)}")
+            $"Elapsed: {Elapsed(activity.Elapsed)} | Tuition: ${activity.MoneySpent:N2} | {FormatExperience(activity.ExperienceGained)}"),
+        _ => throw new InvalidOperationException("Unknown activity target.")
     };
 
     public static string FormatExperience(ImmutableDictionary<string, double> experience)

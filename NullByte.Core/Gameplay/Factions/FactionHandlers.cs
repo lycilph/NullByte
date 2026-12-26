@@ -42,15 +42,9 @@ internal static class FactionHandlers
         Actor actor,
         IGameCommandContext context)
     {
-        if (context.Activities.IsActive)
-        {
-            return CommandResult<FactionWorkStartResult>.Rejected(
-                "activity-already-running",
-                $"Stop the current {context.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
-        }
+        if (ActivityOperations.ValidateStart<FactionWorkStartResult>(context, command.Mode) is { } rejection)
+            return rejection;
 
-        if (!Enum.IsDefined(command.Mode))
-            return CommandResult<FactionWorkStartResult>.Rejected("activity-invalid", "That activity request is invalid.");
         if (!Enum.IsDefined(command.WorkKind) || command.WorkKind != FactionWorkKind.Hacking)
         {
             return CommandResult<FactionWorkStartResult>.Rejected(
@@ -76,14 +70,10 @@ internal static class FactionHandlers
                 $"{faction.Name} does not offer {command.WorkKind.ToString().ToLowerInvariant()} work.");
         }
 
-        context.Activities.StartFactionWork(faction.Id, command.WorkKind, command.Mode);
-        context.Emit(new ActivityStarted(
-            ActivityKind.FactionWork,
-            string.Empty,
-            string.Empty,
-            command.Mode,
-            faction.Id,
-            command.WorkKind));
+        ActivityOperations.Start(
+            context,
+            new ActivityTarget.FactionWork(faction.Id, command.WorkKind),
+            command.Mode);
         return CommandResult<FactionWorkStartResult>.Success(
             new FactionWorkStartResult(faction.Id, command.WorkKind, command.Mode));
     }

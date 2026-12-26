@@ -192,17 +192,15 @@ public sealed class FactionAugmentationTests
             new FactionWorkStartResult(GameContent.TestLabFactionId, FactionWorkKind.Hacking, ActivityMode.Focused),
             result.Value);
         var started = Assert.IsType<ActivityStarted>(Assert.Single(publication.Events));
-        Assert.Equal(ActivityKind.FactionWork, started.Kind);
-        Assert.Equal(GameContent.TestLabFactionId, started.FactionId);
-        Assert.Equal(FactionWorkKind.Hacking, started.WorkKind);
+        Assert.Equal(
+            new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
+            started.Target);
         Assert.Equal(ActivityMode.Focused, started.Mode);
-        Assert.Equal(string.Empty, started.CourseId);
-        Assert.Equal(string.Empty, started.FacilityId);
         var activity = publication.View.Activity;
         Assert.NotNull(activity);
-        Assert.Equal(ActivityKind.FactionWork, activity.Kind);
-        Assert.Equal(GameContent.TestLabFactionId, activity.FactionId);
-        Assert.Equal(FactionWorkKind.Hacking, activity.WorkKind);
+        Assert.Equal(
+            new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
+            activity.Target);
         Assert.Equal(ActivityMode.Focused, activity.Mode);
         Assert.Equal(TimeSpan.Zero, activity.Elapsed);
         Assert.Equal(0d, activity.FactionReputationGained);
@@ -235,7 +233,9 @@ public sealed class FactionAugmentationTests
         Assert.True(first.IsSuccess);
         Assert.Equal("activity-already-running", alreadyRunning.RejectionCode);
         var started = Assert.IsType<ActivityStarted>(Assert.Single(publication.Events));
-        Assert.Equal(GameContent.TestLabFactionId, started.FactionId);
+        Assert.Equal(
+            new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
+            started.Target);
     }
 
     [Fact]

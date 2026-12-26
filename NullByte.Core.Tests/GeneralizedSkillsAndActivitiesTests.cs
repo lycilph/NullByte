@@ -208,13 +208,10 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.True(started.IsSuccess);
         Assert.Equal(new CompanyWorkStartResult("test-co", "trainee", ActivityMode.Focused), started.Value);
         var startedEvent = Assert.IsType<ActivityStarted>(Assert.Single(startedPublication.Events));
-        Assert.Equal(ActivityKind.CompanyWork, startedEvent.Kind);
-        Assert.Equal("test-co", startedEvent.CompanyId);
-        Assert.Equal("trainee", startedEvent.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "trainee"), startedEvent.Target);
+        Assert.Equal(ActivityMode.Focused, startedEvent.Mode);
         var initialActivity = startedPublication.View.Activity!;
-        Assert.Equal(ActivityKind.CompanyWork, initialActivity.Kind);
-        Assert.Equal("test-co", initialActivity.CompanyId);
-        Assert.Equal("trainee", initialActivity.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "trainee"), initialActivity.Target);
 
         Assert.Equal(
             "activity-already-running",
@@ -233,7 +230,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(SkillIds.Charisma, Assert.IsType<SkillLevelGained>(firstEvents[1]).Skill);
         var firstPromotion = Assert.IsType<CompanyPromoted>(firstEvents[2]);
         Assert.Equal(("test-co", "trainee", "specialist"), (firstPromotion.CompanyId, firstPromotion.PreviousRankId, firstPromotion.NewRankId));
-        Assert.Equal("specialist", firstStep.View.Activity.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "specialist"), firstStep.View.Activity!.Target);
 
         TestGame.RunSteps(engine, 1);
         var secondStep = engine.Commit();
@@ -241,14 +238,14 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(1.5d, secondStep.View.Activity!.CompanyReputationGained, 8);
         Assert.Equal(100d, secondStep.View.Activity.ExperienceGained[SkillIds.Hacking], 6);
         Assert.Equal(100d, secondStep.View.Activity.ExperienceGained[SkillIds.Charisma], 6);
-        Assert.Equal("specialist", secondStep.View.Activity.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "specialist"), secondStep.View.Activity!.Target);
         Assert.DoesNotContain(secondStep.Events, gameEvent => gameEvent is CompanyPromoted);
 
         TestGame.RunSteps(engine, 1);
         var thirdStep = engine.Commit();
         Assert.Equal(2.5m, thirdStep.View.Player.Money);
         Assert.Equal(2.5d, thirdStep.View.Activity!.CompanyReputationGained, 8);
-        Assert.Equal("lead", thirdStep.View.Activity.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "lead"), thirdStep.View.Activity!.Target);
         var secondPromotion = Assert.Single(thirdStep.Events.OfType<CompanyPromoted>());
         Assert.Equal(("test-co", "specialist", "lead"), (secondPromotion.CompanyId, secondPromotion.PreviousRankId, secondPromotion.NewRankId));
 
@@ -263,9 +260,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var stoppedPublication = engine.Commit();
         Assert.True(stopped.IsSuccess);
         var stopEvent = Assert.IsType<ActivityStopped>(Assert.Single(stoppedPublication.Events));
-        Assert.Equal(ActivityKind.CompanyWork, stopEvent.Kind);
-        Assert.Equal("test-co", stopEvent.CompanyId);
-        Assert.Equal("lead", stopEvent.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "lead"), stopEvent.Target);
         Assert.Null(stoppedPublication.View.Activity);
     }
 
@@ -418,11 +413,10 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.True(started.IsSuccess);
         Assert.Equal(new CrimeStartResult("test-crime", ActivityMode.Focused), started.Value);
         var startedEvent = Assert.IsType<ActivityStarted>(Assert.Single(startedPublication.Events));
-        Assert.Equal(ActivityKind.Crime, startedEvent.Kind);
-        Assert.Equal("test-crime", startedEvent.CrimeId);
+        Assert.Equal(new ActivityTarget.Crime("test-crime"), startedEvent.Target);
+        Assert.Equal(ActivityMode.Focused, startedEvent.Mode);
         var startedActivity = startedPublication.View.Activity!;
-        Assert.Equal(ActivityKind.Crime, startedActivity.Kind);
-        Assert.Equal("test-crime", startedActivity.CrimeId);
+        Assert.Equal(new ActivityTarget.Crime("test-crime"), startedActivity.Target);
         Assert.Equal(
             "activity-already-running",
             engine.ExecuteCommand(new StartCrimeCommand("test-crime"), Actor.Terminal).RejectionCode);
@@ -455,8 +449,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var stoppedPublication = engine.Commit();
         Assert.True(stopped.IsSuccess);
         var stoppedEvent = Assert.IsType<ActivityStopped>(Assert.Single(stoppedPublication.Events));
-        Assert.Equal(ActivityKind.Crime, stoppedEvent.Kind);
-        Assert.Equal("test-crime", stoppedEvent.CrimeId);
+        Assert.Equal(new ActivityTarget.Crime("test-crime"), stoppedEvent.Target);
         Assert.Null(stoppedPublication.View.Activity);
 
         var failureContent = new GameContent
@@ -544,9 +537,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.True(savedCompany.IsEmployed);
         Assert.Equal("specialist", savedCompany.RankId);
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
-        Assert.Equal(ActivityKind.CompanyWork, savedActivity.Kind);
-        Assert.Equal("test-co", savedActivity.CompanyId);
-        Assert.Equal("specialist", savedActivity.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "specialist"), savedActivity.Target);
         Assert.Equal(1.5m, savedActivity.MoneyEarned);
         Assert.Equal(1.5d, savedActivity.CompanyReputationGained, 8);
         Assert.Equal(100d, savedActivity.ExperienceGained![SkillIds.Hacking], 6);
@@ -567,7 +558,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
 
         Assert.Equal(originalPublication.View.Player, restoredPublication.View.Player);
         Assert.Equal(originalPublication.View.Activity, restoredPublication.View.Activity);
-        Assert.Equal("lead", restoredPublication.View.Activity!.RankId);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "lead"), restoredPublication.View.Activity!.Target);
         Assert.Equal(
             originalPublication.Events.OfType<CompanyPromoted>().Single().NewRankId,
             restoredPublication.Events.OfType<CompanyPromoted>().Single().NewRankId);
@@ -587,8 +578,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
-        Assert.Equal(ActivityKind.Crime, savedActivity.Kind);
-        Assert.Equal(GameContent.MugCrimeId, savedActivity.CrimeId);
+        Assert.Equal(new ActivityTarget.Crime(GameContent.MugCrimeId), savedActivity.Target);
         Assert.Equal(TimeSpan.FromMilliseconds(1500), savedActivity.Elapsed);
         Assert.NotNull(savedActivity.ExperienceGained);
         Assert.True(savedActivity.ExperienceGained!.ContainsKey(SkillIds.Hacking));
@@ -702,24 +692,17 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         var validCompany = new SnapshotCompany(GameContent.OmnitechCompanyId, 0d, false, string.Empty);
         var validCrime = new SnapshotActivity(
-            ActivityKind.Crime,
-            string.Empty,
-            string.Empty,
+            new ActivityTarget.Crime(GameContent.MugCrimeId),
             ActivityMode.Focused,
             TimeSpan.FromSeconds(1),
             0m,
-            ImmutableDictionary<string, double>.Empty,
-            CrimeId: GameContent.MugCrimeId);
+            ExperienceGained: ImmutableDictionary<string, double>.Empty);
         var validCompanyActivity = new SnapshotActivity(
-            ActivityKind.CompanyWork,
-            string.Empty,
-            string.Empty,
+            new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "intern"),
             ActivityMode.Focused,
             TimeSpan.FromSeconds(1),
             0m,
-            ImmutableDictionary<string, double>.Empty,
-            CompanyId: GameContent.OmnitechCompanyId,
-            RankId: "intern");
+            ExperienceGained: ImmutableDictionary<string, double>.Empty);
         var invalid = caseName switch
         {
             "missing-skills" => snapshot with
@@ -794,19 +777,25 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             },
             "activity-unknown-company" => snapshot with
             {
-                Activity = validCompanyActivity with { CompanyId = "missing" }
+                Activity = validCompanyActivity with
+                {
+                    Target = new ActivityTarget.CompanyWork("missing", "intern")
+                }
             },
             "activity-unknown-rank" => snapshot with
             {
-                Activity = validCompanyActivity with { RankId = "missing" }
+                Activity = validCompanyActivity with
+                {
+                    Target = new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "missing")
+                }
             },
             "activity-missing-crime" => snapshot with
             {
-                Activity = validCrime with { CrimeId = string.Empty }
+                Activity = validCrime with { Target = new ActivityTarget.Crime(string.Empty) }
             },
             "activity-unknown-crime" => snapshot with
             {
-                Activity = validCrime with { CrimeId = "missing" }
+                Activity = validCrime with { Target = new ActivityTarget.Crime("missing") }
             },
             "activity-missing-experience" => snapshot with
             {

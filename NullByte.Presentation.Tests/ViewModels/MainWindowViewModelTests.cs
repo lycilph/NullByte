@@ -48,14 +48,10 @@ public sealed class MainWindowViewModelTests
         Assert.False(viewModel.Terminal!.IsBlocked);
         Assert.True(viewModel.Terminal.IsInputEnabled);
 
-        var activity = new ActivityView(
-            ActivityKind.Study,
-            "computer-science",
-            "rothman-university",
+        var activity = TestActivity.View(
+            new ActivityTarget.Study("computer-science", "rothman-university"),
             ActivityMode.Focused,
-            TimeSpan.Zero,
-            0m,
-            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty);
+            TimeSpan.Zero);
         game.Publish(FakeGame.CreateView(activity: activity));
 
         Assert.True(viewModel.Activity!.IsBlocking);
@@ -73,14 +69,10 @@ public sealed class MainWindowViewModelTests
     public void AttachGame_ActivityAlreadyCurrent_BlocksTerminalImmediately()
     {
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(activity: new ActivityView(
-            ActivityKind.Study,
-            "computer-science",
-            "rothman-university",
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.Study("computer-science", "rothman-university"),
             ActivityMode.Focused,
-            TimeSpan.Zero,
-            0m,
-            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
+            TimeSpan.Zero)));
         using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
 
         viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));

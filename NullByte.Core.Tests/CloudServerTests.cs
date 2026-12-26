@@ -501,7 +501,7 @@ public sealed class CloudServerTests
         engine.Commit();
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
-        Assert.Equal(11, snapshot.Version);
+        Assert.Equal(12, snapshot.Version);
         Assert.Contains(snapshot.Servers, server => server.ServerId == firstId && server.IsCloudServer && server.RamGb == 16d);
         Assert.Contains(snapshot.Servers, server => server.ServerId == secondId && server.Hostname == "renamed-cloud" && server.RamGb == 16d);
         Assert.Contains(snapshot.Files, file => file.ServerId == firstId && file.Path == "cloud.txt");

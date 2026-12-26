@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Skills;
@@ -84,26 +85,7 @@ internal static class GameProjection
             state.Hardware.EffectiveOwned,
             state.Hardware.GetPresentationUnlocks(state.Content));
 
-        ActivityView? activity = null;
-        if (state.Activities.IsActive)
-        {
-            activity = new ActivityView(
-                state.Activities.Kind,
-                state.Activities.CourseId,
-                state.Activities.FacilityId,
-                state.Activities.Mode,
-                state.Activities.Elapsed,
-                state.Activities.MoneySpent,
-                state.Activities.ExperienceGained,
-                state.Activities.FactionId,
-                state.Activities.WorkKind,
-                state.Activities.FactionReputationGained,
-                state.Activities.CompanyId,
-                state.Activities.RankId,
-                state.Activities.CrimeId,
-                state.Activities.MoneyEarned,
-                state.Activities.CompanyReputationGained);
-        }
+        var activity = ActivityProjection.Create(state.Activities);
 
         return new GameView(
             player,

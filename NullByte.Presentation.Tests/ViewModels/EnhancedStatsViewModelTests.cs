@@ -42,14 +42,13 @@ public sealed class EnhancedStatsViewModelTests
             _ => null
         };
         var player = new PlayerView(1234.5m, "n00dles", "home", "scripts", 3, 12.5d, 10d, 20d, 3);
-        var activity = new ActivityView(
-            ActivityKind.Study,
-            "algorithms",
-            "rothman-university",
+        var activity = TestActivity.View(
+            new ActivityTarget.Study("algorithms", "rothman-university"),
             ActivityMode.Background,
             TimeSpan.FromSeconds(65),
-            12.5m,
-            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d));
+            moneySpent: 12.5m,
+            experienceGained: System.Collections.Immutable.ImmutableDictionary<string, double>
+                .Empty.Add("hacking", 3.25d));
         game.Publish(FakeGame.CreateView(player: player, activity: activity));
         var dispatcher = new ImmediateDispatcher();
         using var activityPresenter = new ActivityPresenter(game, dispatcher);

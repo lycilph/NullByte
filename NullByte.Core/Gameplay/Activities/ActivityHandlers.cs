@@ -17,15 +17,8 @@ internal static class ActivityHandlers
         Actor actor,
         IGameCommandContext context)
     {
-        if (context.Activities.IsActive)
-        {
-            return CommandResult<StudyStartResult>.Rejected(
-                "activity-already-running",
-                $"Stop the current {context.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
-        }
-
-        if (!Enum.IsDefined(command.Mode))
-            return CommandResult<StudyStartResult>.Rejected("activity-invalid", "That activity request is invalid.");
+        if (ActivityOperations.ValidateStart<StudyStartResult>(context, command.Mode) is { } rejection)
+            return rejection;
 
         var course = context.Content.FindCourse(command.CourseId);
         if (course is null)
@@ -58,8 +51,10 @@ internal static class ActivityHandlers
         if (initialCost > context.Player.Money)
             return CommandResult<StudyStartResult>.Rejected("insufficient-funds", "You cannot afford this course.");
 
-        context.Activities.StartCourse(course.Id, facility.Id, command.Mode);
-        context.Emit(new ActivityStarted(ActivityKind.Study, course.Id, facility.Id, command.Mode));
+        ActivityOperations.Start(
+            context,
+            new ActivityTarget.Study(course.Id, facility.Id),
+            command.Mode);
         return CommandResult<StudyStartResult>.Success(new StudyStartResult(course.Id, facility.Id, command.Mode));
     }
 
@@ -68,22 +63,17 @@ internal static class ActivityHandlers
         Actor actor,
         IGameCommandContext context)
     {
-        if (context.Activities.IsActive)
-        {
-            return CommandResult<CrimeStartResult>.Rejected(
-                "activity-already-running",
-                $"Stop the current {context.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
-        }
-
-        if (!Enum.IsDefined(command.Mode))
-            return CommandResult<CrimeStartResult>.Rejected("activity-invalid", "That activity request is invalid.");
+        if (ActivityOperations.ValidateStart<CrimeStartResult>(context, command.Mode) is { } rejection)
+            return rejection;
 
         var crime = context.Content.FindCrime(command.CrimeId);
         if (crime is null)
             return CommandResult<CrimeStartResult>.Rejected("activity-definition-not-found", "That crime is not available.");
 
-        context.Activities.StartCrime(crime.Id, command.Mode);
-        context.Emit(new ActivityStarted(ActivityKind.Crime, string.Empty, string.Empty, command.Mode, CrimeId: crime.Id));
+        ActivityOperations.Start(
+            context,
+            new ActivityTarget.Crime(crime.Id),
+            command.Mode);
         return CommandResult<CrimeStartResult>.Success(new CrimeStartResult(crime.Id, command.Mode));
     }
 
@@ -92,18 +82,7 @@ internal static class ActivityHandlers
         if (!context.Activities.IsActive)
             return CommandResult<bool>.Rejected("no-active-activity", "No activity is active.");
 
-        var stopped = new ActivityStopped(
-            context.Activities.Kind,
-            context.Activities.CourseId,
-            context.Activities.FacilityId,
-            ActivityStopReason.Stopped,
-            context.Activities.FactionId,
-            context.Activities.WorkKind,
-            context.Activities.CompanyId,
-            context.Activities.RankId,
-            context.Activities.CrimeId);
-        context.Activities.Stop();
-        context.Emit(stopped);
+        ActivityOperations.Stop(context, ActivityStopReason.Stopped);
         return CommandResult<bool>.Success(true);
     }
 
@@ -197,40 +176,39 @@ internal static class ActivityHandlers
 
     public static void Advance(IGameUpdateContext context)
     {
-        if (!context.Activities.IsActive)
-            return;
-
-        switch (context.Activities.Kind)
+        switch (context.Activities.Target)
         {
-            case ActivityKind.Study:
-                AdvanceStudy(context);
+            case ActivityTarget.Study study:
+                AdvanceStudy(context, study);
                 break;
-            case ActivityKind.FactionWork:
-                AdvanceFactionWork(context);
+            case ActivityTarget.FactionWork faction:
+                AdvanceFactionWork(context, faction);
                 break;
-            case ActivityKind.CompanyWork:
-                AdvanceCompanyWork(context);
+            case ActivityTarget.CompanyWork company:
+                AdvanceCompanyWork(context, company);
                 break;
-            case ActivityKind.Crime:
-                AdvanceCrime(context);
+            case ActivityTarget.Crime crime:
+                AdvanceCrime(context, crime);
                 break;
+            case null:
+                return;
             default:
-                throw new InvalidOperationException($"Unsupported activity kind '{context.Activities.Kind}'.");
+                throw new InvalidOperationException("Unsupported activity target.");
         }
     }
 
-    private static void AdvanceStudy(IGameUpdateContext context)
+    private static void AdvanceStudy(IGameUpdateContext context, ActivityTarget.Study study)
     {
         var activity = context.Activities;
-        var course = context.Content.FindCourse(activity.CourseId);
-        var facility = context.Content.FindFacility(activity.FacilityId);
+        var course = context.Content.FindCourse(study.CourseId);
+        var facility = context.Content.FindFacility(study.FacilityId);
         if (course is null || facility is null)
             throw new InvalidOperationException("The active course definition is unavailable.");
 
         var cost = ActivityFormulas.CalculateCourseCost(course, facility, context.FixedStep, context.Balance);
         if (cost > context.Player.Money)
         {
-            StopActivity(context, ActivityStopReason.InsufficientFunds);
+            ActivityOperations.Stop(context, ActivityStopReason.InsufficientFunds);
             return;
         }
 
@@ -253,15 +231,15 @@ internal static class ActivityHandlers
         SkillAwards.AwardExperience(context, gains);
     }
 
-    private static void AdvanceFactionWork(IGameUpdateContext context)
+    private static void AdvanceFactionWork(IGameUpdateContext context, ActivityTarget.FactionWork work)
     {
         var activity = context.Activities;
-        var faction = context.Content.FindFaction(activity.FactionId);
+        var faction = context.Content.FindFaction(work.FactionId);
         if (faction is null)
             throw new InvalidOperationException("The active faction definition is unavailable.");
         if (!context.Factions.IsJoined(faction.Id))
             throw new InvalidOperationException("The active faction work requires faction membership.");
-        if (activity.WorkKind != FactionWorkKind.Hacking)
+        if (work.WorkKind != FactionWorkKind.Hacking)
             throw new InvalidOperationException("Only hacking faction work is supported.");
 
         var modifiers = context.GetAugmentationModifiers();
@@ -283,10 +261,10 @@ internal static class ActivityHandlers
         SkillAwards.AwardExperience(context, gains);
     }
 
-    private static void AdvanceCompanyWork(IGameUpdateContext context)
+    private static void AdvanceCompanyWork(IGameUpdateContext context, ActivityTarget.CompanyWork work)
     {
         var activity = context.Activities;
-        var company = context.Content.FindCompany(activity.CompanyId);
+        var company = context.Content.FindCompany(work.CompanyId);
         if (company is null)
             throw new InvalidOperationException("The active company definition is unavailable.");
         if (!context.Companies.IsEmployedAt(company.Id))
@@ -295,7 +273,7 @@ internal static class ActivityHandlers
         if (rank is null)
             throw new InvalidOperationException("The active company rank is unavailable.");
 
-        if (!string.Equals(activity.RankId, rank.Id, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(work.RankId, rank.Id, StringComparison.OrdinalIgnoreCase))
             activity.SetRank(rank.Id);
 
         var modifiers = context.GetAugmentationModifiers();
@@ -334,10 +312,10 @@ internal static class ActivityHandlers
         }
     }
 
-    private static void AdvanceCrime(IGameUpdateContext context)
+    private static void AdvanceCrime(IGameUpdateContext context, ActivityTarget.Crime work)
     {
         var activity = context.Activities;
-        var crime = context.Content.FindCrime(activity.CrimeId);
+        var crime = context.Content.FindCrime(work.CrimeId);
         if (crime is null)
             throw new InvalidOperationException("The active crime definition is unavailable.");
 
@@ -371,22 +349,6 @@ internal static class ActivityHandlers
             context.Emit(new CrimeCompleted(crime.Id, success, money, gains));
             SkillAwards.AwardExperience(context, gains);
         }
-    }
-
-    private static void StopActivity(IGameMutableContext context, ActivityStopReason reason)
-    {
-        var stopped = new ActivityStopped(
-            context.Activities.Kind,
-            context.Activities.CourseId,
-            context.Activities.FacilityId,
-            reason,
-            context.Activities.FactionId,
-            context.Activities.WorkKind,
-            context.Activities.CompanyId,
-            context.Activities.RankId,
-            context.Activities.CrimeId);
-        context.Activities.Stop();
-        context.Emit(stopped);
     }
 
     private static FacilityDefinition? FindCheapestFacility(IGameCommandContext context, CourseDefinition course) =>

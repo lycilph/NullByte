@@ -20,7 +20,7 @@ internal static class CompanyHandlers
                 "company-already-employed",
                 $"You already work for {company.Name}.");
         }
-        if (context.Activities.IsActive && context.Activities.Kind == ActivityKind.CompanyWork)
+        if (context.Activities.Target is ActivityTarget.CompanyWork)
         {
             return CommandResult<CompanyEmploymentResult>.Rejected(
                 "activity-already-running",
@@ -39,14 +39,8 @@ internal static class CompanyHandlers
         Actor actor,
         IGameCommandContext context)
     {
-        if (context.Activities.IsActive)
-        {
-            return CommandResult<CompanyWorkStartResult>.Rejected(
-                "activity-already-running",
-                $"Stop the current {context.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
-        }
-        if (!Enum.IsDefined(command.Mode))
-            return CommandResult<CompanyWorkStartResult>.Rejected("activity-invalid", "That activity request is invalid.");
+        if (ActivityOperations.ValidateStart<CompanyWorkStartResult>(context, command.Mode) is { } rejection)
+            return rejection;
 
         var company = context.Content.FindCompany(command.CompanyId);
         if (company is null)
@@ -65,14 +59,10 @@ internal static class CompanyHandlers
                 $"Your position at {company.Name} is unavailable.");
         }
 
-        context.Activities.StartCompanyWork(company.Id, rank.Id, command.Mode);
-        context.Emit(new ActivityStarted(
-            ActivityKind.CompanyWork,
-            string.Empty,
-            string.Empty,
-            command.Mode,
-            CompanyId: company.Id,
-            RankId: rank.Id));
+        ActivityOperations.Start(
+            context,
+            new ActivityTarget.CompanyWork(company.Id, rank.Id),
+            command.Mode);
         return CommandResult<CompanyWorkStartResult>.Success(
             new CompanyWorkStartResult(company.Id, rank.Id, command.Mode));
     }

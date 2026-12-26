@@ -12,35 +12,23 @@ namespace NullByte.Presentation.Tests.Activities;
 public sealed class ActivityPresenterTests
 {
     private static ActivityView CreateActivity(
-        ActivityKind kind = ActivityKind.Study,
         ActivityMode mode = ActivityMode.Focused,
         TimeSpan? elapsed = null,
         string courseId = "algorithms",
-        string facilityId = "rothman-university",
-        string factionId = "test-lab")
-    {
-        var duration = elapsed ?? TimeSpan.FromSeconds(65);
-        return kind == ActivityKind.FactionWork
-            ? new ActivityView(
-                kind,
-                string.Empty,
-                string.Empty,
-                mode,
-                duration,
-                0m,
-                ImmutableDictionary<string, double>.Empty.Add("hacking", 4.5d),
-                factionId,
-                FactionWorkKind.Hacking,
-                800.25d)
-            : new ActivityView(
-                kind,
-                courseId,
-                facilityId,
-                mode,
-                duration,
-                12.5m,
-                ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d));
-    }
+        string facilityId = "rothman-university") =>
+        TestActivity.View(
+            new ActivityTarget.Study(courseId, facilityId),
+            mode,
+            elapsed ?? TimeSpan.FromSeconds(65),
+            moneySpent: 12.5m,
+            experienceGained: ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d));
+
+    private static ActivityView CreateFactionActivity() =>
+        TestActivity.View(
+            new ActivityTarget.FactionWork("test-lab", FactionWorkKind.Hacking),
+            elapsed: TimeSpan.FromSeconds(65),
+            factionReputationGained: 800.25d,
+            experienceGained: ImmutableDictionary<string, double>.Empty.Add("hacking", 4.5d));
 
     private static ActivityCatalogView CreateCatalog(string courseName = "Algorithms") => new(
         [
@@ -129,7 +117,7 @@ public sealed class ActivityPresenterTests
     public void Constructor_WithFocusedFactionWork_ProjectsFactionHeadingLabelAndDetails()
     {
         var game = CreateGameWithQueries();
-        game.Publish(FakeGame.CreateView(activity: CreateActivity(ActivityKind.FactionWork)));
+        game.Publish(FakeGame.CreateView(activity: CreateFactionActivity()));
 
         using var presenter = new ActivityPresenter(game, new ImmediateDispatcher());
 
@@ -173,18 +161,13 @@ public sealed class ActivityPresenterTests
                 []),
             _ => null
         };
-        game.Publish(FakeGame.CreateView(activity: new ActivityView(
-            ActivityKind.CompanyWork,
-            string.Empty,
-            string.Empty,
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.CompanyWork("test-co", "tester"),
             ActivityMode.Focused,
             TimeSpan.FromSeconds(65),
-            0m,
-            ImmutableDictionary<string, double>.Empty.Add("charisma", 4.5d),
-            CompanyId: "test-co",
-            RankId: "tester",
-            MoneyEarned: 12.5m,
-            CompanyReputationGained: 8d)));
+            moneyEarned: 12.5m,
+            companyReputationGained: 8d,
+            experienceGained: ImmutableDictionary<string, double>.Empty.Add("charisma", 4.5d))));
 
         using var presenter = new ActivityPresenter(game, new ImmediateDispatcher());
 
@@ -219,16 +202,12 @@ public sealed class ActivityPresenterTests
                 ]),
             _ => null
         };
-        game.Publish(FakeGame.CreateView(activity: new ActivityView(
-            ActivityKind.Crime,
-            string.Empty,
-            string.Empty,
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.Crime("mug"),
             ActivityMode.Focused,
             TimeSpan.FromSeconds(65),
-            0m,
-            ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d),
-            CrimeId: "mug",
-            MoneyEarned: 150m)));
+            moneyEarned: 150m,
+            experienceGained: ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d))));
 
         using var presenter = new ActivityPresenter(game, new ImmediateDispatcher());
 
@@ -291,7 +270,7 @@ public sealed class ActivityPresenterTests
         Assert.False(presenter.BackgroundCommand.CanExecute(null));
         Assert.False(presenter.StopCommand.CanExecute(null));
 
-        game.Publish(FakeGame.CreateView(activity: CreateActivity(ActivityKind.FactionWork)));
+        game.Publish(FakeGame.CreateView(activity: CreateFactionActivity()));
 
         Assert.True(presenter.IsBlocking);
         Assert.Equal("FOCUSED · FACTION WORK", presenter.Heading);
