@@ -27,7 +27,7 @@ The migration is staged so the old world and systems become playable first, whil
 
 - Make the migrated pack authoritative for the old world, systems and (in Stage 2) narrative, while retaining the new hardware/Enhanced-interface bundle and home starter files.
 - Preserve old content semantics, values, formulas, gating and edge-case behaviour, even where that requires extending current Core/content records and formulas.
-- Keep the new hard invariants: one owner loop, typed commands/queries, immutable views/snapshots, loop-only mutation, event-payload-only off-thread rule matching, no I/O in handlers, validation before mutation.
+- Keep the new hard invariants: one owner loop, typed commands/queries, immutable views/snapshots, loop-only mutation, event-payload-only rule matching (evaluated on the loop, §5.2), no I/O in handlers, validation before mutation.
 - Use flat unlock IDs and C# event rules instead of restoring the legacy generic fact/capability/milestone engine.
 - Expose migrated behaviour through the current terminal and Enhanced shell surfaces; do not recreate the old console-specific full-screen UI.
 - Keep all content in strict JSON under `Content/` with fail-fast validation and no in-code starter content.
@@ -38,7 +38,6 @@ The migration is staged so the old world and systems become playable first, whil
 - Migrating old `Content.Sample` or `Content.Sample/README.md`.
 - Migrating the old image catalog, `system-communication` hero image or `Content/network-map.png`.
 - Recreating old console full-screen dialogue rendering, old editor/VS Code integration, old process controls or old UI pages.
-- Adding player-facing Freeplay mode selection UX in this effort; Core/runtime mode support is included, selection UX is deferred.
 - Restoring removed legacy projects or generic fact/delivery/capability-engine infrastructure.
 - Making old `v0.8.5` JSON files directly loadable by the runtime; old files are source material for a checked-in converted pack.
 
@@ -68,13 +67,14 @@ Old content replaces current starter content wherever they overlap, with these e
   - `notes/boot.txt`;
   - `scripts/hello.cs`.
 - Current balance key `analyzeDurationSeconds` (`2.0`), merged into the old balance set.
-- Current new-only hardware/interface balance values (all already present in old balance except `analyzeDurationSeconds`).
+- A new balance key `startingMoney` (`1000`), carrying over the starting money that `v0.8.5` hardcoded in `GameFactory`.
 
 Everything else in current `narrative.json`, `activities.json`, `factions.json`, `augmentations.json`, `programs.json`, `network.json` and `balance.json` is replaced by converted old content as stages progress. The current `entries.first-hack`, `entries.first-scan`, `entries.hardware-*` remain only as part of the retained hardware bundle or temporary scaffolding exactly as specified below.
 
 ### 3.3 Stage 1 narrative handling
 
 - During Stage 1 the current `narrative.json` (entries, discoveries, dialogue, unlocks, guide) remains in place as temporary starter scaffolding. The retained hardware bundle stays part of it.
+- `narrative.json` also gains unlock definitions for the seven program grants (`tool.network-map`, `port.ssh`, `port.ftp`, `port.smtp`, `port.http`, `port.sql`, `action.nuke`), using the old names and descriptions, because Stage 1 programs already grant them.
 - Old discovery file bodies are seeded into the network in Stage 1 as world files, even though discovery metadata/messages wait for Stage 2.
 - Stage 2 replaces all non-hardware current narrative/dialogue/discovery/unlock/guide content with the old equivalents plus harvested prose.
 
@@ -103,7 +103,8 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 
 ### 4.2 Balance and core formulas
 
-- `Content/balance.json` becomes strict JSON (no comments) with all 76 old values verbatim, including `hackTimeMultiplier = 5`, plus `analyzeDurationSeconds = 2.0`.
+- `Content/balance.json` becomes strict JSON (no comments) with all 76 old values verbatim, including `hackTimeMultiplier = 5`, plus `analyzeDurationSeconds = 2.0` and `startingMoney = 1000`.
+- Every fresh run, whether a new game or after prestige, starts with `startingMoney`. A restored save keeps its saved money. Without it a new Tutorial game cannot progress: `nuke` must be bought, and work and crime stay locked until the first script.
 - `BalanceConfig`, `BalanceDocument` and `BalanceConfig.Validate` include all old keys:
   - six skill multipliers (`hacking/strength/defense/dexterity/agility/charismaSkillMultiplier`);
   - `hackingIntelligenceBonus`, `hackingSpeedMultiplier`;
@@ -184,7 +185,7 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 ### 4.8 Programs and stage-1 unlock-gated behaviour
 
 - `programs.json` restores all 7 old programs with names, descriptions, prices and capability grants:
-  - `network-map` ($500) grants `tool.network-map` and displays maps? no current network-map surface; capability metadata only until later surfaces;
+  - `network-map` ($500) grants `tool.network-map` (unlock only; there is no map surface yet);
   - `brutessh` ($1,000) grants `port.ssh` and opens SSH;
   - `ftpcrack` ($10,000) grants `port.ftp` and opens FTP;
   - `relaysmtp` ($50,000) grants `port.smtp` and opens SMTP;
@@ -226,9 +227,10 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 ### 5.2 Narrative events, milestones and rendering
 
 - Old narrative events and milestones are implemented as C# rules in the Core `EventRules` table; content holds message templates/content IDs, not triggers or state predicates. Rule IDs for milestones use the old milestone IDs so dialogue conditions can reference them.
+- **Rules run on the loop.** After a command or simulation step produces events, the engine matches and applies the rule table before publishing the view and events and before completing the command result. Grants are therefore in effect for the caller's next command. Events raised by rule effects go into the same publication, after the event that caused them. This replaces the asynchronous `EventRuleService` dispatch of `ApplyRuleCommand`, which lets a fast caller (typically a script) be rejected before its unlock is applied. The change lands with the Stage 2 rules, and the matching invariant in `AGENTS.md` and `Docs/ARCHITECTURE.md` is updated with it.
 - New Core events/commands for missing legacy triggers:
   - `StatusInspected`/`RecordStatusInspectedCommand` emitted when terminal `status` succeeds;
-  - `ScriptStarted`/`RecordScriptStartedCommand` sent by the script host on successful launch with hostname and filename (and threads/ram cost; until RAM accounting exists report `threads = 1`, `ramCost = 0`).
+  - `ScriptStarted`/`RecordScriptStartedCommand` sent by the script host on successful launch with hostname and filename (and threads/ram cost; until RAM accounting exists report `threads = 1`, `ramCost = 0`). The host awaits this command before running any script code, so the first script can use what it unlocks.
 - Milestone rules (15, run lifetime, skip in Freeplay, one-shot per run):
   - `tutorial.status.used` on `StatusInspected` → grants `host.controls`, `network.scan`, `player.profile`;
   - `tutorial.network.first-scan` on `ServersDiscovered` → grants `network.analyze`;
@@ -253,10 +255,38 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 
 ### 5.3 Freeplay mode
 
-- Add `ProgressionMode` (`Tutorial` default, `Freeplay`) to setup/runtime state. Selection UX is deferred: no terminal command or new-game dialog is added now; Core/factory/tests can create either mode and persisted runs preserve their mode across save/load and prestige.
+The two modes keep their `v0.8.5` names: **Tutorial** and **Freeplay**.
+
+#### 5.3.1 Runtime behaviour
+
+- Add `ProgressionMode` (`Tutorial` default, `Freeplay`) to runtime state. The mode is chosen when a run is created, cannot be changed afterwards, and survives save/load and prestige.
 - Tutorial runs seed `initiallyAvailable` unlocks, evaluate tutorial milestones/events and queue/announce scenes.
-- Freeplay seeds every authored gameplay unlock ID at fresh run creation (including capabilities and retained hardware unlock), ignores/skip tutorial milestone and event rules, emits no tutorial narrative entries or scene announcements, records discoveries when read without tutorial discovery message, and allows topics only when their non-milestone conditions (e.g. discovery/choice/completed topic) hold; scene availability requiring milestones therefore stays closed. Program purchase still grants its unlock effects (already available in Freeplay; no duplicate event).
+- Freeplay seeds every authored gameplay unlock ID at fresh run creation (including capabilities and retained hardware unlock), ignores/skips tutorial milestone and event rules, emits no tutorial narrative entries or scene announcements, records discoveries when read without tutorial discovery message, and allows topics only when their non-milestone conditions (e.g. discovery/choice/completed topic) hold; scene availability requiring milestones therefore stays closed. Program purchase still grants its unlock effects (already available in Freeplay; no duplicate event).
+- Freeplay removes capability gates only. Money, skill requirements, programs needed to open ports and the hardware needed for the Enhanced interface are unchanged.
 - Prestige creates a fresh run in the existing mode and preserves permanent state as before.
+
+#### 5.3.2 Starting a new game
+
+A new game can be started from the terminal or from Settings. Both use the same Presentation operation.
+
+**Terminal** (Classic and Enhanced):
+
+- `reset tutorial` and `reset freeplay` change nothing. They explain what will be lost and how to confirm.
+- `reset tutorial --confirm` and `reset freeplay --confirm` start a new game in that mode, following the `v0.8.5` `reset --confirm` convention.
+- `reset` with a missing or unknown mode or argument prints usage and changes nothing.
+- `reset` is never capability-gated and always appears in help and completion (`tutorial`, `freeplay`, then `--confirm`). It is a terminal command only; scripts cannot start a new game.
+
+**Settings** (Enhanced only):
+
+- The Settings page gets a "New game" card that shows the current mode and has two buttons: **New Tutorial game** and **New Freeplay game**.
+- Either button first asks for confirmation on the page (Confirm/Cancel), stating that unsaved progress is lost and that the autosave will be overwritten. Cancel changes nothing.
+
+**Shared behaviour** after confirmation:
+
+- Presentation cancels all running scripts, creates a new runtime in the chosen mode and swaps it in with `IGameSession.Replace`, as `load` does. The swap is serialized with save/load so an autosave cannot interleave. If creating the runtime fails, the current game stays active and the terminal or page that asked shows the error.
+- A new game carries nothing over: no permanent augmentations, programs, hardware, discoveries or home files. Manual save slots are untouched. Autosave settings, including writes blocked by a failed startup restore, are unchanged.
+- The terminal discards any tentative conversation and reports which mode was started. Views, journal and interface selection refresh from the new game; without the hardware unlock the interface falls back to Classic.
+- Application startup without a restored save creates a Tutorial game.
 
 ### 5.4 Capability gating and unlock behaviour
 
@@ -276,6 +306,7 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
   - `augmentations` list → `augmentations.inspect`; `augmentations buy` → `augmentations.purchase`; `install` → `prestige.install`;
   - `system`/dialogue interactions → `system.dialog`;
   - `hardware`/`interface` keep the retained hardware unlock/presentation rules, not old capability gating.
+  - `reset` is not gated (§5.3.2).
 - `GetPlayerProfileQuery`/profile availability follows `player.profile` on player-facing paths; `network.inspect` remains metadata unless a current surface maps to it.
 
 ### 5.5 Narrative conditions (dialogue/content)
@@ -288,17 +319,17 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
   - `discoveryRead(discoveryId)`;
   - `capabilityAvailable(capabilityId)`;
   - `programOwned(programId)`.
-- Conditions are content data only for narrative/dialogue evaluation on the loop; they are not used by off-thread event-rule matching. Validation rejects unknown condition types/fields, blank IDs, dangling dialogue/discovery/program/capability references, and malformed combinations; referenced milestone IDs are validated against Core's known milestone/rule IDs.
-- Conditions never mutate state and are evaluated read-only against authoritative state (loop-thread contexts); off-thread rule `Matches` predicates remain payload-only.
+- Conditions are content data only for narrative/dialogue evaluation on the loop; they are not used by event-rule `Matches` predicates. Validation rejects unknown condition types/fields, blank IDs, dangling dialogue/discovery/program/capability references, and malformed combinations; referenced milestone IDs are validated against Core's known milestone/rule IDs.
+- Conditions never mutate state and are evaluated read-only against authoritative state (loop-thread contexts); rule `Matches` predicates remain payload-only.
 
 ### 5.6 Dialogue runtime and persistence
 
 - Dialogue content loader/Core records gain: entry kind (`topic`/`scene`), act, category, pendingNotice (required for scenes, absent for topics), nullable requirements condition, nodes with additions, replies with optional next node (null/absent terminates on the reply text), and terminal nodes with no replies.
 - Runtime behaviour matches legacy:
   - topics are available when requirements are met (always for requirement-free topics), can be asked repeatedly; completing a topic records completion and replaces its committed reply path/choices;
-  - scenes queue when requirements become true, only in Tutorial, emit a pending notice once and remain pending (run-scoped) until completed; pending notice is stored as announced so save/load/prestige does not duplicate or lose it; scenes completed are permanent and replayable from committed choices;
+  - scenes queue when requirements become true, only in Tutorial, emit a pending notice once and remain pending (run-scoped) until completed; pending notice is stored as announced so save/load does not duplicate or lose it; scenes completed are permanent and replayable from committed choices;
   - conversation resolution is tentative; `GetDialogueConversationQuery` returns current node text, evaluated additions, replies (or terminal state) without mutating; `CompleteDialogueEntryCommand(entryId, selectedReplyIds)` validates the full path and availability before atomically recording completion/choices and removing pending scene; invalid/abandoned paths mutate nothing;
-  - completed entries/choice sets are permanent; pending scenes are run-scoped; prestige clears pending scenes while preserving completed entries/choice sets; discoveries are permanent (recorded even in Freeplay) and their message is logged once only in Tutorial; Freeplay suppresses tutorial messages/scenes.
+  - completed entries/choice sets are permanent; pending scenes are run-scoped; prestige clears pending scenes and their announced state, so an uncompleted scene is queued and announced again when its requirements are met in the new run, while completed entries/choice sets are preserved; discoveries are permanent (recorded even in Freeplay) and their message is logged once only in Tutorial; Freeplay suppresses tutorial messages/scenes.
 - Extend snapshot to version `14`: progression mode, pending scenes with announced state, ordered committed reply paths per completed entry, plus existing chronicle fields. Validation rejects unknown entries/nodes/replies/paths, duplicate/overlapping pending/completed entries, invalid mode, and missing collections; restore emits no events. Versions `<14` remain unsupported (Stage 1 version 13 also unsupported after Stage 2 update).
 
 ### 5.7 Terminal `system` command (replaces `dialogue`)
@@ -318,7 +349,7 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 - Author journal guide entries from the legacy `GetJournalGuideQuery` list and retain `journal.hardware`:
   - include `journal.status`, `journal.host`, `journal.scan`, `journal.analyze`, `journal.connect`, `journal.root`, `journal.operations`, `journal.files`, `journal.scripts`, `journal.expansion`, `journal.cloud`, `journal.factions`, `journal.system`;
   - omit `journal.processes` and `journal.process-control` from shipped guide content because the new terminal has no process inspection/control commands (`scripts.inspect`/`scripts.control` remain unlock metadata from first-script);
-  - preserve legacy titles/guidance prose, but rewrite `Available commands:` lines to current terminal equivalents: e.g. files list `ls, cd, pwd, cat, write, mkdir, rm` (no `edit`/`vscode`/`mv`/`scp`); scripts list `run <file>` and `write`; root lists `nuke`, `openport`, `programs`; expansion lists current botnet/cloud/study/train/company/crime/stop/focus/activity commands; factions list `factions`, `augmentations`, `install`; host lists current `help`, `journal`, `save`, `load`, `exit`. Commands that do not exist are never advertised.
+  - preserve legacy titles/guidance prose, but rewrite `Available commands:` lines to current terminal equivalents: e.g. files list `ls, cd, pwd, cat, write, mkdir, rm` (no `edit`/`vscode`/`mv`/`scp`); scripts list `run <file>` and `write`; root lists `nuke`, `openport`, `programs`; expansion lists current botnet/cloud/study/train/company/crime/stop/focus/activity commands; factions list `factions`, `augmentations`, `install`; host lists current `help`, `journal`, `save`, `load`, `reset`, `exit`. Commands that do not exist are never advertised.
   - guide entries carry legacy capability IDs in `requiredUnlockIds`; query returns entries whose required unlocks are all effective (or all for Freeplay); legacy ordering (status → host → scan → analyze → connect → root → operations → files → scripts → expansion → cloud → factions → system, plus retained hardware) is preserved.
 - Old hardcoded journal/init prose now lives in `Content/narrative.json`; remove hardcoded guide strings from C#.
 
@@ -333,10 +364,10 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 
 ## 6. Architecture and ownership
 
-- **Core** owns content records/validation (`Content/`), formulas, mutation handlers, narrative/dialogue runtime, condition evaluation, C# event rules, capability checks and snapshot shapes. New formulas/records stay free of WPF, I/O and Roslyn; handlers remain synchronous, loop-owned and validate before mutation. Off-thread `EventRuleService` matching remains event-payload-only; loop-side `CanApply`/condition evaluation checks state with structural read-only contexts.
+- **Core** owns content records/validation (`Content/`), formulas, mutation handlers, narrative/dialogue runtime, condition evaluation, C# event rules, capability checks and snapshot shapes. New formulas/records stay free of WPF, I/O and Roslyn; handlers remain synchronous, loop-owned and validate before mutation. Rule matching runs on the loop (§5.2) and remains event-payload-only; `CanApply`/condition evaluation checks state with structural read-only contexts.
 - **Core runtime** owns fresh-run bootstrap (initial unlocks/init entry), prestige reset/carry, mode handling and snapshot capture/restore. Unlock sets stay in `ChronicleState`; programs grant permanent unlocks through program effects; capabilities are metadata + flat unlock IDs, not a resurrected generic capability engine.
 - **Scripting** checks capability availability at the adapter boundary for non-command API calls/queries; command-based calls rely on Core handler gates; System actor bypass is preserved, player actors are restricted.
-- **Presentation** owns strict `ContentLoader` DTO mapping/validation for the extended records, terminal commands/completions (`train`, `company` careers, faction work kinds, program effect display, `system` replacing `dialogue`, unlock-gated visibility), and existing Enhanced surfaces (six-skill stats, activity headings/details, journal guide). Presentation does not mutate Core state; `ContentLoader` remains the sole content adapter and fails fast on invalid content.
+- **Presentation** owns strict `ContentLoader` DTO mapping/validation for the extended records, terminal commands/completions (`train`, `company` careers, faction work kinds, program effect display, `system` replacing `dialogue`, unlock-gated visibility), new-game creation from the terminal and Settings (§5.3.2), and existing Enhanced surfaces (six-skill stats, activity headings/details, journal guide). Presentation does not mutate Core state; `ContentLoader` remains the sole content adapter and fails fast on invalid content.
 - **Content** remains authoritative JSON under `Content/` with manifest `formatVersion` 4 (Stage 1) then 5 (Stage 2); no in-code defaults are introduced. `Scripts/` conversion helper is optional build-time tooling; generated JSON is checked in.
 
 ## 7. Dependencies and migration
@@ -367,8 +398,8 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
    - Extend narrative records/loader/validation for entries, discoveries, unlock metadata (`initiallyAvailable`), legacy dialogue shape (kind/act/category/pendingNotice/requirements/nodes/additions/terminal replies), conditions, and journal guide content; bump manifest to 5.
    - Replace non-hardware current narrative content with old events/discoveries/dialogue/guide content plus harvested initialization/journal prose adapted per §5.8; convert old capability metadata to unlocks and old progression rules to C# rule tables.
 2. **Events, rules, capability gating and Freeplay**
-   - Add `StatusInspected`/`ScriptStarted` events/commands, template rendering support, 15 milestone rules, 13 narrative event rules, rule ordering/one-shot lifetime behavior, scene eligibility/queueing and harvested init bootstrapping.
-   - Implement `ProgressionMode`, Freeplay unlock-all/suppression, capability gating on handlers/terminal/Scripting adapter with legacy mapping, and retained hardware unlock independence.
+   - Move rule application onto the loop, add `StatusInspected`/`ScriptStarted` events/commands, template rendering support, 15 milestone rules, 13 narrative event rules, rule ordering/one-shot lifetime behavior, scene eligibility/queueing and harvested init bootstrapping.
+   - Implement `ProgressionMode`, the `reset` command and Settings new-game buttons, Freeplay unlock-all/suppression, capability gating on handlers/terminal/Scripting adapter with legacy mapping, and retained hardware unlock independence.
 3. **Dialogue runtime, system command and persistence**
    - Implement legacy condition evaluator, tentative conversation queries/resolution, atomic completion/choice sets, pending scene lifecycle/announcements, `system` terminal command/completions and presentation updates; retire `dialogue`.
    - Update snapshot to version 14 with mode/pending/ordered choices validation and prestige/save/load behaviour.
@@ -379,8 +410,9 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 
 ### Stage 1
 
-- [ ] The checked-in old pack loads through strict `ContentLoader` (manifest v4) with all 50 servers, 68 links, retained/seed files, 76 old balance values + `analyzeDurationSeconds`, 6 skills, 25 augmentations/23 effect kinds, 4 facilities/8 courses (kinds), 3 companies/6 careers/30 ranks, 6 crimes, 8 factions and 7 programs.
+- [ ] The checked-in old pack loads through strict `ContentLoader` (manifest v4) with all 50 servers, 68 links, retained/seed files, 76 old balance values + `analyzeDurationSeconds` and `startingMoney`, 6 skills, 25 augmentations/23 effect kinds, 4 facilities/8 courses (kinds), 3 companies/6 careers/30 ranks, 6 crimes, 8 factions and 7 programs.
 - [ ] Only `home` starts rooted; all 50 server stats/ports/links match old content; hardware bundle and home starter files remain available.
+- [ ] A new game and a post-prestige run start with $1,000; a restored save keeps its money.
 - [ ] Six-skill levels/XP, per-skill modifiers and legacy balance/augmentation formulas reproduce legacy outcomes for hack chance/amount/duration/grow/weaken/backdoor/XP, botnet, class, company salary/weighted reputation/XP, crime chance/money/XP, and faction reputation/XP; `hackTimeMultiplier=5` is active.
 - [ ] `study`/`train` split by facility/course kind, tuition/multipliers and target persistence match legacy rules; `ActivityTarget.Training` round-trips snapshot/restore.
 - [ ] Companies support careers, per-company employment, legacy salary/reputation/weighted/floor formulas, automatic promotion and career selection via `company apply/work`; multiple company jobs and prestige reset work.
@@ -398,7 +430,11 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 - [ ] 39 capability gates map onto current terminal/Core/Scripting surfaces per §5.4; locked commands are unknown/hidden, Core and scripting cannot bypass, System actor bypass remains, and retained hardware/interface behaviour is unaffected; Freeplay has all authored unlocks.
 - [ ] Dialogue conditions evaluate all supported legacy condition kinds on loop with validation; topics/scenes availability, tentative resolution, conditional additions, terminal replies, atomic completion/choices, scene announcements, replay, abandon semantics, save/load and prestige behaviour match the specification.
 - [ ] `system` terminal command (list/open/reply/close, completion/help, unlock gating) replaces `dialogue`; pending notice and narrative messages surface through current terminal/Enhanced journal; tentative paths are never persisted or mutate state.
-- [ ] Snapshot version 14 persists/validates mode, pending scenes/announced state and ordered choice sets; restore emits no events; prestige preserves permanent entries/choices/discoveries and resets run-scoped milestones/unlocks/pending scenes; Tutorial/Freeplay modes persist and prestige keeps mode; selection UX remains deferred.
+- [ ] Snapshot version 14 persists/validates mode, pending scenes/announced state and ordered choice sets; restore emits no events; prestige preserves permanent entries/choices/discoveries and resets run-scoped milestones/unlocks/pending scenes; Tutorial/Freeplay modes persist and prestige keeps mode.
+- [ ] Settings shows the current mode and starts a new Tutorial or Freeplay game after confirmation; cancel and creation failure leave the current game unchanged; scripts are cancelled and nothing carries over.
+- [ ] `reset tutorial|freeplay` warns without `--confirm` and starts the chosen mode with it; it works in Classic on a fresh Tutorial game, and scripts cannot invoke it.
+- [ ] A grant from a rule is in effect when the triggering command completes; a first script can immediately call the APIs it unlocks.
+- [ ] A scripted fresh Tutorial run can progress from `status` to the first script.
 - [ ] Harvested initialization message and journal guide entries match legacy prose with command names adapted to current surfaces; no guide advertises nonexistent commands; old process guide entries are omitted.
 - [ ] Strict `ContentLoader` fails fast on malformed/unknown/missing fields and invalid references; old v0.8.5 files are not loadable at runtime; manifest v5 and snapshot v14 are current; tests cover content/validation/formulas/rules/conditions/dialogue/gating/snapshot/presentation.
 
@@ -411,7 +447,7 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
   dotnet test NullByte.slnx
   dotnet format NullByte.slnx --verify-no-changes --severity warn
   ```
-- Add/update tests in `NullByte.Core.Tests`, `NullByte.Presentation.Tests` (content loading/fixtures) and any owning test projects; include golden counts/values from `v0.8.5`, legacy formula parity cases, rule trigger/idempotency cases, dialogue condition/path/replay/abandon cases, capability-gating matrix across actors/modes, snapshot validation/round-trip/prestige cases and terminal/Enhanced presentation behavior.
+- Add/update tests in `NullByte.Core.Tests`, `NullByte.Presentation.Tests` (content loading/fixtures) and any owning test projects; include golden counts/values from `v0.8.5`, legacy formula parity cases, rule trigger/idempotency cases, dialogue condition/path/replay/abandon cases, capability-gating matrix across actors/modes, snapshot validation/round-trip/prestige cases and terminal/Enhanced presentation behavior, new-game and `reset` confirm/cancel/replace cases and rule-ordering cases.
 - Update living docs when each stage lands: `Docs/GAMEPLAY.md` (content/systems/formulas/progression/dialogue), `Docs/ARCHITECTURE.md` (content model, rules, conditions, persistence versions, unlock gating), `Docs/DEVELOPMENT.md` (content format/tooling/testing), `Docs/WPF.md` (terminal/Enhanced surface changes where applicable). Do not add stale duplicate specs; this spec remains the design record.
 
 ## 11. Open questions and risks
@@ -421,4 +457,3 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 - **Script-started payload:** until script RAM costing/thread arguments exist, `ScriptStarted`/`script-started` narrative event reports `threads = 1` and `ramCost = 0`; the legacy message template still requires these values. Revisit when scripting accounts RAM.
 - **Botnet cost modifier:** old code divided by the `botnetCost` multiplier while the authored content/description treats `0.9` as a discount; this spec adopts multiplicative discount semantics and records the discrepancy for review.
 - **Content source harvesting:** initialization/journal prose comes from preserved repository history (`NarrativeContentCatalog.Default` and `GetJournalGuideQuery`), not the checked-in `v0.8.5` `Content/` JSON; exact harvested text should be reviewed against current command surfaces before landing Stage 2.
-- **Freeplay UX:** mode selection remains deferred; until added, players cannot choose Freeplay through the player-facing UI (Core/tests/factory can create it).
