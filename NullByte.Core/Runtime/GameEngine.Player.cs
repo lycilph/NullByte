@@ -18,7 +18,7 @@ internal sealed partial class GameEngine
         double threshold;
         try
         {
-            threshold = SkillRules.CalculateExperienceForLevel(SkillIds.Hacking, command.Level, state.Balance, modifiers);
+            threshold = SkillFormulas.CalculateExperienceForLevel(SkillIds.Hacking, command.Level, state.Balance, modifiers);
         }
         catch (Exception exception) when (exception is ArgumentOutOfRangeException or InvalidOperationException)
         {

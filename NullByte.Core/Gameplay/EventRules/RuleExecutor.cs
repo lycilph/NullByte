@@ -114,7 +114,7 @@ internal static class RuleExecutor
                         emit(new DialogueSceneQueued(dialogue.Id));
                     break;
                 case EvaluateFactionInvitationsEffect:
-                    foreach (var factionId in FactionRules.InviteEligible(state))
+                    foreach (var factionId in state.Factions.InviteEligible(state))
                         emit(new FactionInvited(factionId));
                     break;
                 default:

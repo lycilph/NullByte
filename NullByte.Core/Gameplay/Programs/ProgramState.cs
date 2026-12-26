@@ -1,3 +1,5 @@
+using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Persistence;
 using System.Collections.Immutable;
 
@@ -12,6 +14,30 @@ internal sealed class ProgramState
         .ToImmutableArray();
 
     public bool IsOwned(string programId) => owned.Contains(programId);
+
+    public ProgramAvailability GetAvailability(ProgramDefinition definition, decimal money)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        if (IsOwned(definition.Id))
+            return ProgramAvailability.AlreadyOwned;
+        return money < definition.Price
+            ? ProgramAvailability.InsufficientFunds
+            : ProgramAvailability.Available;
+    }
+
+    public bool OwnsOpenerFor(GameContent content, ServerPort port)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        return !content.Programs.IsDefaultOrEmpty &&
+            content.Programs.Any(program =>
+                program is not null &&
+                IsOwned(program.Id) &&
+                program.Effects.Any(effect =>
+                    effect is OpenServerPortEffect open &&
+                    open.Port == port));
+    }
 
     public bool Add(string programId) => owned.Add(programId);
 

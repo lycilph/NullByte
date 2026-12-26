@@ -1,6 +1,5 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.EventRules;
-using NullByte.Core.Gameplay.Factions;
 
 namespace NullByte.Core.Runtime;
 
@@ -19,7 +18,7 @@ internal sealed partial class GameEngine
             return CommandResult<bool>.Success(false);
         if (rule.CanApply is not null && !rule.CanApply(state))
             return CommandResult<bool>.Success(false);
-        if (rule.Repeatable && FactionRules.GetEligibleInvitations(state).IsEmpty)
+        if (rule.Repeatable && state.Factions.GetEligibleInvitations(state).IsEmpty)
             return CommandResult<bool>.Success(false);
 
         var validation = RuleExecutor.ValidateEffects(state, rule);

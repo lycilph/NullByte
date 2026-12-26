@@ -21,7 +21,7 @@ internal sealed partial class GameEngine
             return CommandResult<string>.Rejected("faction-already-joined", $"You are already a member of {faction.Name}.");
         if (!state.Factions.IsInvited(faction.Id))
             return CommandResult<string>.Rejected("faction-invitation-required", $"You have not been invited to {faction.Name}.");
-        if (FactionRules.IsBlockedByEnemy(state, faction))
+        if (state.Factions.IsBlockedByEnemy(faction))
         {
             var enemyId = faction.Enemies.First(state.Factions.IsJoined);
             var enemyName = state.Content.FindFaction(enemyId)?.Name ?? enemyId;
@@ -96,7 +96,7 @@ internal sealed partial class GameEngine
                 state.Factions.IsJoined(faction.Id),
                 state.Factions.GetReputation(faction.Id),
                 state.Factions.GetFavor(faction.Id),
-                FactionRules.IsBlockedByEnemy(state, faction),
+                state.Factions.IsBlockedByEnemy(faction),
                 FormatRequirements(faction),
                 faction.WorkKinds.IsDefault ? [] : faction.WorkKinds,
                 faction.Enemies.IsDefault ? [] : faction.Enemies))

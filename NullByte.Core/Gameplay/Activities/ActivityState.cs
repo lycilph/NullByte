@@ -197,7 +197,7 @@ internal sealed class ActivityState
                 var company = content.FindCompany(activity.CompanyId);
                 if (company is null)
                     throw new ArgumentException($"Saved activity references unknown company '{activity.CompanyId}'.");
-                if (CompanyRules.FindRank(company, activity.RankId) is null)
+                if (company.FindRank(activity.RankId) is null)
                 {
                     throw new ArgumentException(
                         $"Saved activity references unknown rank '{activity.RankId}' for company '{company.Id}'.");

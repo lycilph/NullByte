@@ -19,7 +19,7 @@ internal sealed partial class GameEngine
                 "That program does not exist.");
         }
 
-        var availability = ProgramRules.GetAvailability(definition, state.Programs, state.Player.Money);
+        var availability = state.Programs.GetAvailability(definition, state.Player.Money);
         switch (availability)
         {
             case ProgramAvailability.Available:
@@ -68,7 +68,7 @@ internal sealed partial class GameEngine
                 definition.Price,
                 definition.Effects,
                 state.Programs.IsOwned(definition.Id),
-                ProgramRules.GetAvailability(definition, state.Programs, state.Player.Money)))
+                state.Programs.GetAvailability(definition, state.Player.Money)))
             .ToImmutableArray();
         return new ProgramCatalogView(offers);
     }
@@ -91,7 +91,7 @@ internal sealed partial class GameEngine
                 "port-already-open",
                 $"The {command.Port.ToString().ToLowerInvariant()} port on {target.Hostname} is already open.");
         }
-        if (!ProgramRules.OwnsOpenerFor(state.Content, state.Programs, command.Port))
+        if (!state.Programs.OwnsOpenerFor(state.Content, command.Port))
         {
             return CommandResult<OpenServerPortResult>.Rejected(
                 "program-required",

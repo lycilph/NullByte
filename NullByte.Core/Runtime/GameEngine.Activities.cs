@@ -282,7 +282,7 @@ internal sealed partial class GameEngine
             throw new InvalidOperationException("The active company definition is unavailable.");
         if (!state.Companies.IsEmployedAt(company.Id))
             throw new InvalidOperationException("The active company work requires employment.");
-        var rank = CompanyRules.FindRank(company, state.Companies.EmployedRankId);
+        var rank = company.FindRank(state.Companies.EmployedRankId);
         if (rank is null)
             throw new InvalidOperationException("The active company rank is unavailable.");
 
@@ -312,11 +312,11 @@ internal sealed partial class GameEngine
 
         while (true)
         {
-            var rankIndex = CompanyRules.FindRankIndex(company, state.Companies.EmployedRankId);
+            var rankIndex = company.FindRankIndex(state.Companies.EmployedRankId);
             if (rankIndex < 0 || rankIndex >= company.Ranks.Length - 1)
                 break;
             var next = company.Ranks[rankIndex + 1];
-            if (!CompanyRules.MeetsRankRequirements(state, company, next))
+            if (!RequirementRules.Meets(state, next.Requirements, company.Id))
                 break;
             var previous = company.Ranks[rankIndex];
             state.Companies.Promote(next.Id);
