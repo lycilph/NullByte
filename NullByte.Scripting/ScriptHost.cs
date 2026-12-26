@@ -34,6 +34,7 @@ public sealed class ScriptHost
 {
     private readonly IGame game;
     private readonly OperationWaiter operationWaiter;
+    private readonly ScriptCompilationCache compilations = new();
 
     public ScriptHost(IGame game)
     {
@@ -72,7 +73,7 @@ public sealed class ScriptHost
         if (cancellationToken.IsCancellationRequested)
             return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
 
-        var compilation = ScriptCompiler.Compile(source, scriptId + ".cs");
+        var compilation = compilations.GetOrCompile(source);
         if (compilation.Assembly is null)
             return new ScriptRunResult(ScriptRunStatus.CompilationFailed, compilation.Diagnostics, "Script compilation failed.");
 
