@@ -84,7 +84,7 @@ internal static class ProgramHandlers
         if (!Enum.IsDefined(command.Port))
             return CommandResult<OpenServerPortResult>.Rejected("invalid-port", "That server port is invalid.");
 
-        var target = context.Network.Get(context.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServerId);
         if (!target.SupportedPorts.Contains(command.Port))
         {
             return CommandResult<OpenServerPortResult>.Rejected(

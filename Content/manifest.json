@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "narrative": "narrative.json",
   "activities": "activities.json",
   "factions": "factions.json",

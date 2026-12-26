@@ -52,5 +52,10 @@
   "botnetCoreCostGrowth": 1.48,
   "botnetMaxLevel": 200,
   "botnetMaxRam": 64,
-  "botnetMaxCores": 16
+  "botnetMaxCores": 16,
+  "cloudServerMaxCount": 5,
+  "cloudServerBaseCost": 100000.0,
+  "cloudServerCostGrowth": 2.0,
+  "cloudServerRamUpgradeBaseCost": 50000.0,
+  "cloudServerRamUpgradeCostGrowth": 2.0
 }

@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Network;
 
 namespace NullByte.Core.Gameplay.Operations;
 
@@ -13,12 +14,12 @@ internal enum OperationType
 
 internal sealed class OperationState
 {
-    public OperationState(long id, Actor owner, OperationType type, string targetHostname, int threads, TimeSpan duration)
+    public OperationState(long id, Actor owner, OperationType type, ServerId targetServerId, int threads, TimeSpan duration)
     {
         Id = id;
         Owner = owner;
         Type = type;
-        TargetHostname = targetHostname;
+        TargetServerId = targetServerId;
         Threads = threads;
         Duration = duration;
     }
@@ -29,7 +30,7 @@ internal sealed class OperationState
 
     public OperationType Type { get; }
 
-    public string TargetHostname { get; }
+    public ServerId TargetServerId { get; }
 
     public int Threads { get; }
 

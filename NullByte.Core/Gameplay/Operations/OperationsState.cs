@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Network;
 
 namespace NullByte.Core.Gameplay.Operations;
 
@@ -9,9 +10,9 @@ internal sealed class OperationsState
 
     public IReadOnlyList<OperationState> Active => active;
 
-    public OperationState Start(OperationType type, string targetHostname, int threads, TimeSpan duration, Actor owner)
+    public OperationState Start(OperationType type, ServerId targetServerId, int threads, TimeSpan duration, Actor owner)
     {
-        var operation = new OperationState(nextId++, owner, type, targetHostname, threads, duration);
+        var operation = new OperationState(nextId++, owner, type, targetServerId, threads, duration);
         active.Add(operation);
         return operation;
     }

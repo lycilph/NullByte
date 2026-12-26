@@ -79,6 +79,15 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider ServerPorts { get; } =
         new ServerPortCompletionProvider();
 
+    public ITerminalCompletionProvider CloudServerHostnames { get; } =
+        new CloudServerHostnameCompletionProvider();
+
+    public ITerminalCompletionProvider CloudRamTiers { get; } =
+        new CloudRamTierCompletionProvider();
+
+    public ITerminalCompletionProvider CloudSubcommands { get; } =
+        new StaticCompletionProvider(["buy", "upgrade", "rename"]);
+
     public ITerminalCompletionProvider RmOptions { get; } =
         new StaticCompletionProvider(["-r", "--recursive"]);
 

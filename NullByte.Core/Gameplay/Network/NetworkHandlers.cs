@@ -18,7 +18,7 @@ internal static class NetworkHandlers
         IServerStateView? target;
         if (command.Hostname is null)
         {
-            target = context.Network.Get(context.Player.CurrentServer);
+            target = context.Network.Get(context.Player.CurrentServerId);
         }
         else
         {
@@ -31,7 +31,7 @@ internal static class NetworkHandlers
             }
         }
 
-        if (!context.Player.HasDiscovered(target.Hostname))
+        if (!context.Player.HasDiscovered(target.Id))
         {
             return CommandResult<AnalyzeStartResult>.Rejected(
                 "server-not-discovered",
@@ -41,7 +41,7 @@ internal static class NetworkHandlers
         var duration = TimeSpan.FromSeconds(context.Balance.AnalyzeDurationSeconds);
         var operation = context.Operations.Start(
             OperationType.Analyze,
-            target.Hostname,
+            target.Id,
             1,
             duration,
             actor);
@@ -51,15 +51,15 @@ internal static class NetworkHandlers
 
     public static CommandResult<ScanResult> Handle(ScanCommand command, Actor actor, IGameCommandContext context)
     {
-        var current = context.Network.Get(context.Player.CurrentServer);
-        var neighbors = context.Network.GetConnectedServers(current.Hostname)
+        var current = context.Network.Get(context.Player.CurrentServerId);
+        var neighbors = context.Network.GetConnectedServers(current.Id)
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var newlyDiscovered = new List<string>();
 
         foreach (var neighbor in neighbors)
         {
-            if (context.Player.Discover(neighbor.Hostname))
+            if (context.Player.Discover(neighbor.Id))
                 newlyDiscovered.Add(neighbor.Hostname);
         }
 
@@ -88,21 +88,21 @@ internal static class NetworkHandlers
         if (target is null)
             return CommandResult<string>.Rejected("server-not-found", $"Unknown server: {command.Hostname.Trim()}");
 
-        if (string.Equals(target.Hostname, context.Player.CurrentServer, StringComparison.OrdinalIgnoreCase))
+        if (target.Id == context.Player.CurrentServerId)
             return CommandResult<string>.Rejected("already-connected", $"Already connected to {target.Hostname}.");
 
-        if (!context.Player.HasDiscovered(target.Hostname))
+        if (!context.Player.HasDiscovered(target.Id))
             return CommandResult<string>.Rejected("server-not-discovered", $"Server '{target.Hostname}' has not been discovered.");
 
-        if (!target.HasBackdoor && !context.Network.AreConnected(context.Player.CurrentServer, target.Hostname))
+        if (!target.HasBackdoor && !context.Network.AreConnected(context.Player.CurrentServerId, target.Id))
         {
             return CommandResult<string>.Rejected(
                 "server-not-adjacent",
                 $"Server '{target.Hostname}' is not directly connected to the current server.");
         }
 
-        var previous = context.Player.CurrentServer;
-        context.Player.CurrentServer = target.Hostname;
+        var previous = context.Network.Get(context.Player.CurrentServerId).Hostname;
+        context.Player.CurrentServerId = target.Id;
         context.Player.CurrentDirectory = string.Empty;
         context.Emit(new ServerConnected(target.Hostname, previous));
         return CommandResult<string>.Success(target.Hostname);
@@ -110,26 +110,26 @@ internal static class NetworkHandlers
 
     public static CommandResult<string> Handle(HomeCommand command, Actor actor, IGameCommandContext context)
     {
-        var home = context.Player.HomeServer;
-        if (!string.Equals(context.Player.CurrentServer, home, StringComparison.OrdinalIgnoreCase))
+        var home = context.Network.Get(context.Player.HomeServerId);
+        if (context.Player.CurrentServerId != home.Id)
         {
-            var previous = context.Player.CurrentServer;
-            context.Player.CurrentServer = home;
+            var previous = context.Network.Get(context.Player.CurrentServerId).Hostname;
+            context.Player.CurrentServerId = home.Id;
             context.Player.CurrentDirectory = string.Empty;
-            context.Emit(new ServerConnected(home, previous));
+            context.Emit(new ServerConnected(home.Hostname, previous));
         }
         else if (context.Player.CurrentDirectory.Length > 0)
         {
             context.Player.CurrentDirectory = string.Empty;
-            context.Emit(new WorkingDirectoryChanged(home, string.Empty));
+            context.Emit(new WorkingDirectoryChanged(home.Hostname, string.Empty));
         }
 
-        return CommandResult<string>.Success(home);
+        return CommandResult<string>.Success(home.Hostname);
     }
 
     public static CommandResult<NukeResult> Handle(NukeCommand command, Actor actor, IGameCommandContext context)
     {
-        var target = context.Network.Get(context.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServerId);
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
         {
             return CommandResult<NukeResult>.Rejected(
@@ -161,15 +161,15 @@ internal static class NetworkHandlers
     public static NetworkOverviewView Handle(GetNetworkOverviewQuery query, IGameQueryContext context)
     {
         var discovered = context.Player.DiscoveredServers
-            .Select(hostname => context.Network.Get(hostname))
+            .Select(serverId => context.Network.Get(serverId))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
         var servers = discovered
             .Select(server => new NetworkServerSummaryView(
                 server.Hostname,
-                ConnectedDiscoveredHostnames(context, server.Hostname),
-                string.Equals(server.Hostname, context.Player.CurrentServer, StringComparison.OrdinalIgnoreCase),
+                ConnectedDiscoveredHostnames(context, server.Id),
+                server.Id == context.Player.CurrentServerId,
                 server.HasRootAccess,
                 server.HasBackdoor))
             .ToImmutableArray();
@@ -183,7 +183,7 @@ internal static class NetworkHandlers
             return null;
 
         var server = context.Network.Find(query.Hostname);
-        if (server is null || !context.Player.HasDiscovered(server.Hostname))
+        if (server is null || !context.Player.HasDiscovered(server.Id))
             return null;
 
         return new ServerDetailsView(
@@ -196,8 +196,8 @@ internal static class NetworkHandlers
             server.RequiredHackingLevel,
             server.GrowthParameter,
             server.RamGb,
-            string.Equals(server.Hostname, context.Player.CurrentServer, StringComparison.OrdinalIgnoreCase),
-            ConnectedDiscoveredHostnames(context, server.Hostname),
+            server.Id == context.Player.CurrentServerId,
+            ConnectedDiscoveredHostnames(context, server.Id),
             server.SupportedPorts,
             server.OpenPorts,
             server.RequiredPorts,
@@ -205,9 +205,9 @@ internal static class NetworkHandlers
             server.HasBackdoor);
     }
 
-    private static ImmutableArray<string> ConnectedDiscoveredHostnames(IGameQueryContext context, string hostname) =>
-        context.Network.GetConnectedServers(hostname)
-            .Where(server => context.Player.HasDiscovered(server.Hostname))
+    private static ImmutableArray<string> ConnectedDiscoveredHostnames(IGameQueryContext context, ServerId serverId) =>
+        context.Network.GetConnectedServers(serverId)
+            .Where(server => context.Player.HasDiscovered(server.Id))
             .Select(server => server.Hostname)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToImmutableArray();

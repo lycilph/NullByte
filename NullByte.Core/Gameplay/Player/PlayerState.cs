@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
@@ -8,18 +9,20 @@ namespace NullByte.Core.Gameplay.Player;
 
 internal sealed class PlayerState : IPlayerStateView
 {
-    private readonly HashSet<string> discoveredServers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<ServerId> discoveredServers = [];
     private readonly Dictionary<string, double> skills = new(StringComparer.Ordinal);
 
-    public PlayerState(string homeServer, string startingDirectory, double hackingExperience)
+    public PlayerState(ServerId homeServerId, string startingDirectory, double hackingExperience)
     {
-        HomeServer = homeServer;
-        CurrentServer = homeServer;
+        if (!homeServerId.IsValid)
+            throw new ArgumentException("A home server ID is required.", nameof(homeServerId));
+        HomeServerId = homeServerId;
+        CurrentServerId = homeServerId;
         CurrentDirectory = startingDirectory;
         foreach (var skillId in SkillIds.All)
             skills[skillId] = 0d;
         skills[SkillIds.Hacking] = hackingExperience;
-        discoveredServers.Add(homeServer);
+        discoveredServers.Add(homeServerId);
     }
 
     public decimal Money { get; set; }
@@ -30,13 +33,13 @@ internal sealed class PlayerState : IPlayerStateView
         set => SetExperience(SkillIds.Hacking, value);
     }
 
-    public string HomeServer { get; private set; }
+    public ServerId HomeServerId { get; private set; }
 
-    public string CurrentServer { get; set; }
+    public ServerId CurrentServerId { get; set; }
 
     public string CurrentDirectory { get; set; }
 
-    public IReadOnlyCollection<string> DiscoveredServers => discoveredServers.ToArray();
+    public IReadOnlyCollection<ServerId> DiscoveredServers => discoveredServers.ToArray();
 
     public double GetExperience(string skillId)
     {
@@ -66,9 +69,9 @@ internal sealed class PlayerState : IPlayerStateView
     public int GetHackingLevel(BalanceConfig balance, double skillMultiplier = 1d) =>
         GetLevel(SkillIds.Hacking, balance, skillMultiplier);
 
-    public bool HasDiscovered(string hostname) => discoveredServers.Contains(hostname);
+    public bool HasDiscovered(ServerId serverId) => discoveredServers.Contains(serverId);
 
-    public bool Discover(string hostname) => discoveredServers.Add(hostname);
+    public bool Discover(ServerId serverId) => discoveredServers.Add(serverId);
 
     internal static void ValidateSnapshot(SnapshotPlayer? player, SnapshotValidationContext context)
     {
@@ -91,13 +94,17 @@ internal sealed class PlayerState : IPlayerStateView
             if (!double.IsFinite(experience) || experience < 0d)
                 throw new ArgumentException($"Saved {SkillIds.GetDisplayName(skillId)} experience must be finite and non-negative.");
         }
-        if (!context.TryGetServerDefinition(player.HomeServer, out _) ||
-            !string.Equals(player.HomeServer, context.Setup.HomeHostname, StringComparison.OrdinalIgnoreCase))
+        if (!player.HomeServerId.IsValid ||
+            !context.TryGetServerDefinition(player.HomeServerId, out _) ||
+            player.HomeServerId != context.Setup.HomeServerId)
         {
-            throw new ArgumentException($"Saved home server '{player.HomeServer}' does not match the game setup.");
+            throw new ArgumentException($"Saved home server '{player.HomeServerId}' does not match the game setup.");
         }
-        if (!context.TryGetServerDefinition(player.CurrentServer, out _))
-            throw new ArgumentException($"Saved current server '{player.CurrentServer}' does not exist.");
+        if (!player.CurrentServerId.IsValid ||
+            !context.TryGetServerDefinition(player.CurrentServerId, out _))
+        {
+            throw new ArgumentException($"Saved current server '{player.CurrentServerId}' does not exist.");
+        }
         var currentDirectory = player.CurrentDirectory;
         if (currentDirectory is null ||
             !VirtualPath.TryNormalizeDirectory(currentDirectory, out var directory, out _) ||
@@ -108,22 +115,22 @@ internal sealed class PlayerState : IPlayerStateView
         if (player.DiscoveredServers.IsDefault)
             throw new ArgumentException("Save snapshot is missing discovered servers.");
 
-        var discovered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var hostname in player.DiscoveredServers)
+        var discovered = new HashSet<ServerId>();
+        foreach (var serverId in player.DiscoveredServers)
         {
-            if (!context.TryGetServerDefinition(hostname, out _))
-                throw new ArgumentException($"Save snapshot discovered unknown server '{hostname}'.");
-            if (!discovered.Add(hostname))
-                throw new ArgumentException($"Save snapshot contains duplicate discovered server '{hostname}'.");
+            if (!serverId.IsValid || !context.TryGetServerDefinition(serverId, out _))
+                throw new ArgumentException($"Save snapshot discovered unknown server '{serverId}'.");
+            if (!discovered.Add(serverId))
+                throw new ArgumentException($"Save snapshot contains duplicate discovered server '{serverId}'.");
         }
-        if (!discovered.Contains(player.HomeServer))
+        if (!discovered.Contains(player.HomeServerId))
             throw new ArgumentException("Saved discovered servers must include the home server.");
-        if (!discovered.Contains(player.CurrentServer))
+        if (!discovered.Contains(player.CurrentServerId))
             throw new ArgumentException("Saved discovered servers must include the current server.");
 
         if (currentDirectory.Length > 0 &&
             !context.Directories.Any(entry =>
-                string.Equals(entry.Hostname, player.CurrentServer, StringComparison.OrdinalIgnoreCase) &&
+                entry.ServerId == player.CurrentServerId &&
                 string.Equals(entry.Path, currentDirectory, StringComparison.Ordinal)))
         {
             throw new ArgumentException("Saved current directory does not exist on the current server.");
@@ -133,11 +140,11 @@ internal sealed class PlayerState : IPlayerStateView
     public SnapshotPlayer Capture() => new(
         Money,
         skills.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
-        HomeServer,
-        CurrentServer,
+        HomeServerId,
+        CurrentServerId,
         CurrentDirectory,
         discoveredServers
-            .Order(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(serverId => serverId.Value, StringComparer.Ordinal)
             .ToImmutableArray());
 
     public void Restore(SnapshotPlayer snapshot)
@@ -147,12 +154,12 @@ internal sealed class PlayerState : IPlayerStateView
         Money = snapshot.Money;
         foreach (var skillId in SkillIds.All)
             skills[skillId] = snapshot.Skills.GetValueOrDefault(skillId);
-        HomeServer = snapshot.HomeServer;
-        CurrentServer = snapshot.CurrentServer;
+        HomeServerId = snapshot.HomeServerId;
+        CurrentServerId = snapshot.CurrentServerId;
         CurrentDirectory = snapshot.CurrentDirectory;
         discoveredServers.Clear();
-        foreach (var hostname in snapshot.DiscoveredServers)
-            discoveredServers.Add(hostname);
+        foreach (var serverId in snapshot.DiscoveredServers)
+            discoveredServers.Add(serverId);
     }
 
     private static void ValidateKnownSkill(string skillId)

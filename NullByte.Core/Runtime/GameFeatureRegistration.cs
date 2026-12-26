@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.EventRules;
@@ -22,6 +23,7 @@ internal static class GameFeatureRegistration
         EconomyFeatureRegistration.Register(registry);
         PlayerFeatureRegistration.Register(registry);
         NetworkFeatureRegistration.Register(registry);
+        CloudServerFeatureRegistration.Register(registry);
         FileFeatureRegistration.Register(registry);
         OperationsFeatureRegistration.Register(registry);
         ActivitiesFeatureRegistration.Register(registry);

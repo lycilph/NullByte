@@ -20,7 +20,7 @@ public sealed class SaveGameService : ISaveGameService
     private readonly JsonSerializerOptions jsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase), new ServerIdJsonConverter() }
     };
 
     public SaveGameService(string saveDirectory, Func<GameSnapshot, IGame> createGame)

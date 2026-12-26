@@ -72,12 +72,16 @@ public sealed class FakeGame : IGame
         ImmutableArray<NarrativeEntryView> narrative = default,
         ImmutableArray<string> unlocked = default,
         ActivityView? activity = null,
-        HardwareView? hardware = null) =>
+        HardwareView? hardware = null,
+        BotnetView? botnet = null,
+        CloudServersView? cloudServers = null) =>
         new(
             player ?? new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
             new OperationsView(operations.IsDefault ? [] : operations),
             new UnlocksView(unlocked.IsDefault ? [] : unlocked),
             new NarrativeView(narrative.IsDefault ? [] : narrative),
             activity,
-            hardware ?? new HardwareView([], []));
+            hardware ?? new HardwareView([], []),
+            botnet,
+            cloudServers);
 }

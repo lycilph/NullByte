@@ -26,12 +26,12 @@ internal sealed class GameState
         Balance = setup.Balance;
         Content = setup.Content;
         Network = new NetworkState(setup);
-        Player = new PlayerState(setup.HomeHostname, setup.StartingDirectory, setup.StartingHackingExperience);
+        Player = new PlayerState(setup.HomeServerId, setup.StartingDirectory, setup.StartingHackingExperience);
         Files = new FileSystemState();
         foreach (var file in setup.Files)
-            Files.WriteInitialFile(file.Hostname, file.Path, file.Content);
+            Files.WriteInitialFile(file.ServerId, file.Path, file.Content);
         if (setup.StartingDirectory.Length > 0)
-            Files.CreateDirectory(setup.HomeHostname, setup.StartingDirectory);
+            Files.CreateDirectory(setup.HomeServerId, setup.StartingDirectory);
         Operations = new OperationsState();
         Activities = new ActivityState();
         Companies = new CompanyState();
@@ -56,7 +56,7 @@ internal sealed class GameState
         Content = setup.Content;
         Network = new NetworkState(setup);
         Network.Restore(snapshot.Servers);
-        Player = new PlayerState(setup.HomeHostname, setup.StartingDirectory, setup.StartingHackingExperience);
+        Player = new PlayerState(setup.HomeServerId, setup.StartingDirectory, setup.StartingHackingExperience);
         Player.Restore(snapshot.Player);
         Files = new FileSystemState();
         Files.Restore(snapshot.Directories, snapshot.Files);

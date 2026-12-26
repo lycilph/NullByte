@@ -22,7 +22,7 @@ public sealed class TerminalCommandCatalogTests
                 "programs", "openport",
                 "study", "company", "crime", "focus", "activity", "stop",
                 "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal", "guide", "dialogue",
-                "factions", "augmentations", "install", "hardware", "botnet", "interface",
+                "factions", "augmentations", "install", "hardware", "botnet", "cloud", "interface",
                 "save", "load", "speed", "pause", "resume"
             ],
             host.Catalog.Commands.Select(command => command.Name));
@@ -83,6 +83,7 @@ public sealed class TerminalCommandCatalogTests
                 "  install              Install queued augmentations and start a new run",
                 "  hardware [buy <hardware>] List hardware upgrades or purchase one",
                 "  botnet [buy | upgrade <node> <level|ram|cores>] Manage passive-income nodes",
+                "  cloud [buy <hostname> <ramGb> | upgrade <hostname> | rename <hostname> <newHostname>] Manage cloud servers",
                 "  interface [classic|enhanced] List or switch the presentation interface",
                 "  save [slot]          Save the game to a slot (default: default)",
                 "  load [slot]          Load the game from a slot (default: default)",

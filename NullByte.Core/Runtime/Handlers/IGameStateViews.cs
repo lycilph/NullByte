@@ -14,22 +14,26 @@ internal interface IPlayerStateView
 
     double HackingExperience { get; }
 
-    string HomeServer { get; }
+    ServerId HomeServerId { get; }
 
-    string CurrentServer { get; }
+    ServerId CurrentServerId { get; }
 
     string CurrentDirectory { get; }
 
-    IReadOnlyCollection<string> DiscoveredServers { get; }
+    IReadOnlyCollection<ServerId> DiscoveredServers { get; }
 
     double GetExperience(string skillId);
 
-    bool HasDiscovered(string hostname);
+    bool HasDiscovered(ServerId serverId);
 }
 
 internal interface IServerStateView
 {
+    ServerId Id { get; }
+
     string Hostname { get; }
+
+    bool IsCloudServer { get; }
 
     decimal Money { get; }
 
@@ -62,28 +66,34 @@ internal interface IServerStateView
 
 internal interface INetworkStateView
 {
+    IReadOnlyCollection<IServerStateView> Servers { get; }
+
+    IServerStateView? Find(ServerId serverId);
+
     IServerStateView? Find(string hostname);
+
+    IServerStateView Get(ServerId serverId);
 
     IServerStateView Get(string hostname);
 
-    bool AreConnected(string firstHostname, string secondHostname);
+    bool AreConnected(ServerId first, ServerId second);
 
-    IEnumerable<IServerStateView> GetConnectedServers(string hostname);
+    IEnumerable<IServerStateView> GetConnectedServers(ServerId serverId);
 }
 
 internal interface IFileSystemStateView
 {
-    bool FileExists(string hostname, string path);
+    bool FileExists(ServerId serverId, string path);
 
-    bool DirectoryExists(string hostname, string path);
+    bool DirectoryExists(ServerId serverId, string path);
 
-    bool HasFileAncestor(string hostname, string path);
+    bool HasFileAncestor(ServerId serverId, string path);
 
-    bool HasChildren(string hostname, string directory);
+    bool HasChildren(ServerId serverId, string directory);
 
-    bool TryReadFile(string hostname, string path, out string content);
+    bool TryReadFile(ServerId serverId, string path, out string content);
 
-    bool TryListDirectory(string hostname, string directory, out IReadOnlyList<FileSystemEntry> entries);
+    bool TryListDirectory(ServerId serverId, string directory, out IReadOnlyList<FileSystemEntry> entries);
 }
 
 internal interface ICompanyStateView

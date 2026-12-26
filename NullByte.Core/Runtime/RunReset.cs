@@ -46,10 +46,10 @@ internal static class RunReset
             throw new InvalidOperationException("Prestige requires at least one queued augmentation.");
 
         var activeOperations = current.Operations.Active
-            .Select(operation => (operation.Id, operation.Type, operation.TargetHostname, operation.Owner))
+            .Select(operation => (operation.Id, operation.Type, TargetHostname: current.Network.Get(operation.TargetServerId).Hostname, operation.Owner))
             .ToArray();
-        var homeServer = current.Player.HomeServer;
-        var (homeFiles, homeDirectories) = current.Files.CaptureHost(homeServer);
+        var homeServerId = current.Player.HomeServerId;
+        var (homeFiles, homeDirectories) = current.Files.CaptureHost(homeServerId);
 
         var installedLevels = current.Augmentations.Installed.ToDictionary(
             pair => pair.Key,
@@ -119,6 +119,6 @@ internal static class RunReset
         state.Hardware.ReplacePermanent(permanent.PermanentHardwareIds);
         state.Programs.ReplacePermanent(permanent.ProgramIds);
         state.Chronicle.ReplacePermanent(permanent.Chronicle);
-        state.Files.ReplaceHost(state.Player.HomeServer, permanent.HomeDirectories, permanent.HomeFiles);
+        state.Files.ReplaceHost(state.Player.HomeServerId, permanent.HomeDirectories, permanent.HomeFiles);
     }
 }

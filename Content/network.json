@@ -1,7 +1,8 @@
 {
-  "homeHostname": "home",
+  "homeServerId": "home",
   "servers": [
     {
+      "id": "home",
       "hostname": "home",
       "startingMoney": 0.0,
       "maximumMoney": 0.0,
@@ -16,6 +17,7 @@
       "startingRootAccess": true
     },
     {
+      "id": "n00dles",
       "hostname": "n00dles",
       "startingMoney": 25000.0,
       "maximumMoney": 50000.0,
@@ -30,6 +32,7 @@
       "startingRootAccess": true
     },
     {
+      "id": "kiosk-04",
       "hostname": "kiosk-04",
       "startingMoney": 60000.0,
       "maximumMoney": 120000.0,
@@ -44,6 +47,7 @@
       "startingRootAccess": false
     },
     {
+      "id": "campus-wifi",
       "hostname": "campus-wifi",
       "startingMoney": 100000.0,
       "maximumMoney": 200000.0,
@@ -58,6 +62,7 @@
       "startingRootAccess": false
     },
     {
+      "id": "foodnstuff",
       "hostname": "foodnstuff",
       "startingMoney": 100000.0,
       "maximumMoney": 250000.0,
@@ -92,27 +97,27 @@
   ],
   "files": [
     {
-      "hostname": "home",
+      "serverId": "home",
       "path": "readme.txt",
       "content": "NullByte starter node\n\nType 'help' for terminal commands.\nScan the network, connect to adjacent hosts, and run hack to earn money and experience."
     },
     {
-      "hostname": "home",
+      "serverId": "home",
       "path": "notes/boot.txt",
       "content": "SYSTEM: NB-0001 initialized.\nOperator connection established."
     },
     {
-      "hostname": "home",
+      "serverId": "home",
       "path": "scripts/hello.cs",
       "content": "using NullByte.ScriptApi;\n\nvar player = await nb.GetPlayerAsync();\nnb.Print($\"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.\");\n\ntry\n{\n    var hack = await nb.HackAsync(1);\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.\"\n        : $\"Hack failed on {hack.TargetHostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
     },
     {
-      "hostname": "n00dles",
+      "serverId": "n00dles",
       "path": "advert/new-cyberdeck.msg",
       "content": "ADVERT: Kestrel-IX — premium operator cyberdeck.\nBuilt for long sessions and heavy network work.\nBrowse the hardware catalogue from your terminal to order yours."
     },
     {
-      "hostname": "n00dles",
+      "serverId": "n00dles",
       "path": "hello.cs",
       "content": "using NullByte.ScriptApi;\n\nvar player = await nb.GetPlayerAsync();\nnb.Print($\"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.\");\n\ntry\n{\n    var hack = await nb.HackAsync(1);\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.\"\n        : $\"Hack failed on {hack.TargetHostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
     }

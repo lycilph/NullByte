@@ -57,6 +57,11 @@ public sealed record BalanceConfig
     public required int BotnetMaxLevel { get; init; }
     public required int BotnetMaxRam { get; init; }
     public required int BotnetMaxCores { get; init; }
+    public required int CloudServerMaxCount { get; init; }
+    public required double CloudServerBaseCost { get; init; }
+    public required double CloudServerCostGrowth { get; init; }
+    public required double CloudServerRamUpgradeBaseCost { get; init; }
+    public required double CloudServerRamUpgradeCostGrowth { get; init; }
 
     public void Validate()
     {
@@ -119,6 +124,12 @@ public sealed record BalanceConfig
         ValidateAtLeastOne(nameof(BotnetMaxLevel), BotnetMaxLevel);
         ValidateAtLeastOne(nameof(BotnetMaxRam), BotnetMaxRam);
         ValidateAtLeastOne(nameof(BotnetMaxCores), BotnetMaxCores);
+        if (CloudServerMaxCount < 0)
+            throw new ArgumentOutOfRangeException(nameof(CloudServerMaxCount), "CloudServerMaxCount must be non-negative.");
+        ValidateNonNegative(nameof(CloudServerBaseCost), CloudServerBaseCost);
+        ValidateAtLeastOne(nameof(CloudServerCostGrowth), CloudServerCostGrowth);
+        ValidateNonNegative(nameof(CloudServerRamUpgradeBaseCost), CloudServerRamUpgradeBaseCost);
+        ValidateAtLeastOne(nameof(CloudServerRamUpgradeCostGrowth), CloudServerRamUpgradeCostGrowth);
     }
 
     private static void ValidateFinite(string name, double value)

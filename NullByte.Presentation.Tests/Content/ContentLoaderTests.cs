@@ -105,8 +105,14 @@ public sealed class ContentLoaderTests
         Assert.Equal(0.03d, setup.Balance.ServerBaseGrowthIncrement);
         Assert.Equal(1.0035d, setup.Balance.ServerMaximumGrowthRate);
         Assert.Equal(1.0d, setup.Balance.ServerGrowthMultiplier);
+        Assert.Equal(5, setup.Balance.CloudServerMaxCount);
+        Assert.Equal(100_000d, setup.Balance.CloudServerBaseCost);
+        Assert.Equal(2d, setup.Balance.CloudServerCostGrowth);
+        Assert.Equal(50_000d, setup.Balance.CloudServerRamUpgradeBaseCost);
+        Assert.Equal(2d, setup.Balance.CloudServerRamUpgradeCostGrowth);
 
-        Assert.Equal("home", setup.HomeHostname);
+        Assert.Equal(new ServerId("home"), setup.HomeServerId);
+        Assert.Contains(setup.Servers, server => server.Id == new ServerId("n00dles") && server.Hostname == "n00dles");
         Assert.Equal(5, setup.Servers.Length);
         Assert.Equal(4, setup.Connections.Length);
         Assert.Equal(5, setup.Files.Length);
@@ -121,11 +127,11 @@ public sealed class ContentLoaderTests
         Assert.Equal(1, kiosk.RequiredPorts);
         Assert.False(kiosk.StartingRootAccess);
         Assert.Contains(setup.Files, file =>
-            file.Hostname == "home" &&
+            file.ServerId == new ServerId("home") &&
             file.Path == "readme.txt" &&
             file.Content.Contains("NullByte starter node", StringComparison.Ordinal));
         Assert.Contains(setup.Files, file =>
-            file.Hostname == GameContent.HardwareAdvertHostname &&
+            file.ServerId == new ServerId(GameContent.HardwareAdvertHostname) &&
             file.Path == GameContent.HardwareAdvertPath &&
             file.Content.Contains("Kestrel-IX", StringComparison.Ordinal));
     }
@@ -208,6 +214,94 @@ public sealed class ContentLoaderTests
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
         Assert.Contains("format version 1", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_FormatVersionTwo_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 2);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("format version 2", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ServerMissingId_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("network.json", document =>
+            document["servers"]!.AsArray()[0]!.AsObject().Remove("id"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_LegacyHomeHostname_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("network.json", document =>
+        {
+            document.Remove("homeServerId");
+            document["homeHostname"] = "home";
+        });
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_FileWithLegacyHostname_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("network.json", document =>
+        {
+            var file = document["files"]!.AsArray()[0]!.AsObject();
+            var id = file["serverId"]!.GetValue<string>();
+            file.Remove("serverId");
+            file["hostname"] = id;
+        });
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MissingCloudBalanceProperty_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("balance.json", document => document.Remove("cloudServerBaseCost"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("balance.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_CloudBalanceGrowthBelowOne_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("balance.json", document => document["cloudServerCostGrowth"] = 0.5);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("CloudServerCostGrowth", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_InvalidCloudBalanceCost_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("balance.json", document => document["cloudServerRamUpgradeBaseCost"] = -1.0);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("CloudServerRamUpgradeBaseCost", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

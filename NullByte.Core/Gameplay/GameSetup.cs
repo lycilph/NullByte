@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 namespace NullByte.Core.Gameplay;
 
 public sealed record ServerDefinition(
+    ServerId Id,
     string Hostname,
     decimal StartingMoney,
     decimal MaximumMoney,
@@ -19,9 +20,9 @@ public sealed record ServerDefinition(
     int RequiredPorts = 0,
     bool StartingRootAccess = false);
 
-public sealed record NetworkLink(string From, string To);
+public sealed record NetworkLink(ServerId From, ServerId To);
 
-public sealed record InitialFile(string Hostname, string Path, string Content);
+public sealed record InitialFile(ServerId ServerId, string Path, string Content);
 
 /// <summary>Startup definition for a new run: network, seeded files, player start and random seed.</summary>
 public sealed record GameSetup
@@ -32,7 +33,7 @@ public sealed record GameSetup
 
     public ImmutableArray<InitialFile> Files { get; init; } = [];
 
-    public required string HomeHostname { get; init; }
+    public required ServerId HomeServerId { get; init; }
 
     public string StartingDirectory { get; init; } = string.Empty;
 
@@ -55,42 +56,45 @@ public sealed record GameSetup
         ValidateInitialUnlocks(InitialUnlocks);
         if (Servers.IsDefaultOrEmpty)
             throw new ArgumentException("A game setup requires at least one server.", nameof(Servers));
-        if (string.IsNullOrWhiteSpace(HomeHostname))
-            throw new ArgumentException("A home hostname is required.", nameof(HomeHostname));
+        if (!HomeServerId.IsValid)
+            throw new ArgumentException("A home server ID is required.", nameof(HomeServerId));
         if (!double.IsFinite(StartingHackingExperience) || StartingHackingExperience < 0)
             throw new ArgumentOutOfRangeException(nameof(StartingHackingExperience), "Starting hacking experience must be finite and non-negative.");
         if (!VirtualPath.TryNormalizeDirectory(StartingDirectory, out _, out var directoryError))
             throw new ArgumentException(directoryError, nameof(StartingDirectory));
 
+        var ids = new HashSet<ServerId>();
         var hostnames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var server in Servers)
         {
             ValidateServer(server);
+            if (!ids.Add(server.Id))
+                throw new ArgumentException($"Duplicate server ID '{server.Id}'.", nameof(Servers));
             if (!hostnames.Add(server.Hostname))
                 throw new ArgumentException($"Duplicate server hostname '{server.Hostname}'.", nameof(Servers));
         }
 
-        if (!hostnames.Contains(HomeHostname))
-            throw new ArgumentException($"Home hostname '{HomeHostname}' is not defined in the server list.", nameof(HomeHostname));
+        if (!ids.Contains(HomeServerId))
+            throw new ArgumentException($"Home server ID '{HomeServerId}' is not defined in the server list.", nameof(HomeServerId));
 
-        var links = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var links = new HashSet<(ServerId, ServerId)>();
         foreach (var link in Connections)
         {
-            if (!hostnames.Contains(link.From) || !hostnames.Contains(link.To))
+            if (!ids.Contains(link.From) || !ids.Contains(link.To))
                 throw new ArgumentException($"Connection '{link.From}' - '{link.To}' references an unknown server.", nameof(Connections));
-            if (string.Equals(link.From, link.To, StringComparison.OrdinalIgnoreCase))
+            if (link.From == link.To)
                 throw new ArgumentException($"Server '{link.From}' cannot connect to itself.", nameof(Connections));
-            var key = string.Compare(link.From, link.To, StringComparison.OrdinalIgnoreCase) <= 0
-                ? $"{link.From}|{link.To}"
-                : $"{link.To}|{link.From}";
-            if (!links.Add(key))
+            var pair = string.CompareOrdinal(link.From.Value, link.To.Value) <= 0
+                ? (link.From, link.To)
+                : (link.To, link.From);
+            if (!links.Add(pair))
                 throw new ArgumentException($"Duplicate connection '{link.From}' - '{link.To}'.", nameof(Connections));
         }
 
         foreach (var file in Files)
         {
-            if (!hostnames.Contains(file.Hostname))
-                throw new ArgumentException($"Initial file '{file.Path}' references unknown server '{file.Hostname}'.", nameof(Files));
+            if (!ids.Contains(file.ServerId))
+                throw new ArgumentException($"Initial file '{file.Path}' references unknown server ID '{file.ServerId}'.", nameof(Files));
             if (!VirtualPath.TryNormalizeFile(file.Path, out _, out var error))
                 throw new ArgumentException($"Initial file '{file.Path}' is invalid: {error}", nameof(Files));
             ArgumentNullException.ThrowIfNull(file.Content);
@@ -112,6 +116,8 @@ public sealed record GameSetup
     private static void ValidateServer(ServerDefinition server)
     {
         ArgumentNullException.ThrowIfNull(server);
+        if (!server.Id.IsValid)
+            throw new ArgumentException("Server IDs must be non-empty and trimmed.", nameof(server));
         if (string.IsNullOrWhiteSpace(server.Hostname) || server.Hostname != server.Hostname.Trim())
             throw new ArgumentException("Server hostnames must be non-empty and trimmed.", nameof(server));
         if (server.StartingMoney < 0 || server.MaximumMoney < 0 || server.StartingMoney > server.MaximumMoney)

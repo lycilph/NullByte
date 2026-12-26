@@ -16,7 +16,7 @@ namespace NullByte.Presentation.Content;
 /// </summary>
 public sealed class ContentLoader
 {
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -93,7 +93,7 @@ public sealed class ContentLoader
             Servers = MapServers(network.Servers, networkFile.RelativePath),
             Connections = MapConnections(network.Connections, networkFile.RelativePath),
             Files = MapFiles(network.Files, networkFile.RelativePath),
-            HomeHostname = network.HomeHostname ?? throw Invalid(networkFile.RelativePath, "'homeHostname' is required."),
+            HomeServerId = MapServerId(network.HomeServerId, networkFile.RelativePath, "homeServerId"),
             Balance = balance,
             Content = content
         };
@@ -539,7 +539,12 @@ public sealed class ContentLoader
         BotnetCoreCostGrowth = balance.BotnetCoreCostGrowth,
         BotnetMaxLevel = balance.BotnetMaxLevel,
         BotnetMaxRam = balance.BotnetMaxRam,
-        BotnetMaxCores = balance.BotnetMaxCores
+        BotnetMaxCores = balance.BotnetMaxCores,
+        CloudServerMaxCount = balance.CloudServerMaxCount,
+        CloudServerBaseCost = balance.CloudServerBaseCost,
+        CloudServerCostGrowth = balance.CloudServerCostGrowth,
+        CloudServerRamUpgradeBaseCost = balance.CloudServerRamUpgradeBaseCost,
+        CloudServerRamUpgradeCostGrowth = balance.CloudServerRamUpgradeCostGrowth
     };
 
     private static ImmutableArray<ServerDefinition> MapServers(ServerDocument[]? servers, string file)
@@ -547,6 +552,7 @@ public sealed class ContentLoader
         var entries = RequireCollection(servers, file, "servers");
         return entries
             .Select(server => new ServerDefinition(
+                MapServerId(server?.Id, file, "servers[].id"),
                 RequireString(server?.Hostname, file, "servers[].hostname"),
                 server?.StartingMoney ?? 0m,
                 server?.MaximumMoney ?? 0m,
@@ -567,8 +573,8 @@ public sealed class ContentLoader
         var entries = RequireCollection(connections, file, "connections");
         return entries
             .Select(connection => new NetworkLink(
-                RequireString(connection?.From, file, "connections[].from"),
-                RequireString(connection?.To, file, "connections[].to")))
+                MapServerId(connection?.From, file, "connections[].from"),
+                MapServerId(connection?.To, file, "connections[].to")))
             .ToImmutableArray();
     }
 
@@ -577,7 +583,7 @@ public sealed class ContentLoader
         var entries = RequireCollection(files, file, "files");
         return entries
             .Select(entry => new InitialFile(
-                RequireString(entry?.Hostname, file, "files[].hostname"),
+                MapServerId(entry?.ServerId, file, "files[].serverId"),
                 RequireString(entry?.Path, file, "files[].path"),
                 RequireString(entry?.Content, file, "files[].content")))
             .ToImmutableArray();
@@ -594,6 +600,14 @@ public sealed class ContentLoader
 
     private static string RequireString(string? value, string file, string field) =>
         value ?? throw Invalid(file, $"'{field}' is required.");
+
+    private static NullByte.Core.Gameplay.Network.ServerId MapServerId(string? value, string file, string field)
+    {
+        var text = RequireString(value, file, field);
+        if (!NullByte.Core.Gameplay.Network.ServerId.TryCreate(text, out var serverId))
+            throw Invalid(file, $"'{field}' must be a non-empty trimmed server ID.");
+        return serverId;
+    }
 
     private static ContentLoadException Invalid(string file, string message) =>
         new($"Invalid content file '{file}': {message}");

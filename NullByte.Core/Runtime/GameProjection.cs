@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Views;
@@ -14,8 +15,8 @@ internal static class GameProjection
         var hacking = skillViews.First(skill => skill.Id == SkillIds.Hacking);
         var player = new PlayerView(
             state.Player.Money,
-            state.Player.CurrentServer,
-            state.Player.HomeServer,
+            state.Network.Get(state.Player.CurrentServerId).Hostname,
+            state.Network.Get(state.Player.HomeServerId).Hostname,
             state.Player.CurrentDirectory,
             hacking.Level,
             hacking.Experience,
@@ -28,7 +29,7 @@ internal static class GameProjection
             .Select(operation => new OperationView(
                 operation.Id,
                 OperationNames.Get(operation.Type),
-                operation.TargetHostname,
+                state.Network.Get(operation.TargetServerId).Hostname,
                 operation.Threads,
                 operation.Owner,
                 operation.Elapsed,
@@ -111,6 +112,7 @@ internal static class GameProjection
             narrative,
             activity,
             hardware,
-            BotnetHandlers.CreateView(state.Botnet, state.Balance, modifiers));
+            BotnetHandlers.CreateView(state.Botnet, state.Balance, modifiers),
+            CloudServerHandlers.CreateView(state.Network, state.Balance));
     }
 }

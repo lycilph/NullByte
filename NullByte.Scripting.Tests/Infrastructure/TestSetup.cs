@@ -1,5 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Network;
 
 namespace NullByte.Scripting.Tests.Infrastructure;
 
@@ -9,14 +10,14 @@ internal static class TestSetup
     {
         Servers =
         [
-            new ServerDefinition("home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
-            new ServerDefinition("n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true)
+            new ServerDefinition(new ServerId("home"), "home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
+            new ServerDefinition(new ServerId("n00dles"), "n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true)
         ],
         Connections =
         [
-            new NetworkLink("home", "n00dles")
+            new NetworkLink(new ServerId("home"), new ServerId("n00dles"))
         ],
-        HomeHostname = "home",
+        HomeServerId = new ServerId("home"),
         Balance = new BalanceConfig
         {
             HackChanceSkillFactor = 1.75,
@@ -72,7 +73,12 @@ internal static class TestSetup
             BotnetCoreCostGrowth = 1.48,
             BotnetMaxLevel = 200,
             BotnetMaxRam = 64,
-            BotnetMaxCores = 16
+            BotnetMaxCores = 16,
+            CloudServerMaxCount = 5,
+            CloudServerBaseCost = 100_000.0,
+            CloudServerCostGrowth = 2.0,
+            CloudServerRamUpgradeBaseCost = 50_000.0,
+            CloudServerRamUpgradeCostGrowth = 2.0
         },
         Content = new GameContent()
     };
