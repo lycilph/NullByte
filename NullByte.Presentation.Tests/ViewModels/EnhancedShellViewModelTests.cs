@@ -79,6 +79,7 @@ public sealed class EnhancedShellViewModelTests
 
             game.Publish(FakeGame.CreateView(activity: TestActivity.View(
                 new ActivityTarget.Study("algorithms", "rothman-university"),
+                new ActivityLabelView("Algorithms", "Rothman University"),
                 ActivityMode.Focused)));
 
             Assert.True(shell.IsWorkspacePage);

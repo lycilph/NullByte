@@ -37,8 +37,18 @@ public sealed record CrimeView(
     ImmutableDictionary<string, double> SuccessExperience,
     ImmutableDictionary<string, double> FailureExperience);
 
+/// <summary>Content names resolved for the active activity target.</summary>
+/// <remarks>
+/// Study: <c>Name</c> is the course and <c>Detail</c> is the facility.
+/// CompanyWork: <c>Name</c> is the company and <c>Detail</c> is the rank.
+/// FactionWork: <c>Name</c> is the faction and <c>Detail</c> is empty.
+/// Crime: <c>Name</c> is the crime and <c>Detail</c> is empty.
+/// </remarks>
+public sealed record ActivityLabelView(string Name, string Detail);
+
 public sealed record ActivityView(
     ActivityTarget Target,
+    ActivityLabelView Label,
     ActivityMode Mode,
     TimeSpan Elapsed,
     decimal MoneySpent,
@@ -50,6 +60,7 @@ public sealed record ActivityView(
     public bool Equals(ActivityView? other) =>
         other is not null &&
         Target == other.Target &&
+        Label == other.Label &&
         Mode == other.Mode &&
         Elapsed == other.Elapsed &&
         MoneySpent == other.MoneySpent &&
@@ -62,6 +73,7 @@ public sealed record ActivityView(
     {
         var hash = new HashCode();
         hash.Add(Target);
+        hash.Add(Label);
         hash.Add(Mode);
         hash.Add(Elapsed);
         hash.Add(MoneySpent);

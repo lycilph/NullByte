@@ -1,6 +1,4 @@
-using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
@@ -22,20 +20,29 @@ internal static class ActivityDisplay
     public static string ModeLabel(ActivityMode mode) =>
         mode == ActivityMode.Focused ? "Focused" : "Background";
 
-    public static string StudyLabel(string courseName, string facilityName) =>
-        courseName.Length > 0 && facilityName.Length > 0
-            ? $"{courseName} at {facilityName}"
-            : courseName;
+    public static string Label(ActivityView activity) => activity.Target switch
+    {
+        ActivityTarget.FactionWork => FactionWorkLabel(activity.Label),
+        ActivityTarget.CompanyWork => CompanyWorkLabel(activity.Label),
+        ActivityTarget.Crime => CrimeLabel(activity.Label),
+        ActivityTarget.Study => StudyLabel(activity.Label),
+        _ => throw new InvalidOperationException("Unknown activity target.")
+    };
 
-    public static string FactionWorkLabel(string factionName) =>
-        $"Hacking work for {factionName}";
+    public static string StudyLabel(ActivityLabelView label) =>
+        label.Name.Length > 0 && label.Detail.Length > 0
+            ? $"{label.Name} at {label.Detail}"
+            : label.Name;
 
-    public static string CompanyWorkLabel(string rankName, string companyName) =>
-        rankName.Length > 0 && companyName.Length > 0
-            ? $"{rankName} at {companyName}"
-            : companyName.Length > 0 ? companyName : rankName;
+    public static string FactionWorkLabel(ActivityLabelView label) =>
+        $"Hacking work for {label.Name}";
 
-    public static string CrimeLabel(string crimeName) => crimeName;
+    public static string CompanyWorkLabel(ActivityLabelView label) =>
+        label.Detail.Length > 0 && label.Name.Length > 0
+            ? $"{label.Detail} at {label.Name}"
+            : label.Name.Length > 0 ? label.Name : label.Detail;
+
+    public static string CrimeLabel(ActivityLabelView label) => label.Name;
 
     public static string Details(ActivityView activity) => activity.Target switch
     {
@@ -105,58 +112,4 @@ internal static class ActivityDisplay
         elapsed.TotalHours >= 1
             ? elapsed.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
             : elapsed.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
-
-    public static async Task<(string CourseName, string FacilityName)> ResolveStudyNamesAsync(
-        IGame game,
-        string courseId,
-        string facilityId,
-        CancellationToken cancellationToken)
-    {
-        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
-        var courseName = catalog.Courses.FirstOrDefault(course =>
-                string.Equals(course.Id, courseId, StringComparison.OrdinalIgnoreCase))?.Name
-            ?? courseId;
-        var facilityName = catalog.Facilities.FirstOrDefault(facility =>
-                string.Equals(facility.Id, facilityId, StringComparison.OrdinalIgnoreCase))?.Name
-            ?? facilityId;
-        return (courseName, facilityName);
-    }
-
-    public static async Task<string> ResolveFactionNameAsync(
-        IGame game,
-        string factionId,
-        CancellationToken cancellationToken)
-    {
-        var factions = await game.QueryAsync(new GetFactionsQuery(), cancellationToken).ConfigureAwait(false);
-        return factions.Factions.FirstOrDefault(faction =>
-                string.Equals(faction.Id, factionId, StringComparison.OrdinalIgnoreCase))?.Name
-            ?? factionId;
-    }
-
-    public static async Task<(string CompanyName, string RankName)> ResolveCompanyNamesAsync(
-        IGame game,
-        string companyId,
-        string rankId,
-        CancellationToken cancellationToken)
-    {
-        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
-        var company = catalog.Companies.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, companyId, StringComparison.OrdinalIgnoreCase));
-        var companyName = company?.Name ?? companyId;
-        var rankName = company?.Ranks.FirstOrDefault(rank =>
-                string.Equals(rank.Id, rankId, StringComparison.OrdinalIgnoreCase))?.Name
-            ?? rankId;
-        return (companyName, rankName);
-    }
-
-    public static async Task<string> ResolveCrimeNameAsync(
-        IGame game,
-        string crimeId,
-        CancellationToken cancellationToken)
-    {
-        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
-        return catalog.Crimes.FirstOrDefault(crime =>
-                string.Equals(crime.Id, crimeId, StringComparison.OrdinalIgnoreCase))?.Name
-            ?? crimeId;
-    }
 }

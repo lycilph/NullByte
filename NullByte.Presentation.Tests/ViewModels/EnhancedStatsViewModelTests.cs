@@ -14,36 +14,14 @@ public sealed class EnhancedStatsViewModelTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
-    private static ActivityCatalogView Catalog() => new(
-        [
-            new FacilityView("rothman-university", "Rothman University", 1d, 1m)
-        ],
-        [
-            new CourseView(
-                "algorithms",
-                "Algorithms",
-                40m,
-                [],
-                [new CourseOfferView(
-                    "rothman-university",
-                    40m,
-                    System.Collections.Immutable.ImmutableDictionary<string, double>.Empty.Add("hacking", 2d))])
-        ],
-        [],
-        []);
-
     [Fact]
     public void Views_UpdateMoneyServersHackingAndExposeSharedActivityPresenter()
     {
         var game = new FakeGame();
-        game.QueryHandler = query => query switch
-        {
-            GetActivityCatalogQuery => Catalog(),
-            _ => null
-        };
         var player = new PlayerView(1234.5m, "n00dles", "home", "scripts", 3, 12.5d, 10d, 20d, 3);
         var activity = TestActivity.View(
             new ActivityTarget.Study("algorithms", "rothman-university"),
+            new ActivityLabelView("Algorithms", "Rothman University"),
             ActivityMode.Background,
             TimeSpan.FromSeconds(65),
             moneySpent: 12.5m,

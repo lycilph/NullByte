@@ -3,8 +3,10 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Runtime;
+using NullByte.Core.Views;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Presentation.Tests.Terminal;
 
@@ -258,5 +260,28 @@ public sealed class ActivityCommandsTests
         var levelUp = await notification.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         Assert.Equal(TerminalEntryKind.System, levelUp.Kind);
         Assert.Equal(2, host.Game.Current.Player.HackingLevel);
+    }
+
+    [Fact]
+    public async Task ActivityAsync_PublishedView_RendersStoredLabelsWithoutQueryingCatalogs()
+    {
+        var game = new FakeGame
+        {
+            QueryHandler = _ => throw new InvalidOperationException("activity must not query catalogs."),
+            AsyncQueryHandler = (_, _) => throw new InvalidOperationException("activity must not query catalogs.")
+        };
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.Study("custom-course", "custom-facility"),
+            new ActivityLabelView("Custom Course", "Custom Facility"),
+            elapsed: TimeSpan.FromSeconds(65),
+            moneySpent: 12.5m,
+            experienceGained: ImmutableDictionary<string, double>.Empty.Add("hacking", 3.25d))));
+
+        var commands = new NullByte.Presentation.Terminal.Commands.ActivityCommands(game);
+        var entries = await commands.ActivityAsync(["activity"], TestCancellation);
+
+        Assert.Equal("Active study: Custom Course at Custom Facility", entries[0].Text);
+        Assert.Equal("Mode: Focused", entries[1].Text);
+        Assert.Equal("Elapsed: 01:05 | Tuition: $12.50 | 3.25 Hacking XP", entries[2].Text);
     }
 }

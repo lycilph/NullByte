@@ -12,6 +12,7 @@ using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Views;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
@@ -212,6 +213,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(ActivityMode.Focused, startedEvent.Mode);
         var initialActivity = startedPublication.View.Activity!;
         Assert.Equal(new ActivityTarget.CompanyWork("test-co", "trainee"), initialActivity.Target);
+        Assert.Equal(new ActivityLabelView("Test Co", "Trainee"), initialActivity.Label);
 
         Assert.Equal(
             "activity-already-running",
@@ -231,6 +233,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var firstPromotion = Assert.IsType<CompanyPromoted>(firstEvents[2]);
         Assert.Equal(("test-co", "trainee", "specialist"), (firstPromotion.CompanyId, firstPromotion.PreviousRankId, firstPromotion.NewRankId));
         Assert.Equal(new ActivityTarget.CompanyWork("test-co", "specialist"), firstStep.View.Activity!.Target);
+        Assert.Equal(new ActivityLabelView("Test Co", "Specialist"), firstStep.View.Activity.Label);
 
         TestGame.RunSteps(engine, 1);
         var secondStep = engine.Commit();
@@ -246,6 +249,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(2.5m, thirdStep.View.Player.Money);
         Assert.Equal(2.5d, thirdStep.View.Activity!.CompanyReputationGained, 8);
         Assert.Equal(new ActivityTarget.CompanyWork("test-co", "lead"), thirdStep.View.Activity!.Target);
+        Assert.Equal(new ActivityLabelView("Test Co", "Lead"), thirdStep.View.Activity.Label);
         var secondPromotion = Assert.Single(thirdStep.Events.OfType<CompanyPromoted>());
         Assert.Equal(("test-co", "specialist", "lead"), (secondPromotion.CompanyId, secondPromotion.PreviousRankId, secondPromotion.NewRankId));
 
@@ -417,6 +421,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(ActivityMode.Focused, startedEvent.Mode);
         var startedActivity = startedPublication.View.Activity!;
         Assert.Equal(new ActivityTarget.Crime("test-crime"), startedActivity.Target);
+        Assert.Equal(new ActivityLabelView("Test Crime", string.Empty), startedActivity.Label);
         Assert.Equal(
             "activity-already-running",
             engine.ExecuteCommand(new StartCrimeCommand("test-crime"), Actor.Terminal).RejectionCode);

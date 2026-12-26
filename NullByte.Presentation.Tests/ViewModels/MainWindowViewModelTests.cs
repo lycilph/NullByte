@@ -50,6 +50,7 @@ public sealed class MainWindowViewModelTests
 
         var activity = TestActivity.View(
             new ActivityTarget.Study("computer-science", "rothman-university"),
+            new ActivityLabelView("Computer Science", "Rothman University"),
             ActivityMode.Focused,
             TimeSpan.Zero);
         game.Publish(FakeGame.CreateView(activity: activity));
@@ -71,6 +72,7 @@ public sealed class MainWindowViewModelTests
         var game = new FakeGame();
         game.Publish(FakeGame.CreateView(activity: TestActivity.View(
             new ActivityTarget.Study("computer-science", "rothman-university"),
+            new ActivityLabelView("Computer Science", "Rothman University"),
             ActivityMode.Focused,
             TimeSpan.Zero)));
         using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());

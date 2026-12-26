@@ -85,7 +85,7 @@ internal static class GameProjection
             state.Hardware.EffectiveOwned,
             state.Hardware.GetPresentationUnlocks(state.Content));
 
-        var activity = ActivityProjection.Create(state.Activities);
+        var activity = ActivityProjection.Create(state.Activities, state.Content);
 
         return new GameView(
             player,

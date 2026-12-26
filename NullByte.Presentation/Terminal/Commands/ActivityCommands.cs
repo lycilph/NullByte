@@ -185,72 +185,52 @@ public sealed class ActivityCommands
             : [TerminalFormat.Error(result.Message ?? "Unable to switch to focused mode.")];
     }
 
-    public async Task<IReadOnlyList<TerminalEntry>> ActivityAsync(
+    public Task<IReadOnlyList<TerminalEntry>> ActivityAsync(
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
     {
         if (arguments.Count != 1)
-            return [TerminalFormat.Error("Usage: activity")];
+            return Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error("Usage: activity")]);
 
         var activity = game.Current.Activity;
         if (activity is null)
-            return [new("No active activity.", TerminalEntryKind.System)];
+        {
+            return Task.FromResult<IReadOnlyList<TerminalEntry>>(
+                [new("No active activity.", TerminalEntryKind.System)]);
+        }
 
         var mode = ActivityDisplay.ModeLabel(activity.Mode);
-        switch (activity.Target)
+        IReadOnlyList<TerminalEntry> entries = activity.Target switch
         {
-            case ActivityTarget.FactionWork faction:
-                {
-                    var factionName = await ActivityDisplay
-                        .ResolveFactionNameAsync(game, faction.FactionId, cancellationToken)
-                        .ConfigureAwait(false);
-                    var work = faction.WorkKind.ToString().ToLowerInvariant();
-                    return
-                    [
-                        new($"Active faction work: {work} for {factionName}", TerminalEntryKind.Output),
-                    new($"Mode: {mode}", TerminalEntryKind.Output),
-                    new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-                    ];
-                }
-            case ActivityTarget.CompanyWork company:
-                {
-                    var names = await ActivityDisplay
-                        .ResolveCompanyNamesAsync(game, company.CompanyId, company.RankId, cancellationToken)
-                        .ConfigureAwait(false);
-                    return
-                    [
-                        new($"Active company work: {ActivityDisplay.CompanyWorkLabel(names.RankName, names.CompanyName)}", TerminalEntryKind.Output),
-                    new($"Mode: {mode}", TerminalEntryKind.Output),
-                    new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-                    ];
-                }
-            case ActivityTarget.Crime crime:
-                {
-                    var crimeName = await ActivityDisplay
-                        .ResolveCrimeNameAsync(game, crime.CrimeId, cancellationToken)
-                        .ConfigureAwait(false);
-                    return
-                    [
-                        new($"Active crime: {crimeName}", TerminalEntryKind.Output),
-                    new($"Mode: {mode}", TerminalEntryKind.Output),
-                    new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-                    ];
-                }
-            case ActivityTarget.Study study:
-                {
-                    var names = await ActivityDisplay
-                        .ResolveStudyNamesAsync(game, study.CourseId, study.FacilityId, cancellationToken)
-                        .ConfigureAwait(false);
-                    return
-                    [
-                        new($"Active study: {ActivityDisplay.StudyLabel(names.CourseName, names.FacilityName)}", TerminalEntryKind.Output),
-                    new($"Mode: {mode}", TerminalEntryKind.Output),
-                    new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-                    ];
-                }
-            default:
-                throw new InvalidOperationException("Unknown activity target.");
-        }
+            ActivityTarget.FactionWork faction =>
+            [
+                new(
+                    $"Active faction work: {faction.WorkKind.ToString().ToLowerInvariant()} for {activity.Label.Name}",
+                    TerminalEntryKind.Output),
+                new($"Mode: {mode}", TerminalEntryKind.Output),
+                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
+            ],
+            ActivityTarget.CompanyWork =>
+            [
+                new($"Active company work: {ActivityDisplay.Label(activity)}", TerminalEntryKind.Output),
+                new($"Mode: {mode}", TerminalEntryKind.Output),
+                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
+            ],
+            ActivityTarget.Crime =>
+            [
+                new($"Active crime: {ActivityDisplay.Label(activity)}", TerminalEntryKind.Output),
+                new($"Mode: {mode}", TerminalEntryKind.Output),
+                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
+            ],
+            ActivityTarget.Study =>
+            [
+                new($"Active study: {ActivityDisplay.Label(activity)}", TerminalEntryKind.Output),
+                new($"Mode: {mode}", TerminalEntryKind.Output),
+                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
+            ],
+            _ => throw new InvalidOperationException("Unknown activity target.")
+        };
+        return Task.FromResult(entries);
     }
 
     public async Task<IReadOnlyList<TerminalEntry>> StopAsync(
