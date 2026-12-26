@@ -23,6 +23,12 @@ public partial class TerminalSurface : UserControl
         typeof(TerminalSurface),
         new PropertyMetadata(null, OnActivityChanged));
 
+    public static readonly DependencyProperty OperationProperty = DependencyProperty.Register(
+        nameof(Operation),
+        typeof(TerminalOperationViewModel),
+        typeof(TerminalSurface),
+        new PropertyMetadata(null));
+
     private TerminalViewModel? terminal;
     private ActivityPresenter? activity;
     private Window? hookedWindow;
@@ -45,6 +51,12 @@ public partial class TerminalSurface : UserControl
     {
         get => (ActivityPresenter?)GetValue(ActivityProperty);
         set => SetValue(ActivityProperty, value);
+    }
+
+    public TerminalOperationViewModel? Operation
+    {
+        get => (TerminalOperationViewModel?)GetValue(OperationProperty);
+        set => SetValue(OperationProperty, value);
     }
 
     public void FocusActiveSurface()
@@ -80,6 +92,8 @@ public partial class TerminalSurface : UserControl
             hookedWindow = window;
             if (hookedWindow is not null)
                 hookedWindow.Activated += OnWindowActivated;
+            if (hookedWindow is not null)
+                hookedWindow.PreviewKeyDown += OnWindowPreviewKeyDown;
         }
 
         if (IsVisible && terminal is { IsBlocked: false } && activity?.IsBlocking != true)
@@ -106,11 +120,27 @@ public partial class TerminalSurface : UserControl
             FocusActiveSurface();
     }
 
+    // Handled on the window because the input box is disabled while an operation runs.
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.C || Keyboard.Modifiers != ModifierKeys.Control)
+            return;
+        if (!IsVisible || Operation is not { IsActive: true } operation)
+            return;
+        // Leave Ctrl+C as copy when text is selected, e.g. in the debug panel.
+        if (Keyboard.FocusedElement is TextBox { SelectionLength: > 0 })
+            return;
+
+        e.Handled = true;
+        operation.CancelCommand.Execute(null);
+    }
+
     private void UnhookWindow()
     {
         if (hookedWindow is null)
             return;
         hookedWindow.Activated -= OnWindowActivated;
+        hookedWindow.PreviewKeyDown -= OnWindowPreviewKeyDown;
         hookedWindow = null;
     }
 

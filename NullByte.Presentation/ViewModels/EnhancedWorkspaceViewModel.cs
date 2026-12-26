@@ -27,6 +27,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         Terminal = terminal;
         Activity = activity;
         Journal = new EnhancedJournalViewModel(game, dispatcher);
+        Operation = new TerminalOperationViewModel(game, dispatcher);
         HasUnseenJournalEntries = Journal.HasUnseenEntries;
         Botnet = new BotnetViewModel(game, dispatcher);
         Journal.PropertyChanged += OnJournalPropertyChanged;
@@ -43,6 +44,8 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
     public ActivityPresenter Activity { get; }
 
     public EnhancedJournalViewModel Journal { get; }
+
+    public TerminalOperationViewModel Operation { get; }
 
     public BotnetViewModel Botnet { get; }
 
@@ -70,6 +73,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         Journal.PropertyChanged -= OnJournalPropertyChanged;
         Activity.PropertyChanged -= OnActivityPropertyChanged;
         Journal.Dispose();
+        Operation.Dispose();
         Botnet.Dispose();
     }
 
