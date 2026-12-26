@@ -44,7 +44,7 @@ public sealed class ContentLoaderTests
 
         Assert.Equal(6, setup.Content.Factions.Length);
         Assert.Equal(6, setup.Content.Factions.Length);
-        Assert.Equal(15, setup.Content.Augmentations.Length);
+        Assert.Equal(16, setup.Content.Augmentations.Length);
         Assert.Single(setup.Content.Hardware);
 
         Assert.Equal(

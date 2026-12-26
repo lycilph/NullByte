@@ -350,6 +350,36 @@ internal sealed record BalanceDocument
     public required double ServerMaximumGrowthRate { get; init; }
 
     public required double ServerGrowthMultiplier { get; init; }
+
+    public required double BotnetProductionMultiplier { get; init; }
+
+    public required double BotnetPurchaseCostMultiplier { get; init; }
+
+    public required double BotnetProductionPerLevel { get; init; }
+
+    public required double BotnetRamProductionBase { get; init; }
+
+    public required double BotnetNodeBaseCost { get; init; }
+
+    public required double BotnetNodeCostGrowth { get; init; }
+
+    public required double BotnetLevelBaseCost { get; init; }
+
+    public required double BotnetLevelCostGrowth { get; init; }
+
+    public required double BotnetRamBaseCost { get; init; }
+
+    public required double BotnetRamCostGrowth { get; init; }
+
+    public required double BotnetCoreBaseCost { get; init; }
+
+    public required double BotnetCoreCostGrowth { get; init; }
+
+    public required int BotnetMaxLevel { get; init; }
+
+    public required int BotnetMaxRam { get; init; }
+
+    public required int BotnetMaxCores { get; init; }
 }
 
 internal sealed record NetworkContentDocument

@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
@@ -130,6 +131,8 @@ internal sealed partial class GameEngine
             PurchaseAugmentationCommand purchaseAugmentation => UnsafeTypeCast<TResult>(Handle(purchaseAugmentation, actor)),
             InstallAugmentationsCommand installAugmentations => UnsafeTypeCast<TResult>(Handle(installAugmentations, actor)),
             PurchaseHardwareCommand purchaseHardware => UnsafeTypeCast<TResult>(Handle(purchaseHardware, actor)),
+            PurchaseBotnetNodeCommand purchaseNode => UnsafeTypeCast<TResult>(Handle(purchaseNode, actor)),
+            UpgradeBotnetNodeCommand upgradeNode => UnsafeTypeCast<TResult>(Handle(upgradeNode, actor)),
             _ => CommandResult<TResult>.Failed($"No handler is registered for command '{command.GetType().Name}'.")
         };
     }
@@ -152,6 +155,7 @@ internal sealed partial class GameEngine
             GetAugmentationCatalogQuery augmentationCatalog => UnsafeQueryCast<TResult>(Handle(augmentationCatalog)),
             GetHardwareCatalogQuery hardwareCatalog => UnsafeQueryCast<TResult>(Handle(hardwareCatalog)),
             GetProgramCatalogQuery programCatalog => UnsafeQueryCast<TResult>(Handle(programCatalog)),
+            GetBotnetQuery botnet => UnsafeQueryCast<TResult>(Handle(botnet)),
             GetSaveSnapshotQuery saveSnapshot => UnsafeQueryCast<TResult>(Handle(saveSnapshot)),
             _ => throw new NotSupportedException($"No handler is registered for query '{query.GetType().Name}'.")
         };
@@ -206,6 +210,7 @@ internal sealed partial class GameEngine
     {
         AdvanceOperations(fixedStep);
         AdvanceActivity(fixedStep);
+        AdvanceBotnet(fixedStep);
     }
 
     private void Emit(GameEvent gameEvent) => pendingEvents.Add(gameEvent);
@@ -313,7 +318,8 @@ internal sealed partial class GameEngine
             unlocks,
             narrative,
             activity,
-            hardware);
+            hardware,
+            CreateBotnetView(state, modifiers));
     }
 
     private static ImmutableArray<SkillView> CreateSkillViews(GameState state, AugmentationModifiers modifiers)

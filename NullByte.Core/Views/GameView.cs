@@ -6,4 +6,5 @@ public sealed record GameView(
     UnlocksView Unlocks,
     NarrativeView Narrative,
     ActivityView? Activity = null,
-    HardwareView? Hardware = null);
+    HardwareView? Hardware = null,
+    BotnetView? Botnet = null);

@@ -28,6 +28,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         Activity = activity;
         Journal = new EnhancedJournalViewModel(game, dispatcher);
         HasUnseenJournalEntries = Journal.HasUnseenEntries;
+        Botnet = new BotnetViewModel(game, dispatcher);
         Journal.PropertyChanged += OnJournalPropertyChanged;
         Activity.PropertyChanged += OnActivityPropertyChanged;
         projection = ViewProjection.Bind(
@@ -43,11 +44,17 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
 
     public EnhancedJournalViewModel Journal { get; }
 
+    public BotnetViewModel Botnet { get; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsJournalTabActive))]
     public partial bool IsTerminalTabActive { get; set; } = true;
 
-    public bool IsJournalTabActive => !IsTerminalTabActive;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsJournalTabActive))]
+    public partial bool IsBotnetTabActive { get; set; }
+
+    public bool IsJournalTabActive => !IsTerminalTabActive && !IsBotnetTabActive;
 
     public bool CanSwitchTabs => !Activity.IsBlocking;
 
@@ -63,14 +70,34 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         Journal.PropertyChanged -= OnJournalPropertyChanged;
         Activity.PropertyChanged -= OnActivityPropertyChanged;
         Journal.Dispose();
+        Botnet.Dispose();
     }
 
     [RelayCommand(CanExecute = nameof(CanSwitchTabs))]
-    private void ShowTerminalTab() => IsTerminalTabActive = true;
+    private void ShowTerminalTab()
+    {
+        CloseBotnetTab();
+        IsTerminalTabActive = true;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSwitchTabs))]
+    private async Task ShowBotnetTabAsync()
+    {
+        IsBotnetTabActive = true;
+        IsTerminalTabActive = false;
+        await Botnet.ActivateAsync();
+    }
+
+    private void CloseBotnetTab()
+    {
+        Botnet.Deactivate();
+        IsBotnetTabActive = false;
+    }
 
     [RelayCommand(CanExecute = nameof(CanSwitchTabs))]
     private async Task ShowJournalTabAsync()
     {
+        CloseBotnetTab();
         IsTerminalTabActive = false;
         await Journal.MarkSeenAsync();
     }
@@ -86,10 +113,11 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         if (e.PropertyName != nameof(ActivityPresenter.IsBlocking))
             return;
         if (Activity.IsBlocking && !IsTerminalTabActive)
-            IsTerminalTabActive = true;
+            ShowTerminalTab();
         OnPropertyChanged(nameof(CanSwitchTabs));
         ShowTerminalTabCommand.NotifyCanExecuteChanged();
         ShowJournalTabCommand.NotifyCanExecuteChanged();
+        ShowBotnetTabCommand.NotifyCanExecuteChanged();
     }
 
     private static string FormatElapsed(TimeSpan elapsed) =>
