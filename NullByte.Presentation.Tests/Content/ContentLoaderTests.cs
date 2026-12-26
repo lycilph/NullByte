@@ -111,8 +111,8 @@ public sealed class ContentLoaderTests
         Assert.Equal(50_000d, setup.Balance.CloudServerRamUpgradeBaseCost);
         Assert.Equal(2d, setup.Balance.CloudServerRamUpgradeCostGrowth);
 
-        Assert.Equal(new ServerId("home"), setup.HomeServerId);
-        Assert.Contains(setup.Servers, server => server.Id == new ServerId("n00dles") && server.Hostname == "n00dles");
+        Assert.Equal(new ServerId(Guid.Parse("11111111-1111-1111-1111-111111111111")), setup.HomeServerId);
+        Assert.Contains(setup.Servers, server => server.Id == new ServerId(Guid.Parse("22222222-2222-2222-2222-222222222222")) && server.Hostname == "n00dles");
         Assert.Equal(5, setup.Servers.Length);
         Assert.Equal(4, setup.Connections.Length);
         Assert.Equal(5, setup.Files.Length);
@@ -127,11 +127,11 @@ public sealed class ContentLoaderTests
         Assert.Equal(1, kiosk.RequiredPorts);
         Assert.False(kiosk.StartingRootAccess);
         Assert.Contains(setup.Files, file =>
-            file.ServerId == new ServerId("home") &&
+            file.ServerId == new ServerId(Guid.Parse("11111111-1111-1111-1111-111111111111")) &&
             file.Path == "readme.txt" &&
             file.Content.Contains("NullByte starter node", StringComparison.Ordinal));
         Assert.Contains(setup.Files, file =>
-            file.ServerId == new ServerId(GameContent.HardwareAdvertHostname) &&
+            file.ServerId == new ServerId(Guid.Parse("22222222-2222-2222-2222-222222222222")) &&
             file.Path == GameContent.HardwareAdvertPath &&
             file.Content.Contains("Kestrel-IX", StringComparison.Ordinal));
     }
@@ -233,6 +233,18 @@ public sealed class ContentLoaderTests
         using var content = new TemporaryContent();
         content.EditJson("network.json", document =>
             document["servers"]!.AsArray()[0]!.AsObject().Remove("id"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_MalformedServerId_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("network.json", document =>
+            document["servers"]!.AsArray()[0]!["id"] = "home");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 

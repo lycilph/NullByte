@@ -521,7 +521,7 @@ public sealed class FactionAugmentationTests
     public void HackingFormulas_ModifiersScaleChanceMoneySpeedAndExperience()
     {
         var balance = TestBalance.Default;
-        var server = new ServerState(new ServerDefinition(new ServerId("target"), "target", 1_000m, 1_000m, 1d, 3d, 3d, 1, 10d, 4d));
+        var server = new ServerState(new ServerDefinition(new ServerId(Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001")), "target", 1_000m, 1_000m, 1d, 3d, 3d, 1, 10d, 4d));
         var baseChance = HackingFormulas.CalculateHackChance(5, 3d, 1, balance);
         var baseAmount = HackingFormulas.CalculateHackAmount(5, server, 1, balance);
         var baseDuration = HackingFormulas.CalculateHackDuration(5, server, balance);
@@ -713,7 +713,7 @@ public sealed class FactionAugmentationTests
         Assert.True(boostedHack.Value!.Duration < baselineHack.Value!.Duration);
         var expectedDuration = HackingFormulas.CalculateHackDuration(
             expectedLevel,
-            new ServerState(new ServerDefinition(new ServerId("n00dles"), "n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d)),
+            new ServerState(new ServerDefinition(TestSetup.N00dlesId, "n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d)),
             TestBalance.Default,
             2d);
         Assert.Equal(expectedDuration, boostedHack.Value.Duration);

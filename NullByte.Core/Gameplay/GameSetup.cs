@@ -84,7 +84,7 @@ public sealed record GameSetup
                 throw new ArgumentException($"Connection '{link.From}' - '{link.To}' references an unknown server.", nameof(Connections));
             if (link.From == link.To)
                 throw new ArgumentException($"Server '{link.From}' cannot connect to itself.", nameof(Connections));
-            var pair = string.CompareOrdinal(link.From.Value, link.To.Value) <= 0
+            var pair = link.From.Value.CompareTo(link.To.Value) <= 0
                 ? (link.From, link.To)
                 : (link.To, link.From);
             if (!links.Add(pair))

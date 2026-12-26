@@ -1,25 +1,30 @@
 namespace NullByte.Core.Gameplay.Network;
 
 /// <summary>
-/// Stable, opaque server identity. Hostnames are mutable player-facing labels; this ID
-/// is the canonical key for servers, connections, player references, files and operations.
+/// Stable, opaque GUID server identity. Hostnames are mutable player-facing labels;
+/// this ID is the canonical key for servers, connections, player references, files and operations.
 /// </summary>
 public readonly record struct ServerId
 {
-    public ServerId(string value)
+    public ServerId(Guid value)
     {
-        if (string.IsNullOrWhiteSpace(value) || value != value.Trim())
-            throw new ArgumentException("Server IDs must be non-empty and trimmed.", nameof(value));
+        if (value == Guid.Empty)
+            throw new ArgumentException("Server IDs must be non-empty GUIDs.", nameof(value));
         Value = value;
     }
 
-    public string Value { get; }
-
-    public bool IsValid => !string.IsNullOrWhiteSpace(Value) && Value == Value.Trim();
-
-    public static bool TryCreate(string? value, out ServerId serverId)
+    public ServerId(string value)
+        : this(Parse(value))
     {
-        if (string.IsNullOrWhiteSpace(value) || value != value.Trim())
+    }
+
+    public Guid Value { get; }
+
+    public bool IsValid => Value != Guid.Empty;
+
+    public static bool TryCreate(Guid value, out ServerId serverId)
+    {
+        if (value == Guid.Empty)
         {
             serverId = default;
             return false;
@@ -29,5 +34,36 @@ public readonly record struct ServerId
         return true;
     }
 
-    public override string ToString() => Value ?? string.Empty;
+    public static bool TryCreate(string? value, out ServerId serverId)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            value != value.Trim() ||
+            !Guid.TryParseExact(value, "D", out var guid) ||
+            guid == Guid.Empty)
+        {
+            serverId = default;
+            return false;
+        }
+
+        serverId = new ServerId(guid);
+        return true;
+    }
+
+    public static bool TryParse(string? value, out ServerId serverId) =>
+        TryCreate(value, out serverId);
+
+    public override string ToString() => Value.ToString("D");
+
+    private static Guid Parse(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            value != value.Trim() ||
+            !Guid.TryParseExact(value, "D", out var guid) ||
+            guid == Guid.Empty)
+        {
+            throw new ArgumentException("Server IDs must be non-empty GUID strings.", nameof(value));
+        }
+
+        return guid;
+    }
 }

@@ -211,7 +211,7 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
             ? []
             : cloud.Servers
                 .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(server => server.ServerId.Value, StringComparer.Ordinal)
+                .ThenBy(server => server.ServerId.Value)
                 .ToArray();
         var present = new HashSet<ServerId>();
         var nextItems = new List<CloudServerItemViewModel>(views.Length);

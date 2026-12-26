@@ -20,7 +20,7 @@ namespace NullByte.Core.Tests;
 
 public sealed class CloudServerTests
 {
-    private static readonly ServerId HomeId = new("home");
+    private static readonly ServerId HomeId = TestSetup.HomeId;
 
     private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
     {
@@ -124,6 +124,8 @@ public sealed class CloudServerTests
         var publication = engine.Commit();
 
         Assert.True(result.ServerId.IsValid);
+        Assert.NotEqual(Guid.Empty, result.ServerId.Value);
+        Assert.Equal(result.ServerId.Value.ToString("D"), result.ServerId.ToString());
         Assert.Equal("my-cloud", result.Hostname);
         Assert.Equal(ramGb, result.RamGb);
         Assert.Equal(expectedCost, result.Cost);
@@ -316,7 +318,7 @@ public sealed class CloudServerTests
         var serverId = Purchase(engine, "my-cloud", 256, 1_650_000m);
         var moneyBefore = engine.ExecuteQuery(new GetMoneyQuery());
 
-        var unknown = engine.ExecuteCommand(new UpgradeCloudServerCommand(new ServerId("missing")), Actor.Terminal);
+        var unknown = engine.ExecuteCommand(new UpgradeCloudServerCommand(TestSetup.MissingId), Actor.Terminal);
         var nonCloud = engine.ExecuteCommand(new UpgradeCloudServerCommand(HomeId), Actor.Terminal);
         var maxed = engine.ExecuteCommand(new UpgradeCloudServerCommand(serverId), Actor.Terminal);
         var publication = engine.Commit();
@@ -416,7 +418,7 @@ public sealed class CloudServerTests
         var firstId = Purchase(engine, "first", 8, 100_000m);
         Purchase(engine, "second", 8, 200_000m);
 
-        var unknown = engine.ExecuteCommand(new RenameCloudServerCommand(new ServerId("missing"), "new"), Actor.Terminal);
+        var unknown = engine.ExecuteCommand(new RenameCloudServerCommand(TestSetup.MissingId, "new"), Actor.Terminal);
         var nonCloud = engine.ExecuteCommand(new RenameCloudServerCommand(HomeId, "new"), Actor.Terminal);
         var blank = engine.ExecuteCommand(new RenameCloudServerCommand(firstId, "  "), Actor.Terminal);
         var duplicateAuthored = engine.ExecuteCommand(new RenameCloudServerCommand(firstId, "N00DLES"), Actor.Terminal);
@@ -549,6 +551,12 @@ public sealed class CloudServerTests
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
             snapshot with
             {
+                Servers = ReplaceServer(snapshot.Servers, cloudId, cloud => cloud with { ServerId = default })
+            },
+            setup));
+        Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
+            snapshot with
+            {
                 Servers = ReplaceServer(snapshot.Servers, cloudId, cloud => cloud with { Hostname = "home" })
             },
             setup));
@@ -612,19 +620,19 @@ public sealed class CloudServerTests
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
             snapshot with
             {
-                Files = snapshot.Files.Add(new SnapshotFile(new ServerId("missing"), "x.txt", "x"))
+                Files = snapshot.Files.Add(new SnapshotFile(TestSetup.MissingId, "x.txt", "x"))
             },
             setup));
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
             snapshot with
             {
-                Directories = snapshot.Directories.Add(new SnapshotDirectory(new ServerId("missing"), "dir"))
+                Directories = snapshot.Directories.Add(new SnapshotDirectory(TestSetup.MissingId, "dir"))
             },
             setup));
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
             snapshot with
             {
-                Player = snapshot.Player with { CurrentServerId = new ServerId("missing") }
+                Player = snapshot.Player with { CurrentServerId = TestSetup.MissingId }
             },
             setup));
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(
@@ -632,7 +640,7 @@ public sealed class CloudServerTests
             {
                 Player = snapshot.Player with
                 {
-                    DiscoveredServers = snapshot.Player.DiscoveredServers.Add(new ServerId("missing"))
+                    DiscoveredServers = snapshot.Player.DiscoveredServers.Add(TestSetup.MissingId)
                 }
             },
             setup));

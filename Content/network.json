@@ -1,8 +1,8 @@
 {
-  "homeServerId": "home",
+  "homeServerId": "11111111-1111-1111-1111-111111111111",
   "servers": [
     {
-      "id": "home",
+      "id": "11111111-1111-1111-1111-111111111111",
       "hostname": "home",
       "startingMoney": 0.0,
       "maximumMoney": 0.0,
@@ -17,7 +17,7 @@
       "startingRootAccess": true
     },
     {
-      "id": "n00dles",
+      "id": "22222222-2222-2222-2222-222222222222",
       "hostname": "n00dles",
       "startingMoney": 25000.0,
       "maximumMoney": 50000.0,
@@ -32,7 +32,7 @@
       "startingRootAccess": true
     },
     {
-      "id": "kiosk-04",
+      "id": "33333333-3333-3333-3333-333333333333",
       "hostname": "kiosk-04",
       "startingMoney": 60000.0,
       "maximumMoney": 120000.0,
@@ -47,7 +47,7 @@
       "startingRootAccess": false
     },
     {
-      "id": "campus-wifi",
+      "id": "44444444-4444-4444-4444-444444444444",
       "hostname": "campus-wifi",
       "startingMoney": 100000.0,
       "maximumMoney": 200000.0,
@@ -62,7 +62,7 @@
       "startingRootAccess": false
     },
     {
-      "id": "foodnstuff",
+      "id": "55555555-5555-5555-5555-555555555555",
       "hostname": "foodnstuff",
       "startingMoney": 100000.0,
       "maximumMoney": 250000.0,
@@ -79,45 +79,45 @@
   ],
   "connections": [
     {
-      "from": "home",
-      "to": "n00dles"
+      "from": "11111111-1111-1111-1111-111111111111",
+      "to": "22222222-2222-2222-2222-222222222222"
     },
     {
-      "from": "home",
-      "to": "kiosk-04"
+      "from": "11111111-1111-1111-1111-111111111111",
+      "to": "33333333-3333-3333-3333-333333333333"
     },
     {
-      "from": "home",
-      "to": "campus-wifi"
+      "from": "11111111-1111-1111-1111-111111111111",
+      "to": "44444444-4444-4444-4444-444444444444"
     },
     {
-      "from": "n00dles",
-      "to": "foodnstuff"
+      "from": "22222222-2222-2222-2222-222222222222",
+      "to": "55555555-5555-5555-5555-555555555555"
     }
   ],
   "files": [
     {
-      "serverId": "home",
+      "serverId": "11111111-1111-1111-1111-111111111111",
       "path": "readme.txt",
       "content": "NullByte starter node\n\nType 'help' for terminal commands.\nScan the network, connect to adjacent hosts, and run hack to earn money and experience."
     },
     {
-      "serverId": "home",
+      "serverId": "11111111-1111-1111-1111-111111111111",
       "path": "notes/boot.txt",
       "content": "SYSTEM: NB-0001 initialized.\nOperator connection established."
     },
     {
-      "serverId": "home",
+      "serverId": "11111111-1111-1111-1111-111111111111",
       "path": "scripts/hello.cs",
       "content": "using NullByte.ScriptApi;\n\nvar player = await nb.GetPlayerAsync();\nnb.Print($\"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.\");\n\ntry\n{\n    var hack = await nb.HackAsync(1);\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.\"\n        : $\"Hack failed on {hack.TargetHostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
     },
     {
-      "serverId": "n00dles",
+      "serverId": "22222222-2222-2222-2222-222222222222",
       "path": "advert/new-cyberdeck.msg",
       "content": "ADVERT: Kestrel-IX — premium operator cyberdeck.\nBuilt for long sessions and heavy network work.\nBrowse the hardware catalogue from your terminal to order yours."
     },
     {
-      "serverId": "n00dles",
+      "serverId": "22222222-2222-2222-2222-222222222222",
       "path": "hello.cs",
       "content": "using NullByte.ScriptApi;\n\nvar player = await nb.GetPlayerAsync();\nnb.Print($\"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.\");\n\ntry\n{\n    var hack = await nb.HackAsync(1);\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.\"\n        : $\"Hack failed on {hack.TargetHostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
     }

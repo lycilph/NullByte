@@ -6,18 +6,21 @@ namespace NullByte.Scripting.Tests.Infrastructure;
 
 internal static class TestSetup
 {
+    public static readonly ServerId HomeId = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+    public static readonly ServerId N00dlesId = new(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+
     public static GameSetup Starter { get; } = new()
     {
         Servers =
         [
-            new ServerDefinition(new ServerId("home"), "home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
-            new ServerDefinition(new ServerId("n00dles"), "n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true)
+            new ServerDefinition(HomeId, "home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
+            new ServerDefinition(N00dlesId, "n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true)
         ],
         Connections =
         [
-            new NetworkLink(new ServerId("home"), new ServerId("n00dles"))
+            new NetworkLink(HomeId, N00dlesId)
         ],
-        HomeServerId = new ServerId("home"),
+        HomeServerId = HomeId,
         Balance = new BalanceConfig
         {
             HackChanceSkillFactor = 1.75,

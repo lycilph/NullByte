@@ -12,23 +12,36 @@ namespace NullByte.Core.Tests;
 public sealed class ServerIdentityTests
 {
     private static ServerDefinition Server(string hostname, double ramGb = 8d) =>
-        new(new ServerId(hostname), hostname, 0m, 0m, 1d, 1d, 0d, 1, 0d, ramGb, StartingRootAccess: true);
+        new(new ServerId(Guid.NewGuid()), hostname, 0m, 0m, 1d, 1d, 0d, 1, 0d, ramGb, StartingRootAccess: true);
 
     [Fact]
     public void ServerId_InvalidValues_AreRejected()
     {
+        var guid = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var id = new ServerId(guid);
+
+        Assert.Throws<ArgumentException>(() => new ServerId(Guid.Empty));
         Assert.Throws<ArgumentException>(() => new ServerId(""));
         Assert.Throws<ArgumentException>(() => new ServerId("   "));
-        Assert.Throws<ArgumentException>(() => new ServerId(" home "));
+        Assert.Throws<ArgumentException>(() => new ServerId("home"));
+        Assert.Throws<ArgumentException>(() => new ServerId($" {guid:D} "));
+        Assert.False(ServerId.TryCreate(Guid.Empty, out _));
         Assert.False(ServerId.TryCreate(null, out _));
         Assert.False(ServerId.TryCreate(" ", out _));
-        Assert.False(ServerId.TryCreate("home ", out _));
+        Assert.False(ServerId.TryCreate("home", out _));
+        Assert.False(ServerId.TryCreate($" {guid:D} ", out _));
         Assert.False(default(ServerId).IsValid);
 
-        Assert.True(ServerId.TryCreate("home", out var id));
-        Assert.Equal("home", id.Value);
-        Assert.Equal("home", id.ToString());
-        Assert.NotEqual(new ServerId("Home"), id);
+        Assert.True(id.IsValid);
+        Assert.Equal(guid, id.Value);
+        Assert.Equal("11111111-1111-1111-1111-111111111111", id.ToString());
+        Assert.True(ServerId.TryCreate(guid, out var fromGuid));
+        Assert.Equal(id, fromGuid);
+        Assert.True(ServerId.TryCreate($"{guid:D}", out var fromText));
+        Assert.Equal(id, fromText);
+        Assert.True(ServerId.TryParse($"{guid.ToString("D").ToUpperInvariant()}", out var upper));
+        Assert.Equal(id, upper);
+        Assert.NotEqual(new ServerId(Guid.Parse("11111111-1111-1111-1111-111111111112")), id);
     }
 
     [Fact]
@@ -38,7 +51,7 @@ public sealed class ServerIdentityTests
 
         Assert.Throws<ArgumentException>(() => (starter with
         {
-            Servers = [.. starter.Servers, Server("duplicate") with { Id = new ServerId("home") }]
+            Servers = [.. starter.Servers, Server("duplicate") with { Id = TestSetup.HomeId }]
         }).Validate());
 
         Assert.Throws<ArgumentException>(() => (starter with
@@ -53,32 +66,32 @@ public sealed class ServerIdentityTests
 
         Assert.Throws<ArgumentException>(() => (starter with
         {
-            HomeServerId = new ServerId("missing")
+            HomeServerId = TestSetup.MissingId
         }).Validate());
 
         Assert.Throws<ArgumentException>(() => (starter with
         {
-            Connections = [.. starter.Connections, new NetworkLink(new ServerId("home"), new ServerId("missing"))]
+            Connections = [.. starter.Connections, new NetworkLink(TestSetup.HomeId, TestSetup.MissingId)]
         }).Validate());
 
         Assert.Throws<ArgumentException>(() => (starter with
         {
-            Connections = [.. starter.Connections, new NetworkLink(new ServerId("home"), new ServerId("home"))]
+            Connections = [.. starter.Connections, new NetworkLink(TestSetup.HomeId, TestSetup.HomeId)]
         }).Validate());
 
         Assert.Throws<ArgumentException>(() => (starter with
         {
-            Connections = [.. starter.Connections, new NetworkLink(new ServerId("home"), new ServerId("n00dles"))]
+            Connections = [.. starter.Connections, new NetworkLink(TestSetup.HomeId, TestSetup.N00dlesId)]
         }).Validate());
 
         Assert.Throws<ArgumentException>(() => (starter with
         {
-            Files = [.. starter.Files, new InitialFile(new ServerId("missing"), "a.txt", "a")]
+            Files = [.. starter.Files, new InitialFile(TestSetup.MissingId, "a.txt", "a")]
         }).Validate());
 
         Assert.Throws<ArgumentException>(() => (starter with
         {
-            Files = [.. starter.Files, new InitialFile(new ServerId("home"), "../escape.txt", "a")]
+            Files = [.. starter.Files, new InitialFile(TestSetup.HomeId, "../escape.txt", "a")]
         }).Validate());
     }
 
@@ -86,7 +99,7 @@ public sealed class ServerIdentityTests
     public void GameSetup_Validation_AcceptsValidSetupWithExplicitIds()
     {
         TestSetup.Starter.Validate();
-        Assert.Equal(new ServerId("home"), TestSetup.Starter.HomeServerId);
+        Assert.Equal(TestSetup.HomeId, TestSetup.Starter.HomeServerId);
         Assert.All(TestSetup.Starter.Servers, server => Assert.True(server.Id.IsValid));
         Assert.All(TestSetup.Starter.Connections, link =>
         {
@@ -123,7 +136,7 @@ public sealed class ServerIdentityTests
                 .ToImmutableArray(),
             Connections = [],
             Files = [],
-            HomeServerId = new ServerId("home")
+            HomeServerId = TestSetup.HomeId
         };
         var state = new GameState(setup);
         var events = new List<GameEvent>();

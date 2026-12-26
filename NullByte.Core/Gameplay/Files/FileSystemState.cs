@@ -192,7 +192,7 @@ internal sealed class FileSystemState : IFileSystemStateView
 
     public ImmutableArray<SnapshotFile> CaptureFiles() =>
         servers
-            .OrderBy(pair => pair.Key.Value, StringComparer.Ordinal)
+            .OrderBy(pair => pair.Key.Value)
             .SelectMany(pair => pair.Value.Files
                 .OrderBy(file => file.Key, StringComparer.Ordinal)
                 .Select(file => new SnapshotFile(pair.Key, file.Key, file.Value)))
@@ -200,7 +200,7 @@ internal sealed class FileSystemState : IFileSystemStateView
 
     public ImmutableArray<SnapshotDirectory> CaptureDirectories() =>
         servers
-            .OrderBy(pair => pair.Key.Value, StringComparer.Ordinal)
+            .OrderBy(pair => pair.Key.Value)
             .SelectMany(pair => pair.Value.Directories
                 .OrderBy(directory => directory, StringComparer.Ordinal)
                 .Select(directory => new SnapshotDirectory(pair.Key, directory)))
@@ -283,5 +283,5 @@ internal sealed class FileSystemState : IFileSystemStateView
     }
 
     private static string Key(ServerId serverId, string path) =>
-        serverId.Value + "\0" + path;
+        serverId.ToString() + "\0" + path;
 }

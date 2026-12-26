@@ -169,7 +169,7 @@ internal sealed class NetworkState : INetworkStateView
     public ImmutableArray<SnapshotServer> Capture() =>
         servers.Values
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(server => server.Id.Value, StringComparer.Ordinal)
+            .ThenBy(server => server.Id.Value)
             .Select(server => new SnapshotServer(
                 server.Id,
                 server.Hostname,

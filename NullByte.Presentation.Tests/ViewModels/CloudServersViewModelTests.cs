@@ -16,6 +16,15 @@ public sealed class CloudServersViewModelTests
 
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
+    private static ServerId Id(string label)
+    {
+        var bytes = System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(label));
+        var value = new Guid(bytes);
+        if (value == Guid.Empty)
+            value = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
+        return new ServerId(value);
+    }
+
     private static GameView View(decimal money, CloudServersView? cloud) =>
         FakeGame.CreateView(
             player: new PlayerView(money, "home", "home", string.Empty, 1, 0d),
@@ -39,7 +48,7 @@ public sealed class CloudServersViewModelTests
         int ramGb,
         int? nextRamGb = 16,
         decimal? nextUpgradeCost = 50_000m) =>
-        new(new ServerId(id), hostname, ramGb, nextRamGb, nextUpgradeCost);
+        new(Id(id), hostname, ramGb, nextRamGb, nextUpgradeCost);
 
     [Fact]
     public void Projection_UpdatesSummaryTiersCostsAndPurchaseEnablement()
@@ -107,7 +116,7 @@ public sealed class CloudServersViewModelTests
         {
             sent.Add((command, actor));
             return Task.FromResult<object?>(CommandResult<CloudServerResult>.Success(
-                new CloudServerResult(new ServerId("cloud-1"), "my-cloud", 8, 100_000m)));
+                new CloudServerResult(Id("cloud-1"), "my-cloud", 8, 100_000m)));
         };
         game.QueryHandler = query =>
             query is GetCloudServersQuery
@@ -202,7 +211,7 @@ public sealed class CloudServersViewModelTests
         {
             sent.Add((command, actor));
             return Task.FromResult<object?>(CommandResult<CloudServerResult>.Success(
-                new CloudServerResult(new ServerId("first"), "alpha", 16, 50_000m)));
+                new CloudServerResult(Id("first"), "alpha", 16, 50_000m)));
         };
         game.QueryHandler = query =>
             query is GetCloudServersQuery
@@ -217,7 +226,7 @@ public sealed class CloudServersViewModelTests
         await alpha.UpgradeCommand.ExecuteAsync(null);
 
         var upgrade = Assert.IsType<UpgradeCloudServerCommand>(Assert.Single(sent).Command);
-        Assert.Equal(new ServerId("first"), upgrade.ServerId);
+        Assert.Equal(Id("first"), upgrade.ServerId);
         Assert.Equal(Actor.Ui, sent[0].Actor);
         Assert.Equal("Upgraded cloud server alpha to 16 GB for $50,000.", viewModel.Status);
         Assert.Same(alpha, viewModel.Servers[0]);
@@ -282,7 +291,7 @@ public sealed class CloudServersViewModelTests
         {
             sent.Add((command, actor));
             return Task.FromResult<object?>(CommandResult<CloudServerResult>.Success(
-                new CloudServerResult(new ServerId("first"), "new-alpha", 8, 0m)));
+                new CloudServerResult(Id("first"), "new-alpha", 8, 0m)));
         };
         game.QueryHandler = query =>
             query is GetCloudServersQuery
@@ -297,7 +306,7 @@ public sealed class CloudServersViewModelTests
         await alpha.RenameCommand.ExecuteAsync(null);
 
         var rename = Assert.IsType<RenameCloudServerCommand>(Assert.Single(sent).Command);
-        Assert.Equal(new ServerId("first"), rename.ServerId);
+        Assert.Equal(Id("first"), rename.ServerId);
         Assert.Equal("new-alpha", rename.NewHostname);
         Assert.Equal(Actor.Ui, sent[0].Actor);
         Assert.Equal("Renamed cloud server to new-alpha.", viewModel.Status);

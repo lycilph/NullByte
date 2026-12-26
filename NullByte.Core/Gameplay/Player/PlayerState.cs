@@ -144,7 +144,7 @@ internal sealed class PlayerState : IPlayerStateView
         CurrentServerId,
         CurrentDirectory,
         discoveredServers
-            .OrderBy(serverId => serverId.Value, StringComparer.Ordinal)
+            .OrderBy(serverId => serverId.Value)
             .ToImmutableArray());
 
     public void Restore(SnapshotPlayer snapshot)

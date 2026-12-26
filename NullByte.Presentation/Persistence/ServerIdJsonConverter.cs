@@ -21,6 +21,6 @@ internal sealed class ServerIdJsonConverter : JsonConverter<ServerId>
     {
         if (!value.IsValid)
             throw new JsonException("Cannot serialize an invalid server ID.");
-        writer.WriteStringValue(value.Value);
+        writer.WriteStringValue(value.Value.ToString("D"));
     }
 }

@@ -152,7 +152,7 @@ internal static class CloudServerHandlers
 
         var servers = cloudServers
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(server => server.Id.Value, StringComparer.Ordinal)
+            .ThenBy(server => server.Id.Value)
             .Select(server =>
             {
                 var ramGb = (int)server.RamGb;
@@ -179,9 +179,9 @@ internal static class CloudServerHandlers
 
     private static ServerId GenerateServerId(NetworkState network)
     {
-        for (var index = 1; ; index++)
+        while (true)
         {
-            var candidate = new ServerId("cloud-" + index.ToString(CultureInfo.InvariantCulture));
+            var candidate = new ServerId(Guid.NewGuid());
             if (network.Find(candidate) is null)
                 return candidate;
         }
