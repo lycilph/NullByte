@@ -80,13 +80,14 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
         try
         {
             var cloud = await game.QueryAsync(new GetCloudServersQuery(), cancellationToken).ConfigureAwait(false);
+            var cloudView = ToView(cloud);
             projection.TryPost(() =>
             {
                 if (version != Volatile.Read(ref refreshVersion))
                     return;
 
-                lastCloudView = cloud;
-                ApplyCloudView(cloud);
+                lastCloudView = cloudView;
+                ApplyCloudView(cloudView);
             });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -271,6 +272,21 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
 
         return -1;
     }
+
+    private static CloudServersView ToView(CloudServersQueryResult cloud) =>
+        new(
+            cloud.ServerCount,
+            cloud.MaximumCount,
+            cloud.RamTiers,
+            cloud.PurchaseCosts,
+            cloud.Servers
+                .Select(server => new CloudServerView(
+                    server.ServerId,
+                    server.Hostname,
+                    server.RamGb,
+                    server.NextRamGb,
+                    server.NextUpgradeCost))
+                .ToImmutableArray());
 
     private static bool CloudDataEquals(CloudServersView? left, CloudServersView? right)
     {

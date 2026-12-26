@@ -21,7 +21,7 @@ public sealed record StopActivityCommand : ICommand<bool>;
 
 public sealed record SetActivityModeCommand(ActivityMode Mode) : ICommand<bool>;
 
-public sealed record GetActivityCatalogQuery : IQuery<ActivityCatalogView>;
+public sealed record GetActivityCatalogQuery : IQuery<ActivityCatalogQueryResult>;
 
 public sealed record ActivityStarted(ActivityTarget Target, ActivityMode Mode) : GameEvent;
 

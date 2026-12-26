@@ -9,7 +9,7 @@ public sealed record ChooseDialogueReplyCommand(string EntryId, string ReplyId) 
 
 public sealed record CompleteDialogueEntryCommand(string EntryId) : ICommand<bool>;
 
-public sealed record GetJournalGuideQuery : IQuery<JournalGuideView>;
+public sealed record GetJournalGuideQuery : IQuery<JournalGuideQueryResult>;
 
 public sealed record NarrativeEntryAdded(
     long EntryId,

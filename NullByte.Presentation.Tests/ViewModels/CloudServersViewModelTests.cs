@@ -25,16 +25,30 @@ public sealed class CloudServersViewModelTests
         return new ServerId(value);
     }
 
-    private static GameView View(decimal money, CloudServersView? cloud) =>
+    private static GameView View(decimal money, CloudServersQueryResult? cloud) =>
         FakeGame.CreateView(
             player: new PlayerView(money, "home", "home", string.Empty, 1, 0d),
-            cloudServers: cloud);
+            cloudServers: cloud is null
+                ? null
+                : new CloudServersView(
+                    cloud.ServerCount,
+                    cloud.MaximumCount,
+                    cloud.RamTiers,
+                    cloud.PurchaseCosts,
+                    cloud.Servers
+                        .Select(server => new CloudServerView(
+                            server.ServerId,
+                            server.Hostname,
+                            server.RamGb,
+                            server.NextRamGb,
+                            server.NextUpgradeCost))
+                        .ToImmutableArray()));
 
-    private static CloudServersView Cloud(
+    private static CloudServersQueryResult Cloud(
         int count,
         int maximum,
         decimal?[] costs,
-        params CloudServerView[] servers) =>
+        params CloudServerQueryResult[] servers) =>
         new(
             count,
             maximum,
@@ -42,7 +56,7 @@ public sealed class CloudServersViewModelTests
             [.. costs],
             [.. servers]);
 
-    private static CloudServerView Server(
+    private static CloudServerQueryResult Server(
         string id,
         string hostname,
         int ramGb,
@@ -352,7 +366,7 @@ public sealed class CloudServersViewModelTests
 
         game.Publish(View(
             200_000m,
-            new CloudServersView(0, 5, [8, 16], [100_000m, 150_000m], [])));
+            new CloudServersQueryResult(0, 5, [8, 16], [100_000m, 150_000m], [])));
         Assert.Equal(new[] { 8, 16 }, viewModel.RamTiers);
         Assert.Equal(8, viewModel.SelectedRamGb);
 
@@ -360,7 +374,7 @@ public sealed class CloudServersViewModelTests
         var updatedList = viewModel.RamTiers;
         game.Publish(View(
             200_000m,
-            new CloudServersView(0, 5, [8, 16], [200_000m, 250_000m], [])));
+            new CloudServersQueryResult(0, 5, [8, 16], [200_000m, 250_000m], [])));
         Assert.Same(updatedList, viewModel.RamTiers);
         Assert.Equal(16, viewModel.SelectedRamGb);
     }

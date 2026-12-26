@@ -163,7 +163,7 @@ public sealed class FactionCommands
             : [TerminalFormat.Error(result.Message ?? "Unable to start faction work.")];
     }
 
-    private async Task<(FactionStandingView? Faction, FactionsView View)> FindFactionAsync(
+    private async Task<(FactionStandingQueryResult? Faction, FactionsQueryResult View)> FindFactionAsync(
         string input,
         CancellationToken cancellationToken)
     {
@@ -177,8 +177,8 @@ public sealed class FactionCommands
     private static void AddGroup(
         List<TerminalEntry> lines,
         string heading,
-        IEnumerable<FactionStandingView> factions,
-        Func<FactionStandingView, string> format)
+        IEnumerable<FactionStandingQueryResult> factions,
+        Func<FactionStandingQueryResult, string> format)
     {
         lines.Add(new TerminalEntry(heading, TerminalEntryKind.System));
         var any = false;

@@ -1,12 +1,11 @@
-using NullByte.Core.Gameplay.Augmentations;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Views;
+namespace NullByte.Core.Gameplay.Augmentations;
 
-public sealed record AugmentationCatalogView(
-    ImmutableArray<AugmentationOfferView> Offers,
+public sealed record AugmentationCatalogQueryResult(
+    ImmutableArray<AugmentationOfferQueryResult> Offers,
     ImmutableArray<string> Queued,
-    ImmutableArray<InstalledAugmentationView> Installed,
+    ImmutableArray<InstalledAugmentationQueryResult> Installed,
     int InstallCount)
 {
     public ImmutableDictionary<string, double> FavorBeforeInstallation { get; init; } =
@@ -16,7 +15,7 @@ public sealed record AugmentationCatalogView(
         ImmutableDictionary<string, double>.Empty.WithComparers(StringComparer.OrdinalIgnoreCase);
 }
 
-public sealed record AugmentationOfferView(
+public sealed record AugmentationOfferQueryResult(
     string Id,
     string Name,
     string Description,
@@ -26,12 +25,12 @@ public sealed record AugmentationOfferView(
     bool Repeatable,
     AugmentationAvailability Availability,
     ImmutableArray<string> Prerequisites,
-    ImmutableArray<AugmentationEffectView> Effects,
+    ImmutableArray<AugmentationEffectQueryResult> Effects,
     int InstalledLevel,
     int QueuedCount);
 
-public sealed record AugmentationEffectView(
+public sealed record AugmentationEffectQueryResult(
     AugmentationModifier Modifier,
     double Multiplier);
 
-public sealed record InstalledAugmentationView(string Id, int Level);
+public sealed record InstalledAugmentationQueryResult(string Id, int Level);

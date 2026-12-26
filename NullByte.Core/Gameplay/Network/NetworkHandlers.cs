@@ -158,7 +158,7 @@ internal static class NetworkHandlers
         return CommandResult<NukeResult>.Success(new NukeResult(target.Hostname));
     }
 
-    public static NetworkOverviewView Handle(GetNetworkOverviewQuery query, IGameQueryContext context)
+    public static NetworkOverviewQueryResult Handle(GetNetworkOverviewQuery query, IGameQueryContext context)
     {
         var discovered = context.Player.DiscoveredServers
             .Select(serverId => context.Network.Get(serverId))
@@ -166,7 +166,7 @@ internal static class NetworkHandlers
             .ToArray();
 
         var servers = discovered
-            .Select(server => new NetworkServerSummaryView(
+            .Select(server => new NetworkServerSummaryQueryResult(
                 server.Hostname,
                 ConnectedDiscoveredHostnames(context, server.Id),
                 server.Id == context.Player.CurrentServerId,
@@ -174,10 +174,10 @@ internal static class NetworkHandlers
                 server.HasBackdoor))
             .ToImmutableArray();
 
-        return new NetworkOverviewView(discovered.Length, servers);
+        return new NetworkOverviewQueryResult(discovered.Length, servers);
     }
 
-    public static ServerDetailsView? Handle(GetServerDetailsQuery query, IGameQueryContext context)
+    public static ServerDetailsQueryResult? Handle(GetServerDetailsQuery query, IGameQueryContext context)
     {
         if (string.IsNullOrWhiteSpace(query.Hostname))
             return null;
@@ -186,7 +186,7 @@ internal static class NetworkHandlers
         if (server is null || !context.Player.HasDiscovered(server.Id))
             return null;
 
-        return new ServerDetailsView(
+        return new ServerDetailsQueryResult(
             server.Hostname,
             server.Money,
             server.MaximumMoney,

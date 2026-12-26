@@ -1,6 +1,5 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Runtime;
-using NullByte.Core.Views;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Files;
@@ -29,25 +28,25 @@ internal static class FileHandlers
         return CommandResult<string>.Success(resolved);
     }
 
-    public static CommandResult<FileContentView> Handle(
+    public static CommandResult<FileContentResult> Handle(
         ReadFileCommand command,
         Actor actor,
         IGameCommandContext context)
     {
         if (!VirtualPath.TryResolveFile(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
-            return CommandResult<FileContentView>.Rejected("invalid-path", error);
+            return CommandResult<FileContentResult>.Rejected("invalid-path", error);
 
         var server = context.Network.Get(context.Player.CurrentServerId);
         var serverId = server.Id;
         if (!context.Files.TryReadFile(serverId, resolved, out var content))
         {
-            return CommandResult<FileContentView>.Rejected(
+            return CommandResult<FileContentResult>.Rejected(
                 "path-not-found",
                 $"File '/{resolved}' does not exist.");
         }
 
         context.Emit(new FileRead(server.Hostname, resolved));
-        return CommandResult<FileContentView>.Success(new FileContentView(server.Hostname, resolved, content));
+        return CommandResult<FileContentResult>.Success(new FileContentResult(server.Hostname, resolved, content));
     }
 
     public static CommandResult<string> Handle(WriteFileCommand command, Actor actor, IGameCommandContext context)
@@ -130,11 +129,9 @@ internal static class FileHandlers
         if (context.Files.DirectoryExists(serverId, resolved))
         {
             if (!command.Recursive && context.Files.HasChildren(serverId, resolved))
-            {
                 return CommandResult<string>.Rejected(
                     "directory-not-empty",
                     $"Directory '{resolved}' is not empty. Use -r to delete it recursively.");
-            }
 
             context.Files.RemoveDirectoryTree(serverId, resolved);
             context.Emit(new FileDeleted(server.Hostname, resolved, true));
@@ -144,7 +141,7 @@ internal static class FileHandlers
         return CommandResult<string>.Rejected("path-not-found", $"'{resolved}' does not exist.");
     }
 
-    public static DirectoryListingView? Handle(GetDirectoryListingQuery query, IGameQueryContext context)
+    public static DirectoryListingQueryResult? Handle(GetDirectoryListingQuery query, IGameQueryContext context)
     {
         if (string.IsNullOrWhiteSpace(query.Hostname))
             return null;
@@ -157,15 +154,15 @@ internal static class FileHandlers
         if (!context.Files.TryListDirectory(server.Id, directory, out var entries))
             return null;
 
-        return new DirectoryListingView(
+        return new DirectoryListingQueryResult(
             server.Hostname,
             directory,
             entries
-                .Select(entry => new DirectoryEntryView(entry.Name, entry.Kind == FileSystemEntryKind.Directory))
+                .Select(entry => new DirectoryEntryQueryResult(entry.Name, entry.Kind == FileSystemEntryKind.Directory))
                 .ToImmutableArray());
     }
 
-    public static FileContentView? Handle(GetFileContentQuery query, IGameQueryContext context)
+    public static FileContentQueryResult? Handle(GetFileContentQuery query, IGameQueryContext context)
     {
         if (string.IsNullOrWhiteSpace(query.Hostname))
             return null;
@@ -178,6 +175,6 @@ internal static class FileHandlers
         if (!context.Files.TryReadFile(server.Id, path, out var content))
             return null;
 
-        return new FileContentView(server.Hostname, path, content);
+        return new FileContentQueryResult(server.Hostname, path, content);
     }
 }

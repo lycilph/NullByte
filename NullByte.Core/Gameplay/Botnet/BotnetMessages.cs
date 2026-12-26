@@ -17,7 +17,7 @@ public sealed record UpgradeBotnetNodeCommand(int NodeIndex, BotnetUpgradeKind K
 
 public sealed record BotnetPurchaseResult(int NodeIndex, decimal Cost);
 
-public sealed record GetBotnetQuery : IQuery<BotnetDetailsView>;
+public sealed record GetBotnetQuery : IQuery<BotnetDetailsQueryResult>;
 
 public sealed record BotnetNodePurchased(int NodeIndex, decimal Cost) : GameEvent;
 

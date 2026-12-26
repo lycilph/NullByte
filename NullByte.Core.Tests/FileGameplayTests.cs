@@ -23,12 +23,12 @@ public sealed class FileGameplayTests
 
         Assert.NotNull(root);
         Assert.Equal(
-            [new DirectoryEntryView("notes", true), new DirectoryEntryView("scripts", true), new DirectoryEntryView("readme.txt", false)],
+            [new DirectoryEntryQueryResult("notes", true), new DirectoryEntryQueryResult("scripts", true), new DirectoryEntryQueryResult("readme.txt", false)],
             root.Entries);
         Assert.NotNull(notes);
-        Assert.Equal([new DirectoryEntryView("boot.txt", false)], notes.Entries);
+        Assert.Equal([new DirectoryEntryQueryResult("boot.txt", false)], notes.Entries);
         Assert.NotNull(scripts);
-        Assert.Equal([new DirectoryEntryView("hello.cs", false)], scripts.Entries);
+        Assert.Equal([new DirectoryEntryQueryResult("hello.cs", false)], scripts.Entries);
         Assert.NotNull(readme);
         Assert.Contains("NullByte starter node", readme.Content);
         Assert.NotNull(boot);

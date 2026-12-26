@@ -11,7 +11,7 @@ internal static class FactionFeatureRegistration
             new DelegateCommandHandler<JoinFactionCommand, string>(FactionHandlers.Handle));
         registry.RegisterCommand<StartFactionWorkCommand, FactionWorkStartResult>(
             new DelegateCommandHandler<StartFactionWorkCommand, FactionWorkStartResult>(FactionHandlers.Handle));
-        registry.RegisterQuery<GetFactionsQuery, FactionsView>(
-            new DelegateQueryHandler<GetFactionsQuery, FactionsView>(FactionHandlers.Handle));
+        registry.RegisterQuery<GetFactionsQuery, FactionsQueryResult>(
+            new DelegateQueryHandler<GetFactionsQuery, FactionsQueryResult>(FactionHandlers.Handle));
     }
 }

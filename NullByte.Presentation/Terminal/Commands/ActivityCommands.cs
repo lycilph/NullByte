@@ -76,7 +76,7 @@ public sealed class ActivityCommands
         if (course is null)
             return [TerminalFormat.Error($"Unknown course: '{arguments[1]}'.")];
 
-        FacilityView? facility = null;
+        FacilityQueryResult? facility = null;
         if (arguments.Count == 3)
         {
             facility = FindFacility(catalog, arguments[2]);
@@ -346,22 +346,22 @@ public sealed class ActivityCommands
         return string.Join(", ", ordered);
     }
 
-    private static CourseView? FindCourse(ActivityCatalogView catalog, string input) =>
+    private static CourseQueryResult? FindCourse(ActivityCatalogQueryResult catalog, string input) =>
         catalog.Courses.FirstOrDefault(course =>
             string.Equals(course.Id, input, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(course.Name, input, StringComparison.OrdinalIgnoreCase));
 
-    private static FacilityView? FindFacility(ActivityCatalogView catalog, string input) =>
+    private static FacilityQueryResult? FindFacility(ActivityCatalogQueryResult catalog, string input) =>
         catalog.Facilities.FirstOrDefault(facility =>
             string.Equals(facility.Id, input, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(facility.Name, input, StringComparison.OrdinalIgnoreCase));
 
-    private static CompanyView? FindCompany(ActivityCatalogView catalog, string input) =>
+    private static CompanyQueryResult? FindCompany(ActivityCatalogQueryResult catalog, string input) =>
         catalog.Companies.FirstOrDefault(company =>
             string.Equals(company.Id, input, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(company.Name, input, StringComparison.OrdinalIgnoreCase));
 
-    private static CrimeView? FindCrime(ActivityCatalogView catalog, string input) =>
+    private static CrimeQueryResult? FindCrime(ActivityCatalogQueryResult catalog, string input) =>
         catalog.Crimes.FirstOrDefault(crime =>
             string.Equals(crime.Id, input, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(crime.Name, input, StringComparison.OrdinalIgnoreCase));

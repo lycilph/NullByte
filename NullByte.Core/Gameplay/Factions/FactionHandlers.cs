@@ -78,10 +78,10 @@ internal static class FactionHandlers
             new FactionWorkStartResult(faction.Id, command.WorkKind, command.Mode));
     }
 
-    public static FactionsView Handle(GetFactionsQuery query, IGameQueryContext context)
+    public static FactionsQueryResult Handle(GetFactionsQuery query, IGameQueryContext context)
     {
         var factions = context.Content.Factions
-            .Select(faction => new FactionStandingView(
+            .Select(faction => new FactionStandingQueryResult(
                 faction.Id,
                 faction.Name,
                 faction.Description,
@@ -94,6 +94,6 @@ internal static class FactionHandlers
                 faction.WorkKinds.IsDefault ? [] : faction.WorkKinds,
                 faction.Enemies.IsDefault ? [] : faction.Enemies))
             .ToImmutableArray();
-        return new FactionsView(factions);
+        return new FactionsQueryResult(factions);
     }
 }

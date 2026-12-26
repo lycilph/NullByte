@@ -107,7 +107,7 @@ public sealed class FactionAugmentationCommandsTests
         Assert.Equal(0m, host.Game.Current.Player.Money);
         Assert.Null(host.Game.Current.Activity);
         var catalog = await host.Game.QueryAsync(new GetAugmentationCatalogQuery(), TestCancellation);
-        Assert.Equal([new InstalledAugmentationView(GameContent.TestAugmentationId, 1)], catalog.Installed);
+        Assert.Equal([new InstalledAugmentationQueryResult(GameContent.TestAugmentationId, 1)], catalog.Installed);
         Assert.Empty(catalog.Queued);
         Assert.Equal("No augmentations are queued for installation.", Assert.Single(installAgain).Text);
         Assert.Equal(TerminalEntryKind.Error, Assert.Single(installAgain).Kind);

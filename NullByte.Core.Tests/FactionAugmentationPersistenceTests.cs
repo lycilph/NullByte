@@ -119,7 +119,7 @@ public sealed class FactionAugmentationPersistenceTests
         var favor = Assert.Single(snapshot.Factions.Factions, faction => faction.Id == GameContent.TestLabFactionId);
         Assert.Equal(1d, favor.Favor);
         var catalog = restored.ExecuteQuery(new GetAugmentationCatalogQuery());
-        Assert.Equal([new InstalledAugmentationView(GameContent.TestAugmentationId, 1)], catalog.Installed);
+        Assert.Equal([new InstalledAugmentationQueryResult(GameContent.TestAugmentationId, 1)], catalog.Installed);
         Assert.Equal(1, catalog.InstallCount);
         var factions = restored.ExecuteQuery(new GetFactionsQuery());
         Assert.Equal(1d, Assert.Single(factions.Factions, faction => faction.Id == GameContent.TestLabFactionId).Favor);

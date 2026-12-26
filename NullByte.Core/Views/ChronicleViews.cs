@@ -31,7 +31,3 @@ public sealed record NarrativeEntryView(
     string Text,
     Lifetime Lifetime,
     bool Seen);
-
-public sealed record JournalGuideView(ImmutableArray<JournalGuideEntryView> Entries);
-
-public sealed record JournalGuideEntryView(string Id, string Title, string Content);

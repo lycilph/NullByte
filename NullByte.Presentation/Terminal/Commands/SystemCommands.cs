@@ -48,7 +48,7 @@ public sealed class SystemCommands
             new($"Money: ${profile.Money.ToString("N2", CultureInfo.InvariantCulture)}", TerminalEntryKind.Output)
         };
         foreach (var skill in profile.Skills.IsDefaultOrEmpty
-                     ? [new NullByte.Core.Views.SkillView(
+                     ? [new NullByte.Core.Gameplay.Skills.SkillQueryResult(
                          NullByte.Core.Gameplay.Skills.SkillIds.Hacking,
                          profile.HackingLevel,
                          profile.HackingExperience,
