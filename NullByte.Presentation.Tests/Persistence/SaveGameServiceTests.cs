@@ -59,7 +59,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 9", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 10", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -113,7 +113,8 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             [
                 "version", "clock", "randomState", "player", "servers", "files", "directories",
-                "activity", "companies", "factions", "augmentations", "hardware", "programs", "chronicle"
+                "activity", "companies", "factions", "augmentations", "hardware", "programs", "botnet",
+                "chronicle"
             ],
             root.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.Equal(["elapsed", "speed", "isPaused"], PropertyNames(root.GetProperty("clock")));
@@ -148,6 +149,7 @@ public sealed class SaveGameServiceTests
             PropertyNames(root.GetProperty("augmentations")));
         Assert.Equal(["permanentOwned", "runOwned"], PropertyNames(root.GetProperty("hardware")));
         Assert.Equal(["owned"], PropertyNames(root.GetProperty("programs")));
+        Assert.Equal(["nodes", "totalEarned"], PropertyNames(root.GetProperty("botnet")));
         Assert.Equal(
             [
                 "permanentCompletedRules", "runCompletedRules", "permanentUnlocks", "runUnlocks",

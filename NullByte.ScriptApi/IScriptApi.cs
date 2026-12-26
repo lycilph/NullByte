@@ -9,6 +9,9 @@ public interface IScriptApi
     /// <summary>Writes a line to the script's output.</summary>
     void Print(string message);
 
+    /// <summary>Botnet nodes and passive income.</summary>
+    IScriptBotnetApi Botnet { get; }
+
     /// <summary>Reads the current player profile through a game query.</summary>
     Task<ScriptPlayerProfile> GetPlayerAsync();
 

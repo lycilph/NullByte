@@ -9,5 +9,7 @@ public enum AugmentationModifier
     HackingMoney,
     FactionReputation,
     CharismaSkill,
-    CharismaExperience
+    CharismaExperience,
+    BotnetProduction,
+    BotnetCost
 }

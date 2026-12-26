@@ -108,6 +108,20 @@
       "repeatable": false
     },
     {
+      "id": "node-amplifier",
+      "name": "Node Amplifier",
+      "description": "Botnet nodes run closer to what their hardware can really do, and cost less to extend.",
+      "sellerFactionIds": ["nightwatch", "blackice-circle"],
+      "basePrice": 500000.0,
+      "baseReputation": 1500.0,
+      "prerequisites": [],
+      "effects": {
+        "botnetProduction": 1.15,
+        "botnetCost": 0.9
+      },
+      "repeatable": false
+    },
+    {
       "id": "ice-breaker-array",
       "name": "Ice Breaker Array",
       "description": "Purpose-built for hosts that were meant to be unbreakable.",
@@ -144,7 +158,8 @@
       "baseReputation": 4500.0,
       "prerequisites": ["datawave-cortex"],
       "effects": {
-        "hackingSkill": 1.15
+        "hackingSkill": 1.15,
+        "botnetProduction": 1.10
       },
       "repeatable": false
     },

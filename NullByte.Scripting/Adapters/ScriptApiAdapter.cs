@@ -28,7 +28,10 @@ internal sealed class ScriptApiAdapter : IScriptApi
         this.output = output;
         this.cancellationToken = cancellationToken;
         this.operationWaiter = operationWaiter;
+        Botnet = new ScriptBotnetApiAdapter(game, actor, cancellationToken);
     }
+
+    public IScriptBotnetApi Botnet { get; }
 
     public void Print(string message)
     {

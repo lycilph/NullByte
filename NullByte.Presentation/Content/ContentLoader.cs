@@ -524,7 +524,22 @@ public sealed class ContentLoader
         AnalyzeDurationSeconds = balance.AnalyzeDurationSeconds,
         ServerBaseGrowthIncrement = balance.ServerBaseGrowthIncrement,
         ServerMaximumGrowthRate = balance.ServerMaximumGrowthRate,
-        ServerGrowthMultiplier = balance.ServerGrowthMultiplier
+        ServerGrowthMultiplier = balance.ServerGrowthMultiplier,
+        BotnetProductionMultiplier = balance.BotnetProductionMultiplier,
+        BotnetPurchaseCostMultiplier = balance.BotnetPurchaseCostMultiplier,
+        BotnetProductionPerLevel = balance.BotnetProductionPerLevel,
+        BotnetRamProductionBase = balance.BotnetRamProductionBase,
+        BotnetNodeBaseCost = balance.BotnetNodeBaseCost,
+        BotnetNodeCostGrowth = balance.BotnetNodeCostGrowth,
+        BotnetLevelBaseCost = balance.BotnetLevelBaseCost,
+        BotnetLevelCostGrowth = balance.BotnetLevelCostGrowth,
+        BotnetRamBaseCost = balance.BotnetRamBaseCost,
+        BotnetRamCostGrowth = balance.BotnetRamCostGrowth,
+        BotnetCoreBaseCost = balance.BotnetCoreBaseCost,
+        BotnetCoreCostGrowth = balance.BotnetCoreCostGrowth,
+        BotnetMaxLevel = balance.BotnetMaxLevel,
+        BotnetMaxRam = balance.BotnetMaxRam,
+        BotnetMaxCores = balance.BotnetMaxCores
     };
 
     private static ImmutableArray<ServerDefinition> MapServers(ServerDocument[]? servers, string file)

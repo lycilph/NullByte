@@ -84,6 +84,7 @@ public sealed class TerminalCommandCatalog
         var factions = new FactionCommands(game);
         var augmentations = new AugmentationCommands(game, scripts);
         var hardware = new HardwareCommands(game);
+        var botnet = new BotnetCommands(game);
         var interfaces = new InterfaceCommands(game, interfaceSelection);
         var simulation = new SimulationCommands(game);
         var components = new TerminalCompletionComponents();
@@ -101,6 +102,7 @@ public sealed class TerminalCommandCatalog
         descriptors.AddRange(factions.CreateDescriptors(components));
         descriptors.AddRange(augmentations.CreateDescriptors(components));
         descriptors.AddRange(hardware.CreateDescriptors(components));
+        descriptors.AddRange(botnet.CreateDescriptors());
         descriptors.AddRange(interfaces.CreateDescriptors(components));
         descriptors.AddRange(SaveCommands.CreateDescriptors(game as IGameSession, saveService, scripts, components));
         descriptors.AddRange(simulation.CreateDescriptors());

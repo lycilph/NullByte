@@ -44,6 +44,21 @@ internal static class TestBalance
         AnalyzeDurationSeconds = 2.0,
         ServerBaseGrowthIncrement = 0.03,
         ServerMaximumGrowthRate = 1.0035,
-        ServerGrowthMultiplier = 1.0
+        ServerGrowthMultiplier = 1.0,
+        BotnetProductionMultiplier = 1.0,
+        BotnetPurchaseCostMultiplier = 1.0,
+        BotnetProductionPerLevel = 1.5,
+        BotnetRamProductionBase = 1.035,
+        BotnetNodeBaseCost = 1000.0,
+        BotnetNodeCostGrowth = 1.85,
+        BotnetLevelBaseCost = 500.0,
+        BotnetLevelCostGrowth = 1.04,
+        BotnetRamBaseCost = 30000.0,
+        BotnetRamCostGrowth = 1.28,
+        BotnetCoreBaseCost = 500000.0,
+        BotnetCoreCostGrowth = 1.48,
+        BotnetMaxLevel = 200,
+        BotnetMaxRam = 64,
+        BotnetMaxCores = 16
     };
 }

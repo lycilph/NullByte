@@ -1,0 +1,65 @@
+<UserControl x:Class="NullByte.Presentation.Views.EnhancedBotnetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:BotnetViewModel}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Resources/EnhancedStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="4" MaxWidth="720">
+            <TextBlock Text="BOTNET" Style="{StaticResource HeadingTextStyle}" />
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,12" />
+            <Button Content="{Binding PurchaseAction}"
+                    Command="{Binding PurchaseNodeCommand}"
+                    Style="{StaticResource AccentButtonStyle}"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,0,12" />
+            <ItemsControl ItemsSource="{Binding Nodes}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:BotnetNodeRow}">
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Summary}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <Button Content="{Binding LevelAction}"
+                                            Command="{Binding DataContext.UpgradeLevelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Index}"
+                                            IsEnabled="{Binding CanUpgradeLevel}"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            Margin="0,0,8,0" />
+                                    <Button Content="{Binding RamAction}"
+                                            Command="{Binding DataContext.UpgradeRamCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Index}"
+                                            IsEnabled="{Binding CanUpgradeRam}"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            Margin="0,0,8,0" />
+                                    <Button Content="{Binding CoresAction}"
+                                            Command="{Binding DataContext.UpgradeCoresCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Index}"
+                                            IsEnabled="{Binding CanUpgradeCores}"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            Margin="0,0,8,0" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding Status}"
+                       Foreground="{DynamicResource DangerBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,8,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

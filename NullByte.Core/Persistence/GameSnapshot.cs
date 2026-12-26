@@ -6,6 +6,7 @@ using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Player;
@@ -20,7 +21,7 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -50,6 +51,8 @@ public sealed record GameSnapshot
 
     public SnapshotPrograms Programs { get; init; } = null!;
 
+    public SnapshotBotnet Botnet { get; init; } = null!;
+
     public SnapshotChronicle Chronicle { get; init; } = null!;
 
     internal void Validate(GameSetup setup)
@@ -71,8 +74,13 @@ public sealed record GameSnapshot
         AugmentationState.ValidateSnapshot(Augmentations, context);
         HardwareState.ValidateSnapshot(Hardware, context);
         ProgramState.ValidateSnapshot(Programs, context);
+        BotnetState.ValidateSnapshot(Botnet, setup.Balance);
     }
 }
+
+public sealed record SnapshotBotnet(ImmutableArray<SnapshotBotnetNode> Nodes, decimal TotalEarned);
+
+public sealed record SnapshotBotnetNode(int Level, int Ram, int Cores);
 
 /// <summary>Requests an immutable save snapshot captured on the game loop.</summary>
 public sealed record GetSaveSnapshotQuery : IQuery<GameSnapshot>;

@@ -42,6 +42,21 @@ public sealed record BalanceConfig
     public required double ServerBaseGrowthIncrement { get; init; }
     public required double ServerMaximumGrowthRate { get; init; }
     public required double ServerGrowthMultiplier { get; init; }
+    public required double BotnetProductionMultiplier { get; init; }
+    public required double BotnetPurchaseCostMultiplier { get; init; }
+    public required double BotnetProductionPerLevel { get; init; }
+    public required double BotnetRamProductionBase { get; init; }
+    public required double BotnetNodeBaseCost { get; init; }
+    public required double BotnetNodeCostGrowth { get; init; }
+    public required double BotnetLevelBaseCost { get; init; }
+    public required double BotnetLevelCostGrowth { get; init; }
+    public required double BotnetRamBaseCost { get; init; }
+    public required double BotnetRamCostGrowth { get; init; }
+    public required double BotnetCoreBaseCost { get; init; }
+    public required double BotnetCoreCostGrowth { get; init; }
+    public required int BotnetMaxLevel { get; init; }
+    public required int BotnetMaxRam { get; init; }
+    public required int BotnetMaxCores { get; init; }
 
     public void Validate()
     {
@@ -89,6 +104,21 @@ public sealed record BalanceConfig
         ValidateNonNegative(nameof(ServerBaseGrowthIncrement), ServerBaseGrowthIncrement);
         ValidateAtLeastOne(nameof(ServerMaximumGrowthRate), ServerMaximumGrowthRate);
         ValidatePositive(nameof(ServerGrowthMultiplier), ServerGrowthMultiplier);
+        ValidateNonNegative(nameof(BotnetProductionMultiplier), BotnetProductionMultiplier);
+        ValidateNonNegative(nameof(BotnetPurchaseCostMultiplier), BotnetPurchaseCostMultiplier);
+        ValidateNonNegative(nameof(BotnetProductionPerLevel), BotnetProductionPerLevel);
+        ValidateAtLeastOne(nameof(BotnetRamProductionBase), BotnetRamProductionBase);
+        ValidateNonNegative(nameof(BotnetNodeBaseCost), BotnetNodeBaseCost);
+        ValidateAtLeastOne(nameof(BotnetNodeCostGrowth), BotnetNodeCostGrowth);
+        ValidateNonNegative(nameof(BotnetLevelBaseCost), BotnetLevelBaseCost);
+        ValidateAtLeastOne(nameof(BotnetLevelCostGrowth), BotnetLevelCostGrowth);
+        ValidateNonNegative(nameof(BotnetRamBaseCost), BotnetRamBaseCost);
+        ValidateAtLeastOne(nameof(BotnetRamCostGrowth), BotnetRamCostGrowth);
+        ValidateNonNegative(nameof(BotnetCoreBaseCost), BotnetCoreBaseCost);
+        ValidateAtLeastOne(nameof(BotnetCoreCostGrowth), BotnetCoreCostGrowth);
+        ValidateAtLeastOne(nameof(BotnetMaxLevel), BotnetMaxLevel);
+        ValidateAtLeastOne(nameof(BotnetMaxRam), BotnetMaxRam);
+        ValidateAtLeastOne(nameof(BotnetMaxCores), BotnetMaxCores);
     }
 
     private static void ValidateFinite(string name, double value)

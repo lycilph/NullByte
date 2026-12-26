@@ -37,5 +37,20 @@
   "analyzeDurationSeconds": 2.0,
   "serverBaseGrowthIncrement": 0.03,
   "serverMaximumGrowthRate": 1.0035,
-  "serverGrowthMultiplier": 1.0
+  "serverGrowthMultiplier": 1.0,
+  "botnetProductionMultiplier": 1.0,
+  "botnetPurchaseCostMultiplier": 1.0,
+  "botnetProductionPerLevel": 1.5,
+  "botnetRamProductionBase": 1.035,
+  "botnetNodeBaseCost": 1000.0,
+  "botnetNodeCostGrowth": 1.85,
+  "botnetLevelBaseCost": 500.0,
+  "botnetLevelCostGrowth": 1.04,
+  "botnetRamBaseCost": 30000.0,
+  "botnetRamCostGrowth": 1.28,
+  "botnetCoreBaseCost": 500000.0,
+  "botnetCoreCostGrowth": 1.48,
+  "botnetMaxLevel": 200,
+  "botnetMaxRam": 64,
+  "botnetMaxCores": 16
 }

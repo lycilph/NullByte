@@ -2,6 +2,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
@@ -38,6 +39,7 @@ internal sealed class GameState
         Augmentations = new AugmentationState();
         Hardware = new HardwareState();
         Programs = new ProgramState();
+        Botnet = new BotnetState();
         Chronicle = new ChronicleState();
         foreach (var unlockId in setup.InitialUnlocks)
             Chronicle.Grant(Lifetime.Run, unlockId);
@@ -71,6 +73,8 @@ internal sealed class GameState
         Hardware.Restore(snapshot.Hardware);
         Programs = new ProgramState();
         Programs.Restore(snapshot.Programs);
+        Botnet = new BotnetState();
+        Botnet.Restore(snapshot.Botnet);
         Chronicle = new ChronicleState();
         Chronicle.Restore(snapshot.Chronicle);
         Random = new DeterministicRandom(snapshot.RandomState);
@@ -101,6 +105,8 @@ internal sealed class GameState
     public HardwareState Hardware { get; }
 
     public ProgramState Programs { get; }
+
+    public BotnetState Botnet { get; }
 
     public ChronicleState Chronicle { get; }
 
@@ -136,6 +142,7 @@ internal sealed class GameState
         Augmentations = Augmentations.Capture(),
         Hardware = Hardware.Capture(),
         Programs = Programs.Capture(),
+        Botnet = Botnet.Capture(),
         Chronicle = Chronicle.Capture()
     };
 }
