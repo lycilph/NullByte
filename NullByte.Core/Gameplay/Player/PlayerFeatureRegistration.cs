@@ -9,7 +9,11 @@ internal static class PlayerFeatureRegistration
     {
         registry.RegisterCommand<SetHackingLevelCommand, SetHackingLevelResult>(
             new DelegateCommandHandler<SetHackingLevelCommand, SetHackingLevelResult>(PlayerHandlers.Handle));
+        registry.RegisterCommand<EarnMoneyCommand, decimal>(
+            new DelegateCommandHandler<EarnMoneyCommand, decimal>(PlayerHandlers.Handle));
         registry.RegisterQuery<GetPlayerProfileQuery, PlayerProfileView>(
             new DelegateQueryHandler<GetPlayerProfileQuery, PlayerProfileView>(PlayerHandlers.Handle));
+        registry.RegisterQuery<GetMoneyQuery, decimal>(
+            new DelegateQueryHandler<GetMoneyQuery, decimal>(PlayerHandlers.Handle));
     }
 }

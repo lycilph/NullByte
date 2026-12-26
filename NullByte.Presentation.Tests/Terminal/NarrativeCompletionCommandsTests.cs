@@ -1,6 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Chronicle;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;

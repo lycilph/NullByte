@@ -1,7 +1,6 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Economy;
-using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;

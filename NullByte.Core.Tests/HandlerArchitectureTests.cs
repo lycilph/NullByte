@@ -1,5 +1,5 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using System.Reflection;
@@ -20,7 +20,7 @@ public sealed class HandlerArchitectureTests
     {
         var registry = new GameHandlerRegistry();
         var handler = new DelegateCommandHandler<EarnMoneyCommand, decimal>((command, actor, context) =>
-            EconomyHandlers.Handle(command, actor, context));
+            PlayerHandlers.Handle(command, actor, context));
         registry.RegisterCommand(handler);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
@@ -34,7 +34,7 @@ public sealed class HandlerArchitectureTests
     {
         var registry = new GameHandlerRegistry();
         var handler = new DelegateQueryHandler<GetMoneyQuery, decimal>((query, context) =>
-            EconomyHandlers.Handle(query, context));
+            PlayerHandlers.Handle(query, context));
         registry.RegisterQuery(handler);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
@@ -118,7 +118,7 @@ public sealed class HandlerArchitectureTests
         {
             receivedActor = actor;
             receivedContext = context;
-            return EconomyHandlers.Handle(command, actor, context);
+            return PlayerHandlers.Handle(command, actor, context);
         }));
         var dispatcher = new GameCommandDispatcher(registry);
         var state = new GameState(TestSetup.Starter);
@@ -151,7 +151,7 @@ public sealed class HandlerArchitectureTests
         registry.RegisterQuery(new DelegateQueryHandler<GetMoneyQuery, decimal>((query, context) =>
         {
             received = context;
-            return EconomyHandlers.Handle(query, context);
+            return PlayerHandlers.Handle(query, context);
         }));
         var dispatcher = new GameCommandDispatcher(registry);
         var state = new GameState(TestSetup.Starter);

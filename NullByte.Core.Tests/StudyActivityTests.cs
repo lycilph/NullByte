@@ -2,7 +2,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;

@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;

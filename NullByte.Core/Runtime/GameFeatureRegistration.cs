@@ -4,14 +4,13 @@ using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Companies;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Programs;
 
 namespace NullByte.Core.Runtime;
@@ -20,7 +19,6 @@ internal static class GameFeatureRegistration
 {
     public static void RegisterAll(GameHandlerRegistry registry)
     {
-        EconomyFeatureRegistration.Register(registry);
         PlayerFeatureRegistration.Register(registry);
         NetworkFeatureRegistration.Register(registry);
         CloudServerFeatureRegistration.Register(registry);

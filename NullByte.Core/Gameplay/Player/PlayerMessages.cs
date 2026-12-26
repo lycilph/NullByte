@@ -3,8 +3,14 @@ using NullByte.Core.Views;
 
 namespace NullByte.Core.Gameplay.Player;
 
-public sealed record GetPlayerProfileQuery : IQuery<PlayerProfileView>;
+public sealed record SetHackingLevelResult(int HackingLevel, double HackingExperience);
+
+public sealed record EarnMoneyCommand(decimal Amount, string Reason = "") : ICommand<decimal>;
 
 public sealed record SetHackingLevelCommand(int Level) : ICommand<SetHackingLevelResult>;
 
-public sealed record SetHackingLevelResult(int HackingLevel, double HackingExperience);
+public sealed record GetPlayerProfileQuery : IQuery<PlayerProfileView>;
+
+public sealed record GetMoneyQuery : IQuery<decimal>;
+
+public sealed record MoneyEarned(decimal Amount, decimal Balance, string Reason, Actor Actor) : GameEvent;

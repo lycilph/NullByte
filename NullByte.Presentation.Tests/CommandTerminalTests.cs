@@ -1,7 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Operations;

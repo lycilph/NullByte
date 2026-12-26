@@ -1,7 +1,7 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -231,7 +231,7 @@ public sealed class ActivityCommandsTests
 
         await host.Terminal.ExecuteAsync("study algorithms", TestCancellation);
         host.Time.Advance(TimeSpan.FromSeconds(1.05));
-        await host.Game.QueryAsync(new NullByte.Core.Gameplay.Economy.GetMoneyQuery(), TestCancellation);
+        await host.Game.QueryAsync(new NullByte.Core.Gameplay.Player.GetMoneyQuery(), TestCancellation);
 
         var stopped = await notification.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         Assert.Equal(TerminalEntryKind.System, stopped.Kind);
@@ -256,7 +256,7 @@ public sealed class ActivityCommandsTests
 
         await host.Terminal.ExecuteAsync("study computer-science", TestCancellation);
         host.Time.Advance(TimeSpan.FromMilliseconds(50));
-        await host.Game.QueryAsync(new NullByte.Core.Gameplay.Economy.GetMoneyQuery(), TestCancellation);
+        await host.Game.QueryAsync(new NullByte.Core.Gameplay.Player.GetMoneyQuery(), TestCancellation);
 
         var levelUp = await notification.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         Assert.Equal(TerminalEntryKind.System, levelUp.Kind);

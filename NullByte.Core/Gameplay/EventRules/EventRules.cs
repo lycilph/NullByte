@@ -3,7 +3,7 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;

@@ -1,6 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Botnet;
-using NullByte.Core.Gameplay.Economy;
+using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Persistence;
 using NullByte.Core.Tests.Infrastructure;
 
