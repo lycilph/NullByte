@@ -1,6 +1,8 @@
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Interface;
+using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
@@ -162,6 +164,101 @@ public sealed class EnhancedSettingsViewModelTests
         Assert.False(viewModel.IsBusy);
         Assert.True(viewModel.ToggleAutosaveCommand.CanExecute(null));
         Assert.Equal([false], settings.AutosaveRequests);
+    }
+
+    [Fact]
+    public async Task NewGameCard_ShowsCurrentModeAndRequiresConfirmationBeforeCallingService()
+    {
+        var selection = new StubInterfaceSelection();
+        var newGames = new StubNewGameService();
+        var game = new FakeGame();
+        using var viewModel = new EnhancedSettingsViewModel(
+            selection,
+            newGames: newGames,
+            game: game,
+            dispatcher: new ImmediateDispatcher());
+
+        Assert.Equal("Tutorial", viewModel.CurrentModeDisplay);
+        Assert.False(viewModel.IsConfirmingNewGame);
+        Assert.True(viewModel.RequestNewTutorialGameCommand.CanExecute(null));
+        Assert.True(viewModel.RequestNewFreeplayGameCommand.CanExecute(null));
+        Assert.False(viewModel.ConfirmNewGameCommand.CanExecute(null));
+        Assert.False(viewModel.CancelNewGameCommand.CanExecute(null));
+
+        viewModel.RequestNewFreeplayGameCommand.Execute(null);
+
+        Assert.True(viewModel.IsConfirmingNewGame);
+        Assert.Contains("Freeplay", viewModel.NewGameConfirmPrompt, StringComparison.Ordinal);
+        Assert.Contains("Unsaved progress is lost", viewModel.NewGameConfirmPrompt, StringComparison.Ordinal);
+        Assert.Contains("autosave will be overwritten", viewModel.NewGameConfirmPrompt, StringComparison.Ordinal);
+        Assert.True(viewModel.ConfirmNewGameCommand.CanExecute(null));
+        Assert.True(viewModel.CancelNewGameCommand.CanExecute(null));
+        Assert.Empty(newGames.Requests);
+
+        viewModel.CancelNewGameCommand.Execute(null);
+
+        Assert.False(viewModel.IsConfirmingNewGame);
+        Assert.Empty(viewModel.NewGameConfirmPrompt);
+        Assert.Empty(newGames.Requests);
+        Assert.False(viewModel.ConfirmNewGameCommand.CanExecute(null));
+
+        viewModel.RequestNewTutorialGameCommand.Execute(null);
+        await viewModel.ConfirmNewGameCommand.ExecuteAsync(null);
+
+        Assert.Equal([ProgressionMode.Tutorial], newGames.Requests);
+        Assert.False(viewModel.IsConfirmingNewGame);
+        Assert.Equal("Started a new Tutorial game.", viewModel.NewGameStatus);
+        Assert.Empty(viewModel.Status);
+
+        game.Publish(FakeGame.CreateView() with { Mode = ProgressionMode.Freeplay });
+        Assert.Equal("Freeplay", viewModel.CurrentModeDisplay);
+    }
+
+    [Fact]
+    public async Task NewGameCard_WhenServiceFails_ShowsErrorOnPageAndClearsConfirmation()
+    {
+        var newGames = new StubNewGameService
+        {
+            Result = NewGameResult.Failure("Runtime creation failed.")
+        };
+        using var viewModel = new EnhancedSettingsViewModel(
+            new StubInterfaceSelection(),
+            newGames: newGames,
+            game: new FakeGame(),
+            dispatcher: new ImmediateDispatcher());
+
+        viewModel.RequestNewFreeplayGameCommand.Execute(null);
+        await viewModel.ConfirmNewGameCommand.ExecuteAsync(null);
+
+        Assert.Equal([ProgressionMode.Freeplay], newGames.Requests);
+        Assert.False(viewModel.IsConfirmingNewGame);
+        Assert.Contains("Unable to start a new Freeplay game", viewModel.Status, StringComparison.Ordinal);
+        Assert.Contains("Runtime creation failed.", viewModel.Status, StringComparison.Ordinal);
+        Assert.Empty(viewModel.NewGameStatus);
+        Assert.True(viewModel.RequestNewTutorialGameCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void NewGameCard_WithoutService_DisablesButtons()
+    {
+        using var viewModel = new EnhancedSettingsViewModel(new StubInterfaceSelection());
+        Assert.False(viewModel.RequestNewTutorialGameCommand.CanExecute(null));
+        Assert.False(viewModel.RequestNewFreeplayGameCommand.CanExecute(null));
+    }
+
+    private sealed class StubNewGameService : INewGameService
+    {
+        public List<ProgressionMode> Requests { get; } = [];
+
+        public NewGameResult Result { get; init; } = NewGameResult.Success();
+
+        public Task<NewGameResult> StartNewGameAsync(
+            ProgressionMode mode,
+            CancellationToken cancellationToken = default)
+        {
+            Requests.Add(mode);
+            return Task.FromResult(Result);
+        }
     }
 
     private sealed class StubInterfaceSelection : IInterfaceSelection

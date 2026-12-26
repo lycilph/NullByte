@@ -84,30 +84,16 @@ public sealed class FactionAugmentationTests
         {
             StartingHackingExperience = startingExperience
         });
-        ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        engine.Commit();
-
-        var triggering = new MoneyEarned(5_000m, 5_000m, "test", Actor.Terminal);
-        var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, triggering),
-            Actor.System);
+        var earned = engine.ExecuteCommand(new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
         var publication = engine.Commit();
 
-        Assert.True(result.IsSuccess);
-        Assert.True(result.Value);
-        Assert.Collection(
+        Assert.True(earned.IsSuccess);
+        Assert.Contains(
             publication.Events,
-            gameEvent =>
-            {
-                var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(EventRules.EvaluateFactionInvitationsId, applied.RuleId);
-                Assert.Equal(Lifetime.Run, applied.Lifetime);
-            },
-            gameEvent =>
-            {
-                var invited = Assert.IsType<FactionInvited>(gameEvent);
-                Assert.Equal(GameContent.GhostlineFactionId, invited.FactionId);
-            });
+            gameEvent => gameEvent is RuleApplied { RuleId: EventRules.EvaluateFactionInvitationsId });
+        Assert.Contains(
+            publication.Events,
+            gameEvent => gameEvent is FactionInvited { FactionId: GameContent.GhostlineFactionId });
         var view = engine.ExecuteQuery(new GetFactionsQuery());
         Assert.True(Assert.Single(view.Factions, faction => faction.Id == GameContent.GhostlineFactionId).IsInvited);
         Assert.False(Assert.Single(view.Factions, faction => faction.Id == GameContent.NightwatchFactionId).IsInvited);
@@ -557,7 +543,6 @@ public sealed class FactionAugmentationTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
-            InitialUnlocks = [UnlockIds.RemoteConnect],
             Balance = TestBalance.Default with
             {
                 FactionWorkReputationPerSecond = 20_000d,
@@ -582,7 +567,9 @@ public sealed class FactionAugmentationTests
         ExecuteSuccess(engine, new WriteFileCommand("drop.txt", "drop"), Actor.Terminal);
         ExecuteSuccess(
             engine,
-            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
+            new ApplyRuleCommand(
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
         ExecuteSuccess(engine, new SetSimulationSpeedCommand(2), Actor.Terminal);
@@ -645,9 +632,9 @@ public sealed class FactionAugmentationTests
         Assert.NotNull(engine.ExecuteQuery(new GetFileContentQuery("home", "readme.txt")));
 
         var narrative = Assert.Single(publication.View.Narrative.Entries);
-        Assert.Equal(GameContent.FirstScanEntryId, narrative.DefinitionId);
+        Assert.Equal(GameContent.HardwareAdvertEntryId, narrative.DefinitionId);
         Assert.True(narrative.Seen);
-        Assert.Contains(UnlockIds.RemoteConnect, publication.View.Unlocks.Unlocked);
+        Assert.Contains(UnlockIds.HardwareCommand, publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -682,8 +669,7 @@ public sealed class FactionAugmentationTests
         var setup = TestSetup.Starter with
         {
             Content = content,
-            StartingHackingExperience = startingExperience,
-            InitialUnlocks = [UnlockIds.RemoteConnect]
+            StartingHackingExperience = startingExperience
         };
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
@@ -747,7 +733,6 @@ public sealed class FactionAugmentationTests
             },
             fakeTime,
             TaskPoolScheduler.Default);
-        using var rules = new EventRuleService(runtime);
         var invited = new TaskCompletionSource<FactionInvited>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = runtime.Events.Subscribe(gameEvent =>
         {
@@ -758,7 +743,8 @@ public sealed class FactionAugmentationTests
             }
         });
 
-        await runtime.SendAsync(new EarnMoneyCommand(5_000m, "test"), Actor.Terminal, TestCancellation);
+        var earned = await runtime.SendAsync(new EarnMoneyCommand(5_000m, "test"), Actor.Terminal, TestCancellation);
+        Assert.True(earned.IsSuccess, earned.Message);
 
         var inviteEvent = await invited.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         Assert.Equal(GameContent.GhostlineFactionId, inviteEvent.FactionId);
@@ -771,7 +757,6 @@ public sealed class FactionAugmentationTests
     {
         var setup = TestSetup.Starter with
         {
-            InitialUnlocks = [UnlockIds.RemoteConnect],
             Balance = TestBalance.Default with
             {
                 FactionWorkReputationPerSecond = 20_000d,

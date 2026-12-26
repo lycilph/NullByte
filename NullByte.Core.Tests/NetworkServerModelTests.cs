@@ -90,9 +90,15 @@ public sealed class NetworkServerModelTests
         Assert.Equal("BruteSSH", program.Name);
         Assert.False(string.IsNullOrWhiteSpace(program.Description));
         Assert.Equal(1_000m, program.Price);
-        var effect = Assert.IsType<OpenServerPortEffect>(Assert.Single(program.Effects));
-        Assert.Equal(ServerPort.Ssh, effect.Port);
-        Assert.Equal("ssh", effect.Port.ToString().ToLowerInvariant());
+        Assert.Collection(
+            program.Effects,
+            item => Assert.Equal(UnlockIds.PortSsh, Assert.IsType<GrantUnlockEffect>(item).UnlockId),
+            item =>
+            {
+                var effect = Assert.IsType<OpenServerPortEffect>(item);
+                Assert.Equal(ServerPort.Ssh, effect.Port);
+                Assert.Equal("ssh", effect.Port.ToString().ToLowerInvariant());
+            });
     }
 
     [Theory]
@@ -247,7 +253,10 @@ public sealed class NetworkServerModelTests
         Assert.Equal("BruteSSH", initial.Name);
         Assert.False(string.IsNullOrWhiteSpace(initial.Description));
         Assert.Equal(1_000m, initial.Price);
-        Assert.IsType<OpenServerPortEffect>(Assert.Single(initial.Effects));
+        Assert.Collection(
+            initial.Effects,
+            item => Assert.IsType<GrantUnlockEffect>(item),
+            item => Assert.IsType<OpenServerPortEffect>(item));
 
         ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         engine.Commit();
@@ -682,7 +691,7 @@ public sealed class NetworkServerModelTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(13, snapshot.Version);
+        Assert.Equal(14, snapshot.Version);
         Assert.Equal([GameContent.BruteSshProgramId], snapshot.Programs.Owned);
         var savedKiosk = snapshot.Servers.Single(server => server.Hostname == "kiosk-04");
         Assert.Equal([ServerPort.Ssh], savedKiosk.OpenPorts);
@@ -817,7 +826,7 @@ public sealed class NetworkServerModelTests
                 FactionReputationSkillDivisor = 1d
             }
         };
-        var engine = TestGame.CreateEngine(TestGame.WithRemoteConnect(setup));
+        var engine = TestGame.CreateEngine(TestGame.ResolveSetup(setup));
         BuyBruteSsh(engine);
         ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);

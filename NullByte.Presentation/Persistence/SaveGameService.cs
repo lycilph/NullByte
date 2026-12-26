@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Persistence;
 using System.IO;
 using System.Text.Json;
@@ -119,6 +120,38 @@ public sealed class SaveGameService : ISaveGameService
         {
             replacement = await LoadCoreAsync(slot, cancellationToken).ConfigureAwait(false);
             await beforeReplace(replacement).ConfigureAwait(false);
+            replace(replacement);
+            replacement = null;
+        }
+        finally
+        {
+            if (replacement is IDisposable disposable)
+                disposable.Dispose();
+            operationGate.Release();
+        }
+    }
+
+    public async Task NewGameAndReplaceAsync(
+        ProgressionMode mode,
+        Func<ProgressionMode, IGame> createGame,
+        Func<IGame, Task> beforeReplace,
+        Action<IGame> replace,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(createGame);
+        ArgumentNullException.ThrowIfNull(beforeReplace);
+        ArgumentNullException.ThrowIfNull(replace);
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown progression mode.");
+
+        await operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        IGame? replacement = null;
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            replacement = createGame(mode);
+            await beforeReplace(replacement).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             replace(replacement);
             replacement = null;
         }

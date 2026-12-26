@@ -77,13 +77,6 @@ internal static class NetworkHandlers
         if (string.IsNullOrWhiteSpace(command.Hostname))
             return CommandResult<string>.Rejected("invalid-target", "A server name is required.");
 
-        if (!context.Chronicle.IsUnlocked(UnlockIds.RemoteConnect))
-        {
-            return CommandResult<string>.Rejected(
-                "unlock-required",
-                "Connecting requires the remote-connect unlock. Scan the current server first.");
-        }
-
         var target = context.Network.Find(command.Hostname);
         if (target is null)
             return CommandResult<string>.Rejected("server-not-found", $"Unknown server: {command.Hostname.Trim()}");
@@ -152,7 +145,7 @@ internal static class NetworkHandlers
                 "not-enough-open-ports",
                 $"Server '{target.Hostname}' requires {target.RequiredPorts} open port(s); {target.OpenPorts.Length} are open.");
         }
-        if (!context.Chronicle.IsUnlocked(UnlockIds.ActionNuke))
+        if (!context.IsCapabilityAvailable(UnlockIds.ActionNuke))
         {
             return CommandResult<NukeResult>.Rejected(
                 "unlock-required",

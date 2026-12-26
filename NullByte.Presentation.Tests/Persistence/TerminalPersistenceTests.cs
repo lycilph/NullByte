@@ -1,3 +1,5 @@
+using NullByte.Core.Gameplay;
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Player;
@@ -62,8 +64,8 @@ public sealed class TerminalPersistenceTests
         await session.SendAsync(new EarnMoneyCommand(42m), Actor.Terminal, TestCancellation);
         var applied = await session.SendAsync(
             new ApplyRuleCommand(
-                EventRules.FirstSuccessfulHackId,
-                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System,
             TestCancellation);
         Assert.True(applied.IsSuccess);
@@ -103,7 +105,7 @@ public sealed class TerminalPersistenceTests
         var journal = await terminal.ExecuteAsync("journal", TestCancellation);
         Assert.Contains(
             journal,
-            entry => entry.Text == "First successful breach on n00dles. Something is listening back.");
+            entry => entry.Text == "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>.");
 
         var ops = await terminal.ExecuteAsync("ops", TestCancellation);
         Assert.Contains(ops, entry => entry.Text == "No active operations.");
@@ -357,13 +359,13 @@ public sealed class TerminalPersistenceTests
     }
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
-        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, Mode = ProgressionMode.Freeplay },
         LoopOptions,
         time,
         TaskPoolScheduler.Default);
 
     private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
-        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, Mode = ProgressionMode.Freeplay },
         LoopOptions,
         snapshot,
         time,

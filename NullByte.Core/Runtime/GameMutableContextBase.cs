@@ -29,6 +29,8 @@ internal abstract class GameMutableContextBase(
 
     public GameClock Clock { get; } = clock;
 
+    public ProgressionMode Mode => State.Mode;
+
     public GameContent Content => Setup.Content;
 
     public BalanceConfig Balance => Setup.Balance;
@@ -64,6 +66,9 @@ internal abstract class GameMutableContextBase(
     public void SetSpeed(double speed) => State.Speed = speed;
 
     public void SetPaused(bool paused) => State.IsPaused = paused;
+
+    public bool IsCapabilityAvailable(string unlockId) =>
+        State.Mode == ProgressionMode.Freeplay || State.Chronicle.IsUnlocked(unlockId);
 
     public int GetSkillLevel(string skillId) =>
         SkillFormulas.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, GetAugmentationModifiers());

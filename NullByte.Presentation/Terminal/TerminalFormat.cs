@@ -29,7 +29,7 @@ public static class TerminalFormat
             $"Discovery recorded: {discovery.DiscoveryId}.",
             TerminalEntryKind.System),
         DialogueSceneQueued dialogue => new TerminalEntry(
-            $"Dialogue scene queued: {dialogue.EntryId}.",
+            dialogue.PendingNotice ?? $"Dialogue scene queued: {dialogue.EntryId}.",
             TerminalEntryKind.System),
         DialogueEntryCompleted completed => new TerminalEntry(
             $"Dialogue entry completed: {completed.EntryId}.",

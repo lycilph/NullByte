@@ -1,7 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
-using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
@@ -9,6 +8,7 @@ using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
+using System.Collections.Immutable;
 using System.Reactive.Concurrency;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
@@ -19,7 +19,6 @@ internal sealed class TerminalTestHost : IDisposable
     private readonly IDisposable gameOwner;
     private readonly ISaveGameService? saves;
     private readonly IDisposable? interfaceOwner;
-    private readonly IDisposable? ruleOwner;
 
     private TerminalTestHost(
         IGame game,
@@ -28,8 +27,7 @@ internal sealed class TerminalTestHost : IDisposable
         IDisposable gameOwner,
         ISaveGameService? saves,
         IInterfaceSelection? interfaceSelection,
-        IDisposable? interfaceOwner,
-        IDisposable? ruleOwner)
+        IDisposable? interfaceOwner)
     {
         Game = game;
         Time = time;
@@ -38,7 +36,6 @@ internal sealed class TerminalTestHost : IDisposable
         this.saves = saves;
         InterfaceSelection = interfaceSelection;
         this.interfaceOwner = interfaceOwner;
-        this.ruleOwner = ruleOwner;
     }
 
     public IGame Game { get; }
@@ -63,14 +60,37 @@ internal sealed class TerminalTestHost : IDisposable
         GameSetup? setup = null,
         IInterfaceSelection? interfaceSelection = null,
         ISettingsService? settings = null,
-        bool useRules = false)
+        bool useRules = false,
+        ProgressionMode? mode = null,
+        IReadOnlyList<string>? initialUnlocks = null,
+        INewGameService? newGames = null)
     {
+        _ = useRules;
         time ??= new FakeTimeProvider();
-        setup ??= TestSetup.Starter with
+        if (setup is null)
         {
-            RandomSeed = 0,
-            InitialUnlocks = connectUnlocked ? [UnlockIds.RemoteConnect] : []
-        };
+            var resolvedMode = mode ?? (connectUnlocked ? ProgressionMode.Freeplay : ProgressionMode.Tutorial);
+            ImmutableArray<string> unlocks = initialUnlocks is not null
+                ? [.. initialUnlocks]
+                : resolvedMode == ProgressionMode.Tutorial && !connectUnlocked
+                    ? [.. TestSetup.Starter.Content.Unlocks
+                        .Select(unlock => unlock.Id)
+                        .Where(id => !string.Equals(id, UnlockIds.NetworkConnect, StringComparison.Ordinal))]
+                    : [];
+            setup = TestSetup.Starter with
+            {
+                RandomSeed = 0,
+                Mode = resolvedMode,
+                InitialUnlocks = unlocks
+            };
+        }
+        else
+        {
+            setup = setup with { Mode = mode ?? ProgressionMode.Freeplay };
+            if (initialUnlocks is not null)
+                setup = setup with { InitialUnlocks = [.. initialUnlocks] };
+        }
+
         var runtime = new GameRuntime(
             setup,
             loopOptions ?? new GameLoopOptions
@@ -99,9 +119,14 @@ internal sealed class TerminalTestHost : IDisposable
             interfaceOwner = created;
         }
 
-        IDisposable? ruleOwner = useRules ? new EventRuleService(game) : null;
         var scriptHost = new ScriptHost(game);
-        var terminal = new CommandTerminal(game, scriptHost, saves, exitApplication, interfaceSelection);
+        var terminal = new CommandTerminal(
+            game,
+            scriptHost,
+            saves,
+            exitApplication,
+            interfaceSelection,
+            newGames);
         return new TerminalTestHost(
             game,
             time,
@@ -109,8 +134,7 @@ internal sealed class TerminalTestHost : IDisposable
             gameOwner,
             saves,
             interfaceSelection,
-            interfaceOwner,
-            ruleOwner);
+            interfaceOwner);
     }
 
     public TerminalViewModel CreateViewModel() =>
@@ -120,7 +144,6 @@ internal sealed class TerminalTestHost : IDisposable
     {
         interfaceOwner?.Dispose();
         terminal.Dispose();
-        ruleOwner?.Dispose();
         gameOwner.Dispose();
     }
 }

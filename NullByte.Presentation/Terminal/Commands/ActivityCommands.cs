@@ -1,6 +1,7 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Views;
@@ -25,7 +26,7 @@ public sealed class ActivityCommands
         new(
             "study",
             "  study [course] [facility]  List university courses or start one",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ActivitiesLearn),
             StudyAsync,
             [
                 new TerminalArgumentCompletion(components.StudyCourses),
@@ -34,7 +35,7 @@ public sealed class ActivityCommands
         new(
             "train",
             "  train [course] [facility]  List gym courses or start one",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ActivitiesLearn),
             TrainAsync,
             [
                 new TerminalArgumentCompletion(components.TrainingCourses),
@@ -43,7 +44,7 @@ public sealed class ActivityCommands
         new(
             "company",
             "  company [apply|work] [company] [career]  List companies or work for one",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ActivitiesWork),
             CompanyAsync,
             [
                 new TerminalArgumentCompletion(components.CompanySubcommands),
@@ -53,23 +54,23 @@ public sealed class ActivityCommands
         new(
             "crime",
             "  crime [crime]        List crimes or start one",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ActivitiesCrime),
             CrimeAsync,
             [new TerminalArgumentCompletion(components.CrimeIds)]),
         new(
             "focus",
             "  focus                Return the active activity to focused mode",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ActivitiesManage),
             FocusAsync),
         new(
             "activity",
             "  activity             Show the active activity",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ActivitiesManage),
             ActivityAsync),
         new(
             "stop",
             "  stop                 Stop the active activity",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ActivitiesManage),
             StopAsync)
     ];
 

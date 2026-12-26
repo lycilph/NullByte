@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Persistence;
@@ -20,15 +21,11 @@ public sealed class PersistenceTests
     [Fact]
     public void GetSaveSnapshotQuery_AfterGameplayChanges_CapturesCompleteImmutableState()
     {
-        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 });
+        var setup = TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 });
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(123.45m), Actor.Terminal);
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(
-            engine,
-            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
-            Actor.System);
         ExecuteSuccess(engine, new WriteFileCommand("hello.txt", "hello world"), Actor.Terminal);
         ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
         ExecuteSuccess(engine, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
@@ -36,8 +33,17 @@ public sealed class PersistenceTests
         ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                EventRules.FirstSuccessfulHackId,
-                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
+            Actor.System);
+        ExecuteSuccess(
+            engine,
+            new ApplyRuleCommand(
+                EventRules.HardwarePurchasedId,
+                new HardwarePurchased(
+                    GameContent.KestrelIxHardwareId,
+                    250_000m,
+                    NullByte.Core.Gameplay.Hardware.HardwareOwnershipScope.Permanent)),
             Actor.System);
         ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
         TestGame.RunSteps(engine, 2);
@@ -69,9 +75,9 @@ public sealed class PersistenceTests
             entry =>
             {
                 Assert.Equal(1, entry.Id);
-                Assert.Equal(GameContent.FirstScanEntryId, entry.DefinitionId);
+                Assert.Equal(GameContent.HardwareAdvertEntryId, entry.DefinitionId);
                 Assert.Equal(
-                    "You have opened the door to a wider world, you can now <connect> to other servers.",
+                    "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>.",
                     entry.Text);
                 Assert.Equal(Lifetime.Permanent, entry.Lifetime);
                 Assert.True(entry.Seen);
@@ -79,16 +85,19 @@ public sealed class PersistenceTests
             entry =>
             {
                 Assert.Equal(2, entry.Id);
-                Assert.Equal(GameContent.FirstHackEntryId, entry.DefinitionId);
-                Assert.Equal("First successful breach on n00dles. Something is listening back.", entry.Text);
+                Assert.Equal(GameContent.HardwarePurchasedEntryId, entry.DefinitionId);
+                Assert.Equal(
+                    "With the new hardware, you can now change the UI interface with <interface>.",
+                    entry.Text);
                 Assert.Equal(Lifetime.Permanent, entry.Lifetime);
                 Assert.False(entry.Seen);
             });
         Assert.Equal(3, snapshot.Chronicle.NextEntryId);
-        Assert.Contains(EventRules.FirstSuccessfulHackId, snapshot.Chronicle.PermanentCompletedRules);
+        Assert.Contains(EventRules.ReadHardwareAdvertId, snapshot.Chronicle.PermanentCompletedRules);
+        Assert.Contains(EventRules.HardwarePurchasedId, snapshot.Chronicle.PermanentCompletedRules);
         Assert.Empty(snapshot.Chronicle.RunCompletedRules);
-        Assert.Equal([UnlockIds.RemoteConnect], snapshot.Chronicle.PermanentUnlocks);
-        Assert.Equal([UnlockIds.RemoteConnect], snapshot.Chronicle.RunUnlocks);
+        Assert.Equal([UnlockIds.HardwareCommand], snapshot.Chronicle.PermanentUnlocks);
+        Assert.Contains(UnlockIds.HardwareCommand, snapshot.Chronicle.RunUnlocks);
 
         var moneyAtCapture = snapshot.Player.Money;
         ExecuteSuccess(engine, new EarnMoneyCommand(100m), Actor.Terminal);
@@ -101,23 +110,19 @@ public sealed class PersistenceTests
     [Fact]
     public void GameEngine_FromSnapshot_RestoresPlayerNetworkFilesNarrativeAndClock()
     {
-        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 });
+        var setup = TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 });
         var original = TestGame.CreateEngine(setup);
         ExecuteSuccess(original, new EarnMoneyCommand(123.45m), Actor.Terminal);
         ExecuteSuccess(original, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(original, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(
-            original,
-            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
-            Actor.System);
         ExecuteSuccess(original, new MakeDirectoryCommand("notes"), Actor.Terminal);
         ExecuteSuccess(original, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
         ExecuteSuccess(original, new ChangeDirectoryCommand("notes"), Actor.Terminal);
         ExecuteSuccess(
             original,
             new ApplyRuleCommand(
-                EventRules.FirstSuccessfulHackId,
-                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         ExecuteSuccess(original, new MarkNarrativeSeenCommand(1), Actor.Terminal);
         TestGame.RunSteps(original, 2);
@@ -135,7 +140,7 @@ public sealed class PersistenceTests
         Assert.Equal(
             original.Current.Unlocks.Unlocked.ToArray(),
             restored.Current.Unlocks.Unlocked.ToArray());
-        Assert.Contains(UnlockIds.RemoteConnect, restored.Current.Unlocks.Unlocked);
+        Assert.Contains(UnlockIds.HardwareCommand, restored.Current.Unlocks.Unlocked);
         Assert.Empty(restored.Current.Operations.Active);
         Assert.Equal(original.Clock, restored.Clock);
 
@@ -162,8 +167,8 @@ public sealed class PersistenceTests
         Assert.Equal(originalServer.Security, restoredServer.Security);
 
         var restoredSnapshot = restored.ExecuteQuery(new GetSaveSnapshotQuery());
-        Assert.Contains(UnlockIds.RemoteConnect, restoredSnapshot.Chronicle.PermanentUnlocks);
-        Assert.Contains(UnlockIds.RemoteConnect, restoredSnapshot.Chronicle.RunUnlocks);
+        Assert.Contains(UnlockIds.HardwareCommand, restoredSnapshot.Chronicle.PermanentUnlocks);
+        Assert.Contains(UnlockIds.HardwareCommand, restoredSnapshot.Chronicle.RunUnlocks);
 
         ExecuteSuccess(restored, new HomeCommand(), Actor.Terminal);
         var reconnected = restored.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
@@ -171,17 +176,10 @@ public sealed class PersistenceTests
         Assert.Equal("n00dles", reconnected.Value);
         restored.Commit();
 
-        var repeatedScanRule = restored.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.FirstScanId, new ServersDiscovered(["n00dles"])),
-            Actor.System);
-        Assert.True(repeatedScanRule.IsSuccess);
-        Assert.False(repeatedScanRule.Value);
-        Assert.Empty(restored.Commit().Events);
-
         var repeatedRule = restored.ExecuteCommand(
             new ApplyRuleCommand(
-                EventRules.FirstSuccessfulHackId,
-                new HackCompleted(2, "n00dles", true, 10m, 3.002, 12.5)),
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         Assert.True(repeatedRule.IsSuccess);
         Assert.False(repeatedRule.Value);
@@ -191,7 +189,7 @@ public sealed class PersistenceTests
     [Fact]
     public void GameEngine_FromSnapshot_RestoresDeterministicRandomContinuation()
     {
-        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with
+        var setup = TestGame.ResolveSetup(TestSetup.Starter with
         {
             RandomSeed = 123,
             Balance = TestBalance.Default with { HackTimeMultiplier = 0.0001 }
@@ -363,7 +361,7 @@ public sealed class PersistenceTests
             {
                 Chronicle = snapshot.Chronicle with
                 {
-                    RunUnlocks = [UnlockIds.RemoteConnect, UnlockIds.RemoteConnect]
+                    RunUnlocks = [UnlockIds.PlayerInspect, UnlockIds.PlayerInspect]
                 }
             }));
     }
@@ -399,7 +397,7 @@ public sealed class PersistenceTests
 
     private static GameSnapshot CreateStatefulSnapshot()
     {
-        var engine = TestGame.CreateEngine(TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 }));
+        var engine = TestGame.CreateEngine(TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 }));
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
@@ -408,8 +406,8 @@ public sealed class PersistenceTests
         ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                EventRules.FirstSuccessfulHackId,
-                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         engine.Commit();
         return engine.ExecuteQuery(new GetSaveSnapshotQuery());

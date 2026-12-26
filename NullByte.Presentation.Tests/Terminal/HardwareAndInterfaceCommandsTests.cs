@@ -26,12 +26,11 @@ public sealed class HardwareAndInterfaceCommandsTests
     {
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            setup: TestSetup.Starter with
-            {
-                RandomSeed = 0,
-                InitialUnlocks = [UnlockIds.RemoteConnect]
-            },
-            useRules: true);
+            mode: NullByte.Core.Gameplay.ProgressionMode.Tutorial,
+            initialUnlocks: TestSetup.Starter.Content.Unlocks
+                .Select(unlock => unlock.Id)
+                .Where(id => !string.Equals(id, UnlockIds.HardwareCommand, StringComparison.Ordinal))
+                .ToArray());
 
         var locked = await host.Terminal.ExecuteAsync("hardware", TestCancellation);
         Assert.Equal(
@@ -123,7 +122,7 @@ public sealed class HardwareAndInterfaceCommandsTests
             setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
-                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand]
+                Mode = NullByte.Core.Gameplay.ProgressionMode.Freeplay
             });
         Assert.NotNull(host.InterfaceSelection);
         var selection = host.InterfaceSelection!;

@@ -78,7 +78,7 @@ public sealed class GameRuntimeGameplayTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+            TestSetup.Starter with { RandomSeed = 0 },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),

@@ -60,6 +60,17 @@ internal static class PlayerHandlers
         return CommandResult<decimal>.Success(context.Player.Money);
     }
 
+    public static CommandResult<bool> Handle(
+        RecordStatusInspectedCommand command,
+        Actor actor,
+        IGameCommandContext context)
+    {
+        _ = command;
+        _ = actor;
+        context.Emit(new StatusInspected());
+        return CommandResult<bool>.Success(true);
+    }
+
     public static PlayerProfileQueryResult Handle(GetPlayerProfileQuery _, IGameQueryContext context) =>
         new(
             context.Player.Money,

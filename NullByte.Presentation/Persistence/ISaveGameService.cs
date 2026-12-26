@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
 
 namespace NullByte.Presentation.Persistence;
 
@@ -10,6 +11,13 @@ public interface ISaveGameService
 
     Task LoadAndReplaceAsync(
         string slot,
+        Func<IGame, Task> beforeReplace,
+        Action<IGame> replace,
+        CancellationToken cancellationToken = default);
+
+    Task NewGameAndReplaceAsync(
+        ProgressionMode mode,
+        Func<ProgressionMode, IGame> createGame,
         Func<IGame, Task> beforeReplace,
         Action<IGame> replace,
         CancellationToken cancellationToken = default);

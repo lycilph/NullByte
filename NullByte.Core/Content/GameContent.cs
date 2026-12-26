@@ -9,15 +9,12 @@ namespace NullByte.Core.Content;
 
 public sealed record GameContent
 {
-    public const string FirstHackEntryId = "entries.first-hack";
-    public const string FirstScanEntryId = "entries.first-scan";
+    public const string InitializationEntryId = "system.initialization";
     public const string HardwareAdvertEntryId = "entries.hardware-advert";
     public const string HardwarePurchasedEntryId = "entries.hardware-purchased";
 
     public const string HardwareAdvertHostname = "n00dles";
     public const string HardwareAdvertPath = "advert/new-cyberdeck.msg";
-    public const string BootstrapLogHostname = "home";
-    public const string BootstrapLogPath = "notes/boot.txt";
 
     public const string TestLabFactionId = "test-lab";
     public const string GhostlineFactionId = "ghostline";
@@ -28,9 +25,6 @@ public sealed record GameContent
 
     public const string TestAugmentationId = "test-augmentation";
     public const string NeurofluxGovernorAugmentationId = "neuroflux-governor";
-
-    public const string BootstrapDiscoveryId = "discoveries.bootstrap-log";
-    public const string BootstrapDialogueId = "dialogues.bootstrap-log";
 
     public const string KestrelIxHardwareId = "kestrel-ix";
 
@@ -74,6 +68,18 @@ public sealed record GameContent
             : Discoveries.FirstOrDefault(discovery =>
                 discovery is not null &&
                 string.Equals(discovery.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public DiscoveryDefinition? FindDiscoveryForFile(string hostname, string path)
+    {
+        if (string.IsNullOrWhiteSpace(hostname) || string.IsNullOrWhiteSpace(path))
+            return null;
+        var normalizedHost = hostname.Trim();
+        var normalizedPath = path.Trim().Trim('/');
+        return Discoveries.FirstOrDefault(discovery =>
+            discovery is not null &&
+            string.Equals(discovery.Hostname, normalizedHost, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(discovery.Path.Trim('/'), normalizedPath, StringComparison.OrdinalIgnoreCase));
+    }
 
     public DialogueEntryDefinition? FindDialogueEntry(string id) =>
         string.IsNullOrWhiteSpace(id)
@@ -154,7 +160,7 @@ public sealed record GameContent
                 throw new ArgumentException($"Narrative entry '{entry.Id}' requires a text template.", nameof(NarrativeEntries));
         }
 
-        ValidateNarrativeDiscoveryAndDialogueContent();
+        ValidateNarrativeDiscoveryAndDialogueContent(knownServerHostnames);
         ValidateFacilitiesAndCourses();
         var companyIds = ValidateCompaniesAndCollectIds();
         ValidateCrimes();
@@ -164,15 +170,18 @@ public sealed record GameContent
         ValidateHardwareContent();
         ValidateProgramContent();
         ValidateUnlockAndGuideContent();
+        ValidateNarrativeConditions();
     }
 
-    private void ValidateNarrativeDiscoveryAndDialogueContent()
+    private void ValidateNarrativeDiscoveryAndDialogueContent(IReadOnlyCollection<string>? knownServerHostnames)
     {
         if (Discoveries.IsDefault)
             throw new ArgumentException("Discoveries cannot be default.", nameof(Discoveries));
         if (Dialogues.IsDefault)
             throw new ArgumentException("Dialogues cannot be default.", nameof(Dialogues));
 
+        var knownHostnames = knownServerHostnames?
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var discoveryIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var discovery in Discoveries)
         {
@@ -184,9 +193,31 @@ public sealed record GameContent
                 throw new ArgumentException($"Duplicate discovery ID '{discovery.Id}'.", nameof(Discoveries));
             if (discovery.TextTemplate is null)
                 throw new ArgumentException($"Discovery '{discovery.Id}' requires a text template.", nameof(Discoveries));
+            if (string.IsNullOrWhiteSpace(discovery.Hostname) || discovery.Hostname != discovery.Hostname.Trim())
+                throw new ArgumentException($"Discovery '{discovery.Id}' requires a hostname.", nameof(Discoveries));
+            if (knownHostnames is not null && !knownHostnames.Contains(discovery.Hostname))
+                throw new ArgumentException($"Discovery '{discovery.Id}' references unknown server '{discovery.Hostname}'.", nameof(Discoveries));
+            if (string.IsNullOrWhiteSpace(discovery.Path) || discovery.Path != discovery.Path.Trim())
+                throw new ArgumentException($"Discovery '{discovery.Id}' requires a path.", nameof(Discoveries));
+            if (discovery.Classification is not null &&
+                discovery.Classification is not ("optional" or "required"))
+            {
+                throw new ArgumentException(
+                    $"Discovery '{discovery.Id}' has unknown classification '{discovery.Classification}'.",
+                    nameof(Discoveries));
+            }
         }
 
         var dialogueIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var discoveryKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var discovery in Discoveries)
+        {
+            if (!discoveryKeys.Add($"{discovery.Hostname}|{discovery.Path}"))
+                throw new ArgumentException(
+                    $"Duplicate discovery for '{discovery.Hostname}:{discovery.Path}'.",
+                    nameof(Discoveries));
+        }
+
         foreach (var entry in Dialogues)
         {
             if (entry is null)
@@ -195,6 +226,12 @@ public sealed record GameContent
                 throw new ArgumentException("Dialogue entry IDs must be non-empty and trimmed.", nameof(Dialogues));
             if (!dialogueIds.Add(entry.Id))
                 throw new ArgumentException($"Duplicate dialogue entry ID '{entry.Id}'.", nameof(Dialogues));
+            if (!Enum.IsDefined(entry.Kind))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' has an unknown kind.", nameof(Dialogues));
+            if (string.IsNullOrWhiteSpace(entry.Act))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' requires an act.", nameof(Dialogues));
+            if (string.IsNullOrWhiteSpace(entry.Category))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' requires a category.", nameof(Dialogues));
             if (string.IsNullOrWhiteSpace(entry.Title))
                 throw new ArgumentException($"Dialogue entry '{entry.Id}' requires a title.", nameof(Dialogues));
             if (string.IsNullOrWhiteSpace(entry.RootNodeId) || entry.RootNodeId != entry.RootNodeId.Trim())
@@ -202,8 +239,22 @@ public sealed record GameContent
             if (entry.Nodes.IsDefaultOrEmpty)
                 throw new ArgumentException($"Dialogue entry '{entry.Id}' requires at least one node.", nameof(Dialogues));
 
+            if (entry.Kind == DialogueEntryKind.Scene)
+            {
+                if (string.IsNullOrWhiteSpace(entry.PendingNotice))
+                    throw new ArgumentException($"Dialogue scene '{entry.Id}' requires a pending notice.", nameof(Dialogues));
+            }
+            else if (entry.PendingNotice is not null)
+            {
+                throw new ArgumentException($"Dialogue topic '{entry.Id}' cannot define a pending notice.", nameof(Dialogues));
+            }
+
+            if (entry.Requirements is not null)
+                ValidateConditionShape(entry.Requirements, $"Dialogue entry '{entry.Id}' requirements");
+
             var nodeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var repliesByNode = new List<(string NodeId, ImmutableArray<DialogueReplyDefinition> Replies)>();
+            var additionIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var node in entry.Nodes)
             {
                 if (node is null)
@@ -216,6 +267,23 @@ public sealed record GameContent
                     throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' requires text.", nameof(Dialogues));
                 if (node.Replies.IsDefault)
                     throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' requires a replies collection.", nameof(Dialogues));
+                if (!node.Additions.IsDefault)
+                {
+                    foreach (var addition in node.Additions)
+                    {
+                        if (addition is null)
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' contains a null addition.", nameof(Dialogues));
+                        if (string.IsNullOrWhiteSpace(addition.Id) || addition.Id != addition.Id.Trim())
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition IDs must be non-empty and trimmed.", nameof(Dialogues));
+                        if (!additionIds.Add(addition.Id))
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' contains duplicate addition ID '{addition.Id}'.", nameof(Dialogues));
+                        if (string.IsNullOrWhiteSpace(addition.Text))
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition '{addition.Id}' requires text.", nameof(Dialogues));
+                        if (addition.Condition is null)
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition '{addition.Id}' requires a condition.", nameof(Dialogues));
+                        ValidateConditionShape(addition.Condition, $"Dialogue entry '{entry.Id}' addition '{addition.Id}'");
+                    }
+                }
                 repliesByNode.Add((node.Id, node.Replies));
             }
 
@@ -238,17 +306,77 @@ public sealed record GameContent
                         throw new ArgumentException($"Dialogue entry '{entry.Id}' contains duplicate reply ID '{reply.Id}'.", nameof(Dialogues));
                     if (string.IsNullOrWhiteSpace(reply.Text))
                         throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' requires text.", nameof(Dialogues));
-                    if (string.IsNullOrWhiteSpace(reply.NextNodeId) || reply.NextNodeId != reply.NextNodeId.Trim())
-                        throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' requires a next node ID.", nameof(Dialogues));
-                    if (!nodeIds.Contains(reply.NextNodeId))
+                    if (reply.NextNodeId is not null)
                     {
-                        throw new ArgumentException(
-                            $"Dialogue node '{nodeId}' reply '{reply.Id}' references unknown node '{reply.NextNodeId}'.",
-                            nameof(Dialogues));
+                        if (string.IsNullOrWhiteSpace(reply.NextNodeId) || reply.NextNodeId != reply.NextNodeId.Trim())
+                            throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' has an invalid next node ID.", nameof(Dialogues));
+                        if (!nodeIds.Contains(reply.NextNodeId))
+                        {
+                            throw new ArgumentException(
+                                $"Dialogue node '{nodeId}' reply '{reply.Id}' references unknown node '{reply.NextNodeId}'.",
+                                nameof(Dialogues));
+                        }
                     }
                 }
             }
         }
+    }
+
+    private static void ValidateConditionShape(NarrativeCondition condition, string owner)
+    {
+        switch (condition)
+        {
+            case AllOfCondition allOf:
+                ValidateConditionList(allOf.Conditions, owner);
+                break;
+            case AnyOfCondition anyOf:
+                ValidateConditionList(anyOf.Conditions, owner);
+                break;
+            case NotCondition not:
+                if (not.Condition is null)
+                    throw new ArgumentException($"{owner} has a null inner condition.", nameof(Dialogues));
+                ValidateConditionShape(not.Condition, owner);
+                break;
+            case MilestoneCompletedCondition milestone:
+                RequireConditionId(milestone.MilestoneId, owner, "milestone");
+                break;
+            case DialogueEntryCompletedCondition completed:
+                RequireConditionId(completed.EntryId, owner, "entry");
+                break;
+            case DialogueChoiceRecordedCondition choice:
+                RequireConditionId(choice.EntryId, owner, "entry");
+                RequireConditionId(choice.ReplyId, owner, "reply");
+                break;
+            case DiscoveryReadCondition discovery:
+                RequireConditionId(discovery.DiscoveryId, owner, "discovery");
+                break;
+            case CapabilityAvailableCondition capability:
+                RequireConditionId(capability.CapabilityId, owner, "capability");
+                break;
+            case ProgramOwnedCondition program:
+                RequireConditionId(program.ProgramId, owner, "program");
+                break;
+            default:
+                throw new ArgumentException($"{owner} uses an unknown condition type.", nameof(Dialogues));
+        }
+    }
+
+    private static void ValidateConditionList(ImmutableArray<NarrativeCondition> conditions, string owner)
+    {
+        if (conditions.IsDefaultOrEmpty)
+            throw new ArgumentException($"{owner} requires at least one condition.", nameof(Dialogues));
+        foreach (var child in conditions)
+        {
+            if (child is null)
+                throw new ArgumentException($"{owner} contains a null condition.", nameof(Dialogues));
+            ValidateConditionShape(child, owner);
+        }
+    }
+
+    private static void RequireConditionId(string? value, string owner, string kind)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value != value.Trim())
+            throw new ArgumentException($"{owner} requires a non-empty trimmed {kind} ID.", nameof(Dialogues));
     }
 
     private void ValidateUnlockAndGuideContent()
@@ -303,6 +431,78 @@ public sealed record GameContent
                         nameof(JournalGuideEntries));
                 }
             }
+        }
+    }
+
+    private void ValidateNarrativeConditions()
+    {
+        foreach (var entry in Dialogues)
+        {
+            if (entry.Requirements is not null)
+                ValidateConditionReferences(entry.Requirements, $"Dialogue entry '{entry.Id}' requirements");
+            foreach (var node in entry.Nodes)
+            {
+                if (node.Additions.IsDefault)
+                    continue;
+                foreach (var addition in node.Additions)
+                {
+                    ValidateConditionReferences(
+                        addition.Condition,
+                        $"Dialogue entry '{entry.Id}' addition '{addition.Id}'");
+                }
+            }
+        }
+    }
+
+    private void ValidateConditionReferences(NarrativeCondition condition, string owner)
+    {
+        switch (condition)
+        {
+            case AllOfCondition allOf:
+                foreach (var child in allOf.Conditions)
+                    ValidateConditionReferences(child, owner);
+                break;
+            case AnyOfCondition anyOf:
+                foreach (var child in anyOf.Conditions)
+                    ValidateConditionReferences(child, owner);
+                break;
+            case NotCondition not:
+                ValidateConditionReferences(not.Condition, owner);
+                break;
+            case MilestoneCompletedCondition milestone:
+                if (!NarrativeMilestoneIds.All.Contains(milestone.MilestoneId, StringComparer.Ordinal))
+                    throw new ArgumentException($"{owner} references unknown milestone '{milestone.MilestoneId}'.", nameof(Dialogues));
+                break;
+            case DialogueEntryCompletedCondition completed:
+                if (FindDialogueEntry(completed.EntryId) is null)
+                    throw new ArgumentException($"{owner} references unknown dialogue entry '{completed.EntryId}'.", nameof(Dialogues));
+                break;
+            case DialogueChoiceRecordedCondition choice:
+                var choiceEntry = FindDialogueEntry(choice.EntryId)
+                    ?? throw new ArgumentException($"{owner} references unknown dialogue entry '{choice.EntryId}'.", nameof(Dialogues));
+                if (!choiceEntry.Nodes.Any(node =>
+                        node.Replies.Any(reply =>
+                            string.Equals(reply.Id, choice.ReplyId, StringComparison.OrdinalIgnoreCase))))
+                {
+                    throw new ArgumentException(
+                        $"{owner} references unknown reply '{choice.ReplyId}' in dialogue entry '{choice.EntryId}'.",
+                        nameof(Dialogues));
+                }
+                break;
+            case DiscoveryReadCondition discovery:
+                if (FindDiscovery(discovery.DiscoveryId) is null)
+                    throw new ArgumentException($"{owner} references unknown discovery '{discovery.DiscoveryId}'.", nameof(Dialogues));
+                break;
+            case CapabilityAvailableCondition capability:
+                if (FindUnlock(capability.CapabilityId) is null)
+                    throw new ArgumentException($"{owner} references unknown capability '{capability.CapabilityId}'.", nameof(Dialogues));
+                break;
+            case ProgramOwnedCondition program:
+                if (FindProgram(program.ProgramId) is null)
+                    throw new ArgumentException($"{owner} references unknown program '{program.ProgramId}'.", nameof(Dialogues));
+                break;
+            default:
+                throw new ArgumentException($"{owner} uses an unknown condition type.", nameof(Dialogues));
         }
     }
 

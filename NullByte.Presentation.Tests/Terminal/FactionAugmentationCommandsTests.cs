@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay;
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
@@ -121,7 +122,7 @@ public sealed class FactionAugmentationCommandsTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 0,
-            InitialUnlocks = [UnlockIds.RemoteConnect],
+            Mode = ProgressionMode.Freeplay,
             Balance = TestSetup.Starter.Balance with
             {
                 FactionWorkReputationPerSecond = 200d,

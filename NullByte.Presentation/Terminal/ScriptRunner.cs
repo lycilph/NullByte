@@ -20,7 +20,7 @@ public sealed class ScriptRunner : IDisposable
 
     public IObservable<TerminalEntry> Notifications => notifications;
 
-    public void Start(string path, string source, CancellationToken cancellationToken)
+    public void Start(string hostname, string path, string source, CancellationToken cancellationToken)
     {
         var scriptId = $"script-{Interlocked.Increment(ref nextScriptId)}";
         ScriptRun run;
@@ -36,7 +36,7 @@ public sealed class ScriptRunner : IDisposable
         notifications.OnNext(new TerminalEntry(
             $"Started {scriptId} from {path}.",
             TerminalEntryKind.System));
-        _ = RunInBackgroundAsync(scriptId, source, run);
+        _ = RunInBackgroundAsync(scriptId, hostname, path, source, run);
     }
 
     public Task CancelAllAsync()
@@ -84,7 +84,12 @@ public sealed class ScriptRunner : IDisposable
         }
     }
 
-    private async Task RunInBackgroundAsync(string scriptId, string source, ScriptRun run)
+    private async Task RunInBackgroundAsync(
+        string scriptId,
+        string hostname,
+        string filename,
+        string source,
+        ScriptRun run)
     {
         try
         {
@@ -92,7 +97,9 @@ public sealed class ScriptRunner : IDisposable
                 scriptId,
                 source,
                 line => notifications.OnNext(new TerminalEntry(line, TerminalEntryKind.Output)),
-                run.Cancellation.Token).ConfigureAwait(false);
+                run.Cancellation.Token,
+                hostname,
+                filename).ConfigureAwait(false);
 
             PublishScriptResult(scriptId, result);
         }

@@ -20,9 +20,17 @@ namespace NullByte.Core.Runtime;
 internal sealed class GameState
 {
     public GameState(GameSetup setup)
+        : this(setup, setup?.Mode ?? ProgressionMode.Tutorial)
+    {
+    }
+
+    public GameState(GameSetup setup, ProgressionMode mode)
     {
         ArgumentNullException.ThrowIfNull(setup);
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentException($"Unknown progression mode '{mode}'.", nameof(mode));
 
+        Mode = mode;
         Balance = setup.Balance;
         Content = setup.Content;
         Network = new NetworkState(setup);
@@ -56,6 +64,7 @@ internal sealed class GameState
         ArgumentNullException.ThrowIfNull(snapshot);
         snapshot.Validate(setup);
 
+        Mode = snapshot.Mode;
         Balance = setup.Balance;
         Content = setup.Content;
         Network = new NetworkState(setup);
@@ -85,6 +94,8 @@ internal sealed class GameState
         Speed = snapshot.Clock.Speed;
         IsPaused = snapshot.Clock.IsPaused;
     }
+
+    public ProgressionMode Mode { get; }
 
     public BalanceConfig Balance { get; }
 
@@ -134,6 +145,7 @@ internal sealed class GameState
     public GameSnapshot CaptureSnapshot(TimeSpan elapsed) => new()
     {
         Version = GameSnapshot.CurrentVersion,
+        Mode = Mode,
         Clock = new SnapshotClock(elapsed, Speed, IsPaused),
         RandomState = Random.State,
         Player = Player.Capture(),

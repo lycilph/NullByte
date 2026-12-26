@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
@@ -25,11 +26,18 @@ public sealed class CommandTerminalTests
         TestSetup.Starter with
         {
             RandomSeed = 0,
-            InitialUnlocks = [UnlockIds.RemoteConnect]
+            Mode = ProgressionMode.Freeplay
         },
         timeProvider);
 
-    private static GameRuntime CreateLockedRuntime() => CreateRuntime(TestSetup.Starter with { RandomSeed = 0 });
+    private static GameRuntime CreateLockedRuntime() => CreateRuntime(TestSetup.Starter with
+    {
+        RandomSeed = 0,
+        Mode = ProgressionMode.Tutorial,
+        InitialUnlocks = [.. TestSetup.Starter.Content.Unlocks
+            .Select(unlock => unlock.Id)
+            .Where(id => id != UnlockIds.NetworkConnect)]
+    });
 
     private static GameRuntime CreateRuntime(GameSetup setup) => CreateRuntime(setup, TimeProvider.System);
 
@@ -134,28 +142,28 @@ public sealed class CommandTerminalTests
 
         var applied = await runtime.SendAsync(
             new ApplyRuleCommand(
-                "rules.first-successful-hack",
-                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System,
             TestCancellation);
         Assert.True(applied.IsSuccess);
 
+        const string expectedText =
+            "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>.";
         var notified = await notification.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
         Assert.Equal(TerminalEntryKind.System, notified.Kind);
-        Assert.Equal(
-            "Narrative: First successful breach on n00dles. Something is listening back.",
-            notified.Text);
+        Assert.Equal($"Narrative: {expectedText}", notified.Text);
         Assert.False(Assert.Single(runtime.Current.Narrative.Entries).Seen);
 
         var firstJournal = await terminal.ExecuteAsync("journal", TestCancellation);
         var firstEntry = Assert.Single(firstJournal);
         Assert.Equal(TerminalEntryKind.Output, firstEntry.Kind);
-        Assert.Equal("[new] First successful breach on n00dles. Something is listening back.", firstEntry.Text);
+        Assert.Equal($"[new] {expectedText}", firstEntry.Text);
         Assert.True(Assert.Single(runtime.Current.Narrative.Entries).Seen);
 
         var secondJournal = await terminal.ExecuteAsync("journal", TestCancellation);
         var secondEntry = Assert.Single(secondJournal);
-        Assert.Equal("First successful breach on n00dles. Something is listening back.", secondEntry.Text);
+        Assert.Equal(expectedText, secondEntry.Text);
     }
 
     [Fact]
@@ -204,32 +212,32 @@ public sealed class CommandTerminalTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_FirstScanWithRuleService_UnlocksConnectAndUpdatesHelp()
+    public async Task ExecuteAsync_StatusWithLoopRules_UnlocksHostControlsAndScan()
     {
-        using var runtime = CreateLockedRuntime();
-        using var rules = new EventRuleService(runtime);
-        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
-        var unlocked = new TaskCompletionSource<UnlockGranted>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = runtime.Events.Subscribe(gameEvent =>
+        using var runtime = CreateRuntime(TestSetup.Starter with
         {
-            if (gameEvent is UnlockGranted granted)
-                unlocked.TrySetResult(granted);
+            RandomSeed = 0,
+            Mode = ProgressionMode.Tutorial
         });
+        var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
 
-        var locked = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
-        Assert.Contains(locked, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.StartsWith("Unknown command 'connect'", StringComparison.Ordinal));
+        var lockedScan = await terminal.ExecuteAsync("scan", TestCancellation);
+        Assert.Contains(
+            lockedScan,
+            entry => entry.Kind == TerminalEntryKind.Error &&
+                entry.Text.StartsWith("Unknown command 'scan'", StringComparison.Ordinal));
 
-        var scan = await terminal.ExecuteAsync("scan", TestCancellation);
-        Assert.Contains(scan, entry => entry.Text.Contains("Newly discovered", StringComparison.Ordinal));
-        var unlockEvent = await unlocked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var status = await terminal.ExecuteAsync("status", TestCancellation);
+        Assert.Contains(status, entry => entry.Text.StartsWith("Money: ", StringComparison.Ordinal));
         await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
 
-        Assert.Equal(UnlockIds.RemoteConnect, unlockEvent.UnlockId);
-        Assert.Equal(Lifetime.Permanent, unlockEvent.Lifetime);
+        Assert.Contains(UnlockIds.HostControls, runtime.Current.Unlocks.Unlocked);
+        Assert.Contains(UnlockIds.NetworkScan, runtime.Current.Unlocks.Unlocked);
         var help = await terminal.ExecuteAsync("help", TestCancellation);
-        Assert.Contains(help, entry => entry.Text.Contains("connect <server>", StringComparison.Ordinal));
-        var connect = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
-        Assert.Contains(connect, entry => entry.Text == "Connected to n00dles.");
+        Assert.Contains(help, entry => entry.Text.Contains("scan", StringComparison.Ordinal));
+        Assert.Contains(help, entry => entry.Text.Contains("reset <mode> [--confirm]", StringComparison.Ordinal));
+        var scan = await terminal.ExecuteAsync("scan", TestCancellation);
+        Assert.Contains(scan, entry => entry.Text.Contains("Newly discovered", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -413,7 +421,7 @@ public sealed class CommandTerminalTests
             TestSetup.Starter with
             {
                 RandomSeed = 0,
-                InitialUnlocks = [UnlockIds.RemoteConnect],
+                Mode = ProgressionMode.Freeplay,
                 Balance = TestSetup.Starter.Balance with { HackTimeMultiplier = 1 }
             },
             new GameLoopOptions
@@ -498,7 +506,7 @@ public sealed class CommandTerminalTests
             TestSetup.Starter with
             {
                 RandomSeed = 0,
-                InitialUnlocks = [UnlockIds.RemoteConnect],
+                Mode = ProgressionMode.Freeplay,
                 Balance = TestSetup.Starter.Balance with { HackTimeMultiplier = 1 }
             },
             new GameLoopOptions

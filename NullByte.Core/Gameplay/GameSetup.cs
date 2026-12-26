@@ -45,12 +45,16 @@ public sealed record GameSetup
 
     public required GameContent Content { get; init; }
 
+    public ProgressionMode Mode { get; init; } = ProgressionMode.Tutorial;
+
     public ImmutableArray<string> InitialUnlocks { get; init; } = [];
 
     public void Validate()
     {
         ArgumentNullException.ThrowIfNull(Balance);
         ArgumentNullException.ThrowIfNull(Content);
+        if (!Enum.IsDefined(Mode))
+            throw new ArgumentException($"Unknown progression mode '{Mode}'.", nameof(Mode));
         Balance.Validate();
         Content.Validate(Servers
             .Where(server => server is not null && !string.IsNullOrWhiteSpace(server.Hostname))

@@ -1,4 +1,6 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
@@ -45,7 +47,9 @@ internal static class FileHandlers
                 $"File '/{resolved}' does not exist.");
         }
 
-        context.Emit(new FileRead(server.Hostname, resolved));
+        var fileRead = new FileRead(server.Hostname, resolved);
+        context.Emit(fileRead);
+        RecordDiscoveryOnRead(context, server.Hostname, resolved, fileRead);
         return CommandResult<FileContentResult>.Success(new FileContentResult(server.Hostname, resolved, content));
     }
 
@@ -139,6 +143,25 @@ internal static class FileHandlers
         }
 
         return CommandResult<string>.Rejected("path-not-found", $"'{resolved}' does not exist.");
+    }
+
+    private static void RecordDiscoveryOnRead(
+        IGameCommandContext context,
+        string hostname,
+        string path,
+        FileRead fileRead)
+    {
+        var discovery = context.Content.FindDiscoveryForFile(hostname, path);
+        if (discovery is null || !context.Chronicle.RecordDiscovery(discovery.Id))
+            return;
+
+        context.Emit(new DiscoveryRecorded(discovery.Id));
+        if (context.Mode == ProgressionMode.Freeplay)
+            return;
+
+        var text = TemplateRenderer.Render(discovery.TextTemplate, fileRead);
+        var entry = context.Chronicle.AddEntry(Lifetime.Permanent, discovery.Id, text);
+        context.Emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Lifetime));
     }
 
     public static DirectoryListingQueryResult? Handle(GetDirectoryListingQuery query, IGameQueryContext context)

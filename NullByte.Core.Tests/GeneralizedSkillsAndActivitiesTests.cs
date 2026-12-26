@@ -329,20 +329,16 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         ExecuteSuccess(engine, new StartStudyCommand("charisma-lab"), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        engine.Commit();
+        var stepPublication = engine.Commit();
+        Assert.Contains(
+            stepPublication.Events,
+            gameEvent => gameEvent is RuleApplied { RuleId: EventRules.EvaluateFactionInvitationsId });
+        Assert.Contains(
+            stepPublication.Events,
+            gameEvent => gameEvent is FactionInvited { FactionId: GameContent.RedlineFactionId });
         ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
         engine.Commit();
 
-        var applied = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, new MoneyEarned(0m, 100_000m, "test", Actor.System)),
-            Actor.System);
-        var publication = engine.Commit();
-
-        Assert.True(applied.IsSuccess);
-        Assert.True(applied.Value);
-        Assert.IsType<RuleApplied>(publication.Events[0]);
-        var invited = Assert.IsType<FactionInvited>(publication.Events[1]);
-        Assert.Equal(GameContent.RedlineFactionId, invited.FactionId);
         var redline = Assert.Single(
             engine.ExecuteQuery(new GetFactionsQuery()).Factions,
             faction => faction.Id == GameContent.RedlineFactionId);

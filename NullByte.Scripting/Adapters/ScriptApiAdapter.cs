@@ -1,4 +1,6 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.ScriptApi;
@@ -42,6 +44,7 @@ internal sealed class ScriptApiAdapter : IScriptApi
 
     public async Task<ScriptPlayerProfile> GetPlayerAsync()
     {
+        EnsureCapabilityAvailable(UnlockIds.PlayerProfile);
         var profile = await game.QueryAsync(new GetPlayerProfileQuery(), cancellationToken).ConfigureAwait(false);
         return new ScriptPlayerProfile(
             profile.Money,
@@ -106,6 +109,17 @@ internal sealed class ScriptApiAdapter : IScriptApi
                 started.OperationId,
                 started.TargetHostname,
                 started.Duration));
+
+    private void EnsureCapabilityAvailable(string unlockId)
+    {
+        var view = game.Current;
+        if (view.Mode == ProgressionMode.Freeplay || view.Unlocks.Unlocked.Contains(unlockId, StringComparer.Ordinal))
+            return;
+
+        throw new ScriptApiException(
+            "unlock-required",
+            $"This action requires the '{unlockId}' capability, which is not available yet.");
+    }
 
     private async Task<TResult> RunOperationAsync<TStarted, TResult>(
         ICommand<TStarted> command,

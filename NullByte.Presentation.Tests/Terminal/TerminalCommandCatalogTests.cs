@@ -13,19 +13,15 @@ public sealed class TerminalCommandCatalogTests
     [Fact]
     public void Create_ContainsAllTerminalCommandsInHelpOrder()
     {
-        using var host = TerminalTestHost.Create(setup: TestSetup.Starter with
-        {
-            RandomSeed = 0,
-            InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.ActionNuke]
-        });
+        using var host = TerminalTestHost.Create();
 
         Assert.Equal(
             [
-                "help", "exit", "status", "scan", "analyze", "connect", "home", "nuke",
+                "help", "exit", "status", "reset", "scan", "analyze", "connect", "home", "nuke",
                 "hack", "grow", "weaken", "backdoor", "cancel", "ops",
                 "programs", "openport",
                 "study", "train", "company", "crime", "focus", "activity", "stop",
-                "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal", "guide", "dialogue",
+                "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal", "guide", "system",
                 "factions", "augmentations", "install", "hardware", "botnet", "cloud", "interface",
                 "save", "load", "speed", "pause", "resume"
             ],
@@ -35,12 +31,7 @@ public sealed class TerminalCommandCatalogTests
     [Fact]
     public async Task RenderHelp_WhenAllCommandsUnlocked_RendersCurrentWordingAndOrder()
     {
-        using var host = TerminalTestHost.Create(
-            setup: TestSetup.Starter with
-            {
-                RandomSeed = 0,
-                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand, UnlockIds.DialogueCommand, UnlockIds.ActionNuke]
-            });
+        using var host = TerminalTestHost.Create();
         await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
         await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
 
@@ -52,6 +43,7 @@ public sealed class TerminalCommandCatalogTests
                 "  help                 Show this help",
                 "  exit                 Close the game gracefully",
                 "  status               Show player, location and operation summary",
+                "  reset <mode> [--confirm]  Start a new Tutorial or Freeplay game",
                 "  scan                 Discover servers connected to the current server",
                 "  analyze [server]     Analyze a discovered server (2s)",
                 "  connect <server>     Connect to a discovered adjacent server",
@@ -82,7 +74,7 @@ public sealed class TerminalCommandCatalogTests
                 "  run <path>           Run a C# script from the current server",
                 "  journal [guide]      Show narrative entries and mark them seen",
                 "  guide                Show journal guide entries from unlocked features",
-                "  dialogue [entry [reply|complete]]  Review queued dialogue scenes or choose a reply",
+                "  system [entry | reply <reply> | close]  Open the SYSTEM channel",
                 "  factions             Show factions, invitations and standing",
                 "  augmentations        List installed, queued and available augmentations",
                 "  install              Install queued augmentations and start a new run",

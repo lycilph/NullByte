@@ -16,7 +16,7 @@ namespace NullByte.Presentation.Content;
 /// </summary>
 public sealed class ContentLoader
 {
-    public const int CurrentFormatVersion = 4;
+    public const int CurrentFormatVersion = 5;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -167,9 +167,17 @@ public sealed class ContentLoader
     {
         var discoveries = RequireCollection(document.Discoveries, file, "discoveries");
         return discoveries
-            .Select(discovery => new DiscoveryDefinition(
-                RequireString(discovery?.Id, file, "discoveries[].id"),
-                RequireString(discovery?.TextTemplate, file, "discoveries[].textTemplate")))
+            .Select(discovery =>
+            {
+                if (discovery is null)
+                    throw Invalid(file, "discoveries cannot contain null entries.");
+                return new DiscoveryDefinition(
+                    RequireString(discovery.Id, file, "discoveries[].id"),
+                    RequireString(discovery.TextTemplate, file, "discoveries[].textTemplate"),
+                    RequireString(discovery.Hostname, file, "discoveries[].hostname"),
+                    RequireString(discovery.Path, file, "discoveries[].path"),
+                    discovery.Classification);
+            })
             .ToImmutableArray();
     }
 
@@ -194,32 +202,151 @@ public sealed class ContentLoader
                                 return new DialogueReplyDefinition(
                                     RequireString(reply.Id, file, "dialogues[].nodes[].replies[].id"),
                                     RequireString(reply.Text, file, "dialogues[].nodes[].replies[].text"),
-                                    RequireString(reply.NextNodeId, file, "dialogues[].nodes[].replies[].nextNodeId"));
+                                    reply.NextNodeId);
+                            })
+                            .ToImmutableArray();
+                        var additions = RequireCollection(node.Additions, file, "dialogues[].nodes[].additions")
+                            .Select(addition =>
+                            {
+                                if (addition is null)
+                                    throw Invalid(file, "dialogues[].nodes[].additions cannot contain null entries.");
+                                return new DialogueAdditionDefinition(
+                                    RequireString(addition.Id, file, "dialogues[].nodes[].additions[].id"),
+                                    RequireString(addition.Text, file, "dialogues[].nodes[].additions[].text"),
+                                    MapCondition(
+                                        addition.Condition ?? throw Invalid(file, "'dialogues[].nodes[].additions[].condition' is required."),
+                                        file,
+                                        "dialogues[].nodes[].additions[].condition"));
                             })
                             .ToImmutableArray();
                         return new DialogueNodeDefinition(
                             RequireString(node.Id, file, "dialogues[].nodes[].id"),
                             RequireString(node.Text, file, "dialogues[].nodes[].text"),
-                            replies);
+                            replies,
+                            additions);
                     })
                     .ToImmutableArray();
                 return new DialogueEntryDefinition(
                     RequireString(entry.Id, file, "dialogues[].id"),
                     RequireString(entry.Title, file, "dialogues[].title"),
                     RequireString(entry.RootNodeId, file, "dialogues[].rootNodeId"),
-                    nodes);
+                    nodes,
+                    entry.Kind,
+                    RequireString(entry.Act, file, "dialogues[].act"),
+                    RequireString(entry.Category, file, "dialogues[].category"),
+                    entry.Requirements is null
+                        ? null
+                        : MapCondition(entry.Requirements, file, "dialogues[].requirements"),
+                    entry.PendingNotice);
             })
             .ToImmutableArray();
+    }
+
+    private static NarrativeCondition MapCondition(ConditionDocument condition, string file, string field)
+    {
+        var type = RequireString(condition.Type, file, $"{field}.type");
+        switch (type)
+        {
+            case "allOf":
+                RejectConditionFields(condition, file, field, allowConditions: true);
+                return new AllOfCondition(
+                    RequireCollection(condition.Conditions, file, $"{field}.conditions")
+                        .Select(child => MapCondition(
+                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries."),
+                            file,
+                            $"{field}.conditions[]"))
+                        .ToImmutableArray());
+            case "anyOf":
+                RejectConditionFields(condition, file, field, allowConditions: true);
+                return new AnyOfCondition(
+                    RequireCollection(condition.Conditions, file, $"{field}.conditions")
+                        .Select(child => MapCondition(
+                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries."),
+                            file,
+                            $"{field}.conditions[]"))
+                        .ToImmutableArray());
+            case "not":
+                RejectConditionFields(condition, file, field, allowCondition: true);
+                return new NotCondition(
+                    MapCondition(
+                        condition.Condition ?? throw Invalid(file, $"'{field}.condition' is required."),
+                        file,
+                        $"{field}.condition"));
+            case "milestoneCompleted":
+                RejectConditionFields(condition, file, field, allowMilestone: true);
+                return new MilestoneCompletedCondition(
+                    RequireString(condition.MilestoneId, file, $"{field}.milestoneId"));
+            case "dialogueEntryCompleted":
+                RejectConditionFields(condition, file, field, allowEntry: true);
+                return new DialogueEntryCompletedCondition(
+                    RequireString(condition.EntryId, file, $"{field}.entryId"));
+            case "dialogueChoiceRecorded":
+                RejectConditionFields(condition, file, field, allowEntry: true, allowReply: true);
+                return new DialogueChoiceRecordedCondition(
+                    RequireString(condition.EntryId, file, $"{field}.entryId"),
+                    RequireString(condition.ReplyId, file, $"{field}.replyId"));
+            case "discoveryRead":
+                RejectConditionFields(condition, file, field, allowDiscovery: true);
+                return new DiscoveryReadCondition(
+                    RequireString(condition.DiscoveryId, file, $"{field}.discoveryId"));
+            case "capabilityAvailable":
+                RejectConditionFields(condition, file, field, allowCapability: true);
+                return new CapabilityAvailableCondition(
+                    RequireString(condition.CapabilityId, file, $"{field}.capabilityId"));
+            case "programOwned":
+                RejectConditionFields(condition, file, field, allowProgram: true);
+                return new ProgramOwnedCondition(
+                    RequireString(condition.ProgramId, file, $"{field}.programId"));
+            default:
+                throw Invalid(file, $"Unknown condition type '{type}' at '{field}'.");
+        }
+    }
+
+    private static void RejectConditionFields(
+        ConditionDocument condition,
+        string file,
+        string field,
+        bool allowConditions = false,
+        bool allowCondition = false,
+        bool allowMilestone = false,
+        bool allowEntry = false,
+        bool allowReply = false,
+        bool allowDiscovery = false,
+        bool allowCapability = false,
+        bool allowProgram = false)
+    {
+        if (!allowConditions && condition.Conditions is not null)
+            throw Invalid(file, $"Unexpected 'conditions' at '{field}'.");
+        if (!allowCondition && condition.Condition is not null)
+            throw Invalid(file, $"Unexpected 'condition' at '{field}'.");
+        if (!allowMilestone && condition.MilestoneId is not null)
+            throw Invalid(file, $"Unexpected 'milestoneId' at '{field}'.");
+        if (!allowEntry && condition.EntryId is not null)
+            throw Invalid(file, $"Unexpected 'entryId' at '{field}'.");
+        if (!allowReply && condition.ReplyId is not null)
+            throw Invalid(file, $"Unexpected 'replyId' at '{field}'.");
+        if (!allowDiscovery && condition.DiscoveryId is not null)
+            throw Invalid(file, $"Unexpected 'discoveryId' at '{field}'.");
+        if (!allowCapability && condition.CapabilityId is not null)
+            throw Invalid(file, $"Unexpected 'capabilityId' at '{field}'.");
+        if (!allowProgram && condition.ProgramId is not null)
+            throw Invalid(file, $"Unexpected 'programId' at '{field}'.");
     }
 
     private static ImmutableArray<UnlockDefinition> MapUnlocks(NarrativeContentDocument document, string file)
     {
         var unlocks = RequireCollection(document.Unlocks, file, "unlocks");
         return unlocks
-            .Select(unlock => new UnlockDefinition(
-                RequireString(unlock?.Id, file, "unlocks[].id"),
-                RequireString(unlock?.Name, file, "unlocks[].name"),
-                RequireString(unlock?.Description, file, "unlocks[].description")))
+            .Select(unlock =>
+            {
+                if (unlock is null)
+                    throw Invalid(file, "unlocks cannot contain null entries.");
+                return new UnlockDefinition(
+                    RequireString(unlock.Id, file, "unlocks[].id"),
+                    RequireString(unlock.Name, file, "unlocks[].name"),
+                    RequireString(unlock.Description, file, "unlocks[].description"),
+                    unlock.InitiallyAvailable);
+            })
             .ToImmutableArray();
     }
 

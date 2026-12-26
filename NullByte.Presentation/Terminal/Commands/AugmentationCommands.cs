@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
 using System.Globalization;
 
@@ -23,7 +24,7 @@ public sealed class AugmentationCommands
         new(
             "augmentations",
             "  augmentations        List installed, queued and available augmentations",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.AugmentationsInspect),
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(components.AugmentationSubcommands),
@@ -39,7 +40,7 @@ public sealed class AugmentationCommands
         new(
             "install",
             "  install              Install queued augmentations and start a new run",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.PrestigeInstall),
             InstallAsync)
     ];
 

@@ -23,24 +23,24 @@ public sealed class NetworkCommands
         new(
             "scan",
             "  scan                 Discover servers connected to the current server",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.NetworkScan),
             (_, cancellationToken) => ScanAsync(cancellationToken)),
         new(
             "analyze",
             "  analyze [server]     Analyze a discovered server (2s)",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.NetworkAnalyze),
             AnalyzeAsync,
             [new TerminalArgumentCompletion(components.DiscoveredServers)]),
         new(
             "connect",
             "  connect <server>     Connect to a discovered adjacent server",
-            IsConnectAvailable,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.NetworkConnect),
             ConnectAsync,
             [new TerminalArgumentCompletion(components.ServerAdjacency)]),
         new(
             "home",
             "  home                 Return to the home server",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.NetworkConnect),
             (_, cancellationToken) => HomeAsync(cancellationToken)),
         new(
             "nuke",
@@ -171,9 +171,7 @@ public sealed class NetworkCommands
             : [TerminalFormat.Error(result.Message ?? "Unable to gain root access.")];
     }
 
-    private bool IsConnectAvailable() =>
-        game.Current.Unlocks.Unlocked.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal));
-
     private bool IsNukeAvailable() =>
-        game.Current.Unlocks.Unlocked.Any(id => string.Equals(id, UnlockIds.ActionNuke, StringComparison.Ordinal));
+        TerminalCapabilities.IsUnlocked(game, UnlockIds.ServerRootAccess) &&
+        TerminalCapabilities.IsUnlocked(game, UnlockIds.ActionNuke);
 }

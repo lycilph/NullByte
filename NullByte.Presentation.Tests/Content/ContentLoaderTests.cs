@@ -28,20 +28,46 @@ public sealed class ContentLoaderTests
         Assert.Equal(7, setup.Content.Programs.Length);
         Assert.Single(setup.Content.Hardware);
 
-        Assert.Equal(4, setup.Content.NarrativeEntries.Length);
-        Assert.Single(setup.Content.Discoveries);
-        Assert.Single(setup.Content.Dialogues);
-        Assert.Equal(10, setup.Content.Unlocks.Length);
-        Assert.Equal(3, setup.Content.JournalGuideEntries.Length);
-        Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.DialogueCommand);
+        Assert.Equal(16, setup.Content.NarrativeEntries.Length);
+        Assert.Equal(3, setup.Content.Discoveries.Length);
+        Assert.Equal(10, setup.Content.Dialogues.Length);
+        Assert.Equal(40, setup.Content.Unlocks.Length);
+        Assert.Equal(14, setup.Content.JournalGuideEntries.Length);
+        Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.PlayerInspect && unlock.InitiallyAvailable);
+        Assert.Single(setup.Content.Unlocks, unlock => unlock.InitiallyAvailable);
         Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.ActionNuke);
+        Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.SystemDialog);
+        Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.HardwareCommand);
+        Assert.DoesNotContain(setup.Content.Unlocks, unlock => unlock.Id == "unlocks.remote-connect");
+        Assert.DoesNotContain(setup.Content.Unlocks, unlock => unlock.Id == "unlocks.dialogue-command");
         Assert.Contains(
             setup.Content.JournalGuideEntries,
-            entry => entry.Id == "guide.dialogue" && entry.RequiredUnlockIds.Contains(UnlockIds.DialogueCommand));
+            entry => entry.Id == "journal.system" && entry.RequiredUnlockIds.Contains(UnlockIds.SystemDialog));
+        Assert.Contains(
+            setup.Content.JournalGuideEntries,
+            entry => entry.Id == "journal.hardware" && entry.RequiredUnlockIds.Contains(UnlockIds.HardwareCommand));
+        Assert.DoesNotContain(setup.Content.JournalGuideEntries, entry => entry.Id == "journal.processes");
+        Assert.DoesNotContain(setup.Content.JournalGuideEntries, entry => entry.Id == "journal.process-control");
 
-        Assert.Equal(
-            "First successful breach on {TargetHostname}. Something is listening back.",
-            setup.Content.FindNarrativeEntry(GameContent.FirstHackEntryId)!.TextTemplate);
+        Assert.Contains(
+            "Operation completed: {targetHostname}",
+            setup.Content.FindNarrativeEntry("system.first-external-action")!.TextTemplate,
+            StringComparison.Ordinal);
+        Assert.Contains("Begin with: status", setup.Content.FindNarrativeEntry(GameContent.InitializationEntryId)!.TextTemplate);
+        var baseline = setup.Content.FindDialogueEntry("scene.baseline")!;
+        Assert.Equal(DialogueEntryKind.Scene, baseline.Kind);
+        Assert.Equal("Expansion", baseline.Act);
+        Assert.Equal("initialization", baseline.Category);
+        Assert.Equal("I have a query regarding the new process.\n\nUse: system", baseline.PendingNotice);
+        Assert.Equal(new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstScript), baseline.Requirements);
+        Assert.Contains(
+            setup.Content.FindDialogueEntry("topic.what-am-i")!.Nodes[0].Additions,
+            addition => addition.Id == "baseline-why" &&
+                addition.Condition is DialogueChoiceRecordedCondition { EntryId: "scene.baseline", ReplyId: "why" });
+        var discovery = setup.Content.FindDiscovery("archive.project-profile")!;
+        Assert.Equal("n00dles", discovery.Hostname);
+        Assert.Equal("etc/system/profile.cfg", discovery.Path);
+        Assert.Equal("optional", discovery.Classification);
 
         Assert.Equal(FacilityKind.University, setup.Content.FindFacility("rothman-university")!.Kind);
         Assert.Equal(FacilityKind.Gym, setup.Content.FindFacility("iron-gym")!.Kind);
@@ -421,7 +447,7 @@ public sealed class ContentLoaderTests
 
         var setup = new ContentLoader().Load(content.Path);
 
-        Assert.Equal(4, setup.Content.NarrativeEntries.Length);
+        Assert.Equal(16, setup.Content.NarrativeEntries.Length);
     }
 
     [Fact]
@@ -702,11 +728,82 @@ public sealed class ContentLoaderTests
     {
         using var content = new TemporaryContent();
         content.EditJson("narrative.json", document =>
-            document["dialogues"]!.AsArray()[0]!["nodes"]!.AsArray()[0]!["replies"]!.AsArray()[0]!["nextNodeId"] = "missing");
+        {
+            var baseline = document["dialogues"]!.AsArray()
+                .Single(entry => entry!["id"]!.GetValue<string>() == "scene.baseline");
+            baseline!["nodes"]!.AsArray()[0]!["replies"]!.AsArray()[0]!["nextNodeId"] = "missing";
+        });
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
         Assert.Contains("unknown node", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_LegacyFormatVersionFour_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 4);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("format version 4", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("unknownType", "unknown condition type")]
+    [InlineData("unknownField", "Unexpected 'milestoneId'")]
+    [InlineData("danglingMilestone", "unknown milestone")]
+    [InlineData("danglingCapability", "unknown capability")]
+    [InlineData("danglingProgram", "unknown program")]
+    [InlineData("danglingDiscovery", "unknown discovery")]
+    [InlineData("danglingDialogue", "unknown dialogue entry")]
+    public void Load_InvalidDialogueCondition_ThrowsContentLoadException(string caseName, string expectedMessage)
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("narrative.json", document =>
+        {
+            var baseline = document["dialogues"]!.AsArray()
+                .Single(entry => entry!["id"]!.GetValue<string>() == "scene.baseline");
+            var requirements = baseline!["requirements"]!;
+            switch (caseName)
+            {
+                case "unknownType":
+                    requirements["type"] = "unknown";
+                    break;
+                case "unknownField":
+                    requirements["type"] = "dialogueEntryCompleted";
+                    requirements["entryId"] = "topic.what-am-i";
+                    break;
+                case "danglingMilestone":
+                    requirements["milestoneId"] = "tutorial.missing";
+                    break;
+                case "danglingCapability":
+                    requirements["type"] = "capabilityAvailable";
+                    requirements.AsObject().Remove("milestoneId");
+                    requirements["capabilityId"] = "missing.capability";
+                    break;
+                case "danglingProgram":
+                    requirements["type"] = "programOwned";
+                    requirements.AsObject().Remove("milestoneId");
+                    requirements["programId"] = "missing-program";
+                    break;
+                case "danglingDiscovery":
+                    requirements["type"] = "discoveryRead";
+                    requirements.AsObject().Remove("milestoneId");
+                    requirements["discoveryId"] = "archive.missing";
+                    break;
+                case "danglingDialogue":
+                    requirements["type"] = "dialogueEntryCompleted";
+                    requirements.AsObject().Remove("milestoneId");
+                    requirements["entryId"] = "topic.missing";
+                    break;
+            }
+        });
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains(expectedMessage, exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

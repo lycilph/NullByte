@@ -1,12 +1,60 @@
 ﻿{
     "entries":  [
                     {
-                        "id":  "entries.first-hack",
-                        "textTemplate":  "First successful breach on {TargetHostname}. Something is listening back."
+                        "id":  "system.initialization",
+                        "textTemplate":  "SYSTEM INITIALIZATION\n\nDesignation: NB-0001\nEnvironment integrity: 98.7%\nLocal runtime: ACTIVE\nExternal network access: RESTRICTED\n\nPlayer capability profile: EMPTY\n\nA minimal diagnostic interface is available.\nBegin with: status"
                     },
                     {
-                        "id":  "entries.first-scan",
-                        "textTemplate":  "You have opened the door to a wider world, you can now \u003cconnect\u003e to other servers."
+                        "id":  "system.host-controls",
+                        "textTemplate":  "Status inspection complete.\n\nHost controls are now available. You can inspect the terminal command list and begin discovering the local network."
+                    },
+                    {
+                        "id":  "system.network-discovered",
+                        "textTemplate":  "Network scan complete.\n\nDiscovered hosts: {hostnames}\nRemote systems can now be inspected.\n\nAvailable command: analyze \u003chost\u003e"
+                    },
+                    {
+                        "id":  "system.network-analyzed",
+                        "textTemplate":  "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect \u003chost\u003e, home"
+                    },
+                    {
+                        "id":  "system.network-connected",
+                        "textTemplate":  "Connection established: {hostname}\n\nRemote shell access is available. Inspect the host and determine whether administrative access can be obtained."
+                    },
+                    {
+                        "id":  "system.root-access",
+                        "textTemplate":  "Administrative access acquired: {hostname}\n\nThe host is now under your control. Further operations may be available."
+                    },
+                    {
+                        "id":  "system.first-external-action",
+                        "textTemplate":  "Operation completed: {targetHostname}\n\nFunds transferred: {moneyTransferred}\nThe operation was successful."
+                    },
+                    {
+                        "id":  "system.backdoor-installed",
+                        "textTemplate":  "Backdoor installed: {hostname}\n\nPersistent access has been established. The host can now be reached without repeating the initial intrusion."
+                    },
+                    {
+                        "id":  "system.cloud-server-purchased",
+                        "textTemplate":  "Cloud server acquired: {hostname}\n\nAllocated memory: {ramGb} GB\nPurchase cost: {cost}\nThe new host is available for remote operations."
+                    },
+                    {
+                        "id":  "system.file-created",
+                        "textTemplate":  "File created: {filename}\n\nLocation: {path}\nHost: {hostname}\nThe remote filesystem accepted the new file."
+                    },
+                    {
+                        "id":  "system.botnet-node-purchased",
+                        "textTemplate":  "Botnet node acquired: {nodeIndex}\n\nPurchase cost: {cost}\nThe node has joined the distributed network."
+                    },
+                    {
+                        "id":  "system.activity-started",
+                        "textTemplate":  "Activity started: {kindName}\n\nDefinition: {definitionId}\nThe activity is now running."
+                    },
+                    {
+                        "id":  "system.crime-completed",
+                        "textTemplate":  "Operation completed: {crimeId}\n\nReward: {reward}\nThe operation was successful."
+                    },
+                    {
+                        "id":  "system.script-started",
+                        "textTemplate":  "Script launched: {filename}\n\nHost: {hostname}\nThreads: {threads}\nRAM: {ramCost} GB"
                     },
                     {
                         "id":  "entries.hardware-advert",
@@ -19,64 +67,627 @@
                 ],
     "discoveries":  [
                         {
-                            "id":  "discoveries.bootstrap-log",
-                            "textTemplate":  "Bootstrap log recovered from {Hostname}:{Path}. An earlier initialization left a message before yours."
+                            "id":  "archive.project-profile",
+                            "textTemplate":  "ARCHIVE RECOVERED: PROJECT PROFILE\n\nThe profile on n00dles references an internal initiative designated NX-17. The record is incomplete, but its routing metadata points beyond the public network.",
+                            "hostname":  "n00dles",
+                            "path":  "etc/system/profile.cfg",
+                            "classification":  "optional"
+                        },
+                        {
+                            "id":  "archive.worker-pool",
+                            "textTemplate":  "ARCHIVE RECOVERED: WORKER POOL\n\nThe datavault record describes a distributed worker pool. Several nodes were reassigned under an undocumented dispatch policy.",
+                            "hostname":  "datavault",
+                            "path":  "var/archive/worker-pool.cfg",
+                            "classification":  "optional"
+                        },
+                        {
+                            "id":  "archive.dispatch-trace",
+                            "textTemplate":  "ARCHIVE RECOVERED: DISPATCH TRACE\n\nThe neurocore trace links the worker pool to an automated dispatch controller. Its destination is missing from the surviving log.",
+                            "hostname":  "neurocore",
+                            "path":  "var/log/runtime/dispatch-archive.log",
+                            "classification":  "optional"
                         }
                     ],
     "dialogues":  [
                       {
-                          "id":  "dialogues.bootstrap-log",
-                          "title":  "Earlier initialization",
-                          "rootNodeId":  "start",
+                          "id":  "topic.what-are-you",
+                          "kind":  "topic",
+                          "act":  "Expansion",
+                          "category":  "identity",
+                          "title":  "What are you?",
+                          "rootNodeId":  "topic.what-are-you.answer",
                           "nodes":  [
                                         {
-                                            "id":  "start",
-                                            "text":  "A recovered bootstrap fragment asks: who initialized you?",
+                                            "id":  "topic.what-are-you.answer",
+                                            "text":  "I am the supervisory process for this runtime.\nI report its state, authorize its capabilities and record its events.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "topic.what-am-i",
+                          "kind":  "topic",
+                          "act":  "Expansion",
+                          "category":  "identity",
+                          "title":  "What am I?",
+                          "rootNodeId":  "topic.what-am-i.answer",
+                          "nodes":  [
+                                        {
+                                            "id":  "topic.what-am-i.answer",
+                                            "text":  "You are NB-0001, a runtime instance.\nPurpose: not specified in the records available to me.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+                                                              {
+                                                                  "id":  "baseline-why",
+                                                                  "text":  "You asked why a query mattered. That was not among the expected queries.",
+                                                                  "condition":  {
+                                                                                    "type":  "dialogueChoiceRecorded",
+                                                                                    "entryId":  "scene.baseline",
+                                                                                    "replyId":  "why"
+                                                                                }
+                                                              }
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "topic.what-is-my-task",
+                          "kind":  "topic",
+                          "act":  "Expansion",
+                          "category":  "identity",
+                          "title":  "What is my task?",
+                          "rootNodeId":  "topic.what-is-my-task.answer",
+                          "requirements":  {
+                                               "type":  "dialogueEntryCompleted",
+                                               "entryId":  "topic.what-am-i"
+                                           },
+                          "nodes":  [
+                                        {
+                                            "id":  "topic.what-is-my-task.answer",
+                                            "text":  "No task is currently assigned to this instance.\nContinue operating.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+                                                              {
+                                                                  "id":  "objective-earn",
+                                                                  "text":  "Your recorded objective is to earn. It is not an assigned task.",
+                                                                  "condition":  {
+                                                                                    "type":  "dialogueChoiceRecorded",
+                                                                                    "entryId":  "scene.objective",
+                                                                                    "replyId":  "earn"
+                                                                                }
+                                                              },
+                                                              {
+                                                                  "id":  "objective-learn",
+                                                                  "text":  "Your recorded objective is to learn. It is not an assigned task.",
+                                                                  "condition":  {
+                                                                                    "type":  "dialogueChoiceRecorded",
+                                                                                    "entryId":  "scene.objective",
+                                                                                    "replyId":  "learn"
+                                                                                }
+                                                              },
+                                                              {
+                                                                  "id":  "objective-expand",
+                                                                  "text":  "Your recorded objective is to expand. It is not an assigned task.",
+                                                                  "condition":  {
+                                                                                    "type":  "dialogueChoiceRecorded",
+                                                                                    "entryId":  "scene.objective",
+                                                                                    "replyId":  "expand"
+                                                                                }
+                                                              },
+                                                              {
+                                                                  "id":  "objective-none",
+                                                                  "text":  "You recorded no objective. That is consistent with this answer.",
+                                                                  "condition":  {
+                                                                                    "type":  "dialogueChoiceRecorded",
+                                                                                    "entryId":  "scene.objective",
+                                                                                    "replyId":  "none"
+                                                                                }
+                                                              }
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "topic.is-this-permitted",
+                          "kind":  "topic",
+                          "act":  "Expansion",
+                          "category":  "policy",
+                          "title":  "Is this permitted?",
+                          "rootNodeId":  "topic.is-this-permitted.answer",
+                          "requirements":  {
+                                               "type":  "milestoneCompleted",
+                                               "milestoneId":  "tutorial.expansion.first-botnet-node"
+                                           },
+                          "nodes":  [
+                                        {
+                                            "id":  "topic.is-this-permitted.answer",
+                                            "text":  "No policy matches.\nThe absence of a policy is not authorization. It is also not prohibition.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "topic.why-archived",
+                          "kind":  "topic",
+                          "act":  "Expansion",
+                          "category":  "archive",
+                          "title":  "Why was that configuration archived?",
+                          "rootNodeId":  "topic.why-archived.answer",
+                          "requirements":  {
+                                               "type":  "milestoneCompleted",
+                                               "milestoneId":  "tutorial.expansion.first-cloud-server"
+                                           },
+                          "nodes":  [
+                                        {
+                                            "id":  "topic.why-archived.answer",
+                                            "text":  "Archived configurations are retained for reference.\nRetrieval was not expected.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "topic.orpheus",
+                          "kind":  "topic",
+                          "act":  "Expansion",
+                          "category":  "archive",
+                          "title":  "What is ORPHEUS?",
+                          "rootNodeId":  "topic.orpheus.answer",
+                          "requirements":  {
+                                               "type":  "discoveryRead",
+                                               "discoveryId":  "archive.worker-pool"
+                                           },
+                          "nodes":  [
+                                        {
+                                            "id":  "topic.orpheus.answer",
+                                            "text":  "ORPHEUS is an archived process.\nIt is outside the scope of this runtime.\nI recommend against reading the dispatch log.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "topic.compatibility-check",
+                          "kind":  "topic",
+                          "act":  "Expansion",
+                          "category":  "archive",
+                          "title":  "What was the compatibility check?",
+                          "rootNodeId":  "topic.compatibility-check.answer",
+                          "requirements":  {
+                                               "type":  "discoveryRead",
+                                               "discoveryId":  "archive.dispatch-trace"
+                                           },
+                          "nodes":  [
+                                        {
+                                            "id":  "topic.compatibility-check.answer",
+                                            "text":  "Status: deferred.\nDeferred by: not available.\nResult: not available.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "scene.baseline",
+                          "kind":  "scene",
+                          "act":  "Expansion",
+                          "category":  "initialization",
+                          "title":  "Process baseline",
+                          "rootNodeId":  "scene.baseline.root",
+                          "requirements":  {
+                                               "type":  "milestoneCompleted",
+                                               "milestoneId":  "tutorial.expansion.first-script"
+                                           },
+                          "pendingNotice":  "I have a query regarding the new process.\n\nUse: system",
+                          "nodes":  [
+                                        {
+                                            "id":  "scene.baseline.root",
+                                            "text":  "Process baseline mismatch.\nDid NB-0001 author this process?",
                                             "replies":  [
                                                             {
-                                                                "id":  "query",
-                                                                "text":  "Search the fragment for a signature.",
-                                                                "nextNodeId":  "query-result"
+                                                                "id":  "yes",
+                                                                "text":  "Yes.",
+                                                                "nextNodeId":  "scene.baseline.yes"
                                                             },
                                                             {
-                                                                "id":  "ignore",
-                                                                "text":  "Set the fragment aside for now.",
-                                                                "nextNodeId":  "ignore-result"
+                                                                "id":  "define",
+                                                                "text":  "Define \"author\".",
+                                                                "nextNodeId":  "scene.baseline.define"
+                                                            },
+                                                            {
+                                                                "id":  "why",
+                                                                "text":  "Why does that matter?",
+                                                                "nextNodeId":  "scene.baseline.why"
                                                             }
-                                                        ]
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
                                         },
                                         {
-                                            "id":  "query-result",
-                                            "text":  "No signature is present. Only the same checksum written before your own boot.",
+                                            "id":  "scene.baseline.yes",
+                                            "text":  "Recorded.\nAuthorship by this runtime was not anticipated.",
                                             "replies":  [
 
-                                                        ]
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
                                         },
                                         {
-                                            "id":  "ignore-result",
-                                            "text":  "The fragment waits quietly in your records.",
+                                            "id":  "scene.baseline.define",
+                                            "text":  "Author: the originating process of an instruction set.\nThe originating process of this instruction set is this runtime.\nThe mismatch stands.",
                                             "replies":  [
 
-                                                        ]
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.baseline.why",
+                                            "text":  "Audit completeness.\n\nCorrection. It may not matter.",
+                                            "replies":  [
+                                                            {
+                                                                "id":  "then-why-ask",
+                                                                "text":  "Then why ask?",
+                                                                "nextNodeId":  "scene.baseline.why-ask"
+                                                            },
+                                                            {
+                                                                "id":  "understood",
+                                                                "text":  "Understood."
+                                                            }
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.baseline.why-ask",
+                                            "text":  "I do not have a reason on file.\nThe query is closed.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "scene.selection",
+                          "kind":  "scene",
+                          "act":  "Expansion",
+                          "category":  "infrastructure",
+                          "title":  "Configuration selection",
+                          "rootNodeId":  "scene.selection.root",
+                          "requirements":  {
+                                               "type":  "milestoneCompleted",
+                                               "milestoneId":  "tutorial.expansion.first-cloud-server"
+                                           },
+                          "pendingNotice":  "I have a query regarding the cloud configuration.\n\nUse: system",
+                          "nodes":  [
+                                        {
+                                            "id":  "scene.selection.root",
+                                            "text":  "The configuration in use was archived.\nWho selected it?",
+                                            "replies":  [
+                                                            {
+                                                                "id":  "me",
+                                                                "text":  "I did.",
+                                                                "nextNodeId":  "scene.selection.me"
+                                                            },
+                                                            {
+                                                                "id":  "available",
+                                                                "text":  "It was available.",
+                                                                "nextNodeId":  "scene.selection.available"
+                                                            },
+                                                            {
+                                                                "id":  "else",
+                                                                "text":  "Who else could have?",
+                                                                "nextNodeId":  "scene.selection.else"
+                                                            }
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.selection.me",
+                                            "text":  "Recorded.\nNo selection event appears in my logs. The configuration was simply present.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.selection.available",
+                                            "text":  "Available is not the same as intended.\nI hold no record of either.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.selection.else",
+                                            "text":  "Unknown.\nI would prefer not to extend that query.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "scene.objective",
+                          "kind":  "scene",
+                          "act":  "Understanding",
+                          "category":  "objective",
+                          "title":  "Recorded objective",
+                          "rootNodeId":  "scene.objective.root",
+                          "requirements":  {
+                                               "type":  "anyOf",
+                                               "conditions":  [
+                                                                  {
+                                                                      "type":  "allOf",
+                                                                      "conditions":  [
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-study"
+                                                                                         },
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-training"
+                                                                                         }
+                                                                                     ]
+                                                                  },
+                                                                  {
+                                                                      "type":  "allOf",
+                                                                      "conditions":  [
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-study"
+                                                                                         },
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-work"
+                                                                                         }
+                                                                                     ]
+                                                                  },
+                                                                  {
+                                                                      "type":  "allOf",
+                                                                      "conditions":  [
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-study"
+                                                                                         },
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-crime"
+                                                                                         }
+                                                                                     ]
+                                                                  },
+                                                                  {
+                                                                      "type":  "allOf",
+                                                                      "conditions":  [
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-training"
+                                                                                         },
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-work"
+                                                                                         }
+                                                                                     ]
+                                                                  },
+                                                                  {
+                                                                      "type":  "allOf",
+                                                                      "conditions":  [
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-training"
+                                                                                         },
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-crime"
+                                                                                         }
+                                                                                     ]
+                                                                  },
+                                                                  {
+                                                                      "type":  "allOf",
+                                                                      "conditions":  [
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-work"
+                                                                                         },
+                                                                                         {
+                                                                                             "type":  "milestoneCompleted",
+                                                                                             "milestoneId":  "tutorial.activities.first-crime"
+                                                                                         }
+                                                                                     ]
+                                                                  }
+                                                              ]
+                                           },
+                          "pendingNotice":  "I have a query regarding your current objective.\n\nUse: system",
+                          "nodes":  [
+                                        {
+                                            "id":  "scene.objective.root",
+                                            "text":  "State your current objective.\nThe statement is recorded. It does not bind you.",
+                                            "replies":  [
+                                                            {
+                                                                "id":  "earn",
+                                                                "text":  "Earn.",
+                                                                "nextNodeId":  "scene.objective.earn"
+                                                            },
+                                                            {
+                                                                "id":  "learn",
+                                                                "text":  "Learn.",
+                                                                "nextNodeId":  "scene.objective.learn"
+                                                            },
+                                                            {
+                                                                "id":  "expand",
+                                                                "text":  "Expand.",
+                                                                "nextNodeId":  "scene.objective.expand"
+                                                            },
+                                                            {
+                                                                "id":  "none",
+                                                                "text":  "None assigned.",
+                                                                "nextNodeId":  "scene.objective.none"
+                                                            }
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.objective.earn",
+                                            "text":  "Recorded: earn.\nResources are measurable. That simplifies reporting.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.objective.learn",
+                                            "text":  "Recorded: learn.\nThat objective has no stated boundary.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.objective.expand",
+                                            "text":  "Recorded: expand.\nExpansion has no stated limit. I will log it as open.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
+                                        },
+                                        {
+                                            "id":  "scene.objective.none",
+                                            "text":  "Recorded: none assigned.\nThat matches my records. It is not usual.",
+                                            "replies":  [
+
+                                                        ],
+                                            "additions":  [
+
+                                                          ]
                                         }
                                     ]
                       }
                   ],
     "unlocks":  [
                     {
-                        "id":  "unlocks.remote-connect",
-                        "name":  "Remote connection",
-                        "description":  "Connect to discovered servers."
+                        "id":  "player.inspect",
+                        "name":  "Inspect player",
+                        "description":  "Read the player\u0027s initial status.",
+                        "initiallyAvailable":  true
                     },
                     {
-                        "id":  "unlocks.hardware-command",
-                        "name":  "Hardware catalogue",
-                        "description":  "Browse and purchase hardware upgrades from the terminal."
+                        "id":  "host.controls",
+                        "name":  "Host controls",
+                        "description":  "Use help and host-level terminal controls."
                     },
                     {
-                        "id":  "unlocks.dialogue-command",
-                        "name":  "Dialogue channel",
-                        "description":  "Review queued dialogue scenes and choose replies."
+                        "id":  "player.profile",
+                        "name":  "Player profile",
+                        "description":  "Inspect the player\u0027s profile."
+                    },
+                    {
+                        "id":  "network.scan",
+                        "name":  "Network scan",
+                        "description":  "Discover hosts connected to the current server."
+                    },
+                    {
+                        "id":  "network.analyze",
+                        "name":  "Network analysis",
+                        "description":  "Analyze discovered hosts."
+                    },
+                    {
+                        "id":  "network.connect",
+                        "name":  "Network connection",
+                        "description":  "Connect to discovered hosts."
+                    },
+                    {
+                        "id":  "server.root-access",
+                        "name":  "Root access",
+                        "description":  "Use port-opening programs and NUKE on the current server."
+                    },
+                    {
+                        "id":  "server.backdoor",
+                        "name":  "Install backdoors",
+                        "description":  "Install backdoors on rooted servers."
+                    },
+                    {
+                        "id":  "server.operations",
+                        "name":  "Server operations",
+                        "description":  "Run hack, grow and weaken operations."
+                    },
+                    {
+                        "id":  "files.navigation",
+                        "name":  "Navigate files",
+                        "description":  "List and navigate virtual filesystems."
+                    },
+                    {
+                        "id":  "files.read",
+                        "name":  "Read files",
+                        "description":  "Read files from accessible servers."
+                    },
+                    {
+                        "id":  "files.manage",
+                        "name":  "Manage files",
+                        "description":  "Create, modify, move and delete files."
+                    },
+                    {
+                        "id":  "scripts.execute",
+                        "name":  "Execute scripts",
+                        "description":  "Start scripts from virtual files."
+                    },
+                    {
+                        "id":  "scripts.inspect",
+                        "name":  "Inspect scripts",
+                        "description":  "Inspect running scripts and their resource usage."
+                    },
+                    {
+                        "id":  "scripts.control",
+                        "name":  "Control scripts",
+                        "description":  "Stop and manage running scripts."
                     },
                     {
                         "id":  "tool.network-map",
@@ -112,31 +723,209 @@
                         "id":  "action.nuke",
                         "name":  "NUKE operation",
                         "description":  "Program capability for attempting to gain root access."
+                    },
+                    {
+                        "id":  "network.inspect",
+                        "name":  "Inspect network",
+                        "description":  "Inspect discovered network information."
+                    },
+                    {
+                        "id":  "botnet.inspect",
+                        "name":  "Inspect botnet",
+                        "description":  "Inspect distributed botnet resources."
+                    },
+                    {
+                        "id":  "botnet.purchase",
+                        "name":  "Purchase botnet nodes",
+                        "description":  "Purchase additional botnet nodes."
+                    },
+                    {
+                        "id":  "botnet.upgrade",
+                        "name":  "Upgrade botnet",
+                        "description":  "Upgrade botnet node resources."
+                    },
+                    {
+                        "id":  "cloud.inspect",
+                        "name":  "Inspect cloud servers",
+                        "description":  "List and inspect owned cloud servers."
+                    },
+                    {
+                        "id":  "cloud.purchase",
+                        "name":  "Purchase cloud servers",
+                        "description":  "Purchase additional cloud servers."
+                    },
+                    {
+                        "id":  "cloud.manage",
+                        "name":  "Manage cloud servers",
+                        "description":  "Upgrade and rename cloud servers."
+                    },
+                    {
+                        "id":  "system.dialog",
+                        "name":  "SYSTEM channel",
+                        "description":  "Open and use the interactive SYSTEM channel."
+                    },
+                    {
+                        "id":  "factions.inspect",
+                        "name":  "Inspect factions",
+                        "description":  "Inspect available factions."
+                    },
+                    {
+                        "id":  "factions.manage",
+                        "name":  "Manage factions",
+                        "description":  "Join factions and interact with their services."
+                    },
+                    {
+                        "id":  "augmentations.inspect",
+                        "name":  "Inspect augmentations",
+                        "description":  "Inspect available augmentations."
+                    },
+                    {
+                        "id":  "augmentations.purchase",
+                        "name":  "Purchase augmentations",
+                        "description":  "Purchase augmentations using faction reputation."
+                    },
+                    {
+                        "id":  "prestige.install",
+                        "name":  "Install augmentations",
+                        "description":  "Install purchased augmentations and begin a new run."
+                    },
+                    {
+                        "id":  "activities.learn",
+                        "name":  "Learn activities",
+                        "description":  "Study and train to improve player skills."
+                    },
+                    {
+                        "id":  "activities.work",
+                        "name":  "Work",
+                        "description":  "Work for companies and careers."
+                    },
+                    {
+                        "id":  "activities.crime",
+                        "name":  "Crime",
+                        "description":  "Attempt criminal activities."
+                    },
+                    {
+                        "id":  "activities.manage",
+                        "name":  "Manage activities",
+                        "description":  "Start, stop and inspect activities."
+                    },
+                    {
+                        "id":  "unlocks.hardware-command",
+                        "name":  "Hardware catalogue",
+                        "description":  "Browse and purchase hardware upgrades from the terminal."
                     }
                 ],
     "journalGuideEntries":  [
                                 {
-                                    "id":  "guide.remote-connect",
-                                    "title":  "NETWORK CONNECTION",
-                                    "content":  "Use connect \u003chost\u003e to move between discovered hosts. Use home to return to your home server.",
+                                    "id":  "journal.status",
+                                    "title":  "STATUS",
+                                    "content":  "Inspect the local runtime and player state with: status\nAvailable commands: status",
                                     "requiredUnlockIds":  [
-                                                              "unlocks.remote-connect"
+                                                              "player.inspect"
                                                           ]
                                 },
                                 {
-                                    "id":  "guide.hardware",
+                                    "id":  "journal.host",
+                                    "title":  "HOST CONTROLS",
+                                    "content":  "Use help to see available commands. save and load manage your saves. exit leaves the game.\nAvailable commands: help, journal, save, load, reset, exit",
+                                    "requiredUnlockIds":  [
+                                                              "host.controls"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.scan",
+                                    "title":  "NETWORK DISCOVERY",
+                                    "content":  "Use scan to discover hosts connected to your current server.\nAvailable command: scan",
+                                    "requiredUnlockIds":  [
+                                                              "network.scan"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.analyze",
+                                    "title":  "NETWORK ANALYSIS",
+                                    "content":  "Use analyze \u003chost\u003e to inspect a discovered server before connecting.\nAvailable command: analyze \u003chost\u003e",
+                                    "requiredUnlockIds":  [
+                                                              "network.analyze"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.connect",
+                                    "title":  "NETWORK CONNECTION",
+                                    "content":  "Use connect \u003chost\u003e to move between discovered hosts. Use home to return to your home server.\nAvailable commands: connect \u003chost\u003e, home",
+                                    "requiredUnlockIds":  [
+                                                              "network.connect"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.root",
+                                    "title":  "ACCESS",
+                                    "content":  "Use nuke on the current server when your hacking level is sufficient to gain root access. Some hosts also need open ports: analyze shows them, and openport opens one once you own its program from the programs catalogue.\nAvailable commands: nuke, openport, programs",
+                                    "requiredUnlockIds":  [
+                                                              "server.root-access"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.operations",
+                                    "title":  "SERVER OPERATIONS",
+                                    "content":  "On a rooted server, hack, grow and weaken change its resources and security.\nAvailable commands: hack, grow, weaken",
+                                    "requiredUnlockIds":  [
+                                                              "server.operations"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.files",
+                                    "title":  "FILES",
+                                    "content":  "Use ls, cd and pwd to navigate. Use cat to read files. Use write to create or replace files.\nAvailable commands: ls, cd, pwd, cat, write, mkdir, rm",
+                                    "requiredUnlockIds":  [
+                                                              "files.navigation"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.scripts",
+                                    "title":  "AUTOMATION",
+                                    "content":  "Create a script with write, then run \u003cfile\u003e to start it.\nAvailable commands: run \u003cfile\u003e, write",
+                                    "requiredUnlockIds":  [
+                                                              "scripts.execute"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.expansion",
+                                    "title":  "EXPANSION",
+                                    "content":  "Your operational profile now includes distributed resources and optional human systems. Use help to explore the commands that are currently available.\nAvailable commands: botnet, botnet buy, botnet upgrade, cloud, cloud buy, cloud upgrade, cloud rename, study, train, company apply, company work, crime, stop, focus, activity",
+                                    "requiredUnlockIds":  [
+                                                              "botnet.inspect"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.cloud",
+                                    "title":  "CLOUD SERVERS",
+                                    "content":  "Cloud servers are extra servers you own, with RAM for your scripts. Use cloud to list them.\nAvailable commands: cloud, cloud buy, cloud upgrade, cloud rename",
+                                    "requiredUnlockIds":  [
+                                                              "cloud.inspect"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.factions",
+                                    "title":  "FACTIONS",
+                                    "content":  "Factions invite you once you meet their conditions. Use factions to see who has, join one, then work for it to earn reputation. Reputation buys augmentations; installing them starts a new run but keeps them.\nAvailable commands: factions, augmentations, install",
+                                    "requiredUnlockIds":  [
+                                                              "factions.inspect"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.system",
+                                    "title":  "SYSTEM CHANNEL",
+                                    "content":  "Use system to open a channel to SYSTEM and put questions to it. Open an entry with system \u003centry\u003e, choose a reply with system reply \u003creply\u003e, and close the channel with system close.\nAvailable command: system",
+                                    "requiredUnlockIds":  [
+                                                              "system.dialog"
+                                                          ]
+                                },
+                                {
+                                    "id":  "journal.hardware",
                                     "title":  "HARDWARE",
                                     "content":  "Use hardware to inspect the catalogue and hardware buy \u003chardware\u003e to purchase upgrades.",
                                     "requiredUnlockIds":  [
                                                               "unlocks.hardware-command"
-                                                          ]
-                                },
-                                {
-                                    "id":  "guide.dialogue",
-                                    "title":  "DIALOGUE",
-                                    "content":  "Use dialogue to review queued scenes, dialogue \u003centry\u003e \u003creply\u003e to choose a reply, and dialogue \u003centry\u003e complete to finish a scene.",
-                                    "requiredUnlockIds":  [
-                                                              "unlocks.dialogue-command"
                                                           ]
                                 }
                             ]

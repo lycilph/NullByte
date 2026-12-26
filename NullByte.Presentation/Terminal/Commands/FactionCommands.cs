@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Views;
 using System.Globalization;
@@ -21,7 +22,7 @@ public sealed class FactionCommands
         new(
             "factions",
             "  factions             Show factions, invitations and standing",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FactionsInspect),
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(components.FactionSubcommands),

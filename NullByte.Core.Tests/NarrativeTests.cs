@@ -1,504 +1,305 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Scripting;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
-using NullByte.Core.Views;
-using System.Reactive.Concurrency;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 
 namespace NullByte.Core.Tests;
 
 public sealed class NarrativeTests
 {
-    private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
+    [Fact]
+    public void TemplateRenderer_RendersAllLegacyPlaceholders()
+    {
+        var hack = new HackCompleted(1, "n00dles", true, 12.5m, 3d, 1d);
+        Assert.Equal(
+            "Operation completed: n00dles\n\nFunds transferred: 12.5\nThe operation was successful.",
+            Render(EventRules.FirstExternalActionEntryId, hack));
+
+        Assert.Equal(
+            "Network scan complete.\n\nDiscovered hosts: n00dles, kiosk-04\nRemote systems can now be inspected.\n\nAvailable command: analyze <host>",
+            Render(EventRules.NetworkDiscoveredEntryId, new ServersDiscovered(["n00dles", "kiosk-04"])));
+
+        Assert.Contains("Analysis complete: kiosk-04", Render(
+            EventRules.NetworkAnalyzedEntryId,
+            new AnalyzeCompleted(1, new AnalyzeResult("kiosk-04", false, false, 0, [], 0m, 0m, 1d, 1d, 1, 1d, 1d, 4d))));
+        Assert.Contains("Connection established: kiosk-04", Render(EventRules.NetworkConnectedEntryId, new ServerConnected("kiosk-04", "home")));
+        Assert.Contains("Administrative access acquired: kiosk-04", Render(EventRules.RootAccessEntryId, new RootAccessGranted("kiosk-04")));
+        Assert.Contains("Backdoor installed: kiosk-04", Render(EventRules.BackdoorInstalledEntryId, new BackdoorCompleted(1, "kiosk-04")));
+        Assert.Contains(
+            "Cloud server acquired: cloud-one\n\nAllocated memory: 8 GB\nPurchase cost: 100000",
+            Render(EventRules.CloudServerPurchasedEntryId, new CloudServerPurchased(default, "cloud-one", 8, 100_000m)));
+        Assert.Contains(
+            "File created: a.txt\n\nLocation: notes/a.txt\nHost: home",
+            Render(EventRules.FileCreatedEntryId, new FileCreated("home", "notes/a.txt", false)));
+        Assert.Contains(
+            "Botnet node acquired: 0\n\nPurchase cost: 1000",
+            Render(EventRules.BotnetNodePurchasedEntryId, new BotnetNodePurchased(0, 1000m)));
+        Assert.Contains(
+            "Activity started: Study\n\nDefinition: algorithms",
+            Render(EventRules.ActivityStartedEntryId, new ActivityStarted(
+                new ActivityTarget.Study("algorithms", "rothman-university"),
+                ActivityMode.Focused)));
+        Assert.Contains(
+            "Activity started: Training\n\nDefinition: course",
+            Render(EventRules.ActivityStartedEntryId, new ActivityStarted(
+                new ActivityTarget.Training("course", "gym"),
+                ActivityMode.Focused)));
+        Assert.Contains(
+            "Activity started: Work\n\nDefinition: omnitech",
+            Render(EventRules.ActivityStartedEntryId, new ActivityStarted(
+                new ActivityTarget.CompanyWork("omnitech", "software", "intern"),
+                ActivityMode.Focused)));
+        Assert.Contains(
+            "Operation completed: mug\n\nReward: 150",
+            Render(EventRules.CrimeCompletedEntryId, new CrimeCompleted(
+                "mug",
+                true,
+                150m,
+                TestContent.HackingRates(1d))));
+        Assert.Contains(
+            "Script launched: scripts/hello.cs\n\nHost: home\nThreads: 1\nRAM: 0 GB",
+            Render(EventRules.ScriptStartedEntryId, new ScriptStarted("home", "scripts/hello.cs", 1, 0d)));
+    }
 
     [Fact]
-    public void ExecuteCommand_ApplyFirstSuccessfulHackRule_AddsEntryAndEmitsEvents()
+    public void TemplateRenderer_PreservesUnknownTokens()
     {
-        var engine = TestGame.CreateEngine();
-        var triggering = SuccessfulHack("n00dles");
+        var rendered = TemplateRenderer.Render(
+            "Breach {Unknown} on {TargetHostname}.",
+            new HackCompleted(1, "n00dles", true, 1m, 1d, 1d));
 
-        var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, triggering),
-            Actor.System);
+        Assert.Equal("Breach {Unknown} on n00dles.", rendered);
+    }
 
-        Assert.True(result.IsSuccess);
-        Assert.True(result.Value);
+    [Fact]
+    public void Tutorial_Status_MilestoneGrantsAndNarrativeEntryAreOrderedAndImmediate()
+    {
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Mode = ProgressionMode.Tutorial });
+        engine.Commit();
 
+        var result = engine.ExecuteCommand(new RecordStatusInspectedCommand(), Actor.Terminal);
         var publication = engine.Commit();
-        var entry = Assert.Single(publication.View.Narrative.Entries);
-        Assert.Equal(1, entry.EntryId);
-        Assert.Equal(GameContent.FirstHackEntryId, entry.DefinitionId);
-        Assert.Equal("First successful breach on n00dles. Something is listening back.", entry.Text);
-        Assert.Equal(Lifetime.Permanent, entry.Lifetime);
-        Assert.False(entry.Seen);
 
+        Assert.True(result.IsSuccess, result.Message);
         Assert.Collection(
             publication.Events,
-            gameEvent =>
-            {
-                var applied = Assert.IsType<RuleApplied>(gameEvent);
-                Assert.Equal(EventRules.FirstSuccessfulHackId, applied.RuleId);
-                Assert.Equal(Lifetime.Permanent, applied.Lifetime);
-            },
-            gameEvent =>
-            {
-                var added = Assert.IsType<NarrativeEntryAdded>(gameEvent);
-                Assert.Equal(1, added.EntryId);
-                Assert.Equal(GameContent.FirstHackEntryId, added.DefinitionId);
-                Assert.Equal(entry.Text, added.Text);
-                Assert.Equal(Lifetime.Permanent, added.Lifetime);
-            });
-    }
-
-    [Fact]
-    public void ExecuteCommand_ApplyCompletedRule_IsSuccessfulNoOp()
-    {
-        var engine = TestGame.CreateEngine();
-        ExecuteApplyRule(engine, SuccessfulHack("n00dles"));
-
-        var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, SuccessfulHack("kiosk-04")),
-            Actor.System);
-
-        Assert.True(result.IsSuccess);
-        Assert.False(result.Value);
-        var publication = engine.Commit();
-        Assert.Empty(publication.Events);
-        var entry = Assert.Single(publication.View.Narrative.Entries);
-        Assert.Equal("First successful breach on n00dles. Something is listening back.", entry.Text);
-    }
-
-    [Fact]
-    public void ExecuteCommand_ApplyUnknownRule_IsRejectedWithoutMutationOrEvent()
-    {
-        var engine = TestGame.CreateEngine();
-
-        var result = engine.ExecuteCommand(
-            new ApplyRuleCommand("rules.unknown", SuccessfulHack("n00dles")),
-            Actor.System);
-
-        Assert.False(result.IsSuccess);
-        Assert.Equal("rule-not-found", result.RejectionCode);
-        var publication = engine.Commit();
-        Assert.Empty(publication.Events);
-        Assert.Empty(publication.View.Narrative.Entries);
-    }
-
-    [Fact]
-    public void ExecuteCommand_ApplyRuleWithMissingContent_IsRejectedAndNotCompleted()
-    {
-        var setup = TestSetup.Starter with { Content = new GameContent() };
-        var engine = TestGame.CreateEngine(setup);
-        var command = new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, SuccessfulHack("n00dles"));
-
-        var first = engine.ExecuteCommand(command, Actor.System);
-        var second = engine.ExecuteCommand(command, Actor.System);
-
-        Assert.False(first.IsSuccess);
-        Assert.Equal("narrative-entry-not-found", first.RejectionCode);
-        Assert.False(second.IsSuccess);
-        Assert.Equal("narrative-entry-not-found", second.RejectionCode);
-        var publication = engine.Commit();
-        Assert.Empty(publication.Events);
-        Assert.Empty(publication.View.Narrative.Entries);
-    }
-
-    [Fact]
-    public void ExecuteCommand_ApplyRuleTemplateWithUnknownToken_PreservesTokenAndRendersHostname()
-    {
-        var setup = TestSetup.Starter with
-        {
-            Content = new GameContent
-            {
-                NarrativeEntries =
-                [
-                    new NarrativeEntryDefinition(
-                        GameContent.FirstHackEntryId,
-                        "Breach {Unknown} on {TargetHostname}.")
-                ]
-            }
-        };
-        var engine = TestGame.CreateEngine(setup);
-
-        ExecuteApplyRule(engine, SuccessfulHack("n00dles"));
-
-        var publication = engine.Commit();
-        var entry = Assert.Single(publication.View.Narrative.Entries);
-        Assert.Equal("Breach {Unknown} on n00dles.", entry.Text);
-    }
-
-    [Fact]
-    public void GameSetup_DuplicateNarrativeEntryIds_Throws()
-    {
-        var setup = TestSetup.Starter with
-        {
-            Content = new GameContent
-            {
-                NarrativeEntries =
-                [
-                    new NarrativeEntryDefinition("entries.duplicate", "first"),
-                    new NarrativeEntryDefinition("entries.duplicate", "second")
-                ]
-            }
-        };
-
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(setup));
-    }
-
-    [Fact]
-    public void ExecuteCommand_MarkNarrativeSeen_MarksEntryAndIsIdempotent()
-    {
-        var engine = TestGame.CreateEngine();
-        ExecuteApplyRule(engine, SuccessfulHack("n00dles"));
-
-        var marked = engine.ExecuteCommand(new MarkNarrativeSeenCommand(1), Actor.Terminal);
-        var publication = engine.Commit();
-        var again = engine.ExecuteCommand(new MarkNarrativeSeenCommand(1), Actor.Terminal);
-        var secondPublication = engine.Commit();
-
-        Assert.True(marked.IsSuccess);
-        Assert.True(marked.Value);
-        Assert.Empty(publication.Events);
-        Assert.True(Assert.Single(publication.View.Narrative.Entries).Seen);
-        Assert.True(again.IsSuccess);
-        Assert.Empty(secondPublication.Events);
-        Assert.True(Assert.Single(secondPublication.View.Narrative.Entries).Seen);
-    }
-
-    [Fact]
-    public void ExecuteCommand_MarkNarrativeSeen_MissingEntry_IsRejectedWithoutMutation()
-    {
-        var engine = TestGame.CreateEngine();
-
-        var result = engine.ExecuteCommand(new MarkNarrativeSeenCommand(42), Actor.Terminal);
-        var publication = engine.Commit();
-
-        Assert.False(result.IsSuccess);
-        Assert.Equal("narrative-entry-not-found", result.RejectionCode);
-        Assert.Empty(publication.Events);
-        Assert.Empty(publication.View.Narrative.Entries);
-    }
-
-    [Fact]
-    public void ChronicleState_ScopeCompletionsAndEntries_AreIndependent()
-    {
-        var state = new ChronicleState();
-        state.Complete(Lifetime.Run, "rules.shared");
-        var runEntry = state.AddEntry(Lifetime.Run, "entries.run", "Run entry.");
-        var permanentEntry = state.AddEntry(Lifetime.Permanent, "entries.permanent", "Permanent entry.");
-
-        Assert.True(state.IsCompleted(Lifetime.Run, "rules.shared"));
-        Assert.False(state.IsCompleted(Lifetime.Permanent, "rules.shared"));
-        Assert.Equal(1, runEntry.Id);
-        Assert.Equal(2, permanentEntry.Id);
-        Assert.Collection(
-            state.Entries,
-            entry => Assert.Same(runEntry, entry),
-            entry => Assert.Same(permanentEntry, entry));
-        Assert.Equal(Lifetime.Run, runEntry.Lifetime);
-        Assert.Equal(Lifetime.Permanent, permanentEntry.Lifetime);
-    }
-
-    [Fact]
-    public void EventRuleService_OnMatchingEvent_SubmitsOneSystemCommandPerMatchingRule()
-    {
-        var game = new RecordingGame();
-        var matchingOne = new EventRule(
-            "rules.one",
-            Lifetime.Permanent,
-            static gameEvent => gameEvent is SkillLevelGained,
-            null,
-            []);
-        var matchingTwo = new EventRule(
-            "rules.two",
-            Lifetime.Run,
-            static gameEvent => gameEvent is SkillLevelGained,
-            null,
-            []);
-        var nonMatching = new EventRule(
-            "rules.three",
-            Lifetime.Permanent,
-            static gameEvent => gameEvent is HackCompleted,
-            null,
-            []);
-        using var service = new EventRuleService(game, [matchingOne, matchingTwo, nonMatching]);
-        var triggering = new SkillLevelGained("hacking", 1, 2);
-
-        game.Publish(triggering);
-
-        Assert.Equal(2, game.Sent.Count);
-        Assert.Collection(
-            game.Sent,
+            item => Assert.IsType<StatusInspected>(item),
             item =>
             {
-                var command = Assert.IsType<ApplyRuleCommand>(item.Command);
-                Assert.Equal("rules.one", command.RuleId);
-                Assert.Same(triggering, command.TriggeringEvent);
-                Assert.Equal(Actor.System, item.Actor);
+                var applied = Assert.IsType<RuleApplied>(item);
+                Assert.Equal(NarrativeMilestoneIds.StatusUsed, applied.RuleId);
+                Assert.Equal(Lifetime.Run, applied.Lifetime);
+            },
+            item => Assert.Equal(UnlockIds.HostControls, Assert.IsType<UnlockGranted>(item).UnlockId),
+            item => Assert.Equal(UnlockIds.NetworkScan, Assert.IsType<UnlockGranted>(item).UnlockId),
+            item => Assert.Equal(UnlockIds.PlayerProfile, Assert.IsType<UnlockGranted>(item).UnlockId),
+            item =>
+            {
+                var applied = Assert.IsType<RuleApplied>(item);
+                Assert.Equal(EventRules.HostControlsEntryId, applied.RuleId);
             },
             item =>
             {
-                var command = Assert.IsType<ApplyRuleCommand>(item.Command);
-                Assert.Equal("rules.two", command.RuleId);
-                Assert.Same(triggering, command.TriggeringEvent);
-                Assert.Equal(Actor.System, item.Actor);
+                var added = Assert.IsType<NarrativeEntryAdded>(item);
+                Assert.Equal(EventRules.HostControlsEntryId, added.DefinitionId);
+                Assert.Equal(Lifetime.Run, added.Lifetime);
+                Assert.StartsWith("Status inspection complete.", added.Text, StringComparison.Ordinal);
             });
+        Assert.Contains(UnlockIds.HostControls, publication.View.Unlocks.Unlocked);
+        Assert.Contains(UnlockIds.NetworkScan, publication.View.Unlocks.Unlocked);
+        Assert.Contains(UnlockIds.PlayerProfile, publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
-    public void EventRuleService_DefaultRulesSubmitForSuccessfulHackOnly()
+    public void Tutorial_FirstScript_AppliesMilestoneLogsEntryAndQueuesSceneInOrder()
     {
-        var game = new RecordingGame();
-        using var service = new EventRuleService(game);
-        var failedHack = new HackCompleted(1, "n00dles", false, 0m, 3d, 1d);
-
-        game.Publish(failedHack);
-        Assert.Empty(game.Sent);
-
-        var successfulHack = SuccessfulHack("n00dles");
-        game.Publish(successfulHack);
-
-        Assert.Collection(
-            game.Sent,
-            sent =>
-            {
-                var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-                Assert.Equal(EventRules.FirstSuccessfulHackId, command.RuleId);
-                Assert.Same(successfulHack, command.TriggeringEvent);
-                Assert.Equal(Actor.System, sent.Actor);
-            },
-            sent =>
-            {
-                var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-                Assert.Equal(EventRules.EvaluateFactionInvitationsId, command.RuleId);
-                Assert.Same(successfulHack, command.TriggeringEvent);
-                Assert.Equal(Actor.System, sent.Actor);
-            });
-    }
-
-    [Fact]
-    public void EventRuleService_DefaultRulesSubmitFirstScanForServersDiscovered()
-    {
-        var game = new RecordingGame();
-        using var service = new EventRuleService(game);
-        var triggering = new ServersDiscovered(["n00dles"]);
-
-        game.Publish(triggering);
-
-        var sent = Assert.Single(game.Sent);
-        var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-        Assert.Equal(EventRules.FirstScanId, command.RuleId);
-        Assert.Same(triggering, command.TriggeringEvent);
-        Assert.Equal(Actor.System, sent.Actor);
-    }
-
-    [Fact]
-    public void EventRuleService_DefaultRulesSubmitReadHardwareAdvertForMatchingFileRead()
-    {
-        var game = new RecordingGame();
-        using var service = new EventRuleService(game);
-        var otherFile = new FileRead(GameContent.HardwareAdvertHostname, "advert/other.msg");
-        var triggering = new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath);
-
-        game.Publish(otherFile);
-        Assert.Empty(game.Sent);
-
-        game.Publish(triggering);
-
-        var sent = Assert.Single(game.Sent);
-        var command = Assert.IsType<ApplyRuleCommand>(sent.Command);
-        Assert.Equal(EventRules.ReadHardwareAdvertId, command.RuleId);
-        Assert.Same(triggering, command.TriggeringEvent);
-        Assert.Equal(Actor.System, sent.Actor);
-    }
-
-    [Fact]
-    public void EventRuleService_AfterDispose_StopsSubmittingCommands()
-    {
-        var game = new RecordingGame();
-        var service = new EventRuleService(game);
-        service.Dispose();
-
-        game.Publish(SuccessfulHack("n00dles"));
-
-        Assert.Empty(game.Sent);
-    }
-
-    [Fact]
-    public void EventRuleService_WhenSendThrows_ContinuesHandlingLaterEvents()
-    {
-        var game = new RecordingGame { ThrowOnSend = true };
-        using var service = new EventRuleService(game);
-
-        game.Publish(SuccessfulHack("n00dles"));
-        Assert.Empty(game.Sent);
-
-        game.ThrowOnSend = false;
-        game.Publish(SuccessfulHack("n00dles"));
-        Assert.Equal(2, game.Sent.Count);
-        Assert.Contains(game.Sent, sent =>
-            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == EventRules.FirstSuccessfulHackId);
-        Assert.Contains(game.Sent, sent =>
-            Assert.IsType<ApplyRuleCommand>(sent.Command).RuleId == EventRules.EvaluateFactionInvitationsId);
-    }
-
-    [Fact]
-    public async Task GameRuntime_FirstSuccessfulHackWithRuleService_AddsNarrativeEntryOffLoop()
-    {
-        var fakeTime = new FakeTimeProvider();
-        using var runtime = CreateNarrativeRuntime(fakeTime);
-        using var rules = new EventRuleService(runtime);
-        var receivedEvents = new List<GameEvent>();
-        var gate = new object();
-        var added = new TaskCompletionSource<(NarrativeEntryAdded Event, int ThreadId)>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = runtime.Events.Subscribe(gameEvent =>
-        {
-            if (gameEvent is not (HackCompleted or RuleApplied or NarrativeEntryAdded))
-                return;
-
-            lock (gate)
-                receivedEvents.Add(gameEvent);
-            if (gameEvent is NarrativeEntryAdded { DefinitionId: GameContent.FirstHackEntryId } entry)
-                added.TrySetResult((entry, Environment.CurrentManagedThreadId));
-        });
-
-        await runtime.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
-        await runtime.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
-        var started = await runtime.SendAsync(new HackCommand(), Actor.Terminal, TestCancellation);
-        Assert.True(started.IsSuccess);
-
-        fakeTime.Advance(started.Value!.Duration + TimeSpan.FromMilliseconds(50));
-        var (entryEvent, threadId) = await added.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
-        await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
-
-        Assert.NotEqual(runtime.LoopThreadId, threadId);
-        Assert.Equal(GameContent.FirstHackEntryId, entryEvent.DefinitionId);
-        Assert.Equal("First successful breach on n00dles. Something is listening back.", entryEvent.Text);
-        Assert.Equal(Lifetime.Permanent, entryEvent.Lifetime);
-
-        Assert.Contains(
-            runtime.Current.Narrative.Entries,
-            narrative => narrative.DefinitionId == GameContent.FirstScanEntryId);
-        var entry = Assert.Single(
-            runtime.Current.Narrative.Entries,
-            narrative => narrative.DefinitionId == GameContent.FirstHackEntryId);
-        Assert.Equal(entryEvent.EntryId, entry.EntryId);
-        Assert.Equal(entryEvent.DefinitionId, entry.DefinitionId);
-        Assert.Equal(entryEvent.Text, entry.Text);
-        Assert.Equal(entryEvent.Lifetime, entry.Lifetime);
-        Assert.False(entry.Seen);
-
-        lock (gate)
-        {
-            var hackIndex = receivedEvents.FindIndex(gameEvent => gameEvent is HackCompleted);
-            var ruleIndex = receivedEvents.FindIndex(gameEvent =>
-                gameEvent is RuleApplied applied && applied.RuleId == EventRules.FirstSuccessfulHackId);
-            var entryIndex = receivedEvents.FindIndex(gameEvent =>
-                gameEvent is NarrativeEntryAdded { DefinitionId: GameContent.FirstHackEntryId });
-            Assert.True(hackIndex >= 0);
-            Assert.True(ruleIndex > hackIndex);
-            Assert.True(entryIndex > ruleIndex);
-        }
-    }
-
-    [Fact]
-    public async Task GameRuntime_FailedHackWithRuleService_AddsNoNarrativeEntry()
-    {
-        var fakeTime = new FakeTimeProvider();
-        var setup = TestSetup.Starter with
-        {
-            RandomSeed = 0,
-            Balance = TestBalance.Default with { HackingChanceMultiplier = 0 }
-        };
-        using var runtime = CreateNarrativeRuntime(fakeTime, setup);
-        using var rules = new EventRuleService(runtime);
-        var completed = new TaskCompletionSource<HackCompleted>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = runtime.Events.Subscribe(gameEvent =>
-        {
-            if (gameEvent is HackCompleted hack)
-                completed.TrySetResult(hack);
-        });
-
-        await runtime.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
-        await runtime.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
-        var started = await runtime.SendAsync(new HackCommand(), Actor.Terminal, TestCancellation);
-        Assert.True(started.IsSuccess);
-
-        fakeTime.Advance(started.Value!.Duration + TimeSpan.FromMilliseconds(50));
-        var hack = await completed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
-        await runtime.SendAsync(new EarnMoneyCommand(1m), Actor.Terminal, TestCancellation);
-        await runtime.QueryAsync(new GetMoneyQuery(), TestCancellation);
-
-        Assert.False(hack.Succeeded);
-        Assert.DoesNotContain(runtime.Current.Narrative.Entries, entry => entry.DefinitionId == GameContent.FirstHackEntryId);
-    }
-
-    private static HackCompleted SuccessfulHack(string hostname) =>
-        new(1, hostname, true, 10m, 3.002, 12.5);
-
-    private static void ExecuteApplyRule(GameEngine engine, GameEvent triggeringEvent)
-    {
-        var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.FirstSuccessfulHackId, triggeringEvent),
-            Actor.System);
-        Assert.True(result.IsSuccess);
-        Assert.True(result.Value);
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Mode = ProgressionMode.Tutorial });
         engine.Commit();
+
+        var result = engine.ExecuteCommand(
+            new RecordScriptStartedCommand("home", "scripts/hello.cs", 1, 0d),
+            Actor.Terminal);
+        var publication = engine.Commit();
+
+        Assert.True(result.IsSuccess, result.Message);
+        var sceneQueuedIndex = Array.FindIndex(publication.Events.ToArray(), gameEvent => gameEvent is DialogueSceneQueued);
+        var appliedIndexes = publication.Events
+            .Select((gameEvent, index) => (gameEvent, index))
+            .Where(item => item.gameEvent is RuleApplied)
+            .ToDictionary(item => ((RuleApplied)item.gameEvent).RuleId, item => item.index);
+        var narrativeIndex = publication.Events.ToList().FindIndex(
+            gameEvent => gameEvent is NarrativeEntryAdded { DefinitionId: EventRules.ScriptStartedEntryId });
+        var unlockIndexes = publication.Events
+            .Select((gameEvent, index) => (gameEvent, index))
+            .Where(item => item.gameEvent is UnlockGranted)
+            .Select(item => (Unlock: ((UnlockGranted)item.gameEvent).UnlockId, item.index))
+            .ToArray();
+
+        Assert.Equal(1, appliedIndexes[NarrativeMilestoneIds.ExpansionFirstScript]);
+        string[] expectedUnlocks =
+        [
+            UnlockIds.ScriptsInspect,
+            UnlockIds.ScriptsControl,
+            UnlockIds.BotnetInspect,
+            UnlockIds.BotnetPurchase,
+            UnlockIds.BotnetUpgrade,
+            UnlockIds.ActivitiesLearn,
+            UnlockIds.ActivitiesWork,
+            UnlockIds.ActivitiesCrime,
+            UnlockIds.ActivitiesManage,
+            UnlockIds.SystemDialog
+        ];
+        Assert.Equal(expectedUnlocks, unlockIndexes.Select(item => item.Unlock));
+        Assert.True(unlockIndexes.Max(item => item.index) < narrativeIndex);
+        Assert.True(appliedIndexes[EventRules.ScriptStartedEntryId] < narrativeIndex);
+        Assert.True(narrativeIndex < sceneQueuedIndex);
+
+        var added = Assert.IsType<NarrativeEntryAdded>(publication.Events[narrativeIndex]);
+        Assert.Equal(
+            "Script launched: scripts/hello.cs\n\nHost: home\nThreads: 1\nRAM: 0 GB",
+            added.Text);
+        var queued = Assert.IsType<DialogueSceneQueued>(publication.Events[sceneQueuedIndex]);
+        Assert.Equal("scene.baseline", queued.EntryId);
+        Assert.Equal("I have a query regarding the new process.\n\nUse: system", queued.PendingNotice);
+        var scene = Assert.Single(publication.View.Narrative.QueuedDialogueScenes);
+        Assert.Equal("scene.baseline", scene.EntryId);
     }
 
-    private static GameRuntime CreateNarrativeRuntime(FakeTimeProvider fakeTime, GameSetup? setup = null) => new(
-        TestGame.WithRemoteConnect(setup ?? (TestSetup.Starter with { RandomSeed = 0 })),
-        new GameLoopOptions
-        {
-            FixedStep = TimeSpan.FromMilliseconds(50),
-            MaxStepsPerIteration = 256,
-            MaxBatchSize = 32
-        },
-        fakeTime,
-        TaskPoolScheduler.Default);
-
-    private sealed class RecordingGame : IGame
+    [Fact]
+    public void Tutorial_RepeatedScriptStart_IsIdempotentForMilestonesEntriesAndScenes()
     {
-        private readonly Subject<GameEvent> eventSubject = new();
+        var setup = TestSetup.Starter with { Mode = ProgressionMode.Tutorial };
+        var engine = TestGame.CreateEngine(setup);
+        Assert.True(engine.ExecuteCommand(
+            new RecordScriptStartedCommand("home", "scripts/hello.cs"),
+            Actor.Terminal).IsSuccess);
+        engine.Commit();
 
-        public List<(object Command, Actor Actor)> Sent { get; } = [];
+        var repeated = engine.ExecuteCommand(
+            new RecordScriptStartedCommand("home", "scripts/other.cs"),
+            Actor.Terminal);
+        var publication = engine.Commit();
 
-        public bool ThrowOnSend { get; set; }
+        Assert.True(repeated.IsSuccess);
+        Assert.IsType<ScriptStarted>(Assert.Single(publication.Events));
+        Assert.Equal(2, publication.View.Narrative.Entries.Length);
+        Assert.Single(publication.View.Narrative.QueuedDialogueScenes);
+    }
 
-        public GameView Current => throw new InvalidOperationException("Current must not be accessed.");
+    [Fact]
+    public void Freeplay_SkipsTutorialMilestonesAndNarrativeEvents()
+    {
+        var engine = TestGame.CreateEngine();
+        engine.Commit();
 
-        public IObservable<GameView> Views => throw new InvalidOperationException("Views must not be accessed.");
+        var result = engine.ExecuteCommand(
+            new RecordScriptStartedCommand("home", "scripts/hello.cs"),
+            Actor.Terminal);
+        var publication = engine.Commit();
 
-        public IObservable<GameEvent> Events => eventSubject.AsObservable();
+        Assert.True(result.IsSuccess);
+        Assert.IsType<ScriptStarted>(Assert.Single(publication.Events));
+        Assert.Empty(publication.View.Narrative.Entries);
+        Assert.True(publication.View.Narrative.QueuedDialogueScenes.IsDefaultOrEmpty);
+    }
 
-        public GameClock Clock => throw new InvalidOperationException("Clock must not be accessed.");
-
-        public Task<CommandResult<TResult>> SendAsync<TResult>(
-            ICommand<TResult> command,
-            Actor actor,
-            CancellationToken cancellationToken = default)
+    [Fact]
+    public void Tutorial_DiscoveryRead_RecordsOnceLogsMessageAndKeepsFileReadable()
+    {
+        var setup = TestSetup.Starter with
         {
-            if (ThrowOnSend)
-                throw new InvalidOperationException("Simulated send failure.");
-            Sent.Add((command, actor));
-            return Task.FromResult(CommandResult<TResult>.Success(default!));
-        }
+            Mode = ProgressionMode.Tutorial,
+            InitialUnlocks = [UnlockIds.NetworkScan, UnlockIds.NetworkConnect, UnlockIds.FilesRead],
+            Files =
+            [
+                .. TestSetup.Starter.Files,
+                new InitialFile(TestSetup.N00dlesId, "etc/system/profile.cfg", "profile body")
+            ]
+        };
+        var engine = TestGame.CreateEngine(setup);
+        Assert.True(engine.ExecuteCommand(new ScanCommand(), Actor.Terminal).IsSuccess);
+        Assert.True(engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal).IsSuccess);
+        engine.Commit();
 
-        public Task<TResult> QueryAsync<TResult>(
-            IQuery<TResult> query,
-            CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("Queries must not be accessed.");
+        var read = engine.ExecuteCommand(new ReadFileCommand("etc/system/profile.cfg"), Actor.Terminal);
+        var first = engine.Commit();
 
-        public void Publish(GameEvent gameEvent) => eventSubject.OnNext(gameEvent);
+        Assert.True(read.IsSuccess, read.Message);
+        Assert.Equal("profile body", read.Value!.Content);
+        Assert.Contains(first.Events, gameEvent => gameEvent is DiscoveryRecorded { DiscoveryId: "archive.worker-pool" });
+        var added = Assert.Single(
+            first.Events.OfType<NarrativeEntryAdded>(),
+            gameEvent => gameEvent.DefinitionId == "archive.worker-pool");
+        Assert.Equal(Lifetime.Permanent, added.Lifetime);
+        Assert.Equal(["archive.worker-pool"], first.View.Narrative.Discoveries);
+        Assert.Contains(first.View.Narrative.Entries, entry => entry.DefinitionId == "archive.worker-pool");
+        Assert.Contains(
+            engine.ExecuteQuery(new GetDialogueEntriesQuery()).Entries,
+            entry => entry.Id == "topic.orpheus");
+
+        var secondRead = engine.ExecuteCommand(new ReadFileCommand("etc/system/profile.cfg"), Actor.Terminal);
+        var second = engine.Commit();
+        Assert.True(secondRead.IsSuccess);
+        Assert.DoesNotContain(second.Events, gameEvent => gameEvent is DiscoveryRecorded);
+        Assert.Single(
+            second.View.Narrative.Entries,
+            entry => entry.DefinitionId == "archive.worker-pool");
+
+        var failed = engine.ExecuteCommand(new ReadFileCommand("etc/system/missing.cfg"), Actor.Terminal);
+        var failedPublication = engine.Commit();
+        Assert.False(failed.IsSuccess);
+        Assert.Empty(failedPublication.Events);
+        var query = engine.ExecuteQuery(new GetFileContentQuery("n00dles", "etc/system/profile.cfg"));
+        Assert.NotNull(query);
+        Assert.Equal("profile body", query!.Content);
+    }
+
+    [Fact]
+    public void Freeplay_DiscoveryRead_RecordsWithoutTutorialMessage()
+    {
+        var setup = TestSetup.Starter with
+        {
+            Files =
+            [
+                .. TestSetup.Starter.Files,
+                new InitialFile(TestSetup.N00dlesId, "etc/system/profile.cfg", "profile body")
+            ]
+        };
+        var engine = TestGame.CreateEngine(setup);
+        Assert.True(engine.ExecuteCommand(new ScanCommand(), Actor.Terminal).IsSuccess);
+        Assert.True(engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal).IsSuccess);
+        engine.Commit();
+
+        var read = engine.ExecuteCommand(new ReadFileCommand("etc/system/profile.cfg"), Actor.Terminal);
+        var publication = engine.Commit();
+
+        Assert.True(read.IsSuccess);
+        Assert.Contains(publication.Events, gameEvent => gameEvent is DiscoveryRecorded { DiscoveryId: "archive.worker-pool" });
+        Assert.DoesNotContain(
+            publication.Events,
+            gameEvent => gameEvent is NarrativeEntryAdded { DefinitionId: "archive.worker-pool" });
+        Assert.Empty(publication.View.Narrative.Entries);
+        Assert.Equal(["archive.worker-pool"], publication.View.Narrative.Discoveries);
+        Assert.Contains(
+            engine.ExecuteQuery(new GetDialogueEntriesQuery()).Entries,
+            entry => entry.Id == "topic.orpheus");
+    }
+
+    private static string Render(string entryId, GameEvent gameEvent)
+    {
+        var entry = TestContent.Starter.FindNarrativeEntry(entryId);
+        Assert.NotNull(entry);
+        return TemplateRenderer.Render(entry!.TextTemplate, gameEvent);
     }
 }

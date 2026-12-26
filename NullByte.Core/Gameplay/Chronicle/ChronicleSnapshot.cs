@@ -9,9 +9,9 @@ public sealed record SnapshotNarrativeEntry(
     Lifetime Lifetime,
     bool Seen);
 
-public sealed record SnapshotDialogueScene(string EntryId, string NodeId);
+public sealed record SnapshotDialogueScene(string EntryId, string NodeId, bool? Announced);
 
-public sealed record SnapshotDialogueChoice(string EntryId, string NodeId, string ReplyId);
+public sealed record SnapshotDialoguePath(string EntryId, ImmutableArray<string> ReplyIds);
 
 public sealed record SnapshotChronicle(
     ImmutableArray<string> PermanentCompletedRules,
@@ -23,4 +23,4 @@ public sealed record SnapshotChronicle(
     ImmutableArray<string> Discoveries,
     ImmutableArray<SnapshotDialogueScene> QueuedDialogueScenes,
     ImmutableArray<string> CompletedDialogueEntries,
-    ImmutableArray<SnapshotDialogueChoice> DialogueChoices);
+    ImmutableArray<SnapshotDialoguePath> DialoguePaths);

@@ -53,13 +53,14 @@ public sealed class HardwareTests
                 300m,
                 HardwareOwnershipScope.Permanent,
                 [PermanentHardwareId],
-                [new GrantGameplayUnlockEffect(UnlockIds.RemoteConnect)])
+                [new GrantGameplayUnlockEffect(UnlockIds.NetworkScan)])
         ]
     };
 
     private static GameSetup Setup() => TestSetup.Starter with
     {
         RandomSeed = 42,
+        Mode = ProgressionMode.Tutorial,
         Content = HardwareContent,
         InitialUnlocks = [UnlockIds.HardwareCommand],
         Balance = TestBalance.Default with
@@ -96,7 +97,7 @@ public sealed class HardwareTests
     [Fact]
     public void PurchaseHardware_BeforeUnlock_IsRejectedWithoutMutationOrEvents()
     {
-        var setup = TestSetup.Starter with { RandomSeed = 42, Content = HardwareContent };
+        var setup = TestSetup.Starter with { RandomSeed = 42, Mode = ProgressionMode.Tutorial, Content = HardwareContent };
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(500m), Actor.Terminal);
         engine.Commit();
@@ -155,9 +156,8 @@ public sealed class HardwareTests
         Assert.Equal(
             [PresentationUnlockIds.EnhancedInterface],
             publication.View.Hardware.PresentationUnlockIds);
-        Assert.Equal([UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
-        var purchased = Assert.Single(publication.Events);
-        var hardwarePurchased = Assert.IsType<HardwarePurchased>(purchased);
+        Assert.Equal([UnlockIds.PlayerInspect, UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
+        var hardwarePurchased = Assert.Single(publication.Events.OfType<HardwarePurchased>());
         Assert.Equal(GameContent.KestrelIxHardwareId, hardwarePurchased.HardwareId);
         Assert.Equal(250_000m, hardwarePurchased.Price);
         Assert.Equal(HardwareOwnershipScope.Permanent, hardwarePurchased.OwnershipScope);
@@ -280,6 +280,7 @@ public sealed class HardwareTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
+            Mode = ProgressionMode.Tutorial,
             Content = content,
             InitialUnlocks = [UnlockIds.HardwareCommand]
         };
@@ -290,27 +291,25 @@ public sealed class HardwareTests
         ExecuteSuccess(engine, new PurchaseHardwareCommand("multi"), Actor.Terminal);
         var publication = engine.Commit();
 
+        Assert.IsType<HardwarePurchased>(publication.Events[0]);
         Assert.Collection(
-            publication.Events,
-            gameEvent => Assert.IsType<HardwarePurchased>(gameEvent),
+            publication.Events.OfType<UnlockGranted>().ToArray(),
             gameEvent =>
             {
-                var granted = Assert.IsType<UnlockGranted>(gameEvent);
-                Assert.Equal("unlocks.first", granted.UnlockId);
-                Assert.Equal(Lifetime.Run, granted.Lifetime);
+                Assert.Equal("unlocks.first", gameEvent.UnlockId);
+                Assert.Equal(Lifetime.Run, gameEvent.Lifetime);
             },
             gameEvent =>
             {
-                var granted = Assert.IsType<UnlockGranted>(gameEvent);
-                Assert.Equal("unlocks.second", granted.UnlockId);
-                Assert.Equal(Lifetime.Run, granted.Lifetime);
+                Assert.Equal("unlocks.second", gameEvent.UnlockId);
+                Assert.Equal(Lifetime.Run, gameEvent.Lifetime);
             });
         Assert.Equal(
             ["presentation.multi"],
             publication.View.Hardware!.PresentationUnlockIds);
         Assert.Equal(["multi"], publication.View.Hardware.OwnedHardwareIds);
         Assert.Equal(
-            ["unlocks.first", UnlockIds.HardwareCommand, "unlocks.second"],
+            [UnlockIds.PlayerInspect, "unlocks.first", UnlockIds.HardwareCommand, "unlocks.second"],
             publication.View.Unlocks.Unlocked);
     }
 
@@ -336,6 +335,7 @@ public sealed class HardwareTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
+            Mode = ProgressionMode.Tutorial,
             Content = content,
             InitialUnlocks = [UnlockIds.HardwareCommand, unlockId]
         };
@@ -346,13 +346,12 @@ public sealed class HardwareTests
         ExecuteSuccess(engine, new PurchaseHardwareCommand(grantHardwareId), Actor.Terminal);
         var publication = engine.Commit();
 
-        Assert.Collection(
-            publication.Events,
-            gameEvent => Assert.IsType<HardwarePurchased>(gameEvent));
+        Assert.Single(publication.Events.OfType<HardwarePurchased>());
+        Assert.Empty(publication.Events.OfType<UnlockGranted>());
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal([unlockId], snapshot.Chronicle.PermanentUnlocks);
-        Assert.Equal([unlockId, UnlockIds.HardwareCommand], snapshot.Chronicle.RunUnlocks);
-        Assert.Equal([unlockId, UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
+        Assert.Equal([UnlockIds.PlayerInspect, unlockId, UnlockIds.HardwareCommand], snapshot.Chronicle.RunUnlocks);
+        Assert.Equal([UnlockIds.PlayerInspect, unlockId, UnlockIds.HardwareCommand], publication.View.Unlocks.Unlocked);
     }
 
     [Fact]
@@ -362,22 +361,22 @@ public sealed class HardwareTests
         ExecuteSuccess(engine, new EarnMoneyCommand(5_000m), Actor.Terminal);
         ExecuteSuccess(engine, new PurchaseHardwareCommand(PermanentHardwareId), Actor.Terminal);
         ExecuteSuccess(engine, new PurchaseHardwareCommand(RunHardwareId), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.System);
         ExecuteSuccess(
             engine,
             new StartFactionWorkCommand(
                 GameContent.TestLabFactionId,
                 FactionWorkKind.Hacking,
                 ActivityMode.Background),
-            Actor.Terminal);
+            Actor.System);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
         engine.Commit();
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        ExecuteSuccess(engine, new StopActivityCommand(), Actor.System);
+        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.System);
         engine.Commit();
 
-        ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
+        ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.System);
         var publication = engine.Commit();
 
         Assert.Equal([PermanentHardwareId], publication.View.Hardware!.OwnedHardwareIds);
@@ -385,7 +384,7 @@ public sealed class HardwareTests
             ["presentation.permanent-upgrade"],
             publication.View.Hardware.PresentationUnlockIds);
         Assert.Equal(
-            [UnlockIds.HardwareCommand, "unlocks.permanent-upgrade"],
+            [UnlockIds.PlayerInspect, UnlockIds.HardwareCommand, "unlocks.permanent-upgrade"],
             publication.View.Unlocks.Unlocked);
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
@@ -405,7 +404,7 @@ public sealed class HardwareTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(13, snapshot.Version);
+        Assert.Equal(14, snapshot.Version);
         Assert.Equal([PermanentHardwareId], snapshot.Hardware.PermanentOwned);
         Assert.Equal([RunHardwareId], snapshot.Hardware.RunOwned);
 
@@ -419,7 +418,7 @@ public sealed class HardwareTests
             ["presentation.permanent-upgrade", "presentation.run-upgrade"],
             publication.View.Hardware.PresentationUnlockIds);
         Assert.Equal(
-            [UnlockIds.HardwareCommand, "unlocks.permanent-upgrade", "unlocks.run-upgrade"],
+            [UnlockIds.PlayerInspect, UnlockIds.HardwareCommand, "unlocks.permanent-upgrade", "unlocks.run-upgrade"],
             publication.View.Unlocks.Unlocked);
         var restoredSnapshot = restored.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(snapshot.Hardware.PermanentOwned.ToArray(), restoredSnapshot.Hardware.PermanentOwned.ToArray());
@@ -588,6 +587,7 @@ public sealed class HardwareTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
+            Mode = ProgressionMode.Tutorial,
             Content = content,
             InitialUnlocks = [UnlockIds.HardwareCommand]
         };

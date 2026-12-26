@@ -16,7 +16,7 @@ Compact operating rules for AI coding agents. Load only the docs relevant to the
 - Validate expected rejection cases before mutating; ordinary rejection returns `CommandResult.Rejected`. There is no rollback after partial mutation.
 - Reads return immutable snapshots (`Current`/`Views`) or immutable query results (`QueryAsync`).
 - Views and events are delivered off the loop through Rx without custom broadcast/observer machinery.
-- Narrative/progression rules match only event payloads off-thread; state-dependent checks run in loop command handlers.
+- Event rules and narrative/dialogue conditions run on the game-owner loop immediately after each command or simulation step; rule triggers match only event payloads, while state-dependent checks run in loop command/query handlers or read-only condition evaluation.
 - `Core` references only `System.Reactive` (and optional logging abstractions): no WPF, I/O or Roslyn. `ScriptApi` references nothing. `Scripting` references `Core` and `ScriptApi`. `Presentation` references `Core` and `Scripting`.
 - Do not add compatibility shims for old saves, content or APIs unless requested.
 

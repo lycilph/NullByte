@@ -10,6 +10,8 @@ internal interface IGameReadContext
 
     GameClock Clock { get; }
 
+    ProgressionMode Mode { get; }
+
     GameContent Content => Setup.Content;
 
     BalanceConfig Balance => Setup.Balance;

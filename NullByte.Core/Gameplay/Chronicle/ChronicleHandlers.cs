@@ -1,6 +1,6 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Runtime;
-using NullByte.Core.Views;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Chronicle;
@@ -25,62 +25,6 @@ internal static class ChronicleHandlers
     }
 
     public static CommandResult<bool> Handle(
-        ChooseDialogueReplyCommand command,
-        Actor actor,
-        IGameCommandContext context)
-    {
-        if (string.IsNullOrWhiteSpace(command.EntryId))
-        {
-            return CommandResult<bool>.Rejected(
-                "dialogue-entry-not-found",
-                "A dialogue entry ID is required.");
-        }
-        if (string.IsNullOrWhiteSpace(command.ReplyId))
-        {
-            return CommandResult<bool>.Rejected(
-                "dialogue-reply-not-found",
-                "A dialogue reply ID is required.");
-        }
-
-        var entry = context.Content.FindDialogueEntry(command.EntryId);
-        if (entry is null)
-        {
-            return CommandResult<bool>.Rejected(
-                "dialogue-entry-not-found",
-                $"Dialogue entry '{command.EntryId}' does not exist.");
-        }
-
-        var scene = context.Chronicle.FindQueuedDialogueScene(entry.Id);
-        if (scene is null)
-        {
-            return CommandResult<bool>.Rejected(
-                "dialogue-not-queued",
-                $"Dialogue entry '{entry.Id}' is not queued.");
-        }
-
-        var node = ChronicleState.FindNode(entry, scene.NodeId);
-        if (node is null)
-        {
-            return CommandResult<bool>.Rejected(
-                "dialogue-node-not-found",
-                $"Dialogue node '{scene.NodeId}' does not exist in '{entry.Id}'.");
-        }
-
-        var reply = ChronicleState.FindReply(node, command.ReplyId);
-        if (reply is null)
-        {
-            return CommandResult<bool>.Rejected(
-                "dialogue-reply-not-found",
-                $"Dialogue reply '{command.ReplyId}' is not available at node '{node.Id}'.");
-        }
-
-        context.Chronicle.RecordDialogueChoice(entry.Id, node.Id, reply.Id);
-        context.Chronicle.AdvanceDialogueScene(scene, reply.NextNodeId);
-        context.Emit(new DialogueReplyChosen(entry.Id, node.Id, reply.Id, reply.NextNodeId));
-        return CommandResult<bool>.Success(true);
-    }
-
-    public static CommandResult<bool> Handle(
         CompleteDialogueEntryCommand command,
         Actor actor,
         IGameCommandContext context)
@@ -100,43 +44,77 @@ internal static class ChronicleHandlers
                 $"Dialogue entry '{command.EntryId}' does not exist.");
         }
 
-        var scene = context.Chronicle.FindQueuedDialogueScene(entry.Id);
-        if (scene is null)
+        if (entry.Kind == DialogueEntryKind.Scene)
         {
-            return CommandResult<bool>.Rejected(
-                "dialogue-not-queued",
-                $"Dialogue entry '{entry.Id}' is not queued.");
+            if (context.Chronicle.IsDialogueEntryCompleted(entry.Id))
+            {
+                return CommandResult<bool>.Rejected(
+                    "dialogue-scene-completed",
+                    $"Dialogue scene '{entry.Id}' has already been completed.");
+            }
+            if (!context.Chronicle.IsDialogueScenePending(entry.Id))
+            {
+                return CommandResult<bool>.Rejected(
+                    "dialogue-scene-not-pending",
+                    $"Dialogue scene '{entry.Id}' is not pending.");
+            }
         }
 
-        var node = ChronicleState.FindNode(entry, scene.NodeId);
-        if (node is null)
+        if (!DialogueRuntime.IsEntryAvailable(
+                entry,
+                context.Chronicle,
+                context.Programs,
+                context.Mode))
         {
             return CommandResult<bool>.Rejected(
-                "dialogue-node-not-found",
-                $"Dialogue node '{scene.NodeId}' does not exist in '{entry.Id}'.");
-        }
-        if (!node.Replies.IsEmpty)
-        {
-            return CommandResult<bool>.Rejected(
-                "dialogue-not-complete",
-                $"Dialogue entry '{entry.Id}' still has replies to choose.");
+                "dialogue-entry-not-available",
+                $"Dialogue entry '{entry.Id}' is not available.");
         }
 
-        if (!context.Chronicle.CompleteDialogueEntry(entry.Id))
+        var selected = command.SelectedReplyIds.IsDefault
+            ? ImmutableArray<string>.Empty
+            : command.SelectedReplyIds;
+        if (!ChronicleState.TryResolve(entry, selected, out var resolution))
         {
             return CommandResult<bool>.Rejected(
-                "dialogue-not-queued",
-                $"Dialogue entry '{entry.Id}' is not queued.");
+                "dialogue-invalid-path",
+                "The selected dialogue path is not valid.");
+        }
+        if (!resolution.IsComplete)
+        {
+            return CommandResult<bool>.Rejected(
+                "dialogue-invalid-path",
+                "The selected dialogue path is not complete.");
         }
 
+        context.Chronicle.CompleteDialogueEntry(entry.Id, resolution.SelectedReplyIds);
         context.Emit(new DialogueEntryCompleted(entry.Id));
         return CommandResult<bool>.Success(true);
     }
+
+    public static DialogueEntriesQueryResult Handle(GetDialogueEntriesQuery query, IGameQueryContext context) =>
+        new(DialogueRuntime.GetEntries(
+            context.Content,
+            context.Chronicle,
+            context.Programs,
+            context.Mode));
+
+    public static DialogueConversationQueryResult? Handle(
+        GetDialogueConversationQuery query,
+        IGameQueryContext context) =>
+        DialogueRuntime.GetConversation(
+            context.Content,
+            context.Chronicle,
+            context.Programs,
+            context.Mode,
+            query.EntryId,
+            query.SelectedReplyIds.IsDefault ? [] : query.SelectedReplyIds);
 
     public static JournalGuideQueryResult Handle(GetJournalGuideQuery query, IGameQueryContext context)
     {
         var entries = context.Content.JournalGuideEntries
             .Where(entry =>
+                context.Mode == ProgressionMode.Freeplay ||
                 entry.RequiredUnlockIds.IsDefaultOrEmpty ||
                 entry.RequiredUnlockIds.All(context.Chronicle.IsUnlocked))
             .Select(entry => new JournalGuideEntryQueryResult(entry.Id, entry.Title, entry.Content))

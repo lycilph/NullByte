@@ -50,15 +50,31 @@ internal sealed record DiscoveryDocument
     public required string Id { get; init; }
 
     public required string TextTemplate { get; init; }
+
+    public required string Hostname { get; init; }
+
+    public required string Path { get; init; }
+
+    public string? Classification { get; init; }
 }
 
 internal sealed record DialogueEntryDocument
 {
     public required string Id { get; init; }
 
+    public required NullByte.Core.Content.DialogueEntryKind Kind { get; init; }
+
+    public required string Act { get; init; }
+
+    public required string Category { get; init; }
+
     public required string Title { get; init; }
 
     public required string RootNodeId { get; init; }
+
+    public ConditionDocument? Requirements { get; init; }
+
+    public string? PendingNotice { get; init; }
 
     public required DialogueNodeDocument[] Nodes { get; init; }
 }
@@ -70,6 +86,17 @@ internal sealed record DialogueNodeDocument
     public required string Text { get; init; }
 
     public required DialogueReplyDocument[] Replies { get; init; }
+
+    public required DialogueAdditionDocument[] Additions { get; init; }
+}
+
+internal sealed record DialogueAdditionDocument
+{
+    public required string Id { get; init; }
+
+    public required string Text { get; init; }
+
+    public required ConditionDocument Condition { get; init; }
 }
 
 internal sealed record DialogueReplyDocument
@@ -78,7 +105,28 @@ internal sealed record DialogueReplyDocument
 
     public required string Text { get; init; }
 
-    public required string NextNodeId { get; init; }
+    public string? NextNodeId { get; init; }
+}
+
+internal sealed record ConditionDocument
+{
+    public required string Type { get; init; }
+
+    public ConditionDocument[]? Conditions { get; init; }
+
+    public ConditionDocument? Condition { get; init; }
+
+    public string? MilestoneId { get; init; }
+
+    public string? EntryId { get; init; }
+
+    public string? ReplyId { get; init; }
+
+    public string? DiscoveryId { get; init; }
+
+    public string? CapabilityId { get; init; }
+
+    public string? ProgramId { get; init; }
 }
 
 internal sealed record UnlockDocument
@@ -88,6 +136,8 @@ internal sealed record UnlockDocument
     public required string Name { get; init; }
 
     public required string Description { get; init; }
+
+    public bool InitiallyAvailable { get; init; }
 }
 
 internal sealed record JournalGuideEntryDocument

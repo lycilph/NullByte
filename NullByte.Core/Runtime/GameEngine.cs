@@ -1,5 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Persistence;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
@@ -84,8 +86,27 @@ internal sealed class GameEngine
     internal CommandResult<TResult> ExecuteCommand<TResult>(ICommand<TResult> command, Actor actor)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (actor.Kind != ActorKind.System)
+        {
+            var requiredUnlock = CapabilityGate.RequiredUnlock(command);
+            if (requiredUnlock is not null &&
+                state.Mode != ProgressionMode.Freeplay &&
+                !state.Chronicle.IsUnlocked(requiredUnlock))
+            {
+                return CapabilityGate.UnlockRequired<TResult>(requiredUnlock);
+            }
+        }
+
+        var startIndex = pendingEvents.Count;
         var context = new GameCommandContext(state, setup, Clock, pendingEvents.Add, Prestige);
-        return dispatcher.ExecuteCommand(command, actor, context);
+        var result = dispatcher.ExecuteCommand(command, actor, context);
+        if (result.IsSuccess)
+        {
+            var ruleContext = new GameCommandContext(state, setup, Clock, pendingEvents.Add, Prestige);
+            LoopRuleProcessor.Process(ruleContext, pendingEvents, startIndex);
+        }
+
+        return result;
     }
 
     internal TResult ExecuteQuery<TResult>(IQuery<TResult> query)
@@ -142,8 +163,10 @@ internal sealed class GameEngine
 
     private void AdvanceSimulation(TimeSpan fixedStep)
     {
+        var startIndex = pendingEvents.Count;
         var context = new GameUpdateContext(state, setup, Clock, pendingEvents.Add, fixedStep);
         updatePipeline.Execute(context);
+        LoopRuleProcessor.Process(context, pendingEvents, startIndex);
     }
 
     private PrestigeResetResult Prestige()

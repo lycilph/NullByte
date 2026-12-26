@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Presentation.Persistence;
 using System.IO;
 
@@ -21,11 +22,14 @@ public sealed class SaveCommands
     }
 
     public static IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(
+        IGame game,
         IGameSession? session,
         ISaveGameService? saveService,
         ScriptRunner scripts,
         TerminalCompletionComponents components)
     {
+        ArgumentNullException.ThrowIfNull(game);
+        Func<bool> available = () => TerminalCapabilities.IsUnlocked(game, UnlockIds.HostControls);
         const string saveHelp = "  save [slot]          Save the game to a slot (default: default)";
         const string loadHelp = "  load [slot]          Load the game from a slot (default: default)";
 
@@ -36,13 +40,13 @@ public sealed class SaveCommands
                 new(
                     "save",
                     saveHelp,
-                    static () => true,
+                    available,
                     PersistenceNotConfigured,
                     isCompletionAvailable: static () => false),
                 new(
                     "load",
                     loadHelp,
-                    static () => true,
+                    available,
                     PersistenceNotConfigured,
                     isCompletionAvailable: static () => false)
             ];
@@ -54,13 +58,13 @@ public sealed class SaveCommands
             new(
                 "save",
                 saveHelp,
-                static () => true,
+                available,
                 commands.SaveAsync,
                 [new TerminalArgumentCompletion(components.ManualSaveSlots)]),
             new(
                 "load",
                 loadHelp,
-                static () => true,
+                available,
                 commands.LoadAsync,
                 [new TerminalArgumentCompletion(components.SaveSlots)])
         ];

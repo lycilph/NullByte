@@ -10,6 +10,8 @@ internal sealed class GameQueryContext(GameState state, GameSetup setup, TimeSpa
 
     public GameClock Clock => new(elapsed, state.Speed, state.IsPaused);
 
+    public ProgressionMode Mode => state.Mode;
+
     public IPlayerStateView Player => state.Player;
 
     public INetworkStateView Network => state.Network;

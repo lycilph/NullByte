@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Botnet;
+using NullByte.Core.Gameplay.Chronicle;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -21,7 +22,7 @@ public sealed class BotnetCommands
         new(
             "botnet",
             "  botnet [buy | upgrade <node> <level|ram|cores>] Manage passive-income nodes",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.BotnetInspect),
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(new StaticCompletionProvider(["buy", "upgrade"])),

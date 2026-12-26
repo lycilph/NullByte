@@ -1,6 +1,8 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Requirements;
@@ -85,8 +87,11 @@ internal static class RunReset
 
         var nextState = CreateFreshState(
             setup,
-            new SimulationSettings(current.Speed, current.IsPaused));
+            new SimulationSettings(current.Speed, current.IsPaused),
+            current.Mode,
+            bootstrap: false);
         ApplyPermanent(nextState, permanent);
+        BootstrapRun(nextState);
         var invitations = nextState.Factions.InviteEligible(RequirementRules.From(nextState));
 
         var events = ImmutableArray.CreateBuilder<GameEvent>(
@@ -105,12 +110,41 @@ internal static class RunReset
             events.MoveToImmutable());
     }
 
-    private static GameState CreateFreshState(GameSetup setup, SimulationSettings settings) =>
-        new(setup)
+    private static GameState CreateFreshState(
+        GameSetup setup,
+        SimulationSettings settings,
+        ProgressionMode? mode = null,
+        bool bootstrap = true)
+    {
+        var state = new GameState(setup, mode ?? setup.Mode)
         {
             Speed = settings.Speed,
             IsPaused = settings.IsPaused
         };
+        if (bootstrap)
+            BootstrapRun(state);
+        return state;
+    }
+
+    private static void BootstrapRun(GameState state)
+    {
+        if (state.Mode == ProgressionMode.Freeplay)
+        {
+            foreach (var unlock in state.Content.Unlocks)
+                state.Chronicle.Grant(Lifetime.Run, unlock.Id);
+            return;
+        }
+
+        foreach (var unlock in state.Content.Unlocks)
+        {
+            if (unlock.InitiallyAvailable)
+                state.Chronicle.Grant(Lifetime.Run, unlock.Id);
+        }
+
+        var initialization = state.Content.FindNarrativeEntry(GameContent.InitializationEntryId);
+        if (initialization is not null)
+            state.Chronicle.AddEntry(Lifetime.Run, initialization.Id, initialization.TextTemplate);
+    }
 
     private static void ApplyPermanent(GameState state, PermanentState permanent)
     {

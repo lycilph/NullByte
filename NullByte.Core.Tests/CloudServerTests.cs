@@ -269,7 +269,7 @@ public sealed class CloudServerTests
     [Fact]
     public void UpgradeCloudServerCommand_NextTier_ChargesPreservesStateAndEmitsEvent()
     {
-        var engine = CreateFundedEngine(2_000_000m, TestGame.WithRemoteConnect(TestSetup.Starter));
+        var engine = CreateFundedEngine(2_000_000m, TestGame.ResolveSetup(TestSetup.Starter));
         var serverId = Purchase(engine, "my-cloud", 8, 100_000m);
         ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
         ExecuteSuccess(engine, new WriteFileCommand("note.txt", "keep"), Actor.Terminal);
@@ -363,7 +363,7 @@ public sealed class CloudServerTests
     [Fact]
     public void RenameCloudServerCommand_PreservesIdentityFilesDiscoveryConnectionsAndCaseOnlyChanges()
     {
-        var engine = CreateFundedEngine(2_000_000m, TestGame.WithRemoteConnect(TestSetup.Starter));
+        var engine = CreateFundedEngine(2_000_000m, TestGame.ResolveSetup(TestSetup.Starter));
         var serverId = Purchase(engine, "my-cloud", 8, 100_000m);
         ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
         ExecuteSuccess(engine, new WriteFileCommand("inside.txt", "data"), Actor.Terminal);
@@ -493,7 +493,7 @@ public sealed class CloudServerTests
     [Fact]
     public void SaveSnapshot_RoundTripsCloudServersByIdentityAndRestoresAutomaticConnection()
     {
-        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 });
+        var setup = TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 });
         var engine = CreateFundedEngine(3_000_000m, setup);
         var firstId = Purchase(engine, "first-cloud", 8, 100_000m);
         var secondId = Purchase(engine, "second-cloud", 16, 250_000m);
@@ -505,7 +505,7 @@ public sealed class CloudServerTests
         engine.Commit();
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
-        Assert.Equal(13, snapshot.Version);
+        Assert.Equal(14, snapshot.Version);
         Assert.Contains(snapshot.Servers, server => server.ServerId == firstId && server.IsCloudServer && server.RamGb == 16d);
         Assert.Contains(snapshot.Servers, server => server.ServerId == secondId && server.Hostname == "renamed-cloud" && server.RamGb == 16d);
         Assert.Contains(snapshot.Files, file => file.ServerId == firstId && file.Path == "cloud.txt");
@@ -537,7 +537,7 @@ public sealed class CloudServerTests
     [Fact]
     public void GameSnapshot_Validation_RejectsMalformedCloudRecordsAndUnknownReferences()
     {
-        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with { RandomSeed = 42 });
+        var setup = TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 });
         var engine = CreateFundedEngine(3_000_000m, setup);
         var cloudId = Purchase(engine, "cloud", 8, 100_000m);
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
@@ -658,7 +658,7 @@ public sealed class CloudServerTests
     [Fact]
     public void InstallAugmentationsCommand_Prestige_DropsCloudServersFilesConnectionsAndDiscovery()
     {
-        var setup = TestGame.WithRemoteConnect(TestSetup.Starter with
+        var setup = TestGame.ResolveSetup(TestSetup.Starter with
         {
             RandomSeed = 42,
             Balance = TestBalance.Default with

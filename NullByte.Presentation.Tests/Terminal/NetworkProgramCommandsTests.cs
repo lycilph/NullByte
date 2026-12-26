@@ -19,7 +19,7 @@ public sealed class NetworkProgramCommandsTests
         var setup = TestSetup.Starter;
         return setup with
         {
-            InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.ActionNuke],
+            Mode = ProgressionMode.Freeplay,
             Servers = setup.Servers
                 .Select(server => string.Equals(server.Hostname, "kiosk-04", StringComparison.OrdinalIgnoreCase)
                     ? server with { SupportedPorts = [ServerPort.Ssh], RequiredPorts = 1 }

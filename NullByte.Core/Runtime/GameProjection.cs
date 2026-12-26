@@ -95,6 +95,7 @@ internal static class GameProjection
             activity,
             hardware,
             BotnetHandlers.CreateView(state.Botnet, state.Balance, modifiers),
-            CloudServerHandlers.CreateView(state.Network, state.Balance));
+            CloudServerHandlers.CreateView(state.Network, state.Balance),
+            state.Mode);
     }
 }

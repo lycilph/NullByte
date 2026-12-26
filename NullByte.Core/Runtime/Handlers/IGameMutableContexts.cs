@@ -50,6 +50,8 @@ internal interface IGameMutableContext : IGameReadContext
 
     void SetPaused(bool paused);
 
+    bool IsCapabilityAvailable(string unlockId);
+
     int GetSkillLevel(string skillId) =>
         SkillFormulas.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, GetAugmentationModifiers());
 

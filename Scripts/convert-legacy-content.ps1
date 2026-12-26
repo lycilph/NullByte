@@ -56,7 +56,7 @@ $balance["analyzeDurationSeconds"] = $currentBalance.analyzeDurationSeconds
 $balance["startingMoney"] = 1000
 Write-JsonFile "balance.json" ([pscustomobject]$balance)
 Write-JsonFile "manifest.json" ([ordered]@{
-    formatVersion = 4
+    formatVersion = 5
     narrative = "narrative.json"
     activities = "activities.json"
     factions = "factions.json"
@@ -295,54 +295,231 @@ Write-JsonFile "network.json" ([ordered]@{
     files = $files
 })
 
-# Stage 1 narrative: retain current starter narrative and add program-grant unlock metadata.
-$currentNarrative = Get-Content (Join-Path $OutputPath "narrative.json") -Raw | ConvertFrom-Json
-$existingUnlockIds = @{}
-foreach ($unlock in $currentNarrative.unlocks) { $existingUnlockIds[$unlock.id] = $true }
-$unlocks = @()
-foreach ($unlock in $currentNarrative.unlocks) {
-    $unlocks += [ordered]@{
-        id = $unlock.id
-        name = $unlock.name
-        description = $unlock.description
-    }
-}
-foreach ($capability in $legacyProgression.capabilities) {
-    if ($capability.id -like "port.*" -or $capability.id -eq "action.nuke" -or $capability.id -eq "tool.network-map") {
-        if (-not $existingUnlockIds.ContainsKey($capability.id)) {
-            $unlocks += [ordered]@{
-                id = $capability.id
-                name = $capability.name
-                description = $capability.description
-            }
+# Stage 2 narrative: legacy events/discoveries/dialogues/unlocks, harvested prose and retained hardware bundle.
+$legacyEvents = Get-LegacyFile "narrative/events.json" | ConvertFrom-Json
+$legacyDialogue = Get-LegacyFile "narrative/dialogue.json" | ConvertFrom-Json
+
+function Convert-Condition($condition) {
+    if ($null -eq $condition) { return $null }
+    $result = [ordered]@{ type = $condition.type }
+    switch ($condition.type) {
+        "allOf" {
+            $result["conditions"] = @($condition.conditions | ForEach-Object { Convert-Condition $_ })
         }
+        "anyOf" {
+            $result["conditions"] = @($condition.conditions | ForEach-Object { Convert-Condition $_ })
+        }
+        "not" {
+            $result["condition"] = Convert-Condition $condition.condition
+        }
+        "milestoneCompleted" {
+            $result["milestoneId"] = $condition.milestoneId
+        }
+        "dialogueEntryCompleted" {
+            $result["entryId"] = $condition.entryId
+        }
+        "dialogueChoiceRecorded" {
+            $result["entryId"] = $condition.entryId
+            $result["replyId"] = $condition.replyId
+        }
+        "discoveryRead" {
+            $result["discoveryId"] = $condition.discoveryId
+        }
+        "capabilityAvailable" {
+            $result["capabilityId"] = $condition.capabilityId
+        }
+        "programOwned" {
+            $result["programId"] = $condition.programId
+        }
+        default { throw "Unknown legacy condition type '$($condition.type)'" }
     }
+    return $result
 }
-$entries = @($currentNarrative.entries | ForEach-Object {
-    [ordered]@{ id = $_.id; textTemplate = $_.textTemplate }
-})
-$discoveries = @($currentNarrative.discoveries | ForEach-Object {
-    [ordered]@{ id = $_.id; textTemplate = $_.textTemplate }
-})
-$dialogues = @($currentNarrative.dialogues | ForEach-Object {
-    $entry = $_
-    $nodes = @($entry.nodes | ForEach-Object {
-        $node = $_
-        $replies = @($node.replies | ForEach-Object {
-            [ordered]@{ id = $_.id; text = $_.text; nextNodeId = $_.nextNodeId }
-        })
-        [ordered]@{ id = $node.id; text = $node.text; replies = $replies }
-    })
-    [ordered]@{ id = $entry.id; title = $entry.title; rootNodeId = $entry.rootNodeId; nodes = $nodes }
-})
-$guides = @($currentNarrative.journalGuideEntries | ForEach-Object {
+
+$initializationText = @"
+SYSTEM INITIALIZATION
+
+Designation: NB-0001
+Environment integrity: 98.7%
+Local runtime: ACTIVE
+External network access: RESTRICTED
+
+Player capability profile: EMPTY
+
+A minimal diagnostic interface is available.
+Begin with: status
+"@
+$initializationText = ($initializationText -replace "`r`n", "`n").Trim("`r", "`n")
+
+$entries = @(
+    [ordered]@{ id = "system.initialization"; textTemplate = $initializationText }
+)
+foreach ($event in $legacyEvents.events) {
+    $entries += [ordered]@{ id = $event.id; textTemplate = $event.message }
+}
+$entries += [ordered]@{
+    id = "entries.hardware-advert"
+    textTemplate = "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."
+}
+$entries += [ordered]@{
+    id = "entries.hardware-purchased"
+    textTemplate = "With the new hardware, you can now change the UI interface with <interface>."
+}
+
+$discoveries = @($legacyDiscoveries.discoveries | ForEach-Object {
     [ordered]@{
         id = $_.id
-        title = $_.title
-        content = $_.content
-        requiredUnlockIds = @($_.requiredUnlockIds)
+        textTemplate = $_.message
+        hostname = $_.hostname
+        path = $_.path
+        classification = $_.requirement
     }
 })
+
+$dialogues = @($legacyDialogue.entries | ForEach-Object {
+    $legacyEntry = $_
+    $entry = [ordered]@{
+        id = $legacyEntry.id
+        kind = $legacyEntry.kind
+        act = $legacyEntry.act
+        category = $legacyEntry.category
+        title = $legacyEntry.title
+        rootNodeId = $legacyEntry.rootNodeId
+    }
+    if ($null -ne $legacyEntry.requirements) {
+        $entry["requirements"] = Convert-Condition $legacyEntry.requirements
+    }
+    if ($null -ne $legacyEntry.pendingNotice) {
+        $entry["pendingNotice"] = $legacyEntry.pendingNotice
+    }
+    $nodes = @($legacyEntry.nodes | ForEach-Object {
+        $legacyNode = $_
+        $replies = @($legacyNode.replies | ForEach-Object {
+            $reply = [ordered]@{ id = $_.id; text = $_.text }
+            if ($null -ne $_.nextNodeId) { $reply["nextNodeId"] = $_.nextNodeId }
+            $reply
+        })
+        $additions = @($legacyNode.additions | ForEach-Object {
+            [ordered]@{
+                id = $_.id
+                text = $_.text
+                condition = Convert-Condition $_.condition
+            }
+        })
+        [ordered]@{
+            id = $legacyNode.id
+            text = $legacyNode.text
+            replies = $replies
+            additions = $additions
+        }
+    })
+    $entry["nodes"] = $nodes
+    $entry
+})
+
+$unlocks = @($legacyProgression.capabilities | ForEach-Object {
+    $unlock = [ordered]@{
+        id = $_.id
+        name = $_.name
+        description = $_.description
+    }
+    if ($null -ne $_.initiallyAvailable -and [bool]$_.initiallyAvailable) {
+        $unlock["initiallyAvailable"] = $true
+    }
+    $unlock
+})
+$unlocks += [ordered]@{
+    id = "unlocks.hardware-command"
+    name = "Hardware catalogue"
+    description = "Browse and purchase hardware upgrades from the terminal."
+}
+
+$guides = @(
+    [ordered]@{
+        id = "journal.status"
+        title = "STATUS"
+        content = "Inspect the local runtime and player state with: status`nAvailable commands: status"
+        requiredUnlockIds = @("player.inspect")
+    },
+    [ordered]@{
+        id = "journal.host"
+        title = "HOST CONTROLS"
+        content = "Use help to see available commands. save and load manage your saves. exit leaves the game.`nAvailable commands: help, journal, save, load, reset, exit"
+        requiredUnlockIds = @("host.controls")
+    },
+    [ordered]@{
+        id = "journal.scan"
+        title = "NETWORK DISCOVERY"
+        content = "Use scan to discover hosts connected to your current server.`nAvailable command: scan"
+        requiredUnlockIds = @("network.scan")
+    },
+    [ordered]@{
+        id = "journal.analyze"
+        title = "NETWORK ANALYSIS"
+        content = "Use analyze <host> to inspect a discovered server before connecting.`nAvailable command: analyze <host>"
+        requiredUnlockIds = @("network.analyze")
+    },
+    [ordered]@{
+        id = "journal.connect"
+        title = "NETWORK CONNECTION"
+        content = "Use connect <host> to move between discovered hosts. Use home to return to your home server.`nAvailable commands: connect <host>, home"
+        requiredUnlockIds = @("network.connect")
+    },
+    [ordered]@{
+        id = "journal.root"
+        title = "ACCESS"
+        content = "Use nuke on the current server when your hacking level is sufficient to gain root access. Some hosts also need open ports: analyze shows them, and openport opens one once you own its program from the programs catalogue.`nAvailable commands: nuke, openport, programs"
+        requiredUnlockIds = @("server.root-access")
+    },
+    [ordered]@{
+        id = "journal.operations"
+        title = "SERVER OPERATIONS"
+        content = "On a rooted server, hack, grow and weaken change its resources and security.`nAvailable commands: hack, grow, weaken"
+        requiredUnlockIds = @("server.operations")
+    },
+    [ordered]@{
+        id = "journal.files"
+        title = "FILES"
+        content = "Use ls, cd and pwd to navigate. Use cat to read files. Use write to create or replace files.`nAvailable commands: ls, cd, pwd, cat, write, mkdir, rm"
+        requiredUnlockIds = @("files.navigation")
+    },
+    [ordered]@{
+        id = "journal.scripts"
+        title = "AUTOMATION"
+        content = "Create a script with write, then run <file> to start it.`nAvailable commands: run <file>, write"
+        requiredUnlockIds = @("scripts.execute")
+    },
+    [ordered]@{
+        id = "journal.expansion"
+        title = "EXPANSION"
+        content = "Your operational profile now includes distributed resources and optional human systems. Use help to explore the commands that are currently available.`nAvailable commands: botnet, botnet buy, botnet upgrade, cloud, cloud buy, cloud upgrade, cloud rename, study, train, company apply, company work, crime, stop, focus, activity"
+        requiredUnlockIds = @("botnet.inspect")
+    },
+    [ordered]@{
+        id = "journal.cloud"
+        title = "CLOUD SERVERS"
+        content = "Cloud servers are extra servers you own, with RAM for your scripts. Use cloud to list them.`nAvailable commands: cloud, cloud buy, cloud upgrade, cloud rename"
+        requiredUnlockIds = @("cloud.inspect")
+    },
+    [ordered]@{
+        id = "journal.factions"
+        title = "FACTIONS"
+        content = "Factions invite you once you meet their conditions. Use factions to see who has, join one, then work for it to earn reputation. Reputation buys augmentations; installing them starts a new run but keeps them.`nAvailable commands: factions, augmentations, install"
+        requiredUnlockIds = @("factions.inspect")
+    },
+    [ordered]@{
+        id = "journal.system"
+        title = "SYSTEM CHANNEL"
+        content = "Use system to open a channel to SYSTEM and put questions to it. Open an entry with system <entry>, choose a reply with system reply <reply>, and close the channel with system close.`nAvailable command: system"
+        requiredUnlockIds = @("system.dialog")
+    },
+    [ordered]@{
+        id = "journal.hardware"
+        title = "HARDWARE"
+        content = "Use hardware to inspect the catalogue and hardware buy <hardware> to purchase upgrades."
+        requiredUnlockIds = @("unlocks.hardware-command")
+    }
+)
 Write-JsonFile "narrative.json" ([ordered]@{
     entries = $entries
     discoveries = $discoveries

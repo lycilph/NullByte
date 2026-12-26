@@ -415,6 +415,14 @@ public sealed class AutosaveServiceTests
             CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task NewGameAndReplaceAsync(
+            NullByte.Core.Gameplay.ProgressionMode mode,
+            Func<NullByte.Core.Gameplay.ProgressionMode, IGame> createGame,
+            Func<IGame, Task> beforeReplace,
+            Action<IGame> replace,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<string>> ListSlotsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<string>>([]);
     }
