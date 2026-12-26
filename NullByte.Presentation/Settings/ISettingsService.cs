@@ -7,4 +7,14 @@ public interface ISettingsService
     void Save(PresentationSettings settings);
 
     PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update);
+
+    bool AutosaveEnabled { get; }
+
+    bool SaveOnCloseAndLoadOnStart { get; }
+
+    event Action? Changed;
+
+    Task SetAutosaveEnabledAsync(bool enabled);
+
+    Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled);
 }

@@ -109,7 +109,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task Start_RepeatsEveryFiveMinutesAndSavesToReservedAutosaveSlot()
     {
-        var settings = new FakeAutosaveSettings { SaveOnCloseAndLoadOnStart = false };
+        var settings = new FakeSettingsService { SaveOnCloseAndLoadOnStart = false };
         var saves = new FakeSaveGameService();
         var delay = new ManualDelay();
         using var service = new AutosaveService(
@@ -136,7 +136,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task PeriodicFailure_DoesNotStopLaterAttempts()
     {
-        var settings = new FakeAutosaveSettings { SaveOnCloseAndLoadOnStart = false };
+        var settings = new FakeSettingsService { SaveOnCloseAndLoadOnStart = false };
         var saves = new FakeSaveGameService
         {
             SaveFailure = call => call == 1 ? new IOException("Disk is busy.") : null
@@ -160,7 +160,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task DisablingAutosave_StopsScheduledAttemptsAndReenablingStartsFreshInterval()
     {
-        var settings = new FakeAutosaveSettings { SaveOnCloseAndLoadOnStart = false };
+        var settings = new FakeSettingsService { SaveOnCloseAndLoadOnStart = false };
         var saves = new FakeSaveGameService();
         var delay = new ManualDelay();
         using var service = new AutosaveService(saves, settings, new FakeGame(), delayAsync: delay.WaitAsync);
@@ -185,7 +185,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task ShutdownAsync_WhenPeriodicSaveInFlight_WaitsThenPerformsFinalSave()
     {
-        var settings = new FakeAutosaveSettings { SaveOnCloseAndLoadOnStart = true };
+        var settings = new FakeSettingsService { SaveOnCloseAndLoadOnStart = true };
         var saves = new FakeSaveGameService();
         var blocker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         saves.FirstSaveBlocker = blocker;
@@ -211,7 +211,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task ShutdownAsync_WhenPeriodicSaveInFlightAndCloseSaveDisabled_WaitsWithoutSavingAgain()
     {
-        var settings = new FakeAutosaveSettings { SaveOnCloseAndLoadOnStart = false };
+        var settings = new FakeSettingsService { SaveOnCloseAndLoadOnStart = false };
         var saves = new FakeSaveGameService();
         var blocker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         saves.FirstSaveBlocker = blocker;
@@ -234,7 +234,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task ShutdownAsync_WhenPeriodicDisabledAndCloseSaveEnabled_PerformsOneFinalSave()
     {
-        var settings = new FakeAutosaveSettings
+        var settings = new FakeSettingsService
         {
             AutosaveEnabled = false,
             SaveOnCloseAndLoadOnStart = true
@@ -254,7 +254,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task ShutdownAsync_WhenCloseSaveDisabled_DoesNotSave()
     {
-        var settings = new FakeAutosaveSettings
+        var settings = new FakeSettingsService
         {
             AutosaveEnabled = false,
             SaveOnCloseAndLoadOnStart = false
@@ -273,7 +273,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task AutomaticWritesBlocked_SuppressesPeriodicAndCloseSavesDespiteLiveSettings()
     {
-        var settings = new FakeAutosaveSettings
+        var settings = new FakeSettingsService
         {
             AutosaveEnabled = true,
             SaveOnCloseAndLoadOnStart = true
@@ -301,7 +301,7 @@ public sealed class AutosaveServiceTests
     [Fact]
     public async Task ShutdownAsync_WhenFinalSaveFails_ReturnsErrorMessage()
     {
-        var settings = new FakeAutosaveSettings
+        var settings = new FakeSettingsService
         {
             AutosaveEnabled = false,
             SaveOnCloseAndLoadOnStart = true
@@ -318,7 +318,7 @@ public sealed class AutosaveServiceTests
         Assert.Contains("Disk is full.", error, StringComparison.Ordinal);
     }
 
-    private sealed class FakeAutosaveSettings : IAutosaveSettings
+    private sealed class FakeSettingsService : ISettingsService
     {
         public bool AutosaveEnabled { get; set; } = true;
 
@@ -326,23 +326,42 @@ public sealed class AutosaveServiceTests
 
         public event Action? Changed;
 
+        public PresentationSettings Load() => new()
+        {
+            AutosaveEnabled = AutosaveEnabled,
+            SaveOnCloseAndLoadOnStart = SaveOnCloseAndLoadOnStart
+        };
+
+        public void Save(PresentationSettings settings)
+        {
+            AutosaveEnabled = settings.AutosaveEnabled;
+            SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart;
+        }
+
+        public PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update)
+        {
+            var updated = update(Load());
+            Save(updated);
+            return updated;
+        }
+
         public void SetAutosaveEnabled(bool enabled)
         {
             AutosaveEnabled = enabled;
             Changed?.Invoke();
         }
 
-        public Task<AutosaveSettingsResult> SetAutosaveEnabledAsync(bool enabled)
+        public Task SetAutosaveEnabledAsync(bool enabled)
         {
             SetAutosaveEnabled(enabled);
-            return Task.FromResult(AutosaveSettingsResult.Success());
+            return Task.CompletedTask;
         }
 
-        public Task<AutosaveSettingsResult> SetSaveOnCloseAndLoadOnStartAsync(bool enabled)
+        public Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled)
         {
             SaveOnCloseAndLoadOnStart = enabled;
             Changed?.Invoke();
-            return Task.FromResult(AutosaveSettingsResult.Success());
+            return Task.CompletedTask;
         }
     }
 

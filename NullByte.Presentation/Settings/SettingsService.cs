@@ -6,6 +6,7 @@ namespace NullByte.Presentation.Settings;
 /// <summary>
 /// Presentation-only settings adapter stored separately from gameplay save snapshots.
 /// Writes are atomic and missing/unreadable/invalid files safely default to classic.
+/// All read-modify-write updates are serialized and preserve unrelated preferences.
 /// </summary>
 public sealed class SettingsService : ISettingsService
 {
@@ -18,6 +19,8 @@ public sealed class SettingsService : ISettingsService
 
     private readonly string filePath;
     private readonly Lock gate = new();
+    private Task writeTail = Task.CompletedTask;
+    private PresentationSettings current;
 
     public SettingsService()
         : this(DefaultFilePath)
@@ -28,6 +31,7 @@ public sealed class SettingsService : ISettingsService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         this.filePath = filePath;
+        current = LoadCore();
     }
 
     public static string DefaultFilePath => Path.Combine(
@@ -35,10 +39,30 @@ public sealed class SettingsService : ISettingsService
         "NullByte",
         FileName);
 
+    public bool AutosaveEnabled
+    {
+        get
+        {
+            lock (gate)
+                return current.AutosaveEnabled;
+        }
+    }
+
+    public bool SaveOnCloseAndLoadOnStart
+    {
+        get
+        {
+            lock (gate)
+                return current.SaveOnCloseAndLoadOnStart;
+        }
+    }
+
+    public event Action? Changed;
+
     public PresentationSettings Load()
     {
         lock (gate)
-            return LoadCore();
+            return current;
     }
 
     public void Save(PresentationSettings settings)
@@ -46,19 +70,48 @@ public sealed class SettingsService : ISettingsService
         ArgumentNullException.ThrowIfNull(settings);
 
         lock (gate)
-            WriteCore(Normalize(settings));
+        {
+            var normalized = Normalize(settings);
+            WriteCore(normalized);
+            current = normalized;
+        }
+
+        RaiseChanged();
     }
 
     public PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
+        PresentationSettings updated;
         lock (gate)
         {
-            var updated = update(LoadCore());
-            var normalized = Normalize(updated);
-            WriteCore(normalized);
-            return normalized;
+            updated = Normalize(update(current));
+            WriteCore(updated);
+            current = updated;
+        }
+
+        RaiseChanged();
+        return updated;
+    }
+
+    public Task SetAutosaveEnabledAsync(bool enabled) =>
+        EnqueueUpdate(settings => settings with { AutosaveEnabled = enabled });
+
+    public Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled) =>
+        EnqueueUpdate(settings => settings with { SaveOnCloseAndLoadOnStart = enabled });
+
+    private Task EnqueueUpdate(Func<PresentationSettings, PresentationSettings> update)
+    {
+        lock (gate)
+        {
+            var previous = writeTail;
+            writeTail = previous.ContinueWith(
+                _ => Update(update),
+                CancellationToken.None,
+                TaskContinuationOptions.None,
+                TaskScheduler.Default);
+            return writeTail;
         }
     }
 
@@ -107,4 +160,6 @@ public sealed class SettingsService : ISettingsService
         AutosaveEnabled = settings.AutosaveEnabled,
         SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart
     };
+
+    private void RaiseChanged() => Changed?.Invoke();
 }

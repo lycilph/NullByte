@@ -23,7 +23,6 @@ public partial class App : Application
     private MainWindowViewModel? viewModel;
     private InterfaceSelectionService? interfaceSelection;
     private ISettingsService? settings;
-    private AutosaveSettingsService? autosaveSettings;
     private AutosaveService? autosave;
     private string? initialInterfacePreference;
     private UIDispatcher? uiDispatcher;
@@ -39,7 +38,6 @@ public partial class App : Application
         settings = new SettingsService();
         initialInterfacePreference = settings.Load().Interface;
         uiDispatcher = new UIDispatcher(Dispatcher);
-        autosaveSettings = new AutosaveSettingsService(settings, uiDispatcher);
         var startup = new StartupViewModel();
         viewModel = new MainWindowViewModel(startup, uiDispatcher);
         startup.RevealRequested += OnStartupRevealRequested;
@@ -53,7 +51,6 @@ public partial class App : Application
     {
         viewModel?.Dispose();
         autosave?.Dispose();
-        autosaveSettings?.Dispose();
         interfaceSelection?.Dispose();
         terminal?.Dispose();
         rules?.Dispose();
@@ -82,13 +79,10 @@ public partial class App : Application
             saveDirectory,
             snapshot => new GameRuntime(setup, GameLoopOptions.Default, snapshot));
         var loadedSettings = settings ?? new SettingsService();
-        var loadedAutosaveSettings = autosaveSettings ??
-            new AutosaveSettingsService(loadedSettings, uiDispatcher ?? new UIDispatcher(Dispatcher));
-        autosaveSettings = loadedAutosaveSettings;
         var restore = await AutosaveService.RestoreAsync(
             saves,
             () => new GameRuntime(setup),
-            loadedAutosaveSettings.SaveOnCloseAndLoadOnStart);
+            loadedSettings.SaveOnCloseAndLoadOnStart);
         if (shutdownStarted)
         {
             if (restore.Game is IDisposable disposable)
@@ -106,7 +100,7 @@ public partial class App : Application
             initialInterfacePreference);
         autosave = new AutosaveService(
             saves,
-            loadedAutosaveSettings,
+            loadedSettings,
             session,
             automaticWritesBlocked: restore.AutomaticWritesBlocked);
         terminal = new CommandTerminal(
@@ -125,7 +119,7 @@ public partial class App : Application
             terminal.Catalog,
             saves,
             interfaceSelection,
-            loadedAutosaveSettings,
+            loadedSettings,
             startupNotice);
         autosave.Start();
     }

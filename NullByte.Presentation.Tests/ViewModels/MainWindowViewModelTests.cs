@@ -85,7 +85,7 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public void AttachGame_WithAutosaveSettingsAndStartupNotice_WiresSettingsAndAddsSystemLine()
+    public void AttachGame_WithSettingsAndStartupNotice_WiresSettingsAndAddsSystemLine()
     {
         using var directory = new TemporaryDirectory();
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
@@ -94,7 +94,6 @@ public sealed class MainWindowViewModelTests
             AutosaveEnabled = false,
             SaveOnCloseAndLoadOnStart = false
         });
-        using var autosaveSettings = new AutosaveSettingsService(settings, new ImmediateDispatcher());
         var game = new FakeGame();
         using var selection = new InterfaceSelectionService(
             game,
@@ -107,7 +106,7 @@ public sealed class MainWindowViewModelTests
             new FakeTerminal(),
             new TerminalCommandCatalog([]),
             interfaceSelection: selection,
-            autosaveSettings: autosaveSettings,
+            settings: settings,
             startupNotice: "Autosave could not be loaded.");
 
         Assert.Contains(

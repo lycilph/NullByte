@@ -8,7 +8,7 @@ namespace NullByte.Presentation.ViewModels;
 public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDisposable
 {
     private readonly IInterfaceSelection selection;
-    private readonly IAutosaveSettings? autosave;
+    private readonly ISettingsService? settings;
     private int disposed;
 
     [ObservableProperty]
@@ -17,14 +17,12 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     [ObservableProperty]
     public partial string Status { get; set; } = string.Empty;
 
-    public EnhancedSettingsViewModel(IInterfaceSelection selection, IAutosaveSettings? autosave = null)
+    public EnhancedSettingsViewModel(IInterfaceSelection selection, ISettingsService? settings = null)
     {
         ArgumentNullException.ThrowIfNull(selection);
         this.selection = selection;
-        this.autosave = autosave;
+        this.settings = settings;
         selection.Changed += OnSelectionChanged;
-        if (autosave is not null)
-            autosave.Changed += OnAutosaveChanged;
     }
 
     public bool IsClassicSelected => selection.EffectiveInterface == InterfaceKind.Classic;
@@ -33,11 +31,11 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     public bool IsEnhancedUnlocked => selection.IsEnhancedUnlocked;
 
-    public bool AutosaveEnabled => autosave?.AutosaveEnabled == true;
+    public bool AutosaveEnabled => settings?.AutosaveEnabled == true;
 
-    public bool SaveOnCloseAndLoadOnStart => autosave?.SaveOnCloseAndLoadOnStart == true;
+    public bool SaveOnCloseAndLoadOnStart => settings?.SaveOnCloseAndLoadOnStart == true;
 
-    public bool CanEditAutosave => !IsBusy && autosave is not null;
+    public bool CanEditAutosave => !IsBusy && settings is not null;
 
     public string EnhancedLockHint => IsEnhancedUnlocked
         ? string.Empty
@@ -56,8 +54,6 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
         selection.Changed -= OnSelectionChanged;
-        if (autosave is not null)
-            autosave.Changed -= OnAutosaveChanged;
     }
 
     partial void OnIsBusyChanged(bool value)
@@ -75,32 +71,30 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     [RelayCommand(CanExecute = nameof(CanEditAutosave))]
     private Task ToggleAutosaveAsync() =>
-        autosave is null
+        settings is null
             ? Task.CompletedTask
-            : SetAutosaveAsync(() => autosave.SetAutosaveEnabledAsync(!autosave.AutosaveEnabled));
+            : SetAutosaveAsync(() => settings.SetAutosaveEnabledAsync(!settings.AutosaveEnabled));
 
     [RelayCommand(CanExecute = nameof(CanEditAutosave))]
     private Task ToggleSaveOnCloseAndLoadOnStartAsync() =>
-        autosave is null
+        settings is null
             ? Task.CompletedTask
-            : SetAutosaveAsync(() => autosave.SetSaveOnCloseAndLoadOnStartAsync(!autosave.SaveOnCloseAndLoadOnStart));
+            : SetAutosaveAsync(() => settings.SetSaveOnCloseAndLoadOnStartAsync(!settings.SaveOnCloseAndLoadOnStart));
 
-    private async Task SetAutosaveAsync(Func<Task<AutosaveSettingsResult>> set)
+    private async Task SetAutosaveAsync(Func<Task> set)
     {
-        if (IsBusy || autosave is null)
+        if (IsBusy || settings is null)
             return;
 
         IsBusy = true;
         Status = string.Empty;
         try
         {
-            var result = await set();
-            if (!result.IsSuccess)
-                Status = result.Message ?? "Unable to save autosave settings.";
+            await set();
         }
         catch (Exception exception)
         {
-            Status = exception.Message;
+            Status = $"Unable to save autosave settings: {exception.Message}";
         }
         finally
         {
@@ -138,13 +132,6 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         if (Volatile.Read(ref disposed) != 0)
             return;
         Refresh();
-    }
-
-    private void OnAutosaveChanged()
-    {
-        if (Volatile.Read(ref disposed) != 0)
-            return;
-        RefreshAutosave();
     }
 
     private void Refresh()

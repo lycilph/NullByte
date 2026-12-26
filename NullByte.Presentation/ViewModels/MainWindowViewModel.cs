@@ -64,7 +64,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         TerminalCommandCatalog catalog,
         ISaveGameService? saveService = null,
         IInterfaceSelection? interfaceSelection = null,
-        IAutosaveSettings? autosaveSettings = null,
+        ISettingsService? settings = null,
         string? startupNotice = null)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 interfaceSelection,
                 saveService,
                 dispatcher,
-                autosaveSettings);
+                settings);
             subscriptions.Add(Enhanced);
         }
     }

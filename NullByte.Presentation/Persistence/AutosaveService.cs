@@ -20,7 +20,7 @@ public sealed class AutosaveService : IDisposable
     public static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(5);
 
     private readonly ISaveGameService saves;
-    private readonly IAutosaveSettings settings;
+    private readonly ISettingsService settings;
     private readonly IGame game;
     private readonly TimeSpan interval;
     private readonly Func<TimeSpan, CancellationToken, Task> delayAsync;
@@ -36,7 +36,7 @@ public sealed class AutosaveService : IDisposable
 
     public AutosaveService(
         ISaveGameService saves,
-        IAutosaveSettings settings,
+        ISettingsService settings,
         IGame game,
         TimeSpan? interval = null,
         Func<TimeSpan, CancellationToken, Task>? delayAsync = null,

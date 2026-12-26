@@ -27,7 +27,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         IInterfaceSelection interfaces,
         ISaveGameService? saves,
         IDispatcher dispatcher,
-        IAutosaveSettings? autosaveSettings = null)
+        ISettingsService? settings = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -38,7 +38,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         this.activity = activity;
         Workspace = new EnhancedWorkspaceViewModel(game, terminal, activity, dispatcher);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
-        Settings = new EnhancedSettingsViewModel(interfaces, autosaveSettings);
+        Settings = new EnhancedSettingsViewModel(interfaces, settings);
         activity.PropertyChanged += OnActivityPropertyChanged;
     }
 
