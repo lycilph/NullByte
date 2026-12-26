@@ -1,6 +1,8 @@
 # GameEngine Registered Handler Architecture
 
-**Status:** Implemented
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Related issue:** [#358 — Refactor GameEngine to use registered handlers](https://github.com/lycilph/NullByte/issues/358)
 **Owning project:** `NullByte.Core`
 

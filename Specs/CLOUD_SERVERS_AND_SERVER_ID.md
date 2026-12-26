@@ -1,6 +1,8 @@
 # Cloud Servers and Stable Server Identity
 
-**Status:** Proposed — awaiting approval
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Owning projects:** `NullByte.Core`, `NullByte.Presentation`
 **Scope:** Introduce a stable `ServerId` as the canonical server key across Core, content, persistence and views; reimplement the legacy cloud-server purchase, upgrade, rename and management feature on top of it; expose it through Core commands/queries, the Enhanced workspace page and the terminal `cloud` command.
 

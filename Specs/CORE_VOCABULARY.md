@@ -1,6 +1,8 @@
 # Core Vocabulary: Chronicle, EventRules, Lifetime and Requirements
 
-**Status:** Proposed — awaiting approval  
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Scope:** Replace the overloaded `Progression` concept in `NullByte.Core` with four concern terms and split/rename the `Gameplay/Progression` code and its Core/Presentation adapters accordingly.
 
 ## Context and problem

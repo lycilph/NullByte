@@ -53,4 +53,4 @@ Authored content lives under the repository-root `Content/` folder with a `manif
 - Use a focused `feature/<slug>` or `fix/<slug>` branch; never work directly on `master`.
 - Investigate, clarify and agree on the approach before substantial changes.
 - Keep commits scoped to the requested work. Do not push, open a pull request or merge without explicit approval.
-- Update the owning living doc when behavior changes. Rewrite phases live in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` until promoted; do not add history files or stale specs.
+- Update the owning living doc when behavior changes. Historical specs live under `Specs/` for design context; do not add new stale specs or history files.
