@@ -1,5 +1,7 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Factions;
@@ -22,6 +24,42 @@ internal sealed class FactionState
     public double GetReputation(string factionId) => reputation.GetValueOrDefault(factionId);
 
     public double GetFavor(string factionId) => favor.GetValueOrDefault(factionId);
+
+    public bool IsBlockedByEnemy(FactionDefinition faction)
+    {
+        ArgumentNullException.ThrowIfNull(faction);
+        if (faction.Enemies.IsDefaultOrEmpty)
+            return false;
+
+        return faction.Enemies.Any(IsJoined);
+    }
+
+    public ImmutableArray<string> GetEligibleInvitations(GameState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        var builder = ImmutableArray.CreateBuilder<string>();
+        foreach (var faction in state.Content.Factions.OrderBy(faction => faction.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            if (IsInvited(faction.Id) || IsJoined(faction.Id))
+                continue;
+            if (IsBlockedByEnemy(faction))
+                continue;
+            if (!RequirementRules.Meets(state, faction.Requirements))
+                continue;
+            builder.Add(faction.Id);
+        }
+
+        return builder.ToImmutable();
+    }
+
+    public ImmutableArray<string> InviteEligible(GameState state)
+    {
+        var eligible = GetEligibleInvitations(state);
+        foreach (var factionId in eligible)
+            Invite(factionId);
+        return eligible;
+    }
 
     public bool Invite(string factionId)
     {

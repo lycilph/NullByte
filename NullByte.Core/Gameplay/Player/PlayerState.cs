@@ -60,7 +60,7 @@ internal sealed class PlayerState
     }
 
     public int GetLevel(string skillId, BalanceConfig balance, double skillMultiplier = 1d) =>
-        SkillRules.CalculateLevel(GetExperience(skillId), balance, skillMultiplier);
+        SkillFormulas.CalculateLevel(GetExperience(skillId), balance, skillMultiplier);
 
     public int GetHackingLevel(BalanceConfig balance, double skillMultiplier = 1d) =>
         GetLevel(SkillIds.Hacking, balance, skillMultiplier);

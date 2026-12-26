@@ -51,7 +51,7 @@ internal sealed partial class GameEngine
                 "company-employment-required",
                 $"Apply to {company.Name} before working there.");
         }
-        var rank = CompanyRules.FindRank(company, state.Companies.EmployedRankId);
+        var rank = company.FindRank(state.Companies.EmployedRankId);
         if (rank is null)
         {
             return CommandResult<CompanyWorkStartResult>.Rejected(

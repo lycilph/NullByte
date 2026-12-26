@@ -29,7 +29,7 @@ internal static class RunReset
         ArgumentNullException.ThrowIfNull(setup);
 
         var state = CreateFreshState(setup, settings);
-        var invitations = FactionRules.InviteEligible(state)
+        var invitations = state.Factions.InviteEligible(state)
             .Select(factionId => new FactionInvited(factionId))
             .ToImmutableArray();
         return new FreshRun(state, invitations);
@@ -86,7 +86,7 @@ internal static class RunReset
             setup,
             new SimulationSettings(current.Speed, current.IsPaused));
         ApplyPermanent(nextState, permanent);
-        var invitations = FactionRules.InviteEligible(nextState);
+        var invitations = nextState.Factions.InviteEligible(nextState);
 
         var events = ImmutableArray.CreateBuilder<GameEvent>(
             activeOperations.Length + installedEvents.Count + 1 + invitations.Length);

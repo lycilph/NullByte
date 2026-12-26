@@ -33,7 +33,7 @@ internal sealed partial class GameEngine
                 "Hardware purchasing is locked until you find a hardware advert.");
         }
 
-        var availability = HardwareRules.GetAvailability(definition, state.Hardware, state.Player.Money);
+        var availability = state.Hardware.GetAvailability(definition, state.Player.Money);
         switch (availability)
         {
             case HardwareAvailability.Available:
@@ -113,7 +113,7 @@ internal sealed partial class GameEngine
                 definition.Prerequisites.IsDefault ? [] : definition.Prerequisites,
                 definition.Effects,
                 state.Hardware.IsOwned(definition.Id),
-                HardwareRules.GetAvailability(definition, state.Hardware, state.Player.Money)))
+                state.Hardware.GetAvailability(definition, state.Player.Money)))
             .ToImmutableArray();
         return new HardwareCatalogView(offers);
     }

@@ -3,7 +3,7 @@ using NullByte.Core.Gameplay.Augmentations;
 namespace NullByte.Core.Gameplay.Skills;
 
 /// <summary>Pure level, experience-threshold and augmentation-modifier formulas shared by all skills.</summary>
-internal static class SkillRules
+internal static class SkillFormulas
 {
     public static int CalculateLevel(string skillId, double experience, BalanceConfig balance, AugmentationModifiers modifiers)
     {

@@ -19,6 +19,33 @@ internal sealed class HardwareState
     public bool IsOwned(string hardwareId) =>
         permanentOwned.Contains(hardwareId) || runOwned.Contains(hardwareId);
 
+    public ImmutableArray<string> GetPresentationUnlocks(GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        return content.Hardware
+            .Where(definition => IsOwned(definition.Id))
+            .SelectMany(definition => definition.Effects.OfType<UnlockPresentationEffect>())
+            .Select(effect => effect.FeatureId)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToImmutableArray();
+    }
+
+    public HardwareAvailability GetAvailability(HardwareDefinition definition, decimal money)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        if (IsOwned(definition.Id))
+            return HardwareAvailability.AlreadyOwned;
+        if (!definition.Prerequisites.IsDefaultOrEmpty &&
+            definition.Prerequisites.Any(prerequisite => !IsOwned(prerequisite)))
+            return HardwareAvailability.MissingPrerequisites;
+        return money < definition.Price
+            ? HardwareAvailability.InsufficientFunds
+            : HardwareAvailability.Available;
+    }
+
     public bool Add(HardwareOwnershipScope scope, string hardwareId) => Owned(scope).Add(hardwareId);
 
     internal static void ValidateSnapshot(SnapshotHardware? hardware, SnapshotValidationContext context)

@@ -74,7 +74,7 @@ internal static class ActivityFormulas
                 facilityFactor *
                 balance.ClassExperienceMultiplier *
                 rewardFactor *
-                SkillRules.GetExperienceMultiplier(skillId, modifiers);
+                SkillFormulas.GetExperienceMultiplier(skillId, modifiers);
         }
         return result.ToImmutable();
     }
@@ -91,7 +91,7 @@ internal static class ActivityFormulas
 
         var result = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.Ordinal);
         foreach (var (skillId, rate) in baseExperience)
-            result[skillId] = rate * rewardFactor * SkillRules.GetExperienceMultiplier(skillId, modifiers);
+            result[skillId] = rate * rewardFactor * SkillFormulas.GetExperienceMultiplier(skillId, modifiers);
         return result.ToImmutable();
     }
 }

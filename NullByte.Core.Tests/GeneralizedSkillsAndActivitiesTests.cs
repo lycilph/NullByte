@@ -90,7 +90,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         TestGame.RunSteps(engine, 1);
         var publication = engine.Commit();
 
-        var expectedLevel = SkillRules.CalculateLevel(50d, TestBalance.Default);
+        var expectedLevel = SkillFormulas.CalculateLevel(50d, TestBalance.Default);
         Assert.True(expectedLevel > 1);
         var gained = Assert.IsType<SkillLevelGained>(Assert.Single(publication.Events));
         Assert.Equal(SkillIds.Charisma, gained.Skill);
@@ -162,7 +162,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         TestGame.RunSteps(engine, 1);
         var publication = engine.Commit();
 
-        var expectedLevel = SkillRules.CalculateLevel(100d, TestBalance.Default, 2d);
+        var expectedLevel = SkillFormulas.CalculateLevel(100d, TestBalance.Default, 2d);
         var charismaAfter = publication.View.Player.Skills.Single(skill => skill.Id == SkillIds.Charisma);
         Assert.Equal(100d, charismaAfter.Experience, 6);
         Assert.Equal(expectedLevel, charismaAfter.Level);

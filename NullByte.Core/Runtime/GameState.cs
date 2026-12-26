@@ -117,7 +117,7 @@ internal sealed class GameState
         GetSkillLevel(skillId, GetAugmentationModifiers());
 
     public int GetSkillLevel(string skillId, AugmentationModifiers modifiers) =>
-        SkillRules.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, modifiers);
+        SkillFormulas.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, modifiers);
 
     public int GetHackingLevel() => GetSkillLevel(SkillIds.Hacking);
 

@@ -284,7 +284,7 @@ internal sealed partial class GameEngine
             state.Chronicle.EffectiveDiscoveries);
         var hardware = new HardwareView(
             state.Hardware.EffectiveOwned,
-            HardwareRules.GetPresentationUnlocks(state.Content, state.Hardware));
+            state.Hardware.GetPresentationUnlocks(state.Content));
 
         ActivityView? activity = null;
         if (state.Activities.IsActive)
@@ -323,8 +323,8 @@ internal sealed partial class GameEngine
         {
             var experience = state.Player.GetExperience(skillId);
             var level = state.GetSkillLevel(skillId, modifiers);
-            var levelStart = SkillRules.CalculateExperienceForLevel(skillId, level, state.Balance, modifiers);
-            var nextLevel = SkillRules.CalculateExperienceForLevel(skillId, level + 1, state.Balance, modifiers);
+            var levelStart = SkillFormulas.CalculateExperienceForLevel(skillId, level, state.Balance, modifiers);
+            var nextLevel = SkillFormulas.CalculateExperienceForLevel(skillId, level + 1, state.Balance, modifiers);
             builder.Add(new SkillView(skillId, level, experience, levelStart, nextLevel));
         }
         return builder.MoveToImmutable();
