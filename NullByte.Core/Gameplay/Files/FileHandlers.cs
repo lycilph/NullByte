@@ -15,14 +15,15 @@ internal static class FileHandlers
         if (!VirtualPath.TryResolveDirectory(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
             return CommandResult<string>.Rejected("invalid-path", error);
 
-        var hostname = context.Player.CurrentServer;
-        if (!context.Files.DirectoryExists(hostname, resolved))
+        var server = context.Network.Get(context.Player.CurrentServerId);
+        var serverId = server.Id;
+        if (!context.Files.DirectoryExists(serverId, resolved))
             return CommandResult<string>.Rejected("directory-not-found", $"Directory '{resolved}' does not exist.");
 
         if (!string.Equals(context.Player.CurrentDirectory, resolved, StringComparison.Ordinal))
         {
             context.Player.CurrentDirectory = resolved;
-            context.Emit(new WorkingDirectoryChanged(hostname, resolved));
+            context.Emit(new WorkingDirectoryChanged(server.Hostname, resolved));
         }
 
         return CommandResult<string>.Success(resolved);
@@ -36,16 +37,17 @@ internal static class FileHandlers
         if (!VirtualPath.TryResolveFile(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
             return CommandResult<FileContentView>.Rejected("invalid-path", error);
 
-        var hostname = context.Player.CurrentServer;
-        if (!context.Files.TryReadFile(hostname, resolved, out var content))
+        var server = context.Network.Get(context.Player.CurrentServerId);
+        var serverId = server.Id;
+        if (!context.Files.TryReadFile(serverId, resolved, out var content))
         {
             return CommandResult<FileContentView>.Rejected(
                 "path-not-found",
                 $"File '/{resolved}' does not exist.");
         }
 
-        context.Emit(new FileRead(hostname, resolved));
-        return CommandResult<FileContentView>.Success(new FileContentView(hostname, resolved, content));
+        context.Emit(new FileRead(server.Hostname, resolved));
+        return CommandResult<FileContentView>.Success(new FileContentView(server.Hostname, resolved, content));
     }
 
     public static CommandResult<string> Handle(WriteFileCommand command, Actor actor, IGameCommandContext context)
@@ -55,20 +57,21 @@ internal static class FileHandlers
         if (!VirtualPath.TryResolveFile(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
             return CommandResult<string>.Rejected("invalid-path", error);
 
-        var hostname = context.Player.CurrentServer;
-        if (context.Files.DirectoryExists(hostname, resolved))
+        var server = context.Network.Get(context.Player.CurrentServerId);
+        var serverId = server.Id;
+        if (context.Files.DirectoryExists(serverId, resolved))
             return CommandResult<string>.Rejected("path-is-directory", $"'{resolved}' is a directory.");
-        if (context.Files.HasFileAncestor(hostname, resolved))
+        if (context.Files.HasFileAncestor(serverId, resolved))
             return CommandResult<string>.Rejected("invalid-path", "A parent path component is a file.");
 
         var parent = VirtualPath.Parent(resolved) ?? string.Empty;
-        if (parent.Length > 0 && !context.Files.DirectoryExists(hostname, parent))
+        if (parent.Length > 0 && !context.Files.DirectoryExists(serverId, parent))
             return CommandResult<string>.Rejected("directory-not-found", $"Directory '{parent}' does not exist.");
 
-        var created = context.Files.WriteFile(hostname, resolved, command.Content);
+        var created = context.Files.WriteFile(serverId, resolved, command.Content);
         context.Emit(created
-            ? new FileCreated(hostname, resolved, false)
-            : new FileModified(hostname, resolved));
+            ? new FileCreated(server.Hostname, resolved, false)
+            : new FileModified(server.Hostname, resolved));
         return CommandResult<string>.Success(resolved);
     }
 
@@ -82,18 +85,19 @@ internal static class FileHandlers
         if (resolved.Length == 0)
             return CommandResult<string>.Rejected("path-already-exists", "The root directory already exists.");
 
-        var hostname = context.Player.CurrentServer;
-        if (context.Files.DirectoryExists(hostname, resolved) || context.Files.FileExists(hostname, resolved))
+        var server = context.Network.Get(context.Player.CurrentServerId);
+        var serverId = server.Id;
+        if (context.Files.DirectoryExists(serverId, resolved) || context.Files.FileExists(serverId, resolved))
             return CommandResult<string>.Rejected("path-already-exists", $"'{resolved}' already exists.");
-        if (context.Files.HasFileAncestor(hostname, resolved))
+        if (context.Files.HasFileAncestor(serverId, resolved))
             return CommandResult<string>.Rejected("invalid-path", "A parent path component is a file.");
 
         var parent = VirtualPath.Parent(resolved) ?? string.Empty;
-        if (parent.Length > 0 && !context.Files.DirectoryExists(hostname, parent))
+        if (parent.Length > 0 && !context.Files.DirectoryExists(serverId, parent))
             return CommandResult<string>.Rejected("directory-not-found", $"Directory '{parent}' does not exist.");
 
-        context.Files.CreateDirectory(hostname, resolved);
-        context.Emit(new FileCreated(hostname, resolved, true));
+        context.Files.CreateDirectory(serverId, resolved);
+        context.Emit(new FileCreated(server.Hostname, resolved, true));
         return CommandResult<string>.Success(resolved);
     }
 
@@ -114,25 +118,26 @@ internal static class FileHandlers
                 $"'{resolved}' contains the current working directory.");
         }
 
-        var hostname = context.Player.CurrentServer;
-        if (context.Files.FileExists(hostname, resolved))
+        var server = context.Network.Get(context.Player.CurrentServerId);
+        var serverId = server.Id;
+        if (context.Files.FileExists(serverId, resolved))
         {
-            context.Files.RemoveFile(hostname, resolved);
-            context.Emit(new FileDeleted(hostname, resolved, false));
+            context.Files.RemoveFile(serverId, resolved);
+            context.Emit(new FileDeleted(server.Hostname, resolved, false));
             return CommandResult<string>.Success(resolved);
         }
 
-        if (context.Files.DirectoryExists(hostname, resolved))
+        if (context.Files.DirectoryExists(serverId, resolved))
         {
-            if (!command.Recursive && context.Files.HasChildren(hostname, resolved))
+            if (!command.Recursive && context.Files.HasChildren(serverId, resolved))
             {
                 return CommandResult<string>.Rejected(
                     "directory-not-empty",
                     $"Directory '{resolved}' is not empty. Use -r to delete it recursively.");
             }
 
-            context.Files.RemoveDirectoryTree(hostname, resolved);
-            context.Emit(new FileDeleted(hostname, resolved, true));
+            context.Files.RemoveDirectoryTree(serverId, resolved);
+            context.Emit(new FileDeleted(server.Hostname, resolved, true));
             return CommandResult<string>.Success(resolved);
         }
 
@@ -145,11 +150,11 @@ internal static class FileHandlers
             return null;
 
         var server = context.Network.Find(query.Hostname);
-        if (server is null || !context.Player.HasDiscovered(server.Hostname))
+        if (server is null || !context.Player.HasDiscovered(server.Id))
             return null;
         if (!VirtualPath.TryNormalizeDirectory(query.Directory, out var directory, out _))
             return null;
-        if (!context.Files.TryListDirectory(server.Hostname, directory, out var entries))
+        if (!context.Files.TryListDirectory(server.Id, directory, out var entries))
             return null;
 
         return new DirectoryListingView(
@@ -166,11 +171,11 @@ internal static class FileHandlers
             return null;
 
         var server = context.Network.Find(query.Hostname);
-        if (server is null || !context.Player.HasDiscovered(server.Hostname))
+        if (server is null || !context.Player.HasDiscovered(server.Id))
             return null;
         if (!VirtualPath.TryNormalizeFile(query.Path, out var path, out _))
             return null;
-        if (!context.Files.TryReadFile(server.Hostname, path, out var content))
+        if (!context.Files.TryReadFile(server.Id, path, out var content))
             return null;
 
         return new FileContentView(server.Hostname, path, content);

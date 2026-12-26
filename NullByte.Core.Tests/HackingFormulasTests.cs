@@ -35,7 +35,7 @@ public sealed class HackingFormulasTests
     [Fact]
     public void CalculateHackDuration_HigherHackingLevel_IsFaster()
     {
-        var server = new ServerState(new ServerDefinition("target", 1000m, 1000m, 1d, 3d, 3d, 1, 10d, 4d));
+        var server = new ServerState(new ServerDefinition(new ServerId(Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001")), "target", 1000m, 1000m, 1d, 3d, 3d, 1, 10d, 4d));
 
         var slow = HackingFormulas.CalculateHackDuration(1, server, TestBalance.Default);
         var fast = HackingFormulas.CalculateHackDuration(5, server, TestBalance.Default);

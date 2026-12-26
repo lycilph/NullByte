@@ -20,7 +20,7 @@ This branch (`feature/simplified-rewrite`) is a greenfield rewrite. The old runt
 - **Network server model slice (implemented):** supported/required ports, root/backdoor state, grow/weaken/backdoor timed operations, port-opening programs, and terminal/ScriptApi adapters.
 - **Next stages:** remaining progression/narrative systems and gameplay (stage 4).
 
-The agreed target design is in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`; living documentation describes implemented behavior as it lands.
+Living documentation in `Docs/` describes current implemented behavior. The specs in `Specs/` are retained as historical design records; `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` is the original rewrite proposal.
 
 ## Documentation
 
@@ -31,7 +31,7 @@ The agreed target design is in `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`; living 
 | `Docs/DEVELOPMENT.md` | Build/test/format commands, conventions and workflow |
 | `Docs/DESIGN.md` | Game feel, narrative tone and content principles |
 | `Docs/WPF.md` | UI conventions as the WPF shell grows |
-| `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` | Active rewrite specification, retired as stages land |
+| `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` | Historical rewrite proposal retained for context |
 
 ## Build and run
 

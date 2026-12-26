@@ -59,6 +59,11 @@ internal static class TestBalance
         BotnetCoreCostGrowth = 1.48,
         BotnetMaxLevel = 200,
         BotnetMaxRam = 64,
-        BotnetMaxCores = 16
+        BotnetMaxCores = 16,
+        CloudServerMaxCount = 5,
+        CloudServerBaseCost = 100_000.0,
+        CloudServerCostGrowth = 2.0,
+        CloudServerRamUpgradeBaseCost = 50_000.0,
+        CloudServerRamUpgradeCostGrowth = 2.0
     };
 }

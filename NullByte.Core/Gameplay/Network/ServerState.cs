@@ -7,11 +7,13 @@ internal sealed class ServerState : IServerStateView
 {
     private readonly HashSet<ServerPort> openPorts = [];
 
-    public ServerState(ServerDefinition definition)
+    public ServerState(ServerDefinition definition, bool isCloudServer = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
+        Id = definition.Id;
         Hostname = definition.Hostname;
+        IsCloudServer = isCloudServer;
         Money = definition.StartingMoney;
         MaximumMoney = definition.MaximumMoney;
         MinimumSecurity = definition.MinimumSecurity;
@@ -27,7 +29,11 @@ internal sealed class ServerState : IServerStateView
         HasRootAccess = definition.StartingRootAccess;
     }
 
-    public string Hostname { get; }
+    public ServerId Id { get; }
+
+    public string Hostname { get; private set; }
+
+    public bool IsCloudServer { get; }
 
     public decimal Money { get; private set; }
 
@@ -43,7 +49,7 @@ internal sealed class ServerState : IServerStateView
 
     public double GrowthParameter { get; }
 
-    public double RamGb { get; }
+    public double RamGb { get; private set; }
 
     public ImmutableArray<ServerPort> SupportedPorts { get; }
 
@@ -56,9 +62,24 @@ internal sealed class ServerState : IServerStateView
 
     public bool HasBackdoor { get; private set; }
 
-    public HashSet<string> Connections { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<ServerId> Connections { get; } = [];
 
     public bool HasPortOpen(ServerPort port) => openPorts.Contains(port);
+
+    internal void Rename(string hostname)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
+        if (hostname != hostname.Trim())
+            throw new ArgumentException("Server hostnames must be trimmed.", nameof(hostname));
+        Hostname = hostname;
+    }
+
+    internal void UpgradeRam(double ramGb)
+    {
+        if (!double.IsFinite(ramGb) || ramGb <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(ramGb), "Server RAM must be finite and positive.");
+        RamGb = ramGb;
+    }
 
     public void OpenPort(ServerPort port)
     {

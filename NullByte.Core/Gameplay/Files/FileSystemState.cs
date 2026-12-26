@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
@@ -22,31 +23,31 @@ internal sealed class FileSystemState : IFileSystemStateView
         public HashSet<string> Directories { get; } = new(StringComparer.Ordinal);
     }
 
-    private readonly Dictionary<string, ServerFiles> servers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<ServerId, ServerFiles> servers = [];
 
-    public void WriteInitialFile(string hostname, string path, string content)
+    public void WriteInitialFile(ServerId serverId, string path, string content)
     {
         var normalized = VirtualPath.NormalizeFile(path);
-        var server = GetOrCreate(hostname);
+        var server = GetOrCreate(serverId);
         EnsureParentDirectories(server, normalized);
         server.Files[normalized] = content;
     }
 
-    public bool FileExists(string hostname, string path) =>
-        Find(hostname)?.Files.ContainsKey(path) ?? false;
+    public bool FileExists(ServerId serverId, string path) =>
+        Find(serverId)?.Files.ContainsKey(path) ?? false;
 
-    public bool DirectoryExists(string hostname, string path) =>
-        path.Length == 0 || (Find(hostname)?.Directories.Contains(path) ?? false);
+    public bool DirectoryExists(ServerId serverId, string path) =>
+        path.Length == 0 || (Find(serverId)?.Directories.Contains(path) ?? false);
 
-    public bool HasFileAncestor(string hostname, string path)
+    public bool HasFileAncestor(ServerId serverId, string path)
     {
-        var server = Find(hostname);
+        var server = Find(serverId);
         return server is not null && VirtualPath.Ancestors(path).Any(server.Files.ContainsKey);
     }
 
-    public bool TryReadFile(string hostname, string path, out string content)
+    public bool TryReadFile(ServerId serverId, string path, out string content)
     {
-        if (Find(hostname) is { } server && server.Files.TryGetValue(path, out var stored))
+        if (Find(serverId) is { } server && server.Files.TryGetValue(path, out var stored))
         {
             content = stored;
             return true;
@@ -56,16 +57,16 @@ internal sealed class FileSystemState : IFileSystemStateView
         return false;
     }
 
-    public bool TryListDirectory(string hostname, string directory, out IReadOnlyList<FileSystemEntry> entries)
+    public bool TryListDirectory(ServerId serverId, string directory, out IReadOnlyList<FileSystemEntry> entries)
     {
-        if (!DirectoryExists(hostname, directory))
+        if (!DirectoryExists(serverId, directory))
         {
             entries = [];
             return false;
         }
 
         var children = new List<FileSystemEntry>();
-        if (Find(hostname) is { } server)
+        if (Find(serverId) is { } server)
         {
             children.AddRange(server.Directories
                 .Where(path => VirtualPath.Parent(path) == directory)
@@ -82,27 +83,27 @@ internal sealed class FileSystemState : IFileSystemStateView
         return true;
     }
 
-    public bool WriteFile(string hostname, string path, string content)
+    public bool WriteFile(ServerId serverId, string path, string content)
     {
-        var server = GetOrCreate(hostname);
+        var server = GetOrCreate(serverId);
         var created = !server.Files.ContainsKey(path);
         server.Files[path] = content;
         return created;
     }
 
-    public void CreateDirectory(string hostname, string path)
+    public void CreateDirectory(ServerId serverId, string path)
     {
-        var server = GetOrCreate(hostname);
+        var server = GetOrCreate(serverId);
         EnsureParentDirectories(server, path);
         server.Directories.Add(path);
     }
 
-    public bool RemoveFile(string hostname, string path) =>
-        Find(hostname) is { } server && server.Files.Remove(path);
+    public bool RemoveFile(ServerId serverId, string path) =>
+        Find(serverId) is { } server && server.Files.Remove(path);
 
-    public bool HasChildren(string hostname, string directory)
+    public bool HasChildren(ServerId serverId, string directory)
     {
-        if (Find(hostname) is not { } server)
+        if (Find(serverId) is not { } server)
             return false;
         if (directory.Length == 0)
             return server.Files.Count > 0 || server.Directories.Count > 0;
@@ -112,9 +113,9 @@ internal sealed class FileSystemState : IFileSystemStateView
             server.Directories.Any(path => path.StartsWith(prefix, StringComparison.Ordinal));
     }
 
-    public void RemoveDirectoryTree(string hostname, string directory)
+    public void RemoveDirectoryTree(ServerId serverId, string directory)
     {
-        if (Find(hostname) is not { } server)
+        if (Find(serverId) is not { } server)
             return;
 
         var prefix = directory + "/";
@@ -144,24 +145,24 @@ internal sealed class FileSystemState : IFileSystemStateView
         {
             if (directory is null)
                 throw new ArgumentException("Save snapshot contains a null directory entry.");
-            if (!context.TryGetServerDefinition(directory.Hostname, out _))
-                throw new ArgumentException($"Save snapshot directory references unknown server '{directory.Hostname}'.");
+            if (!directory.ServerId.IsValid || !context.TryGetServerDefinition(directory.ServerId, out _))
+                throw new ArgumentException($"Save snapshot directory references unknown server '{directory.ServerId}'.");
             if (string.IsNullOrEmpty(directory.Path) ||
                 !VirtualPath.TryNormalizeDirectory(directory.Path, out var normalized, out _) ||
                 !string.Equals(normalized, directory.Path, StringComparison.Ordinal))
             {
                 throw new ArgumentException($"Save snapshot contains invalid directory path '{directory.Path}'.");
             }
-            if (!directoryKeys.Add(Key(directory.Hostname, directory.Path)))
-                throw new ArgumentException($"Save snapshot contains duplicate directory '{directory.Hostname}:{directory.Path}'.");
+            if (!directoryKeys.Add(Key(directory.ServerId, directory.Path)))
+                throw new ArgumentException($"Save snapshot contains duplicate directory '{directory.ServerId}:{directory.Path}'.");
         }
 
         foreach (var file in files)
         {
             if (file is null)
                 throw new ArgumentException("Save snapshot contains a null file entry.");
-            if (!context.TryGetServerDefinition(file.Hostname, out _))
-                throw new ArgumentException($"Save snapshot file references unknown server '{file.Hostname}'.");
+            if (!file.ServerId.IsValid || !context.TryGetServerDefinition(file.ServerId, out _))
+                throw new ArgumentException($"Save snapshot file references unknown server '{file.ServerId}'.");
             if (file.Path is null ||
                 !VirtualPath.TryNormalizeFile(file.Path, out var normalized, out _) ||
                 !string.Equals(normalized, file.Path, StringComparison.Ordinal))
@@ -169,29 +170,29 @@ internal sealed class FileSystemState : IFileSystemStateView
                 throw new ArgumentException($"Save snapshot contains invalid file path '{file.Path}'.");
             }
             if (file.Content is null)
-                throw new ArgumentException($"Save snapshot file '{file.Hostname}:{file.Path}' is missing content.");
-            var key = Key(file.Hostname, file.Path);
+                throw new ArgumentException($"Save snapshot file '{file.ServerId}:{file.Path}' is missing content.");
+            var key = Key(file.ServerId, file.Path);
             if (!fileKeys.Add(key))
-                throw new ArgumentException($"Save snapshot contains duplicate file '{file.Hostname}:{file.Path}'.");
+                throw new ArgumentException($"Save snapshot contains duplicate file '{file.ServerId}:{file.Path}'.");
             if (directoryKeys.Contains(key))
-                throw new ArgumentException($"Save snapshot uses '{file.Hostname}:{file.Path}' as both a file and a directory.");
+                throw new ArgumentException($"Save snapshot uses '{file.ServerId}:{file.Path}' as both a file and a directory.");
         }
 
         foreach (var file in files)
         {
-            var prefix = Key(file.Hostname, file.Path) + "/";
+            var prefix = Key(file.ServerId, file.Path) + "/";
             if (directoryKeys.Any(key => key.StartsWith(prefix, StringComparison.Ordinal)) ||
                 fileKeys.Any(key => key.StartsWith(prefix, StringComparison.Ordinal)))
             {
                 throw new ArgumentException(
-                    $"Save snapshot file '{file.Hostname}:{file.Path}' conflicts with a descendant path.");
+                    $"Save snapshot file '{file.ServerId}:{file.Path}' conflicts with a descendant path.");
             }
         }
     }
 
     public ImmutableArray<SnapshotFile> CaptureFiles() =>
         servers
-            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(pair => pair.Key.Value)
             .SelectMany(pair => pair.Value.Files
                 .OrderBy(file => file.Key, StringComparer.Ordinal)
                 .Select(file => new SnapshotFile(pair.Key, file.Key, file.Value)))
@@ -199,37 +200,38 @@ internal sealed class FileSystemState : IFileSystemStateView
 
     public ImmutableArray<SnapshotDirectory> CaptureDirectories() =>
         servers
-            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(pair => pair.Key.Value)
             .SelectMany(pair => pair.Value.Directories
                 .OrderBy(directory => directory, StringComparer.Ordinal)
                 .Select(directory => new SnapshotDirectory(pair.Key, directory)))
             .ToImmutableArray();
 
-    public (ImmutableArray<SnapshotFile> Files, ImmutableArray<SnapshotDirectory> Directories) CaptureHost(string hostname)
+    public (ImmutableArray<SnapshotFile> Files, ImmutableArray<SnapshotDirectory> Directories) CaptureHost(ServerId serverId)
     {
-        if (Find(hostname) is not { } server)
+        if (Find(serverId) is not { } server)
             return ([], []);
 
         return (
             server.Files
                 .OrderBy(file => file.Key, StringComparer.Ordinal)
-                .Select(file => new SnapshotFile(hostname, file.Key, file.Value))
+                .Select(file => new SnapshotFile(serverId, file.Key, file.Value))
                 .ToImmutableArray(),
             server.Directories
                 .OrderBy(directory => directory, StringComparer.Ordinal)
-                .Select(directory => new SnapshotDirectory(hostname, directory))
+                .Select(directory => new SnapshotDirectory(serverId, directory))
                 .ToImmutableArray());
     }
 
     public void ReplaceHost(
-        string hostname,
+        ServerId serverId,
         ImmutableArray<SnapshotDirectory> directories,
         ImmutableArray<SnapshotFile> files)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
-        servers.Remove(hostname);
+        if (!serverId.IsValid)
+            throw new ArgumentException("A server ID is required.", nameof(serverId));
+        servers.Remove(serverId);
 
-        var server = GetOrCreate(hostname);
+        var server = GetOrCreate(serverId);
         foreach (var directory in directories)
         {
             EnsureParentDirectories(server, directory.Path);
@@ -247,28 +249,28 @@ internal sealed class FileSystemState : IFileSystemStateView
     {
         foreach (var directory in directories)
         {
-            var server = GetOrCreate(directory.Hostname);
+            var server = GetOrCreate(directory.ServerId);
             EnsureParentDirectories(server, directory.Path);
             server.Directories.Add(directory.Path);
         }
 
         foreach (var file in files)
         {
-            var server = GetOrCreate(file.Hostname);
+            var server = GetOrCreate(file.ServerId);
             EnsureParentDirectories(server, file.Path);
             server.Files[file.Path] = file.Content;
         }
     }
 
-    private ServerFiles? Find(string hostname) =>
-        servers.TryGetValue(hostname, out var server) ? server : null;
+    private ServerFiles? Find(ServerId serverId) =>
+        servers.TryGetValue(serverId, out var server) ? server : null;
 
-    private ServerFiles GetOrCreate(string hostname)
+    private ServerFiles GetOrCreate(ServerId serverId)
     {
-        if (!servers.TryGetValue(hostname, out var server))
+        if (!servers.TryGetValue(serverId, out var server))
         {
             server = new ServerFiles();
-            servers.Add(hostname, server);
+            servers.Add(serverId, server);
         }
 
         return server;
@@ -280,6 +282,6 @@ internal sealed class FileSystemState : IFileSystemStateView
             server.Directories.Add(ancestor);
     }
 
-    private static string Key(string hostname, string path) =>
-        hostname.ToLowerInvariant() + "\0" + path;
+    private static string Key(ServerId serverId, string path) =>
+        serverId.ToString() + "\0" + path;
 }

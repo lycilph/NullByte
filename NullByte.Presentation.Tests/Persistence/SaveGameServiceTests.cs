@@ -2,6 +2,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Economy;
 using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Files;
@@ -59,7 +60,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 10", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 11", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -120,15 +121,15 @@ public sealed class SaveGameServiceTests
         Assert.Equal(["elapsed", "speed", "isPaused"], PropertyNames(root.GetProperty("clock")));
         Assert.Equal(
             [
-                "money", "skills", "homeServer", "currentServer", "currentDirectory",
+                "money", "skills", "homeServerId", "currentServerId", "currentDirectory",
                 "discoveredServers"
             ],
             PropertyNames(root.GetProperty("player")));
         Assert.Equal(
-            ["hostname", "money", "security", "openPorts", "hasRootAccess", "hasBackdoor"],
+            ["serverId", "hostname", "isCloudServer", "ramGb", "money", "security", "openPorts", "hasRootAccess", "hasBackdoor"],
             PropertyNames(root.GetProperty("servers")[0]));
-        Assert.Equal(["hostname", "path", "content"], PropertyNames(root.GetProperty("files")[0]));
-        Assert.Equal(["hostname", "path"], PropertyNames(root.GetProperty("directories")[0]));
+        Assert.Equal(["serverId", "path", "content"], PropertyNames(root.GetProperty("files")[0]));
+        Assert.Equal(["serverId", "path"], PropertyNames(root.GetProperty("directories")[0]));
         Assert.Equal(
             [
                 "kind", "courseId", "facilityId", "mode", "elapsed", "moneySpent",
@@ -157,6 +158,44 @@ public sealed class SaveGameServiceTests
                 "completedDialogueEntries", "dialogueChoices"
             ],
             PropertyNames(root.GetProperty("chronicle")));
+    }
+
+    [Fact]
+    public async Task SaveGameService_SaveThenLoad_RoundTripsCloudServersAndStableIds()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        await original.SendAsync(new EarnMoneyCommand(500_000m), Actor.Terminal, TestCancellation);
+        await original.SendAsync(new PurchaseCloudServerCommand("my-cloud", 8), Actor.Terminal, TestCancellation);
+        var cloud = await original.QueryAsync(new GetCloudServersQuery(), TestCancellation);
+        var serverId = Assert.Single(cloud.Servers).ServerId;
+        await original.SendAsync(new RenameCloudServerCommand(serverId, "renamed-cloud"), Actor.Terminal, TestCancellation);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        await service.SaveAsync(original, "cloud", TestCancellation);
+
+        var json = await File.ReadAllTextAsync(Path.Combine(directory.Path, "cloud.json"), TestCancellation);
+        Assert.Contains("\"version\": 11", json, StringComparison.Ordinal);
+        Assert.Contains("\"isCloudServer\": true", json, StringComparison.Ordinal);
+        Assert.Contains($"\"serverId\": \"{serverId.Value}\"", json, StringComparison.Ordinal);
+
+        var loadedGame = await service.LoadAsync("cloud", TestCancellation);
+        try
+        {
+            var loaded = Assert.IsType<GameRuntime>(loadedGame);
+            var loadedCloud = await loaded.QueryAsync(new GetCloudServersQuery(), TestCancellation);
+            var server = Assert.Single(loadedCloud.Servers);
+            Assert.Equal(serverId, server.ServerId);
+            Assert.Equal("renamed-cloud", server.Hostname);
+            Assert.Equal(8, server.RamGb);
+            Assert.Equal(400_000m, (await loaded.QueryAsync(new GetMoneyQuery(), TestCancellation)));
+            Assert.NotNull(await loaded.QueryAsync(new GetServerDetailsQuery("renamed-cloud"), TestCancellation));
+        }
+        finally
+        {
+            (loadedGame as IDisposable)?.Dispose();
+        }
     }
 
     [Fact]
@@ -409,8 +448,8 @@ public sealed class SaveGameServiceTests
         Assert.Equal(expected.RandomState, actual.RandomState);
         Assert.Equal(expected.Player.Money, actual.Player.Money);
         Assert.Equal(expected.Player.Skills.GetValueOrDefault("hacking"), actual.Player.Skills.GetValueOrDefault("hacking"));
-        Assert.Equal(expected.Player.HomeServer, actual.Player.HomeServer);
-        Assert.Equal(expected.Player.CurrentServer, actual.Player.CurrentServer);
+        Assert.Equal(expected.Player.HomeServerId, actual.Player.HomeServerId);
+        Assert.Equal(expected.Player.CurrentServerId, actual.Player.CurrentServerId);
         Assert.Equal(expected.Player.CurrentDirectory, actual.Player.CurrentDirectory);
         Assert.Equal(
             expected.Player.DiscoveredServers.ToArray(),

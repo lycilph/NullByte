@@ -45,11 +45,14 @@ internal static class PlayerHandlers
     public static PlayerProfileView Handle(GetPlayerProfileQuery query, IGameQueryContext context) =>
         new(
             context.Player.Money,
-            context.Player.HomeServer,
-            context.Player.CurrentServer,
+            context.Network.Get(context.Player.HomeServerId).Hostname,
+            context.Network.Get(context.Player.CurrentServerId).Hostname,
             context.Player.CurrentDirectory,
             context.GetHackingLevel(),
             context.Player.HackingExperience,
-            context.Player.DiscoveredServers.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
+            context.Player.DiscoveredServers
+                .Select(serverId => context.Network.Get(serverId).Hostname)
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .ToImmutableArray(),
             SkillViews.Create(context.Content, context.Balance, context.Player, context.GetAugmentationModifiers()));
 }

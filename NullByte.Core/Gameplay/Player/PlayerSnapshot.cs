@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.Network;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Player;
@@ -5,17 +6,17 @@ namespace NullByte.Core.Gameplay.Player;
 public sealed record SnapshotPlayer(
     decimal Money,
     ImmutableDictionary<string, double> Skills,
-    string HomeServer,
-    string CurrentServer,
+    ServerId HomeServerId,
+    ServerId CurrentServerId,
     string CurrentDirectory,
-    ImmutableArray<string> DiscoveredServers)
+    ImmutableArray<ServerId> DiscoveredServers)
 {
     public bool Equals(SnapshotPlayer? other) =>
         other is not null &&
         Money == other.Money &&
         SkillsEqual(Skills, other.Skills) &&
-        HomeServer == other.HomeServer &&
-        CurrentServer == other.CurrentServer &&
+        HomeServerId == other.HomeServerId &&
+        CurrentServerId == other.CurrentServerId &&
         CurrentDirectory == other.CurrentDirectory &&
         DiscoveredServers.SequenceEqual(other.DiscoveredServers);
 
@@ -23,8 +24,8 @@ public sealed record SnapshotPlayer(
     {
         var hash = new HashCode();
         hash.Add(Money);
-        hash.Add(HomeServer);
-        hash.Add(CurrentServer);
+        hash.Add(HomeServerId);
+        hash.Add(CurrentServerId);
         hash.Add(CurrentDirectory);
         return hash.ToHashCode();
     }

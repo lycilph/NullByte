@@ -85,6 +85,7 @@ public sealed class TerminalCommandCatalog
         var augmentations = new AugmentationCommands(game, scripts);
         var hardware = new HardwareCommands(game);
         var botnet = new BotnetCommands(game);
+        var cloud = new CloudCommands(game);
         var interfaces = new InterfaceCommands(game, interfaceSelection);
         var simulation = new SimulationCommands(game);
         var components = new TerminalCompletionComponents();
@@ -103,6 +104,7 @@ public sealed class TerminalCommandCatalog
         descriptors.AddRange(augmentations.CreateDescriptors(components));
         descriptors.AddRange(hardware.CreateDescriptors(components));
         descriptors.AddRange(botnet.CreateDescriptors());
+        descriptors.AddRange(cloud.CreateDescriptors(components));
         descriptors.AddRange(interfaces.CreateDescriptors(components));
         descriptors.AddRange(SaveCommands.CreateDescriptors(game as IGameSession, saveService, scripts, components));
         descriptors.AddRange(simulation.CreateDescriptors());

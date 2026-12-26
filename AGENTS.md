@@ -5,7 +5,7 @@ Compact operating rules for AI coding agents. Load only the docs relevant to the
 ## Project truth
 
 - `feature/simplified-rewrite` is a greenfield rewrite of an incremental hacking game in C# / WPF on .NET 11.
-- The agreed target design is `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md`; living docs describe implemented behavior.
+- Living documentation in `Docs/` describes implemented behavior; specs in `Specs/` are historical design records, not active plans.
 - Removed legacy code and docs live in git history. Do not restore or copy old architecture.
 - Production projects are exactly `NullByte.Core`, `NullByte.ScriptApi`, `NullByte.Scripting` and `NullByte.Presentation`.
 

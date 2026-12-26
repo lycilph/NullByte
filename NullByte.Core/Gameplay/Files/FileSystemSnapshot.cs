@@ -1,5 +1,7 @@
+using NullByte.Core.Gameplay.Network;
+
 namespace NullByte.Core.Gameplay.Files;
 
-public sealed record SnapshotFile(string Hostname, string Path, string Content);
+public sealed record SnapshotFile(ServerId ServerId, string Path, string Content);
 
-public sealed record SnapshotDirectory(string Hostname, string Path);
+public sealed record SnapshotDirectory(ServerId ServerId, string Path);

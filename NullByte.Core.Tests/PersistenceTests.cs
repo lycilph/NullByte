@@ -54,17 +54,17 @@ public sealed class PersistenceTests
         Assert.True(snapshot.Clock.IsPaused);
         Assert.Equal(42UL, snapshot.RandomState);
         Assert.Equal(123.45m, snapshot.Player.Money);
-        Assert.Equal("home", snapshot.Player.HomeServer);
-        Assert.Equal("n00dles", snapshot.Player.CurrentServer);
+        Assert.Equal(TestSetup.HomeId, snapshot.Player.HomeServerId);
+        Assert.Equal(TestSetup.N00dlesId, snapshot.Player.CurrentServerId);
         Assert.Equal("notes", snapshot.Player.CurrentDirectory);
-        Assert.Contains("n00dles", snapshot.Player.DiscoveredServers);
+        Assert.Contains(TestSetup.N00dlesId, snapshot.Player.DiscoveredServers);
         Assert.Contains(snapshot.Servers, server => server.Hostname == "n00dles");
         Assert.Contains(
             snapshot.Files,
-            file => file.Hostname == "n00dles" && file.Path == "notes/a.txt" && file.Content == "alpha");
+            file => file.ServerId == TestSetup.N00dlesId && file.Path == "notes/a.txt" && file.Content == "alpha");
         Assert.Contains(
             snapshot.Directories,
-            directory => directory.Hostname == "n00dles" && directory.Path == "notes");
+            directory => directory.ServerId == TestSetup.N00dlesId && directory.Path == "notes");
         Assert.Collection(
             snapshot.Chronicle.Entries,
             entry =>
@@ -264,7 +264,7 @@ public sealed class PersistenceTests
         var snapshot = CreateStatefulSnapshot();
         var invalid = snapshot with
         {
-            Directories = snapshot.Directories.Add(new SnapshotDirectory("n00dles", "notes/a.txt/child"))
+            Directories = snapshot.Directories.Add(new SnapshotDirectory(TestSetup.N00dlesId, "notes/a.txt/child"))
         };
 
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(invalid));
@@ -276,7 +276,7 @@ public sealed class PersistenceTests
         var snapshot = CreateStatefulSnapshot();
         var invalid = snapshot with
         {
-            Servers = snapshot.Servers.Add(new SnapshotServer("missing", 0m, 1d))
+            Servers = snapshot.Servers.Add(new SnapshotServer(TestSetup.MissingId, "missing", IsCloudServer: false, RamGb: 8d, Money: 0m, Security: 1d))
         };
 
         Assert.Throws<ArgumentException>(() => TestGame.CreateRestoredEngine(invalid));

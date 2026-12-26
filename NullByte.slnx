@@ -10,6 +10,9 @@
     <File Path="Docs/WPF.md" />
   </Folder>
   <Folder Name="/Specs/">
+    <File Path="Specs/CLOUD_SERVERS_AND_SERVER_ID.md" />
+    <File Path="Specs/CORE_VOCABULARY.md" />
+    <File Path="Specs/GAME_ENGINE_HANDLER_ARCHITECTURE.md" />
     <File Path="Specs/REWRITE_ARCHITECTURE_PROPOSAL.md" />
   </Folder>
   <Folder Name="/src/">

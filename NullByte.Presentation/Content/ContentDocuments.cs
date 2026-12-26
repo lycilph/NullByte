@@ -380,11 +380,21 @@ internal sealed record BalanceDocument
     public required int BotnetMaxRam { get; init; }
 
     public required int BotnetMaxCores { get; init; }
+
+    public required int CloudServerMaxCount { get; init; }
+
+    public required double CloudServerBaseCost { get; init; }
+
+    public required double CloudServerCostGrowth { get; init; }
+
+    public required double CloudServerRamUpgradeBaseCost { get; init; }
+
+    public required double CloudServerRamUpgradeCostGrowth { get; init; }
 }
 
 internal sealed record NetworkContentDocument
 {
-    public required string HomeHostname { get; init; }
+    public required string HomeServerId { get; init; }
 
     public required ServerDocument[] Servers { get; init; }
 
@@ -395,6 +405,8 @@ internal sealed record NetworkContentDocument
 
 internal sealed record ServerDocument
 {
+    public required string Id { get; init; }
+
     public required string Hostname { get; init; }
 
     public required decimal StartingMoney { get; init; }
@@ -429,7 +441,7 @@ internal sealed record ConnectionDocument
 
 internal sealed record FileDocument
 {
-    public required string Hostname { get; init; }
+    public required string ServerId { get; init; }
 
     public required string Path { get; init; }
 

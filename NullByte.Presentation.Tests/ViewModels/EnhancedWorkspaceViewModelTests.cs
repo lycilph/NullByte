@@ -112,6 +112,42 @@ public sealed class EnhancedWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task CloudTab_IsAlwaysAvailableAndBlockedActivityReturnsToTerminal()
+    {
+        var game = new FakeGame();
+        var (workspace, terminal, activity) = Create(game);
+        using var _ = workspace;
+        using var _terminal = terminal;
+        using var _activity = activity;
+
+        workspace.ShowCloudTabCommand.Execute(null);
+        Assert.True(workspace.IsCloudTabActive);
+        Assert.False(workspace.IsTerminalTabActive);
+        Assert.False(workspace.IsJournalTabActive);
+        Assert.False(workspace.IsBotnetTabActive);
+        Assert.NotNull(workspace.Cloud);
+
+        await workspace.ShowJournalTabCommand.ExecuteAsync(null);
+        Assert.False(workspace.IsCloudTabActive);
+        Assert.True(workspace.IsJournalTabActive);
+
+        workspace.ShowCloudTabCommand.Execute(null);
+        game.Publish(FakeGame.CreateView(activity: new ActivityView(
+            ActivityKind.Study,
+            "algorithms",
+            "rothman-university",
+            ActivityMode.Focused,
+            TimeSpan.Zero,
+            0m,
+            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
+
+        Assert.True(workspace.IsTerminalTabActive);
+        Assert.False(workspace.IsCloudTabActive);
+        Assert.False(workspace.ShowCloudTabCommand.CanExecute(null));
+        Assert.False(workspace.CanSwitchTabs);
+    }
+
+    [Fact]
     public void Dispose_StopsApplyingSessionUpdates()
     {
         var game = new FakeGame();

@@ -57,7 +57,7 @@ internal static class EventRules
             static gameEvent => gameEvent is FileRead file &&
                 string.Equals(file.Hostname, GameContent.BootstrapLogHostname, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(file.Path, GameContent.BootstrapLogPath, StringComparison.OrdinalIgnoreCase),
-            static state => state.Player.HasDiscovered("n00dles"),
+            static state => state.Network.Find("n00dles") is { } n00dles && state.Player.HasDiscovered(n00dles.Id),
             [new RecordDiscoveryEffect(GameContent.BootstrapDiscoveryId),
              new QueueDialogueSceneEffect(GameContent.BootstrapDialogueId),
              new GrantUnlockEffect(UnlockIds.DialogueCommand)]),

@@ -6,6 +6,13 @@ namespace NullByte.Core.Tests.Infrastructure;
 
 internal static class TestSetup
 {
+    public static readonly ServerId HomeId = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+    public static readonly ServerId N00dlesId = new(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+    public static readonly ServerId KioskId = new(Guid.Parse("33333333-3333-3333-3333-333333333333"));
+    public static readonly ServerId CampusWifiId = new(Guid.Parse("44444444-4444-4444-4444-444444444444"));
+    public static readonly ServerId FoodNStuffId = new(Guid.Parse("55555555-5555-5555-5555-555555555555"));
+    public static readonly ServerId MissingId = new(Guid.Parse("99999999-9999-9999-9999-999999999999"));
+
     public static GameSetup Starter { get; } = CreateStarter();
 
     private static GameSetup CreateStarter()
@@ -48,30 +55,30 @@ internal static class TestSetup
         {
             Servers =
             [
-                new ServerDefinition("home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
-                new ServerDefinition("n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true),
-                new ServerDefinition("kiosk-04", 60_000m, 120_000m, 2d, 5d, 5d, 3, 25d, 4d, [ServerPort.Ssh], 1),
-                new ServerDefinition("campus-wifi", 100_000m, 200_000m, 3d, 7d, 7d, 5, 22d, 8d),
-                new ServerDefinition("foodnstuff", 100_000m, 250_000m, 3d, 6d, 8d, 8, 25d, 8d)
+                new ServerDefinition(HomeId, "home", 0m, 0m, 1d, 1d, 0d, 1, 0d, 8d, StartingRootAccess: true),
+                new ServerDefinition(N00dlesId, "n00dles", 25_000m, 50_000m, 2d, 3d, 3d, 1, 28d, 4d, StartingRootAccess: true),
+                new ServerDefinition(KioskId, "kiosk-04", 60_000m, 120_000m, 2d, 5d, 5d, 3, 25d, 4d, [ServerPort.Ssh], 1),
+                new ServerDefinition(CampusWifiId, "campus-wifi", 100_000m, 200_000m, 3d, 7d, 7d, 5, 22d, 8d),
+                new ServerDefinition(FoodNStuffId, "foodnstuff", 100_000m, 250_000m, 3d, 6d, 8d, 8, 25d, 8d)
             ],
             Connections =
             [
-                new NetworkLink("home", "n00dles"),
-                new NetworkLink("home", "kiosk-04"),
-                new NetworkLink("home", "campus-wifi"),
-                new NetworkLink("n00dles", "foodnstuff")
+                new NetworkLink(HomeId, N00dlesId),
+                new NetworkLink(HomeId, KioskId),
+                new NetworkLink(HomeId, CampusWifiId),
+                new NetworkLink(N00dlesId, FoodNStuffId)
             ],
             Files =
             [
-                new InitialFile("home", "readme.txt", readme),
-                new InitialFile("home", "notes/boot.txt", bootNote),
-                new InitialFile("home", "scripts/hello.cs", helloScript),
-                new InitialFile(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath, hardwareAdvert),
-                new InitialFile("n00dles", "hello.cs", helloScript)
+                new InitialFile(HomeId, "readme.txt", readme),
+                new InitialFile(HomeId, "notes/boot.txt", bootNote),
+                new InitialFile(HomeId, "scripts/hello.cs", helloScript),
+                new InitialFile(N00dlesId, GameContent.HardwareAdvertPath, hardwareAdvert),
+                new InitialFile(N00dlesId, "hello.cs", helloScript)
             ],
             Balance = TestBalance.Default,
             Content = TestContent.Starter,
-            HomeHostname = "home",
+            HomeServerId = HomeId,
             RandomSeed = 0
         };
     }
