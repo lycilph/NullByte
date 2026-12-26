@@ -9,8 +9,9 @@
         d:DataContext="{d:DesignInstance Type=vm:MainWindowViewModel}"
         mc:Ignorable="d"
         Title="NullByte"
-        MinWidth="900"
-        MinHeight="600"
+        MinWidth="1200"
+        MinHeight="800"
+        WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}">
     <Window.Style>
