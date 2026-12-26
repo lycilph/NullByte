@@ -93,7 +93,7 @@ Everything else in current `narrative.json`, `activities.json`, `factions.json`,
 
 ### 4.1 Network and seeded world
 
-- Migrate all 50 old servers with exact stats: money bounds, starting money, minimum/starting security, base difficulty, required hacking level, growth parameter, RAM (`maximumRam` → `ramGb`), supported ports (`ssh`, `ftp`, `smtp`, `http`, `sql`), required ports and root access. Only `home` starts rooted.
+- Migrate all 50 old servers with exact stats: money bounds, starting money, minimum/starting security, base difficulty, required hacking level, growth parameter, RAM (`ramGb` → `maximumRam`), supported ports (`ssh`, `ftp`, `smtp`, `http`, `sql`), required ports and root access. Only `home` starts rooted.
 - Migrate all 68 old connections as server-ID links. Links are undirected for traversal and deduplicated/validated as in current `GameSetup`.
 - Seed files:
   - retained home files (`readme.txt`, `notes/boot.txt`, `scripts/hello.cs`);
