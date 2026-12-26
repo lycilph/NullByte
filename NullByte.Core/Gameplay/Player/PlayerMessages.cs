@@ -9,7 +9,7 @@ public sealed record EarnMoneyCommand(decimal Amount, string Reason = "") : ICom
 
 public sealed record SetHackingLevelCommand(int Level) : ICommand<SetHackingLevelResult>;
 
-public sealed record GetPlayerProfileQuery : IQuery<PlayerProfileView>;
+public sealed record GetPlayerProfileQuery : IQuery<PlayerProfileQueryResult>;
 
 public sealed record GetMoneyQuery : IQuery<decimal>;
 

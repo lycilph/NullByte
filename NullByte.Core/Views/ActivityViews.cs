@@ -3,40 +3,6 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Views;
 
-public sealed record ActivityCatalogView(
-    ImmutableArray<FacilityView> Facilities,
-    ImmutableArray<CourseView> Courses,
-    ImmutableArray<CompanyView> Companies,
-    ImmutableArray<CrimeView> Crimes);
-
-public sealed record FacilityView(
-    string Id,
-    string Name,
-    double ExperienceMultiplier,
-    decimal CostMultiplier);
-
-public sealed record CourseView(
-    string Id,
-    string Name,
-    decimal CostPerSecond,
-    ImmutableArray<string> AllowedFacilityIds,
-    ImmutableArray<CourseOfferView> Offers);
-
-public sealed record CourseOfferView(
-    string FacilityId,
-    decimal CostPerSecond,
-    ImmutableDictionary<string, double> ExperiencePerSecond);
-
-public sealed record CrimeView(
-    string Id,
-    string Name,
-    string Description,
-    TimeSpan Duration,
-    double SuccessChance,
-    decimal MoneyReward,
-    ImmutableDictionary<string, double> SuccessExperience,
-    ImmutableDictionary<string, double> FailureExperience);
-
 /// <summary>Content names resolved for the active activity target.</summary>
 /// <remarks>
 /// Study: <c>Name</c> is the course and <c>Detail</c> is the facility.

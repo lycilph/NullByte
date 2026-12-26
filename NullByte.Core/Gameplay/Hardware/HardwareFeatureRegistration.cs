@@ -9,7 +9,7 @@ internal static class HardwareFeatureRegistration
     {
         registry.RegisterCommand<PurchaseHardwareCommand, HardwarePurchaseResult>(
             new DelegateCommandHandler<PurchaseHardwareCommand, HardwarePurchaseResult>(HardwareHandlers.Handle));
-        registry.RegisterQuery<GetHardwareCatalogQuery, HardwareCatalogView>(
-            new DelegateQueryHandler<GetHardwareCatalogQuery, HardwareCatalogView>(HardwareHandlers.Handle));
+        registry.RegisterQuery<GetHardwareCatalogQuery, HardwareCatalogQueryResult>(
+            new DelegateQueryHandler<GetHardwareCatalogQuery, HardwareCatalogQueryResult>(HardwareHandlers.Handle));
     }
 }

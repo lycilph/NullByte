@@ -176,7 +176,9 @@ public sealed class CloudServerTests
         Assert.NotNull(view);
         Assert.Equal(1, view!.ServerCount);
         Assert.Equal(5, view.MaximumCount);
-        Assert.Equal(cloud.Servers.ToArray(), view.Servers.ToArray());
+        Assert.Equal(
+            cloud.Servers.Select(server => (server.ServerId, server.Hostname, server.RamGb, server.NextRamGb, server.NextUpgradeCost)),
+            view.Servers.Select(server => (server.ServerId, server.Hostname, server.RamGb, server.NextRamGb, server.NextUpgradeCost)));
         Assert.Equal(cloud.PurchaseCosts.ToArray(), view.PurchaseCosts.ToArray());
     }
 
@@ -482,7 +484,9 @@ public sealed class CloudServerTests
 
         var view = engine.Current.CloudServers;
         Assert.NotNull(view);
-        Assert.Equal(query.Servers.ToArray(), view!.Servers.ToArray());
+        Assert.Equal(
+            query.Servers.Select(server => (server.ServerId, server.Hostname, server.RamGb, server.NextRamGb, server.NextUpgradeCost)),
+            view!.Servers.Select(server => (server.ServerId, server.Hostname, server.RamGb, server.NextRamGb, server.NextUpgradeCost)));
         Assert.Equal(query.PurchaseCosts.ToArray(), view.PurchaseCosts.ToArray());
     }
 

@@ -10,7 +10,7 @@ public sealed record HardwarePurchaseResult(
     decimal Price,
     HardwareOwnershipScope OwnershipScope);
 
-public sealed record GetHardwareCatalogQuery : IQuery<HardwareCatalogView>;
+public sealed record GetHardwareCatalogQuery : IQuery<HardwareCatalogQueryResult>;
 
 public sealed record HardwarePurchased(
     string HardwareId,

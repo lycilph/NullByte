@@ -26,4 +26,23 @@ internal static class SkillViews
 
         return builder.MoveToImmutable();
     }
+
+    public static ImmutableArray<SkillQueryResult> CreateQueryResults(
+        GameContent content,
+        BalanceConfig balance,
+        IPlayerStateView player,
+        AugmentationModifiers modifiers)
+    {
+        var builder = ImmutableArray.CreateBuilder<SkillQueryResult>(SkillIds.All.Count);
+        foreach (var skillId in SkillIds.All)
+        {
+            var experience = player.GetExperience(skillId);
+            var level = SkillFormulas.CalculateLevel(skillId, experience, balance, modifiers);
+            var levelStart = SkillFormulas.CalculateExperienceForLevel(skillId, level, balance, modifiers);
+            var nextLevel = SkillFormulas.CalculateExperienceForLevel(skillId, level + 1, balance, modifiers);
+            builder.Add(new SkillQueryResult(skillId, level, experience, levelStart, nextLevel));
+        }
+
+        return builder.MoveToImmutable();
+    }
 }

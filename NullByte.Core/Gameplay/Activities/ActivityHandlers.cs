@@ -97,11 +97,11 @@ internal static class ActivityHandlers
         return CommandResult<bool>.Success(true);
     }
 
-    public static ActivityCatalogView Handle(GetActivityCatalogQuery query, IGameQueryContext context)
+    public static ActivityCatalogQueryResult Handle(GetActivityCatalogQuery query, IGameQueryContext context)
     {
         var modifiers = context.GetAugmentationModifiers();
         var facilities = context.Content.Facilities
-            .Select(facility => new FacilityView(
+            .Select(facility => new FacilityQueryResult(
                 facility.Id,
                 facility.Name,
                 facility.ExperienceMultiplier,
@@ -109,14 +109,14 @@ internal static class ActivityHandlers
             .ToImmutableArray();
 
         var courses = context.Content.Courses
-            .Select(course => new CourseView(
+            .Select(course => new CourseQueryResult(
                 course.Id,
                 course.Name,
                 course.CostPerSecond,
                 course.AllowedFacilityIds.IsDefault ? ImmutableArray<string>.Empty : course.AllowedFacilityIds,
                 context.Content.Facilities
                     .Where(facility => IsFacilityAllowed(course, facility))
-                    .Select(facility => new CourseOfferView(
+                    .Select(facility => new CourseOfferQueryResult(
                         facility.Id,
                         ActivityFormulas.CalculateCourseCost(
                             course,
@@ -137,7 +137,7 @@ internal static class ActivityHandlers
             {
                 var isEmployed = context.Companies.IsEmployedAt(company.Id);
                 var currentRankId = isEmployed ? context.Companies.EmployedRankId ?? string.Empty : string.Empty;
-                return new CompanyView(
+                return new CompanyQueryResult(
                     company.Id,
                     company.Name,
                     company.Description,
@@ -145,7 +145,7 @@ internal static class ActivityHandlers
                     isEmployed,
                     currentRankId,
                     company.Ranks
-                        .Select(rank => new CompanyRankView(
+                        .Select(rank => new CompanyRankQueryResult(
                             rank.Id,
                             rank.Name,
                             rank.SalaryPerSecond,
@@ -160,7 +160,7 @@ internal static class ActivityHandlers
             .ToImmutableArray();
 
         var crimes = context.Content.Crimes
-            .Select(crime => new CrimeView(
+            .Select(crime => new CrimeQueryResult(
                 crime.Id,
                 crime.Name,
                 crime.Description,
@@ -171,7 +171,7 @@ internal static class ActivityHandlers
                 crime.FailureExperience))
             .ToImmutableArray();
 
-        return new ActivityCatalogView(facilities, courses, companies, crimes);
+        return new ActivityCatalogQueryResult(facilities, courses, companies, crimes);
     }
 
     public static void Advance(IGameUpdateContext context)

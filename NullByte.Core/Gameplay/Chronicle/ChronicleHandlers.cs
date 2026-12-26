@@ -133,14 +133,14 @@ internal static class ChronicleHandlers
         return CommandResult<bool>.Success(true);
     }
 
-    public static JournalGuideView Handle(GetJournalGuideQuery query, IGameQueryContext context)
+    public static JournalGuideQueryResult Handle(GetJournalGuideQuery query, IGameQueryContext context)
     {
         var entries = context.Content.JournalGuideEntries
             .Where(entry =>
                 entry.RequiredUnlockIds.IsDefaultOrEmpty ||
                 entry.RequiredUnlockIds.All(context.Chronicle.IsUnlocked))
-            .Select(entry => new JournalGuideEntryView(entry.Id, entry.Title, entry.Content))
+            .Select(entry => new JournalGuideEntryQueryResult(entry.Id, entry.Title, entry.Content))
             .ToImmutableArray();
-        return new JournalGuideView(entries);
+        return new JournalGuideQueryResult(entries);
     }
 }

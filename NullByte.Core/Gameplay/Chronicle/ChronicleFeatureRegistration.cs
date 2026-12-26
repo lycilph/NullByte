@@ -13,7 +13,7 @@ internal static class ChronicleFeatureRegistration
             new DelegateCommandHandler<ChooseDialogueReplyCommand, bool>(ChronicleHandlers.Handle));
         registry.RegisterCommand<CompleteDialogueEntryCommand, bool>(
             new DelegateCommandHandler<CompleteDialogueEntryCommand, bool>(ChronicleHandlers.Handle));
-        registry.RegisterQuery<GetJournalGuideQuery, JournalGuideView>(
-            new DelegateQueryHandler<GetJournalGuideQuery, JournalGuideView>(ChronicleHandlers.Handle));
+        registry.RegisterQuery<GetJournalGuideQuery, JournalGuideQueryResult>(
+            new DelegateQueryHandler<GetJournalGuideQuery, JournalGuideQueryResult>(ChronicleHandlers.Handle));
     }
 }

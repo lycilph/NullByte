@@ -98,7 +98,7 @@ internal static class AugmentationHandlers
             new AugmentationInstallResult(reset.Installed, reset.InstallCount));
     }
 
-    public static AugmentationCatalogView Handle(GetAugmentationCatalogQuery query, IGameQueryContext context)
+    public static AugmentationCatalogQueryResult Handle(GetAugmentationCatalogQuery query, IGameQueryContext context)
     {
         var offers = context.Content.Augmentations
             .Select(definition =>
@@ -122,7 +122,7 @@ internal static class AugmentationHandlers
                     ownedLevels,
                     context.Factions,
                     context.Augmentations);
-                return new AugmentationOfferView(
+                return new AugmentationOfferQueryResult(
                     definition.Id,
                     definition.Name,
                     definition.Description,
@@ -140,14 +140,14 @@ internal static class AugmentationHandlers
 
         var installed = context.Augmentations.Installed
             .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(pair => new InstalledAugmentationView(pair.Key, pair.Value))
+            .Select(pair => new InstalledAugmentationQueryResult(pair.Key, pair.Value))
             .ToImmutableArray();
         var favorBefore = context.Factions.FavorSnapshot;
         var favorAfter = FactionFormulas.ConvertReputationToFavor(
             favorBefore,
             context.Factions.ReputationSnapshot,
             context.Balance);
-        return new AugmentationCatalogView(
+        return new AugmentationCatalogQueryResult(
             offers,
             context.Augmentations.Queued,
             installed,

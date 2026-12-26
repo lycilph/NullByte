@@ -19,7 +19,7 @@ public sealed record AugmentationInstallResult(
     ImmutableArray<string> Installed,
     int InstallCount);
 
-public sealed record GetAugmentationCatalogQuery : IQuery<AugmentationCatalogView>;
+public sealed record GetAugmentationCatalogQuery : IQuery<AugmentationCatalogQueryResult>;
 
 public sealed record AugmentationPurchased(
     string AugmentationId,

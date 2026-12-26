@@ -1,17 +1,17 @@
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Views;
+namespace NullByte.Core.Gameplay.Companies;
 
-public sealed record CompanyView(
+public sealed record CompanyQueryResult(
     string Id,
     string Name,
     string Description,
     double Reputation,
     bool IsEmployed,
     string CurrentRankId,
-    ImmutableArray<CompanyRankView> Ranks);
+    ImmutableArray<CompanyRankQueryResult> Ranks);
 
-public sealed record CompanyRankView(
+public sealed record CompanyRankQueryResult(
     string Id,
     string Name,
     decimal SalaryPerSecond,
