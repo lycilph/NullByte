@@ -1,9 +1,10 @@
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Network;
 
-internal sealed class NetworkState
+internal sealed class NetworkState : INetworkStateView
 {
     private readonly Dictionary<string, ServerState> servers = new(StringComparer.OrdinalIgnoreCase);
 
@@ -107,4 +108,11 @@ internal sealed class NetworkState
         var server = Get(hostname);
         return server.Connections.Select(Get);
     }
+
+    IServerStateView? INetworkStateView.Find(string hostname) => Find(hostname);
+
+    IServerStateView INetworkStateView.Get(string hostname) => Get(hostname);
+
+    IEnumerable<IServerStateView> INetworkStateView.GetConnectedServers(string hostname) =>
+        GetConnectedServers(hostname);
 }

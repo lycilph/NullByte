@@ -3,6 +3,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Requirements;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;
@@ -29,7 +30,7 @@ internal static class RunReset
         ArgumentNullException.ThrowIfNull(setup);
 
         var state = CreateFreshState(setup, settings);
-        var invitations = state.Factions.InviteEligible(state)
+        var invitations = state.Factions.InviteEligible(RequirementRules.From(state))
             .Select(factionId => new FactionInvited(factionId))
             .ToImmutableArray();
         return new FreshRun(state, invitations);
@@ -86,7 +87,7 @@ internal static class RunReset
             setup,
             new SimulationSettings(current.Speed, current.IsPaused));
         ApplyPermanent(nextState, permanent);
-        var invitations = nextState.Factions.InviteEligible(nextState);
+        var invitations = nextState.Factions.InviteEligible(RequirementRules.From(nextState));
 
         var events = ImmutableArray.CreateBuilder<GameEvent>(
             activeOperations.Length + installedEvents.Count + 1 + invitations.Length);

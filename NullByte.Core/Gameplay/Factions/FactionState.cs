@@ -6,7 +6,7 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Factions;
 
-internal sealed class FactionState
+internal sealed class FactionState : IFactionStateView
 {
     private readonly HashSet<string> invited = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> joined = new(StringComparer.OrdinalIgnoreCase);
@@ -34,10 +34,8 @@ internal sealed class FactionState
         return faction.Enemies.Any(IsJoined);
     }
 
-    public ImmutableArray<string> GetEligibleInvitations(GameState state)
+    public ImmutableArray<string> GetEligibleInvitations(RequirementState state)
     {
-        ArgumentNullException.ThrowIfNull(state);
-
         var builder = ImmutableArray.CreateBuilder<string>();
         foreach (var faction in state.Content.Factions.OrderBy(faction => faction.Id, StringComparer.OrdinalIgnoreCase))
         {
@@ -53,7 +51,7 @@ internal sealed class FactionState
         return builder.ToImmutable();
     }
 
-    public ImmutableArray<string> InviteEligible(GameState state)
+    public ImmutableArray<string> InviteEligible(RequirementState state)
     {
         var eligible = GetEligibleInvitations(state);
         foreach (var factionId in eligible)

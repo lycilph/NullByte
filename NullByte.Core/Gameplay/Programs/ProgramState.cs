@@ -1,11 +1,12 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Programs;
 
-internal sealed class ProgramState
+internal sealed class ProgramState : IProgramStateView
 {
     private readonly HashSet<string> owned = new(StringComparer.OrdinalIgnoreCase);
 

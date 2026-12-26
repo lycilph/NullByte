@@ -1,21 +1,22 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
-using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Skills;
+using NullByte.Core.Runtime;
+using System.Collections.Immutable;
 
-namespace NullByte.Core.Runtime;
+namespace NullByte.Core.Gameplay.Operations;
 
-internal sealed partial class GameEngine
+internal static class OperationHandlers
 {
     private const int MaxThreads = 1024;
 
-    private CommandResult<HackResult> Handle(HackCommand command, Actor actor)
+    public static CommandResult<HackResult> Handle(HackCommand command, Actor actor, IGameCommandContext context)
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<HackResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
 
-        var target = state.Network.Get(state.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServer);
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
             return CommandResult<HackResult>.Rejected("server-not-hackable", $"Server '{target.Hostname}' cannot be hacked.");
         if (!target.HasRootAccess)
@@ -25,28 +26,30 @@ internal sealed partial class GameEngine
                 $"Root access is required to hack {target.Hostname}.");
         }
 
-        var level = state.GetHackingLevel();
+        var level = context.GetHackingLevel();
         if (level < target.RequiredHackingLevel)
+        {
             return CommandResult<HackResult>.Rejected(
                 "hacking-level-too-low",
                 $"Hacking level {target.RequiredHackingLevel} is required to hack {target.Hostname}.");
+        }
 
-        var modifiers = state.GetAugmentationModifiers();
+        var modifiers = context.GetAugmentationModifiers();
         var duration = HackingFormulas.CalculateHackDuration(
             level,
             target,
-            state.Balance,
+            context.Balance,
             modifiers.Get(AugmentationModifier.HackingSpeed));
-        var operation = state.Operations.Start(OperationType.Hack, target.Hostname, command.Threads, duration, actor);
+        var operation = context.Operations.Start(OperationType.Hack, target.Hostname, command.Threads, duration, actor);
         return CommandResult<HackResult>.Success(new HackResult(operation.Id, target.Hostname, duration));
     }
 
-    private CommandResult<GrowResult> Handle(GrowCommand command, Actor actor)
+    public static CommandResult<GrowResult> Handle(GrowCommand command, Actor actor, IGameCommandContext context)
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<GrowResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
 
-        var target = state.Network.Get(state.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServer);
         if (!target.HasRootAccess)
         {
             return CommandResult<GrowResult>.Rejected(
@@ -60,22 +63,22 @@ internal sealed partial class GameEngine
                 $"Server '{target.Hostname}' cannot be grown.");
         }
 
-        var modifiers = state.GetAugmentationModifiers();
+        var modifiers = context.GetAugmentationModifiers();
         var duration = HackingFormulas.CalculateGrowDuration(
-            state.GetHackingLevel(),
+            context.GetHackingLevel(),
             target,
-            state.Balance,
+            context.Balance,
             modifiers.Get(AugmentationModifier.HackingSpeed));
-        var operation = state.Operations.Start(OperationType.Grow, target.Hostname, command.Threads, duration, actor);
+        var operation = context.Operations.Start(OperationType.Grow, target.Hostname, command.Threads, duration, actor);
         return CommandResult<GrowResult>.Success(new GrowResult(operation.Id, target.Hostname, duration));
     }
 
-    private CommandResult<WeakenResult> Handle(WeakenCommand command, Actor actor)
+    public static CommandResult<WeakenResult> Handle(WeakenCommand command, Actor actor, IGameCommandContext context)
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<WeakenResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
 
-        var target = state.Network.Get(state.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServer);
         if (!target.HasRootAccess)
         {
             return CommandResult<WeakenResult>.Rejected(
@@ -89,19 +92,19 @@ internal sealed partial class GameEngine
                 $"Server '{target.Hostname}' cannot be weakened.");
         }
 
-        var modifiers = state.GetAugmentationModifiers();
+        var modifiers = context.GetAugmentationModifiers();
         var duration = HackingFormulas.CalculateWeakenDuration(
-            state.GetHackingLevel(),
+            context.GetHackingLevel(),
             target,
-            state.Balance,
+            context.Balance,
             modifiers.Get(AugmentationModifier.HackingSpeed));
-        var operation = state.Operations.Start(OperationType.Weaken, target.Hostname, command.Threads, duration, actor);
+        var operation = context.Operations.Start(OperationType.Weaken, target.Hostname, command.Threads, duration, actor);
         return CommandResult<WeakenResult>.Success(new WeakenResult(operation.Id, target.Hostname, duration));
     }
 
-    private CommandResult<BackdoorResult> Handle(BackdoorCommand command, Actor actor)
+    public static CommandResult<BackdoorResult> Handle(BackdoorCommand command, Actor actor, IGameCommandContext context)
     {
-        var target = state.Network.Get(state.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServer);
         if (target.HasBackdoor)
         {
             return CommandResult<BackdoorResult>.Rejected(
@@ -121,8 +124,8 @@ internal sealed partial class GameEngine
                 $"Server '{target.Hostname}' cannot be backdoored.");
         }
 
-        var modifiers = state.GetAugmentationModifiers();
-        var level = state.GetHackingLevel();
+        var modifiers = context.GetAugmentationModifiers();
+        var level = context.GetHackingLevel();
         if (level < target.RequiredHackingLevel)
         {
             return CommandResult<BackdoorResult>.Rejected(
@@ -133,103 +136,105 @@ internal sealed partial class GameEngine
         var duration = HackingFormulas.CalculateBackdoorDuration(
             level,
             target,
-            state.Balance,
+            context.Balance,
             modifiers.Get(AugmentationModifier.HackingSpeed));
-        var operation = state.Operations.Start(OperationType.Backdoor, target.Hostname, 1, duration, actor);
+        var operation = context.Operations.Start(OperationType.Backdoor, target.Hostname, 1, duration, actor);
         return CommandResult<BackdoorResult>.Success(new BackdoorResult(operation.Id, target.Hostname, duration));
     }
 
-    private CommandResult<bool> Handle(CancelOperationCommand command, Actor actor)
+    public static CommandResult<bool> Handle(CancelOperationCommand command, Actor actor, IGameCommandContext context)
     {
-        var operation = state.Operations.FindOwned(command.OperationId, actor);
+        var operation = context.Operations.FindOwned(command.OperationId, actor);
         if (operation is null)
+        {
             return CommandResult<bool>.Rejected(
                 "operation-not-found-or-not-owned",
                 "The operation is no longer active or is owned by another actor.");
+        }
 
-        state.Operations.Remove(operation);
-        Emit(new OperationCanceled(operation.Id, OperationNames.Get(operation.Type), operation.TargetHostname, operation.Owner));
+        context.Operations.Remove(operation);
+        context.Emit(new OperationCanceled(operation.Id, OperationNames.Get(operation.Type), operation.TargetHostname, operation.Owner));
         return CommandResult<bool>.Success(true);
     }
 
-    private CommandResult<int> Handle(CancelOwnedOperationsCommand command, Actor actor)
+    public static CommandResult<int> Handle(CancelOwnedOperationsCommand command, Actor actor, IGameCommandContext context)
     {
-        var removed = state.Operations.RemoveOwned(actor);
+        var removed = context.Operations.RemoveOwned(actor);
         foreach (var operation in removed)
-            Emit(new OperationCanceled(operation.Id, OperationNames.Get(operation.Type), operation.TargetHostname, operation.Owner));
+            context.Emit(new OperationCanceled(operation.Id, OperationNames.Get(operation.Type), operation.TargetHostname, operation.Owner));
         return CommandResult<int>.Success(removed.Count);
     }
 
-    private CommandResult<double> Handle(SetSimulationSpeedCommand command, Actor actor)
+    public static CommandResult<double> Handle(SetSimulationSpeedCommand command, Actor actor, IGameCommandContext context)
     {
         if (!double.IsFinite(command.Speed) || command.Speed < 0.1 || command.Speed > 100)
             return CommandResult<double>.Rejected("invalid-speed", "Simulation speed must be between 0.1 and 100.");
 
-        state.Speed = command.Speed;
-        return CommandResult<double>.Success(state.Speed);
+        context.SetSpeed(command.Speed);
+        return CommandResult<double>.Success(command.Speed);
     }
 
-    private CommandResult<bool> Handle(SetPausedCommand command, Actor actor)
+    public static CommandResult<bool> Handle(SetPausedCommand command, Actor actor, IGameCommandContext context)
     {
-        state.IsPaused = command.Paused;
-        return CommandResult<bool>.Success(state.IsPaused);
+        context.SetPaused(command.Paused);
+        return CommandResult<bool>.Success(command.Paused);
     }
 
-    private void AdvanceOperations(TimeSpan fixedStep)
+    public static void Advance(IGameUpdateContext context)
     {
-        var operations = state.Operations.Active;
+        var operations = context.Operations.Active;
         for (var index = 0; index < operations.Count;)
         {
             var operation = operations[index];
-            if (!operation.Advance(fixedStep))
+            if (!operation.Advance(context.FixedStep))
             {
                 index++;
                 continue;
             }
 
-            state.Operations.Remove(operation);
-            ResolveOperation(operation);
+            context.Operations.Remove(operation);
+            ResolveOperation(context, operation);
         }
     }
 
-    private void ResolveOperation(OperationState operation)
+    private static void ResolveOperation(IGameMutableContext context, OperationState operation)
     {
         switch (operation.Type)
         {
             case OperationType.Hack:
-                ResolveHack(operation);
+                ResolveHack(context, operation);
                 break;
             case OperationType.Grow:
-                ResolveGrow(operation);
+                ResolveGrow(context, operation);
                 break;
             case OperationType.Weaken:
-                ResolveWeaken(operation);
+                ResolveWeaken(context, operation);
                 break;
             case OperationType.Backdoor:
-                ResolveBackdoor(operation);
+                ResolveBackdoor(context, operation);
                 break;
             case OperationType.Analyze:
-                ResolveAnalyze(operation);
+                ResolveAnalyze(context, operation);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(operation), operation.Type, "Unknown operation type.");
         }
     }
 
-    private void ResolveHack(OperationState operation)
+    private static void ResolveHack(IGameMutableContext context, OperationState operation)
     {
-        var target = state.Network.Get(operation.TargetHostname);
-        var balance = state.Balance;
-        var player = state.Player;
-        var modifiers = state.GetAugmentationModifiers();
-        var levelBefore = state.GetHackingLevel();
+        var target = context.Network.Get(operation.TargetHostname);
+        var balance = context.Balance;
+        var player = context.Player;
+        var modifiers = context.GetAugmentationModifiers();
+        var levelBefore = context.GetHackingLevel();
         var chance = HackingFormulas.CalculateHackChance(
             levelBefore,
             target.Security,
             target.RequiredHackingLevel,
             balance,
             modifiers.Get(AugmentationModifier.HackingChance));
-        var roll = state.Random.NextDouble();
+        var roll = context.Random.NextDouble();
         var fullExperience = HackingFormulas.CalculateHackExperience(
             target.BaseDifficulty,
             operation.Threads,
@@ -257,23 +262,23 @@ internal sealed partial class GameEngine
             experienceGained = fullExperience * balance.FailedHackExperienceFactor;
         }
 
-        state.Player.AddExperience(SkillIds.Hacking, experienceGained);
-        Emit(new HackCompleted(
+        context.Player.AddExperience(SkillIds.Hacking, experienceGained);
+        context.Emit(new HackCompleted(
             operation.Id,
             target.Hostname,
             succeeded,
             stolen,
             target.Security,
             experienceGained));
-        EmitSkillLevelGain(levelBefore);
+        EmitSkillLevelGain(context, levelBefore);
     }
 
-    private void ResolveGrow(OperationState operation)
+    private static void ResolveGrow(IGameMutableContext context, OperationState operation)
     {
-        var target = state.Network.Get(operation.TargetHostname);
-        var balance = state.Balance;
-        var modifiers = state.GetAugmentationModifiers();
-        var levelBefore = state.GetHackingLevel();
+        var target = context.Network.Get(operation.TargetHostname);
+        var balance = context.Balance;
+        var modifiers = context.GetAugmentationModifiers();
+        var levelBefore = context.GetHackingLevel();
         var moneyGrown = target.AddMoney(HackingFormulas.CalculateGrowAmount(target, operation.Threads, balance));
         target.IncreaseSecurity(HackingFormulas.CalculateGrowSecurityIncrease(operation.Threads, balance));
         var experience = HackingFormulas.CalculateHackExperience(
@@ -281,22 +286,22 @@ internal sealed partial class GameEngine
             operation.Threads,
             balance,
             modifiers.Get(AugmentationModifier.HackingExperience));
-        state.Player.AddExperience(SkillIds.Hacking, experience);
-        Emit(new GrowCompleted(
+        context.Player.AddExperience(SkillIds.Hacking, experience);
+        context.Emit(new GrowCompleted(
             operation.Id,
             target.Hostname,
             moneyGrown,
             target.Security,
             experience));
-        EmitSkillLevelGain(levelBefore);
+        EmitSkillLevelGain(context, levelBefore);
     }
 
-    private void ResolveWeaken(OperationState operation)
+    private static void ResolveWeaken(IGameMutableContext context, OperationState operation)
     {
-        var target = state.Network.Get(operation.TargetHostname);
-        var balance = state.Balance;
-        var modifiers = state.GetAugmentationModifiers();
-        var levelBefore = state.GetHackingLevel();
+        var target = context.Network.Get(operation.TargetHostname);
+        var balance = context.Balance;
+        var modifiers = context.GetAugmentationModifiers();
+        var levelBefore = context.GetHackingLevel();
         var securityReduced = target.DecreaseSecurity(
             HackingFormulas.CalculateWeakenSecurityDecrease(operation.Threads, balance));
         var experience = HackingFormulas.CalculateHackExperience(
@@ -304,27 +309,52 @@ internal sealed partial class GameEngine
             operation.Threads,
             balance,
             modifiers.Get(AugmentationModifier.HackingExperience));
-        state.Player.AddExperience(SkillIds.Hacking, experience);
-        Emit(new WeakenCompleted(
+        context.Player.AddExperience(SkillIds.Hacking, experience);
+        context.Emit(new WeakenCompleted(
             operation.Id,
             target.Hostname,
             securityReduced,
             target.Security,
             experience));
-        EmitSkillLevelGain(levelBefore);
+        EmitSkillLevelGain(context, levelBefore);
     }
 
-    private void ResolveBackdoor(OperationState operation)
+    private static void ResolveBackdoor(IGameMutableContext context, OperationState operation)
     {
-        var target = state.Network.Get(operation.TargetHostname);
+        var target = context.Network.Get(operation.TargetHostname);
         target.InstallBackdoor();
-        Emit(new BackdoorCompleted(operation.Id, target.Hostname));
+        context.Emit(new BackdoorCompleted(operation.Id, target.Hostname));
     }
 
-    private void EmitSkillLevelGain(int previousLevel)
+    private static void ResolveAnalyze(IGameMutableContext context, OperationState operation)
     {
-        var newLevel = state.GetHackingLevel();
+        var target = context.Network.Get(operation.TargetHostname);
+        var ports = target.SupportedPorts
+            .OrderBy(port => port)
+            .Select(port => new AnalyzePortStatus(port, target.HasPortOpen(port)))
+            .ToImmutableArray();
+        context.Emit(new AnalyzeCompleted(
+            operation.Id,
+            new AnalyzeResult(
+                target.Hostname,
+                target.HasRootAccess,
+                target.HasBackdoor,
+                target.RequiredPorts,
+                ports,
+                target.Money,
+                target.MaximumMoney,
+                target.Security,
+                target.MinimumSecurity,
+                target.RequiredHackingLevel,
+                target.GrowthParameter,
+                target.BaseDifficulty,
+                target.RamGb)));
+    }
+
+    private static void EmitSkillLevelGain(IGameMutableContext context, int previousLevel)
+    {
+        var newLevel = context.GetHackingLevel();
         if (newLevel > previousLevel)
-            Emit(new SkillLevelGained(SkillIds.Hacking, previousLevel, newLevel));
+            context.Emit(new SkillLevelGained(SkillIds.Hacking, previousLevel, newLevel));
     }
 }

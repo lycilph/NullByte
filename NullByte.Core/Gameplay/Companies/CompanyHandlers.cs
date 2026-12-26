@@ -1,23 +1,26 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Companies;
+using NullByte.Core.Runtime;
 
-namespace NullByte.Core.Runtime;
+namespace NullByte.Core.Gameplay.Companies;
 
-internal sealed partial class GameEngine
+internal static class CompanyHandlers
 {
-    private CommandResult<CompanyEmploymentResult> Handle(ApplyForCompanyCommand command, Actor actor)
+    public static CommandResult<CompanyEmploymentResult> Handle(
+        ApplyForCompanyCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
-        var company = state.Content.FindCompany(command.CompanyId);
+        var company = context.Content.FindCompany(command.CompanyId);
         if (company is null)
             return CommandResult<CompanyEmploymentResult>.Rejected("company-not-found", "That company does not exist.");
-        if (state.Companies.IsEmployedAt(company.Id))
+        if (context.Companies.IsEmployedAt(company.Id))
         {
             return CommandResult<CompanyEmploymentResult>.Rejected(
                 "company-already-employed",
                 $"You already work for {company.Name}.");
         }
-        if (state.Activities.IsActive && state.Activities.Kind == ActivityKind.CompanyWork)
+        if (context.Activities.IsActive && context.Activities.Kind == ActivityKind.CompanyWork)
         {
             return CommandResult<CompanyEmploymentResult>.Rejected(
                 "activity-already-running",
@@ -25,33 +28,36 @@ internal sealed partial class GameEngine
         }
 
         var entryRank = company.Ranks[0];
-        state.Companies.Employ(company.Id, entryRank.Id);
-        Emit(new CompanyHired(company.Id, entryRank.Id));
+        context.Companies.Employ(company.Id, entryRank.Id);
+        context.Emit(new CompanyHired(company.Id, entryRank.Id));
         return CommandResult<CompanyEmploymentResult>.Success(
             new CompanyEmploymentResult(company.Id, entryRank.Id));
     }
 
-    private CommandResult<CompanyWorkStartResult> Handle(StartCompanyWorkCommand command, Actor actor)
+    public static CommandResult<CompanyWorkStartResult> Handle(
+        StartCompanyWorkCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
-        if (state.Activities.IsActive)
+        if (context.Activities.IsActive)
         {
             return CommandResult<CompanyWorkStartResult>.Rejected(
                 "activity-already-running",
-                $"Stop the current {state.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
+                $"Stop the current {context.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
         }
         if (!Enum.IsDefined(command.Mode))
             return CommandResult<CompanyWorkStartResult>.Rejected("activity-invalid", "That activity request is invalid.");
 
-        var company = state.Content.FindCompany(command.CompanyId);
+        var company = context.Content.FindCompany(command.CompanyId);
         if (company is null)
             return CommandResult<CompanyWorkStartResult>.Rejected("company-not-found", "That company does not exist.");
-        if (!state.Companies.IsEmployedAt(company.Id))
+        if (!context.Companies.IsEmployedAt(company.Id))
         {
             return CommandResult<CompanyWorkStartResult>.Rejected(
                 "company-employment-required",
                 $"Apply to {company.Name} before working there.");
         }
-        var rank = company.FindRank(state.Companies.EmployedRankId);
+        var rank = company.FindRank(context.Companies.EmployedRankId);
         if (rank is null)
         {
             return CommandResult<CompanyWorkStartResult>.Rejected(
@@ -59,8 +65,8 @@ internal sealed partial class GameEngine
                 $"Your position at {company.Name} is unavailable.");
         }
 
-        state.Activities.StartCompanyWork(company.Id, rank.Id, command.Mode);
-        Emit(new ActivityStarted(
+        context.Activities.StartCompanyWork(company.Id, rank.Id, command.Mode);
+        context.Emit(new ActivityStarted(
             ActivityKind.CompanyWork,
             string.Empty,
             string.Empty,

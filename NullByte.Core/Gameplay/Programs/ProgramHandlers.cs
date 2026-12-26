@@ -1,17 +1,20 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Programs;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 using System.Globalization;
 
-namespace NullByte.Core.Runtime;
+namespace NullByte.Core.Gameplay.Programs;
 
-internal sealed partial class GameEngine
+internal static class ProgramHandlers
 {
-    private CommandResult<ProgramPurchaseResult> Handle(PurchaseProgramCommand command, Actor actor)
+    public static CommandResult<ProgramPurchaseResult> Handle(
+        PurchaseProgramCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
-        var definition = state.Content.FindProgram(command.ProgramId);
+        var definition = context.Content.FindProgram(command.ProgramId);
         if (definition is null)
         {
             return CommandResult<ProgramPurchaseResult>.Rejected(
@@ -19,7 +22,7 @@ internal sealed partial class GameEngine
                 "That program does not exist.");
         }
 
-        var availability = state.Programs.GetAvailability(definition, state.Player.Money);
+        var availability = context.Programs.GetAvailability(definition, context.Player.Money);
         switch (availability)
         {
             case ProgramAvailability.Available:
@@ -51,34 +54,37 @@ internal sealed partial class GameEngine
             }
         }
 
-        state.Player.Money -= definition.Price;
-        state.Programs.Add(definition.Id);
-        Emit(new ProgramPurchased(definition.Id, definition.Price));
+        context.Player.Money -= definition.Price;
+        context.Programs.Add(definition.Id);
+        context.Emit(new ProgramPurchased(definition.Id, definition.Price));
         return CommandResult<ProgramPurchaseResult>.Success(
             new ProgramPurchaseResult(definition.Id, definition.Name, definition.Price));
     }
 
-    private ProgramCatalogView Handle(GetProgramCatalogQuery query)
+    public static ProgramCatalogView Handle(GetProgramCatalogQuery query, IGameQueryContext context)
     {
-        var offers = state.Content.Programs
+        var offers = context.Content.Programs
             .Select(definition => new ProgramOfferView(
                 definition.Id,
                 definition.Name,
                 definition.Description,
                 definition.Price,
                 definition.Effects,
-                state.Programs.IsOwned(definition.Id),
-                state.Programs.GetAvailability(definition, state.Player.Money)))
+                context.Programs.IsOwned(definition.Id),
+                context.Programs.GetAvailability(definition, context.Player.Money)))
             .ToImmutableArray();
         return new ProgramCatalogView(offers);
     }
 
-    private CommandResult<OpenServerPortResult> Handle(OpenServerPortCommand command, Actor actor)
+    public static CommandResult<OpenServerPortResult> Handle(
+        OpenServerPortCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
         if (!Enum.IsDefined(command.Port))
             return CommandResult<OpenServerPortResult>.Rejected("invalid-port", "That server port is invalid.");
 
-        var target = state.Network.Get(state.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServer);
         if (!target.SupportedPorts.Contains(command.Port))
         {
             return CommandResult<OpenServerPortResult>.Rejected(
@@ -91,7 +97,7 @@ internal sealed partial class GameEngine
                 "port-already-open",
                 $"The {command.Port.ToString().ToLowerInvariant()} port on {target.Hostname} is already open.");
         }
-        if (!state.Programs.OwnsOpenerFor(state.Content, command.Port))
+        if (!context.Programs.OwnsOpenerFor(context.Content, command.Port))
         {
             return CommandResult<OpenServerPortResult>.Rejected(
                 "program-required",
@@ -100,7 +106,7 @@ internal sealed partial class GameEngine
 
         target.OpenPort(command.Port);
         var openedPorts = target.OpenPorts.Length;
-        Emit(new ServerPortOpened(target.Hostname, command.Port, openedPorts, target.RequiredPorts));
+        context.Emit(new ServerPortOpened(target.Hostname, command.Port, openedPorts, target.RequiredPorts));
         return CommandResult<OpenServerPortResult>.Success(
             new OpenServerPortResult(target.Hostname, command.Port, openedPorts, target.RequiredPorts));
     }

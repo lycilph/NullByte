@@ -1,5 +1,5 @@
 using NullByte.Core.Content;
-using NullByte.Core.Gameplay.Factions;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
@@ -63,7 +63,7 @@ internal static class AugmentationFormulas
                definition.SellerFactionIds.Contains(factionId, StringComparer.OrdinalIgnoreCase);
     }
 
-    public static string? FindOfferSeller(AugmentationDefinition definition, FactionState factions)
+    public static string? FindOfferSeller(AugmentationDefinition definition, IFactionStateView factions)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(factions);
@@ -91,8 +91,8 @@ internal static class AugmentationFormulas
         double reputationRequired,
         decimal playerMoney,
         int ownedLevels,
-        FactionState factions,
-        AugmentationState augmentations)
+        IFactionStateView factions,
+        IAugmentationStateView augmentations)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(factions);

@@ -1,10 +1,11 @@
 using NullByte.Core.Content;
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Hardware;
 
-internal sealed class HardwareState
+internal sealed class HardwareState : IHardwareStateView
 {
     private readonly HashSet<string> permanentOwned = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> runOwned = new(StringComparer.OrdinalIgnoreCase);

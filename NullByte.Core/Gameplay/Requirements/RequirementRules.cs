@@ -6,11 +6,37 @@ using RequirementsRecord = NullByte.Core.Content.Requirements;
 
 namespace NullByte.Core.Gameplay.Requirements;
 
+internal readonly record struct RequirementState(
+    GameContent Content,
+    BalanceConfig Balance,
+    decimal Money,
+    int InstalledAugmentations,
+    Func<string, int> GetSkillLevel,
+    Func<string, double> GetCompanyReputation);
+
 internal static class RequirementRules
 {
-    public static bool Meets(GameState state, RequirementsRecord requirements, string? owningCompanyId = null)
+    public static RequirementState From(GameState state) => new(
+        state.Content,
+        state.Balance,
+        state.Player.Money,
+        state.Augmentations.InstalledCount,
+        state.GetSkillLevel,
+        state.Companies.GetReputation);
+
+    public static RequirementState From(IGameMutableContext context) => new(
+        context.Content,
+        context.Balance,
+        context.Player.Money,
+        context.Augmentations.InstalledCount,
+        context.GetSkillLevel,
+        context.Companies.GetReputation);
+
+    public static bool Meets(
+        RequirementState state,
+        RequirementsRecord requirements,
+        string? owningCompanyId = null)
     {
-        ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(requirements);
 
         foreach (var (skillId, level) in requirements.Skills)
@@ -18,9 +44,9 @@ internal static class RequirementRules
             if (state.GetSkillLevel(skillId) < level)
                 return false;
         }
-        if (state.Player.Money < requirements.Money)
+        if (state.Money < requirements.Money)
             return false;
-        if (state.Augmentations.InstalledCount < requirements.InstalledAugmentations)
+        if (state.InstalledAugmentations < requirements.InstalledAugmentations)
             return false;
         if (requirements.CompanyReputation > 0d)
         {
@@ -28,7 +54,7 @@ internal static class RequirementRules
                 ? owningCompanyId
                 : requirements.CompanyId;
             if (string.IsNullOrWhiteSpace(companyId) ||
-                state.Companies.GetReputation(companyId) < requirements.CompanyReputation)
+                state.GetCompanyReputation(companyId) < requirements.CompanyReputation)
             {
                 return false;
             }

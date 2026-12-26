@@ -1,8 +1,9 @@
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Network;
 
-internal sealed class ServerState
+internal sealed class ServerState : IServerStateView
 {
     private readonly HashSet<ServerPort> openPorts = [];
 
