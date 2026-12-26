@@ -13,6 +13,7 @@ using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
+using NullByte.Core.Views;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
@@ -593,6 +594,53 @@ public sealed class SaveGameServiceTests
     }
 
     [Fact]
+    public void SaveGameService_IsReservedSlotName_MatchesAutosaveCaseInsensitively()
+    {
+        Assert.True(SaveGameService.IsReservedSlotName("autosave"));
+        Assert.True(SaveGameService.IsReservedSlotName("AutoSave"));
+        Assert.False(SaveGameService.IsReservedSlotName("default"));
+    }
+
+    [Fact]
+    public async Task SaveGameService_ConcurrentSaveAndLoadAndReplace_AreSerialized()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var runtime = CreateRuntime(time);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+        await service.SaveAsync(runtime, "slot", TestCancellation);
+        var queryStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseQuery = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blocking = new BlockingGame(runtime, queryStarted, releaseQuery);
+
+        var saveTask = service.SaveAsync(blocking, SaveGameService.AutosaveSlot, TestCancellation);
+        await queryStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var beforeReplaceCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGame? replacement = null;
+        var loadTask = service.LoadAndReplaceAsync(
+            "slot",
+            _ =>
+            {
+                beforeReplaceCalled.TrySetResult();
+                return Task.CompletedTask;
+            },
+            game => replacement = game,
+            TestCancellation);
+        await Task.Yield();
+
+        Assert.False(beforeReplaceCalled.Task.IsCompleted);
+        Assert.False(loadTask.IsCompleted);
+
+        releaseQuery.TrySetResult();
+        await saveTask.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await loadTask.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+
+        Assert.True(beforeReplaceCalled.Task.IsCompleted);
+        Assert.NotNull(replacement);
+        (replacement as IDisposable)?.Dispose();
+    }
+
+    [Fact]
     public async Task SaveGameService_InvalidSlotName_IsRejectedWithoutIo()
     {
         using var directory = new TemporaryDirectory();
@@ -624,6 +672,39 @@ public sealed class SaveGameServiceTests
         snapshot,
         time,
         TaskPoolScheduler.Default);
+
+    private sealed class BlockingGame(
+        IGame inner,
+        TaskCompletionSource queryStarted,
+        TaskCompletionSource releaseQuery) : IGame
+    {
+        public GameView Current => inner.Current;
+
+        public IObservable<GameView> Views => inner.Views;
+
+        public IObservable<GameEvent> Events => inner.Events;
+
+        public GameClock Clock => inner.Clock;
+
+        public Task<CommandResult<TResult>> SendAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default) =>
+            inner.SendAsync(command, actor, cancellationToken);
+
+        public async Task<TResult> QueryAsync<TResult>(
+            IQuery<TResult> query,
+            CancellationToken cancellationToken = default)
+        {
+            if (query is GetSaveSnapshotQuery)
+            {
+                queryStarted.TrySetResult();
+                await releaseQuery.Task.WaitAsync(cancellationToken);
+            }
+
+            return await inner.QueryAsync(query, cancellationToken);
+        }
+    }
 
     private static void AssertSnapshotsEqual(GameSnapshot expected, GameSnapshot actual)
     {

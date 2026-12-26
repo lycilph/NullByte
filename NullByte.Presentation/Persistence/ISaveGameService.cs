@@ -8,5 +8,11 @@ public interface ISaveGameService
 
     Task<IGame> LoadAsync(string slot, CancellationToken cancellationToken = default);
 
+    Task LoadAndReplaceAsync(
+        string slot,
+        Func<IGame, Task> beforeReplace,
+        Action<IGame> replace,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<string>> ListSlotsAsync(CancellationToken cancellationToken = default);
 }

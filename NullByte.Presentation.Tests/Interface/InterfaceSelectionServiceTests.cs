@@ -289,6 +289,27 @@ public sealed class InterfaceSelectionServiceTests
 
         public PresentationSettings Load() => new();
 
+        public PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update)
+        {
+            var updated = update(Load());
+            Save(updated);
+            return updated;
+        }
+
+        public bool AutosaveEnabled => true;
+
+        public bool SaveOnCloseAndLoadOnStart => true;
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public Task SetAutosaveEnabledAsync(bool enabled) => Task.CompletedTask;
+
+        public Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled) => Task.CompletedTask;
+
         public void Save(PresentationSettings settings)
         {
             var call = Interlocked.Increment(ref saveCalls);

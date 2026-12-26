@@ -85,6 +85,39 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public void AttachGame_WithSettingsAndStartupNotice_WiresSettingsAndAddsSystemLine()
+    {
+        using var directory = new TemporaryDirectory();
+        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
+        settings.Save(new PresentationSettings
+        {
+            AutosaveEnabled = false,
+            SaveOnCloseAndLoadOnStart = false
+        });
+        var game = new FakeGame();
+        using var selection = new InterfaceSelectionService(
+            game,
+            settings,
+            new ImmediateDispatcher());
+        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
+
+        viewModel.AttachGame(
+            game,
+            new FakeTerminal(),
+            new TerminalCommandCatalog([]),
+            interfaceSelection: selection,
+            settings: settings,
+            startupNotice: "Autosave could not be loaded.");
+
+        Assert.Contains(
+            viewModel.Terminal!.Lines,
+            line => line.Kind == TerminalEntryKind.System && line.Text == "Autosave could not be loaded.");
+        Assert.NotNull(viewModel.Enhanced);
+        Assert.False(viewModel.Enhanced!.Settings.AutosaveEnabled);
+        Assert.False(viewModel.Enhanced.Settings.SaveOnCloseAndLoadOnStart);
+    }
+
+    [Fact]
     public void AttachGame_WhenCalledTwice_ThrowsInvalidOperationException()
     {
         var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());

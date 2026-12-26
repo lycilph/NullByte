@@ -8,6 +8,7 @@ namespace NullByte.Presentation.ViewModels;
 public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDisposable
 {
     private readonly IInterfaceSelection selection;
+    private readonly ISettingsService? settings;
     private int disposed;
 
     [ObservableProperty]
@@ -16,10 +17,11 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     [ObservableProperty]
     public partial string Status { get; set; } = string.Empty;
 
-    public EnhancedSettingsViewModel(IInterfaceSelection selection)
+    public EnhancedSettingsViewModel(IInterfaceSelection selection, ISettingsService? settings = null)
     {
         ArgumentNullException.ThrowIfNull(selection);
         this.selection = selection;
+        this.settings = settings;
         selection.Changed += OnSelectionChanged;
     }
 
@@ -28,6 +30,12 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     public bool IsEnhancedSelected => selection.EffectiveInterface == InterfaceKind.Enhanced;
 
     public bool IsEnhancedUnlocked => selection.IsEnhancedUnlocked;
+
+    public bool AutosaveEnabled => settings?.AutosaveEnabled == true;
+
+    public bool SaveOnCloseAndLoadOnStart => settings?.SaveOnCloseAndLoadOnStart == true;
+
+    public bool CanEditAutosave => !IsBusy && settings is not null;
 
     public string EnhancedLockHint => IsEnhancedUnlocked
         ? string.Empty
@@ -60,6 +68,40 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     [RelayCommand(CanExecute = nameof(CanSelectEnhanced))]
     private Task SelectEnhancedAsync() => SelectAsync(InterfaceKind.Enhanced);
+
+    [RelayCommand(CanExecute = nameof(CanEditAutosave))]
+    private Task ToggleAutosaveAsync() =>
+        settings is null
+            ? Task.CompletedTask
+            : SetAutosaveAsync(() => settings.SetAutosaveEnabledAsync(!settings.AutosaveEnabled));
+
+    [RelayCommand(CanExecute = nameof(CanEditAutosave))]
+    private Task ToggleSaveOnCloseAndLoadOnStartAsync() =>
+        settings is null
+            ? Task.CompletedTask
+            : SetAutosaveAsync(() => settings.SetSaveOnCloseAndLoadOnStartAsync(!settings.SaveOnCloseAndLoadOnStart));
+
+    private async Task SetAutosaveAsync(Func<Task> set)
+    {
+        if (IsBusy || settings is null)
+            return;
+
+        IsBusy = true;
+        Status = string.Empty;
+        try
+        {
+            await set();
+        }
+        catch (Exception exception)
+        {
+            Status = $"Unable to save autosave settings: {exception.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+            RefreshAutosave();
+        }
+    }
 
     private async Task SelectAsync(InterfaceKind kind)
     {
@@ -103,11 +145,21 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         RefreshCommands();
     }
 
+    private void RefreshAutosave()
+    {
+        OnPropertyChanged(nameof(AutosaveEnabled));
+        OnPropertyChanged(nameof(SaveOnCloseAndLoadOnStart));
+        RefreshCommands();
+    }
+
     private void RefreshCommands()
     {
         OnPropertyChanged(nameof(CanSelectClassic));
         OnPropertyChanged(nameof(CanSelectEnhanced));
+        OnPropertyChanged(nameof(CanEditAutosave));
         SelectClassicCommand.NotifyCanExecuteChanged();
         SelectEnhancedCommand.NotifyCanExecuteChanged();
+        ToggleAutosaveCommand.NotifyCanExecuteChanged();
+        ToggleSaveOnCloseAndLoadOnStartCommand.NotifyCanExecuteChanged();
     }
 }

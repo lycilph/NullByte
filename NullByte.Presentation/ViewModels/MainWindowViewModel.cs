@@ -63,7 +63,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ITerminal terminal,
         TerminalCommandCatalog catalog,
         ISaveGameService? saveService = null,
-        IInterfaceSelection? interfaceSelection = null)
+        IInterfaceSelection? interfaceSelection = null,
+        ISettingsService? settings = null,
+        string? startupNotice = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -88,6 +90,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             IsBlocked = activity.IsBlocking
         };
+        if (!string.IsNullOrWhiteSpace(startupNotice))
+            Terminal.Lines.Add(new TerminalEntry(startupNotice, TerminalEntryKind.System));
         subscriptions.Add(Terminal);
         Debug = new DebugViewModel(game, dispatcher);
         subscriptions.Add(Debug);
@@ -103,7 +107,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 activity,
                 interfaceSelection,
                 saveService,
-                dispatcher);
+                dispatcher,
+                settings);
             subscriptions.Add(Enhanced);
         }
     }

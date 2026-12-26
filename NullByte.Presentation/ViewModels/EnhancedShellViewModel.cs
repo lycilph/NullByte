@@ -5,6 +5,7 @@ using NullByte.Presentation.Activities;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Settings;
 using System.ComponentModel;
 
 namespace NullByte.Presentation.ViewModels;
@@ -25,7 +26,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ActivityPresenter activity,
         IInterfaceSelection interfaces,
         ISaveGameService? saves,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        ISettingsService? settings = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -36,7 +38,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         this.activity = activity;
         Workspace = new EnhancedWorkspaceViewModel(game, terminal, activity, dispatcher);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
-        Settings = new EnhancedSettingsViewModel(interfaces);
+        Settings = new EnhancedSettingsViewModel(interfaces, settings);
         activity.PropertyChanged += OnActivityPropertyChanged;
     }
 

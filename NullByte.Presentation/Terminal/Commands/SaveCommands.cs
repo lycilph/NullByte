@@ -56,7 +56,7 @@ public sealed class SaveCommands
                 saveHelp,
                 static () => true,
                 commands.SaveAsync,
-                [new TerminalArgumentCompletion(components.SaveSlots)]),
+                [new TerminalArgumentCompletion(components.ManualSaveSlots)]),
             new(
                 "load",
                 loadHelp,
@@ -76,6 +76,14 @@ public sealed class SaveCommands
         var slot = arguments.Count == 2 ? arguments[1] : SaveGameService.DefaultSlot;
         if (!SaveGameService.IsValidSlotName(slot))
             return [InvalidSlot(slot)];
+        if (SaveGameService.IsReservedSlotName(slot))
+        {
+            return
+            [
+                TerminalFormat.Error(
+                    $"Save slot '{SaveGameService.AutosaveSlot}' is reserved for automatic saves.")
+            ];
+        }
 
         try
         {
@@ -103,13 +111,13 @@ public sealed class SaveCommands
         if (!SaveGameService.IsValidSlotName(slot))
             return [InvalidSlot(slot)];
 
-        IGame? replacement = null;
         try
         {
-            replacement = await saves.LoadAsync(slot, cancellationToken).ConfigureAwait(false);
-            await scripts.CancelAllAsync().ConfigureAwait(false);
-            session.Replace(replacement);
-            replacement = null;
+            await saves.LoadAndReplaceAsync(
+                slot,
+                _ => scripts.CancelAllAsync(),
+                replacement => session.Replace(replacement),
+                cancellationToken).ConfigureAwait(false);
             return [new($"Loaded slot '{slot}'.", TerminalEntryKind.System)];
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -123,11 +131,6 @@ public sealed class SaveCommands
         catch (Exception exception)
         {
             return [TerminalFormat.Error($"Load failed: {exception.Message}")];
-        }
-        finally
-        {
-            if (replacement is IDisposable disposable)
-                disposable.Dispose();
         }
     }
 
