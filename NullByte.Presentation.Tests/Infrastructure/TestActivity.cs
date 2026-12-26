@@ -8,6 +8,7 @@ internal static class TestActivity
 {
     public static ActivityView View(
         ActivityTarget target,
+        ActivityLabelView label,
         ActivityMode mode = ActivityMode.Focused,
         TimeSpan? elapsed = null,
         decimal moneySpent = 0m,
@@ -17,6 +18,7 @@ internal static class TestActivity
         ImmutableDictionary<string, double>? experienceGained = null) =>
         new(
             target,
+            label,
             mode,
             elapsed ?? TimeSpan.Zero,
             moneySpent,

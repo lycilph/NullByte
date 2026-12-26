@@ -97,6 +97,7 @@ public sealed class EnhancedWorkspaceViewModelTests
 
         game.Publish(FakeGame.CreateView(activity: TestActivity.View(
             new ActivityTarget.Study("algorithms", "rothman-university"),
+            new ActivityLabelView("Algorithms", "Rothman University"),
             ActivityMode.Focused)));
 
         Assert.True(workspace.IsTerminalTabActive);
@@ -129,6 +130,7 @@ public sealed class EnhancedWorkspaceViewModelTests
         workspace.ShowCloudTabCommand.Execute(null);
         game.Publish(FakeGame.CreateView(activity: TestActivity.View(
             new ActivityTarget.Study("algorithms", "rothman-university"),
+            new ActivityLabelView("Algorithms", "Rothman University"),
             ActivityMode.Focused)));
 
         Assert.True(workspace.IsTerminalTabActive);

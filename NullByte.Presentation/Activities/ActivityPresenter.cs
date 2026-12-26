@@ -16,8 +16,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 {
     private readonly IGame game;
     private ViewProjection? projection;
-    private ActivityTarget? signature;
-    private int lookupVersion;
+    private ActivityTarget? projectedTarget;
 
     public ActivityPresenter(IGame game, IDispatcher dispatcher)
     {
@@ -26,10 +25,6 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 
         this.game = game;
         projection = ViewProjection.Bind(game, dispatcher, static view => view, Apply);
-        // Bind applies Current before the field assignment completes, so async name
-        // lookups are started only after the projection lifetime is available.
-        if (game.Current.Activity is { } activity)
-            StartNameLookup(activity.Target);
     }
 
     [ObservableProperty]
@@ -68,7 +63,6 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        lookupVersion++;
         projection?.Dispose();
     }
 
@@ -128,8 +122,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         HasActivity = activity is not null;
         if (activity is null)
         {
-            lookupVersion++;
-            signature = null;
+            projectedTarget = null;
             IsBlocking = false;
             IsBackground = false;
             Heading = "FOCUSED · STUDY";
@@ -142,129 +135,13 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         IsBlocking = activity.Mode == ActivityMode.Focused;
         IsBackground = !IsBlocking;
         Heading = ActivityDisplay.Heading(activity.Target);
+        ActivityLabel = ActivityDisplay.Label(activity);
         Details = ActivityDisplay.Details(activity);
 
-        var target = activity.Target;
-        if (signature == target)
+        if (projectedTarget == activity.Target)
             return;
 
-        signature = target;
+        projectedTarget = activity.Target;
         Status = string.Empty;
-        ActivityLabel = target switch
-        {
-            ActivityTarget.FactionWork faction => ActivityDisplay.FactionWorkLabel(faction.FactionId),
-            ActivityTarget.CompanyWork company => ActivityDisplay.CompanyWorkLabel(company.RankId, company.CompanyId),
-            ActivityTarget.Crime crime => ActivityDisplay.CrimeLabel(crime.CrimeId),
-            ActivityTarget.Study study => ActivityDisplay.StudyLabel(study.CourseId, study.FacilityId),
-            _ => throw new InvalidOperationException("Unknown activity target.")
-        };
-        if (projection is not null)
-            StartNameLookup(target);
-    }
-
-    private void StartNameLookup(ActivityTarget target)
-    {
-        var generation = ++lookupVersion;
-        switch (target)
-        {
-            case ActivityTarget.FactionWork faction:
-                _ = ResolveFactionNameAsync(faction.FactionId, generation);
-                return;
-            case ActivityTarget.CompanyWork company:
-                _ = ResolveCompanyNamesAsync(company.CompanyId, company.RankId, generation);
-                return;
-            case ActivityTarget.Crime crime:
-                _ = ResolveCrimeNameAsync(crime.CrimeId, generation);
-                return;
-            case ActivityTarget.Study study:
-                _ = ResolveStudyNamesAsync(study.CourseId, study.FacilityId, generation);
-                return;
-            default:
-                throw new InvalidOperationException("Unknown activity target.");
-        }
-    }
-
-    private async Task ResolveStudyNamesAsync(string courseId, string facilityId, int generation)
-    {
-        try
-        {
-            var names = await ActivityDisplay
-                .ResolveStudyNamesAsync(game, courseId, facilityId, CancellationToken.None)
-                .ConfigureAwait(false);
-            projection?.TryPost(() =>
-            {
-                if (generation != lookupVersion)
-                    return;
-
-                ActivityLabel = ActivityDisplay.StudyLabel(names.CourseName, names.FacilityName);
-            });
-        }
-        catch (Exception)
-        {
-            // The IDs remain as fallback labels when catalog lookup is unavailable.
-        }
-    }
-
-    private async Task ResolveFactionNameAsync(string factionId, int generation)
-    {
-        try
-        {
-            var factionName = await ActivityDisplay
-                .ResolveFactionNameAsync(game, factionId, CancellationToken.None)
-                .ConfigureAwait(false);
-            projection?.TryPost(() =>
-            {
-                if (generation != lookupVersion)
-                    return;
-
-                ActivityLabel = ActivityDisplay.FactionWorkLabel(factionName);
-            });
-        }
-        catch (Exception)
-        {
-            // The faction ID remains as a fallback label when catalog lookup is unavailable.
-        }
-    }
-
-    private async Task ResolveCompanyNamesAsync(string companyId, string rankId, int generation)
-    {
-        try
-        {
-            var names = await ActivityDisplay
-                .ResolveCompanyNamesAsync(game, companyId, rankId, CancellationToken.None)
-                .ConfigureAwait(false);
-            projection?.TryPost(() =>
-            {
-                if (generation != lookupVersion)
-                    return;
-
-                ActivityLabel = ActivityDisplay.CompanyWorkLabel(names.RankName, names.CompanyName);
-            });
-        }
-        catch (Exception)
-        {
-            // The IDs remain as fallback labels when catalog lookup is unavailable.
-        }
-    }
-
-    private async Task ResolveCrimeNameAsync(string crimeId, int generation)
-    {
-        try
-        {
-            var crimeName = await ActivityDisplay
-                .ResolveCrimeNameAsync(game, crimeId, CancellationToken.None)
-                .ConfigureAwait(false);
-            projection?.TryPost(() =>
-            {
-                if (generation != lookupVersion)
-                    return;
-
-                ActivityLabel = ActivityDisplay.CrimeLabel(crimeName);
-            });
-        }
-        catch (Exception)
-        {
-            // The crime ID remains as a fallback label when catalog lookup is unavailable.
-        }
     }
 }

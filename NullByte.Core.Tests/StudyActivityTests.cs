@@ -8,6 +8,7 @@ using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Views;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
@@ -137,6 +138,9 @@ public sealed class StudyActivityTests
         Assert.Equal(ActivityMode.Focused, started.Mode);
         Assert.NotNull(publication.View.Activity);
         Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), publication.View.Activity.Target);
+        Assert.Equal(
+            new ActivityLabelView("Algorithms", "Rothman University"),
+            publication.View.Activity.Label);
         Assert.Equal(ActivityMode.Focused, publication.View.Activity.Mode);
         Assert.Equal(TimeSpan.Zero, publication.View.Activity.Elapsed);
         Assert.Equal(0m, publication.View.Activity.MoneySpent);
@@ -619,6 +623,26 @@ public sealed class StudyActivityTests
 
         Assert.Throws<NotSupportedException>(() =>
             TestGame.CreateRestoredEngine(snapshot with { Version = 2 }));
+    }
+
+    [Fact]
+    public void ActivityView_Equality_IncludesResolvedLabel()
+    {
+        var view = new ActivityView(
+            new ActivityTarget.Study("algorithms", "rothman-university"),
+            new ActivityLabelView("Algorithms", "Rothman University"),
+            ActivityMode.Focused,
+            TimeSpan.Zero,
+            0m,
+            0m,
+            0d,
+            0d,
+            ImmutableDictionary<string, double>.Empty);
+        var same = view with { Label = new ActivityLabelView("Algorithms", "Rothman University") };
+        var different = view with { Label = new ActivityLabelView("Other", "Rothman University") };
+
+        Assert.Equal(view, same);
+        Assert.NotEqual(view, different);
     }
 
     [Fact]

@@ -201,6 +201,7 @@ public sealed class FactionAugmentationTests
         Assert.Equal(
             new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
             activity.Target);
+        Assert.Equal(new ActivityLabelView("Test Lab", string.Empty), activity.Label);
         Assert.Equal(ActivityMode.Focused, activity.Mode);
         Assert.Equal(TimeSpan.Zero, activity.Elapsed);
         Assert.Equal(0d, activity.FactionReputationGained);

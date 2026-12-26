@@ -1,14 +1,16 @@
+using NullByte.Core.Content;
 using NullByte.Core.Views;
 
 namespace NullByte.Core.Gameplay.Activities;
 
 internal static class ActivityProjection
 {
-    public static ActivityView? Create(ActivityState state) =>
+    public static ActivityView? Create(ActivityState state, GameContent content) =>
         state.Target is not { } target
             ? null
             : new ActivityView(
                 target,
+                ResolveLabel(target, content),
                 state.Mode,
                 state.Elapsed,
                 state.MoneySpent,
@@ -16,4 +18,29 @@ internal static class ActivityProjection
                 state.FactionReputationGained,
                 state.CompanyReputationGained,
                 state.ExperienceGained);
+
+    private static ActivityLabelView ResolveLabel(ActivityTarget target, GameContent content) => target switch
+    {
+        ActivityTarget.Study study => new ActivityLabelView(
+            Require(content.FindCourse(study.CourseId), "course", study.CourseId).Name,
+            Require(content.FindFacility(study.FacilityId), "facility", study.FacilityId).Name),
+        ActivityTarget.FactionWork work => new ActivityLabelView(
+            Require(content.FindFaction(work.FactionId), "faction", work.FactionId).Name,
+            string.Empty),
+        ActivityTarget.CompanyWork work => ResolveCompanyWork(work, content),
+        ActivityTarget.Crime crime => new ActivityLabelView(
+            Require(content.FindCrime(crime.CrimeId), "crime", crime.CrimeId).Name,
+            string.Empty),
+        _ => throw new InvalidOperationException("Unknown activity target.")
+    };
+
+    private static ActivityLabelView ResolveCompanyWork(ActivityTarget.CompanyWork work, GameContent content)
+    {
+        var company = Require(content.FindCompany(work.CompanyId), "company", work.CompanyId);
+        var rank = Require(company.FindRank(work.RankId), "company rank", work.RankId);
+        return new ActivityLabelView(company.Name, rank.Name);
+    }
+
+    private static T Require<T>(T? value, string kind, string id) where T : class =>
+        value ?? throw new InvalidOperationException($"The active activity references missing {kind} '{id}'.");
 }
