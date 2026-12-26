@@ -14,6 +14,9 @@ internal static class BotnetHandlers
         Actor actor,
         IGameCommandContext context)
     {
+        _ = command;
+        _ = actor;
+
         var index = context.Botnet.Nodes.Count;
         var cost = BotnetFormulas.NodeCost(index, context.Balance, context.GetAugmentationModifiers());
         if (cost is not { } price)
@@ -29,7 +32,7 @@ internal static class BotnetHandlers
 
     public static CommandResult<BotnetPurchaseResult> Handle(
         UpgradeBotnetNodeCommand command,
-        Actor actor,
+        Actor _,
         IGameCommandContext context)
     {
         if (command.NodeIndex < 0 || command.NodeIndex >= context.Botnet.Nodes.Count)
@@ -52,7 +55,7 @@ internal static class BotnetHandlers
         return CommandResult<BotnetPurchaseResult>.Success(new BotnetPurchaseResult(command.NodeIndex, price));
     }
 
-    public static BotnetDetailsView Handle(GetBotnetQuery query, IGameQueryContext context)
+    public static BotnetDetailsView Handle(GetBotnetQuery _, IGameQueryContext context)
     {
         var modifiers = context.GetAugmentationModifiers();
         var balance = context.Balance;
