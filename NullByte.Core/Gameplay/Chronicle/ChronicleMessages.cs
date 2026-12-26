@@ -1,5 +1,5 @@
 using NullByte.Core.Contracts;
-using System.Collections.Immutable;
+using NullByte.Core.Views;
 
 namespace NullByte.Core.Gameplay.Chronicle;
 
@@ -10,10 +10,6 @@ public sealed record ChooseDialogueReplyCommand(string EntryId, string ReplyId) 
 public sealed record CompleteDialogueEntryCommand(string EntryId) : ICommand<bool>;
 
 public sealed record GetJournalGuideQuery : IQuery<JournalGuideView>;
-
-public sealed record JournalGuideView(ImmutableArray<JournalGuideEntryView> Entries);
-
-public sealed record JournalGuideEntryView(string Id, string Title, string Content);
 
 public sealed record NarrativeEntryAdded(
     long EntryId,

@@ -1,12 +1,11 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Gameplay.Skills;
+using NullByte.Core.Views;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Runtime;

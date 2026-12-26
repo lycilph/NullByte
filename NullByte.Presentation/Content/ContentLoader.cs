@@ -1,7 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
-using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Programs;
 using System.Collections.Immutable;

@@ -5,7 +5,6 @@ using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using System.Reactive.Concurrency;
 
 namespace NullByte.Presentation.Tests.Terminal;
 
