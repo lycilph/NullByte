@@ -77,14 +77,9 @@ public sealed class EnhancedShellViewModelTests
             shell.ShowSettingsCommand.Execute(null);
             Assert.True(shell.IsSettingsPage);
 
-            game.Publish(FakeGame.CreateView(activity: new ActivityView(
-                ActivityKind.Study,
-                "algorithms",
-                "rothman-university",
-                ActivityMode.Focused,
-                TimeSpan.Zero,
-                0m,
-                System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
+            game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+                new ActivityTarget.Study("algorithms", "rothman-university"),
+                ActivityMode.Focused)));
 
             Assert.True(shell.IsWorkspacePage);
             Assert.False(shell.IsSettingsPage);

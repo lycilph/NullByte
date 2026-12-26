@@ -61,9 +61,9 @@ public sealed class FactionAugmentationPersistenceTests
         Assert.Empty(snapshot.Augmentations.Installed);
         Assert.Equal(0, snapshot.Augmentations.InstallCount);
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
-        Assert.Equal(ActivityKind.FactionWork, savedActivity.Kind);
-        Assert.Equal(GameContent.TestLabFactionId, savedActivity.FactionId);
-        Assert.Equal(FactionWorkKind.Hacking, savedActivity.WorkKind);
+        Assert.Equal(
+            new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
+            savedActivity.Target);
         Assert.Equal(ActivityMode.Background, savedActivity.Mode);
         Assert.Equal(1_600d, savedActivity.FactionReputationGained, 6);
 

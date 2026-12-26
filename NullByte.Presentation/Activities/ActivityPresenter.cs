@@ -16,7 +16,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 {
     private readonly IGame game;
     private ViewProjection? projection;
-    private (ActivityKind Kind, string PrimaryId, string SecondaryId)? signature;
+    private ActivityTarget? signature;
     private int lookupVersion;
 
     public ActivityPresenter(IGame game, IDispatcher dispatcher)
@@ -29,7 +29,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         // Bind applies Current before the field assignment completes, so async name
         // lookups are started only after the projection lifetime is available.
         if (game.Current.Activity is { } activity)
-            StartNameLookup(activity);
+            StartNameLookup(activity.Target);
     }
 
     [ObservableProperty]
@@ -141,63 +141,46 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 
         IsBlocking = activity.Mode == ActivityMode.Focused;
         IsBackground = !IsBlocking;
-        Heading = ActivityDisplay.Heading(activity.Kind);
+        Heading = ActivityDisplay.Heading(activity.Target);
         Details = ActivityDisplay.Details(activity);
 
-        var current = activity.Kind switch
-        {
-            ActivityKind.FactionWork => (activity.Kind, activity.FactionId, string.Empty),
-            ActivityKind.CompanyWork => (activity.Kind, activity.CompanyId, activity.RankId),
-            ActivityKind.Crime => (activity.Kind, activity.CrimeId, string.Empty),
-            _ => (activity.Kind, activity.CourseId, activity.FacilityId)
-        };
-        if (signature == current)
+        var target = activity.Target;
+        if (signature == target)
             return;
 
-        signature = current;
+        signature = target;
         Status = string.Empty;
-        switch (activity.Kind)
+        ActivityLabel = target switch
         {
-            case ActivityKind.FactionWork:
-                ActivityLabel = ActivityDisplay.FactionWorkLabel(activity.FactionId);
-                if (projection is not null)
-                    StartNameLookup(activity);
-                return;
-            case ActivityKind.CompanyWork:
-                ActivityLabel = ActivityDisplay.CompanyWorkLabel(activity.RankId, activity.CompanyId);
-                if (projection is not null)
-                    StartNameLookup(activity);
-                return;
-            case ActivityKind.Crime:
-                ActivityLabel = ActivityDisplay.CrimeLabel(activity.CrimeId);
-                if (projection is not null)
-                    StartNameLookup(activity);
-                return;
-            default:
-                ActivityLabel = ActivityDisplay.StudyLabel(activity.CourseId, activity.FacilityId);
-                if (projection is not null)
-                    StartNameLookup(activity);
-                return;
-        }
+            ActivityTarget.FactionWork faction => ActivityDisplay.FactionWorkLabel(faction.FactionId),
+            ActivityTarget.CompanyWork company => ActivityDisplay.CompanyWorkLabel(company.RankId, company.CompanyId),
+            ActivityTarget.Crime crime => ActivityDisplay.CrimeLabel(crime.CrimeId),
+            ActivityTarget.Study study => ActivityDisplay.StudyLabel(study.CourseId, study.FacilityId),
+            _ => throw new InvalidOperationException("Unknown activity target.")
+        };
+        if (projection is not null)
+            StartNameLookup(target);
     }
 
-    private void StartNameLookup(ActivityView activity)
+    private void StartNameLookup(ActivityTarget target)
     {
         var generation = ++lookupVersion;
-        switch (activity.Kind)
+        switch (target)
         {
-            case ActivityKind.FactionWork:
-                _ = ResolveFactionNameAsync(activity.FactionId, generation);
+            case ActivityTarget.FactionWork faction:
+                _ = ResolveFactionNameAsync(faction.FactionId, generation);
                 return;
-            case ActivityKind.CompanyWork:
-                _ = ResolveCompanyNamesAsync(activity.CompanyId, activity.RankId, generation);
+            case ActivityTarget.CompanyWork company:
+                _ = ResolveCompanyNamesAsync(company.CompanyId, company.RankId, generation);
                 return;
-            case ActivityKind.Crime:
-                _ = ResolveCrimeNameAsync(activity.CrimeId, generation);
+            case ActivityTarget.Crime crime:
+                _ = ResolveCrimeNameAsync(crime.CrimeId, generation);
+                return;
+            case ActivityTarget.Study study:
+                _ = ResolveStudyNamesAsync(study.CourseId, study.FacilityId, generation);
                 return;
             default:
-                _ = ResolveStudyNamesAsync(activity.CourseId, activity.FacilityId, generation);
-                return;
+                throw new InvalidOperationException("Unknown activity target.");
         }
     }
 

@@ -21,7 +21,7 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.

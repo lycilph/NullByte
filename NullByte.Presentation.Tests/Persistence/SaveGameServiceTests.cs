@@ -3,6 +3,8 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.CloudServers;
+using NullByte.Core.Gameplay.Companies;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Files;
@@ -59,7 +61,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 11", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 12", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -131,11 +133,13 @@ public sealed class SaveGameServiceTests
         Assert.Equal(["serverId", "path"], PropertyNames(root.GetProperty("directories")[0]));
         Assert.Equal(
             [
-                "kind", "courseId", "facilityId", "mode", "elapsed", "moneySpent",
-                "experienceGained", "factionId", "workKind", "factionReputationGained",
-                "companyId", "rankId", "crimeId", "moneyEarned", "companyReputationGained"
+                "target", "mode", "elapsed", "moneySpent", "moneyEarned",
+                "factionReputationGained", "companyReputationGained", "experienceGained"
             ],
             PropertyNames(root.GetProperty("activity")));
+        var target = root.GetProperty("activity").GetProperty("target");
+        Assert.Equal(["kind", "courseId", "facilityId"], PropertyNames(target));
+        Assert.Equal("study", target.GetProperty("kind").GetString());
         Assert.Equal(["companies"], PropertyNames(root.GetProperty("companies")));
         Assert.Equal(
             ["id", "reputation", "isEmployed", "rankId"],
@@ -175,7 +179,7 @@ public sealed class SaveGameServiceTests
         await service.SaveAsync(original, "cloud", TestCancellation);
 
         var json = await File.ReadAllTextAsync(Path.Combine(directory.Path, "cloud.json"), TestCancellation);
-        Assert.Contains("\"version\": 11", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 12", json, StringComparison.Ordinal);
         Assert.Contains("\"isCloudServer\": true", json, StringComparison.Ordinal);
         Assert.Contains($"\"serverId\": \"{serverId.Value}\"", json, StringComparison.Ordinal);
 
@@ -260,9 +264,10 @@ public sealed class SaveGameServiceTests
         try
         {
             var loaded = (GameRuntime)loadedGame;
-            Assert.Equal(savedSnapshot.Activity!.Kind, loaded.Current.Activity!.Kind);
-            Assert.Equal(savedSnapshot.Activity.CourseId, loaded.Current.Activity.CourseId);
-            Assert.Equal(savedSnapshot.Activity.FacilityId, loaded.Current.Activity.FacilityId);
+            Assert.Equal(savedSnapshot.Activity!.Target, loaded.Current.Activity!.Target);
+            Assert.Equal(
+                new ActivityTarget.Study("algorithms", "rothman-university"),
+                loaded.Current.Activity.Target);
             Assert.Equal(ActivityMode.Background, loaded.Current.Activity.Mode);
             var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
             AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
@@ -271,6 +276,169 @@ public sealed class SaveGameServiceTests
         {
             (loadedGame as IDisposable)?.Dispose();
         }
+    }
+
+    [Theory]
+    [InlineData("study")]
+    [InlineData("crime")]
+    [InlineData("company")]
+    [InlineData("faction")]
+    public async Task SaveGameService_SaveThenLoad_ActivityTargetRoundTripsAllKinds(string kind)
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        Assert.True((await original.SendAsync(
+            new EarnMoneyCommand(1_000m),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        switch (kind)
+        {
+            case "study":
+                Assert.True((await original.SendAsync(
+                    new StartStudyCommand("algorithms"),
+                    Actor.Terminal,
+                    TestCancellation)).IsSuccess);
+                break;
+            case "crime":
+                Assert.True((await original.SendAsync(
+                    new StartCrimeCommand(GameContent.MugCrimeId),
+                    Actor.Terminal,
+                    TestCancellation)).IsSuccess);
+                break;
+            case "company":
+                Assert.True((await original.SendAsync(
+                    new ApplyForCompanyCommand(GameContent.OmnitechCompanyId),
+                    Actor.Terminal,
+                    TestCancellation)).IsSuccess);
+                Assert.True((await original.SendAsync(
+                    new StartCompanyWorkCommand(GameContent.OmnitechCompanyId),
+                    Actor.Terminal,
+                    TestCancellation)).IsSuccess);
+                break;
+            case "faction":
+                Assert.True((await original.SendAsync(
+                    new JoinFactionCommand(GameContent.TestLabFactionId),
+                    Actor.Terminal,
+                    TestCancellation)).IsSuccess);
+                Assert.True((await original.SendAsync(
+                    new StartFactionWorkCommand(GameContent.TestLabFactionId),
+                    Actor.Terminal,
+                    TestCancellation)).IsSuccess);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+
+        var expectedTarget = original.Current.Activity!.Target;
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+        await service.SaveAsync(original, "target", TestCancellation);
+        var json = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "target.json"),
+            TestCancellation);
+        var expectedKind = kind switch
+        {
+            "study" => "study",
+            "crime" => "crime",
+            "company" => "companyWork",
+            "faction" => "factionWork",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        Assert.Contains($"\"kind\": \"{expectedKind}\"", json, StringComparison.Ordinal);
+
+        var loadedGame = await service.LoadAsync("target", TestCancellation);
+        try
+        {
+            var loaded = (GameRuntime)loadedGame;
+            Assert.Equal(expectedTarget, loaded.Current.Activity!.Target);
+            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+            Assert.Equal(expectedTarget, loadedSnapshot.Activity!.Target);
+        }
+        finally
+        {
+            (loadedGame as IDisposable)?.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithUnknownActivityTargetKind_ThrowsJsonException()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        Assert.True((await original.SendAsync(
+            new EarnMoneyCommand(100m),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        Assert.True((await original.SendAsync(
+            new StartStudyCommand("algorithms"),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+        await service.SaveAsync(original, "valid", TestCancellation);
+        var json = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "valid.json"),
+            TestCancellation);
+        var invalid = json.Replace("\"kind\": \"study\"", "\"kind\": \"bogus\"", StringComparison.Ordinal);
+        Assert.NotEqual(json, invalid);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "bad-target-kind.json"), invalid, TestCancellation);
+
+        await Assert.ThrowsAsync<JsonException>(() => service.LoadAsync("bad-target-kind", TestCancellation));
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithUnknownActivityTargetProperty_ThrowsJsonException()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        Assert.True((await original.SendAsync(
+            new EarnMoneyCommand(100m),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        Assert.True((await original.SendAsync(
+            new StartStudyCommand("algorithms"),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+        await service.SaveAsync(original, "valid", TestCancellation);
+        var json = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "valid.json"),
+            TestCancellation);
+        var invalid = json.Replace(
+            "\"facilityId\": \"rothman-university\"",
+            "\"facilityId\": \"rothman-university\", \"crimeId\": \"mug\"",
+            StringComparison.Ordinal);
+        Assert.NotEqual(json, invalid);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "bad-target-shape.json"), invalid, TestCancellation);
+
+        await Assert.ThrowsAsync<JsonException>(() => service.LoadAsync("bad-target-shape", TestCancellation));
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithMissingActivityTargetProperty_ThrowsJsonException()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var original = CreateRuntime(time);
+        Assert.True((await original.SendAsync(
+            new EarnMoneyCommand(100m),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        Assert.True((await original.SendAsync(
+            new StartStudyCommand("algorithms"),
+            Actor.Terminal,
+            TestCancellation)).IsSuccess);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+        await service.SaveAsync(original, "valid", TestCancellation);
+        var json = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "valid.json"),
+            TestCancellation);
+        var invalid = json.Replace("\"courseId\": \"algorithms\",", string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(json, invalid);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "missing-target-property.json"), invalid, TestCancellation);
+
+        await Assert.ThrowsAsync<JsonException>(() => service.LoadAsync("missing-target-property", TestCancellation));
     }
 
     [Fact]
@@ -341,6 +509,23 @@ public sealed class SaveGameServiceTests
             () => service.LoadAsync("old", TestCancellation));
 
         Assert.Contains("1", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveGameService_LoadAsync_WithVersionEleven_ThrowsNotSupportedException()
+    {
+        using var directory = new TemporaryDirectory();
+        await File.WriteAllTextAsync(
+            Path.Combine(directory.Path, "v11.json"),
+            """{"version":11}""",
+            TestCancellation);
+        var time = new FakeTimeProvider();
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(
+            () => service.LoadAsync("v11", TestCancellation));
+
+        Assert.Contains("11", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

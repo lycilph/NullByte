@@ -133,13 +133,10 @@ public sealed class StudyActivityTests
         Assert.True(result.IsSuccess);
         Assert.Equal(new StudyStartResult("algorithms", "rothman-university", ActivityMode.Focused), result.Value);
         var started = Assert.IsType<ActivityStarted>(Assert.Single(publication.Events));
-        Assert.Equal(ActivityKind.Study, started.Kind);
-        Assert.Equal("algorithms", started.CourseId);
-        Assert.Equal("rothman-university", started.FacilityId);
+        Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), started.Target);
         Assert.Equal(ActivityMode.Focused, started.Mode);
         Assert.NotNull(publication.View.Activity);
-        Assert.Equal("algorithms", publication.View.Activity.CourseId);
-        Assert.Equal("rothman-university", publication.View.Activity.FacilityId);
+        Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), publication.View.Activity.Target);
         Assert.Equal(ActivityMode.Focused, publication.View.Activity.Mode);
         Assert.Equal(TimeSpan.Zero, publication.View.Activity.Elapsed);
         Assert.Equal(0m, publication.View.Activity.MoneySpent);
@@ -349,9 +346,7 @@ public sealed class StudyActivityTests
         var stopped = engine.Commit();
 
         var stopEvent = Assert.IsType<ActivityStopped>(Assert.Single(stopped.Events));
-        Assert.Equal(ActivityKind.Study, stopEvent.Kind);
-        Assert.Equal("algorithms", stopEvent.CourseId);
-        Assert.Equal("rothman-university", stopEvent.FacilityId);
+        Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), stopEvent.Target);
         Assert.Equal(ActivityStopReason.InsufficientFunds, stopEvent.Reason);
         Assert.Null(stopped.View.Activity);
         Assert.Equal(0m, stopped.View.Player.Money);
@@ -451,6 +446,7 @@ public sealed class StudyActivityTests
         Assert.True(result.IsSuccess);
         Assert.True(result.Value);
         var stopped = Assert.IsType<ActivityStopped>(Assert.Single(publication.Events));
+        Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), stopped.Target);
         Assert.Equal(ActivityStopReason.Stopped, stopped.Reason);
         Assert.Null(publication.View.Activity);
     }
@@ -534,11 +530,9 @@ public sealed class StudyActivityTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(11, snapshot.Version);
+        Assert.Equal(12, snapshot.Version);
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
-        Assert.Equal(ActivityKind.Study, savedActivity.Kind);
-        Assert.Equal("algorithms", savedActivity.CourseId);
-        Assert.Equal("rothman-university", savedActivity.FacilityId);
+        Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), savedActivity.Target);
         Assert.Equal(ActivityMode.Background, savedActivity.Mode);
         Assert.Equal(TimeSpan.FromMilliseconds(150), savedActivity.Elapsed);
         Assert.Equal(6m, savedActivity.MoneySpent);
@@ -577,7 +571,7 @@ public sealed class StudyActivityTests
     [InlineData("missing-course")]
     [InlineData("disallowed-facility")]
     [InlineData("unknown-facility")]
-    [InlineData("invalid-kind")]
+    [InlineData("missing-target")]
     [InlineData("invalid-mode")]
     [InlineData("negative-elapsed")]
     [InlineData("negative-spent")]
@@ -588,19 +582,23 @@ public sealed class StudyActivityTests
         var engine = CreateStudyEngine();
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         var valid = new SnapshotActivity(
-            ActivityKind.Study,
-            "algorithms",
-            "rothman-university",
+            new ActivityTarget.Study("algorithms", "rothman-university"),
             ActivityMode.Focused,
             TimeSpan.FromSeconds(1),
             0m,
-            ImmutableDictionary<string, double>.Empty);
+            ExperienceGained: ImmutableDictionary<string, double>.Empty);
         var invalid = caseName switch
         {
-            "missing-course" => valid with { CourseId = "missing" },
-            "disallowed-facility" => valid with { CourseId = "computer-science", FacilityId = "summit-university" },
-            "unknown-facility" => valid with { FacilityId = "missing" },
-            "invalid-kind" => valid with { Kind = (ActivityKind)99 },
+            "missing-course" => valid with { Target = new ActivityTarget.Study("missing", "rothman-university") },
+            "disallowed-facility" => valid with
+            {
+                Target = new ActivityTarget.Study("computer-science", "summit-university")
+            },
+            "unknown-facility" => valid with
+            {
+                Target = new ActivityTarget.Study("algorithms", "missing")
+            },
+            "missing-target" => valid with { Target = null },
             "invalid-mode" => valid with { Mode = (ActivityMode)99 },
             "negative-elapsed" => valid with { Elapsed = TimeSpan.FromTicks(-1) },
             "negative-spent" => valid with { MoneySpent = -1m },

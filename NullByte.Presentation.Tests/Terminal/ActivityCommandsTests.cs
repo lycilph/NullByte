@@ -81,9 +81,7 @@ public sealed class ActivityCommandsTests
         var activity = await host.Terminal.ExecuteAsync("activity", TestCancellation);
 
         Assert.Equal("Started studying Algorithms at Rothman University.", Assert.Single(started).Text);
-        Assert.Equal(ActivityKind.Study, host.Game.Current.Activity!.Kind);
-        Assert.Equal("algorithms", host.Game.Current.Activity.CourseId);
-        Assert.Equal("rothman-university", host.Game.Current.Activity.FacilityId);
+        Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), host.Game.Current.Activity!.Target);
         Assert.Equal(ActivityMode.Focused, host.Game.Current.Activity.Mode);
         Assert.Equal("Active study: Algorithms at Rothman University", activity[0].Text);
         Assert.Equal("Mode: Focused", activity[1].Text);
@@ -113,7 +111,7 @@ public sealed class ActivityCommandsTests
 
         Assert.Equal("Started studying Computer Science at Rothman University.", Assert.Single(entries).Text);
         Assert.Equal(ActivityMode.Focused, host.Game.Current.Activity!.Mode);
-        Assert.Equal("computer-science", host.Game.Current.Activity.CourseId);
+        Assert.Equal(new ActivityTarget.Study("computer-science", "rothman-university"), host.Game.Current.Activity!.Target);
     }
 
     [Fact]
@@ -139,9 +137,9 @@ public sealed class ActivityCommandsTests
         Assert.Equal("You already work for Omnitech Solutions.", Assert.Single(alreadyEmployed).Text);
         Assert.Equal("Started working at Omnitech Solutions as Intern.", Assert.Single(started).Text);
         Assert.NotNull(host.Game.Current.Activity);
-        Assert.Equal(ActivityKind.CompanyWork, host.Game.Current.Activity!.Kind);
-        Assert.Equal(GameContent.OmnitechCompanyId, host.Game.Current.Activity.CompanyId);
-        Assert.Equal("intern", host.Game.Current.Activity.RankId);
+        Assert.Equal(
+            new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "intern"),
+            host.Game.Current.Activity!.Target);
         Assert.Equal("Active company work: Intern at Omnitech Solutions", activity[0].Text);
         Assert.Equal("Mode: Focused", activity[1].Text);
         Assert.StartsWith("Elapsed: 00:00 | Earned: $0.00 | Company reputation: 0 | 0 XP", activity[2].Text);
@@ -176,8 +174,7 @@ public sealed class ActivityCommandsTests
         Assert.Equal("Usage: crime [crime]", Assert.Single(usage).Text);
         Assert.Equal("Unknown crime: 'missing'.", Assert.Single(unknown).Text);
         Assert.Equal("Started crime Mug.", Assert.Single(started).Text);
-        Assert.Equal(ActivityKind.Crime, host.Game.Current.Activity!.Kind);
-        Assert.Equal(GameContent.MugCrimeId, host.Game.Current.Activity.CrimeId);
+        Assert.Equal(new ActivityTarget.Crime(GameContent.MugCrimeId), host.Game.Current.Activity!.Target);
         Assert.Equal("Active crime: Mug", activity[0].Text);
         Assert.Equal("Mode: Focused", activity[1].Text);
         Assert.StartsWith("Elapsed: 00:00 | Earned: $0.00 | 0 XP", activity[2].Text);

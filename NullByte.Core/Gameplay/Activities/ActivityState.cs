@@ -1,4 +1,3 @@
-using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using System.Collections.Immutable;
@@ -9,23 +8,9 @@ internal sealed class ActivityState
 {
     private readonly Dictionary<string, double> experienceGained = new(StringComparer.Ordinal);
 
-    public bool IsActive { get; private set; }
+    public bool IsActive => Target is not null;
 
-    public ActivityKind Kind { get; private set; }
-
-    public string CourseId { get; private set; } = string.Empty;
-
-    public string FacilityId { get; private set; } = string.Empty;
-
-    public string FactionId { get; private set; } = string.Empty;
-
-    public FactionWorkKind WorkKind { get; private set; }
-
-    public string CompanyId { get; private set; } = string.Empty;
-
-    public string RankId { get; private set; } = string.Empty;
-
-    public string CrimeId { get; private set; } = string.Empty;
+    public ActivityTarget? Target { get; private set; }
 
     public ActivityMode Mode { get; private set; }
 
@@ -42,39 +27,23 @@ internal sealed class ActivityState
     public ImmutableDictionary<string, double> ExperienceGained =>
         experienceGained.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
-    public void StartCourse(string courseId, string facilityId, ActivityMode mode)
+    public void Start(ActivityTarget target, ActivityMode mode)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(courseId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(facilityId);
-        Start(ActivityKind.Study, mode);
-        CourseId = courseId;
-        FacilityId = facilityId;
-    }
+        ArgumentNullException.ThrowIfNull(target);
+        ValidateTarget(target);
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
+        if (IsActive)
+            throw new InvalidOperationException("An activity is already active.");
 
-    public void StartFactionWork(string factionId, FactionWorkKind workKind, ActivityMode mode)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(factionId);
-        if (!Enum.IsDefined(workKind))
-            throw new ArgumentOutOfRangeException(nameof(workKind));
-        Start(ActivityKind.FactionWork, mode);
-        FactionId = factionId;
-        WorkKind = workKind;
-    }
-
-    public void StartCompanyWork(string companyId, string rankId, ActivityMode mode)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(rankId);
-        Start(ActivityKind.CompanyWork, mode);
-        CompanyId = companyId;
-        RankId = rankId;
-    }
-
-    public void StartCrime(string crimeId, ActivityMode mode)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(crimeId);
-        Start(ActivityKind.Crime, mode);
-        CrimeId = crimeId;
+        Target = target;
+        Mode = mode;
+        Elapsed = TimeSpan.Zero;
+        MoneySpent = 0m;
+        MoneyEarned = 0m;
+        FactionReputationGained = 0d;
+        CompanyReputationGained = 0d;
+        experienceGained.Clear();
     }
 
     public void SetMode(ActivityMode mode)
@@ -89,9 +58,9 @@ internal sealed class ActivityState
     {
         EnsureActive();
         ArgumentException.ThrowIfNullOrWhiteSpace(rankId);
-        if (Kind != ActivityKind.CompanyWork)
+        if (Target is not ActivityTarget.CompanyWork company)
             throw new InvalidOperationException("Only company work has a rank.");
-        RankId = rankId;
+        Target = company with { RankId = rankId };
     }
 
     public void AdvanceElapsed(TimeSpan elapsed)
@@ -144,14 +113,14 @@ internal sealed class ActivityState
         CompanyReputationGained += amount;
     }
 
-    public void Stop() => IsActive = false;
+    public void Stop() => Target = null;
 
     internal static void ValidateSnapshot(SnapshotActivity? activity, SnapshotValidationContext context)
     {
         if (activity is null)
             return;
-        if (!Enum.IsDefined(activity.Kind))
-            throw new ArgumentException("Saved activity kind is invalid.");
+        if (activity.Target is null)
+            throw new ArgumentException("Saved activity target is missing.");
         if (!Enum.IsDefined(activity.Mode))
             throw new ArgumentException("Saved activity mode is invalid.");
         if (activity.Elapsed < TimeSpan.Zero)
@@ -175,48 +144,48 @@ internal sealed class ActivityState
         }
 
         var content = context.Content;
-        switch (activity.Kind)
+        switch (activity.Target)
         {
-            case ActivityKind.FactionWork:
-                if (string.IsNullOrWhiteSpace(activity.FactionId))
+            case ActivityTarget.FactionWork work:
+                if (string.IsNullOrWhiteSpace(work.FactionId))
                     throw new ArgumentException("Saved faction work requires a faction ID.");
-                var faction = content.FindFaction(activity.FactionId);
+                var faction = content.FindFaction(work.FactionId);
                 if (faction is null)
-                    throw new ArgumentException($"Saved activity references unknown faction '{activity.FactionId}'.");
-                if (!Enum.IsDefined(activity.WorkKind) ||
-                    (faction.WorkKinds.IsDefaultOrEmpty is false && !faction.WorkKinds.Contains(activity.WorkKind)))
+                    throw new ArgumentException($"Saved activity references unknown faction '{work.FactionId}'.");
+                if (!Enum.IsDefined(work.WorkKind) ||
+                    (faction.WorkKinds.IsDefaultOrEmpty is false && !faction.WorkKinds.Contains(work.WorkKind)))
                 {
                     throw new ArgumentException(
-                        $"Saved activity work kind '{activity.WorkKind}' is not offered by faction '{faction.Id}'.");
+                        $"Saved activity work kind '{work.WorkKind}' is not offered by faction '{faction.Id}'.");
                 }
                 return;
-            case ActivityKind.CompanyWork:
-                if (string.IsNullOrWhiteSpace(activity.CompanyId) || string.IsNullOrWhiteSpace(activity.RankId))
+            case ActivityTarget.CompanyWork work:
+                if (string.IsNullOrWhiteSpace(work.CompanyId) || string.IsNullOrWhiteSpace(work.RankId))
                     throw new ArgumentException("Saved company work requires company and rank IDs.");
-                var company = content.FindCompany(activity.CompanyId);
+                var company = content.FindCompany(work.CompanyId);
                 if (company is null)
-                    throw new ArgumentException($"Saved activity references unknown company '{activity.CompanyId}'.");
-                if (company.FindRank(activity.RankId) is null)
+                    throw new ArgumentException($"Saved activity references unknown company '{work.CompanyId}'.");
+                if (company.FindRank(work.RankId) is null)
                 {
                     throw new ArgumentException(
-                        $"Saved activity references unknown rank '{activity.RankId}' for company '{company.Id}'.");
+                        $"Saved activity references unknown rank '{work.RankId}' for company '{company.Id}'.");
                 }
                 return;
-            case ActivityKind.Crime:
-                if (string.IsNullOrWhiteSpace(activity.CrimeId))
+            case ActivityTarget.Crime work:
+                if (string.IsNullOrWhiteSpace(work.CrimeId))
                     throw new ArgumentException("Saved crime activity requires a crime ID.");
-                if (content.FindCrime(activity.CrimeId) is null)
-                    throw new ArgumentException($"Saved activity references unknown crime '{activity.CrimeId}'.");
+                if (content.FindCrime(work.CrimeId) is null)
+                    throw new ArgumentException($"Saved activity references unknown crime '{work.CrimeId}'.");
                 return;
-            case ActivityKind.Study:
-                if (string.IsNullOrWhiteSpace(activity.CourseId) || string.IsNullOrWhiteSpace(activity.FacilityId))
+            case ActivityTarget.Study work:
+                if (string.IsNullOrWhiteSpace(work.CourseId) || string.IsNullOrWhiteSpace(work.FacilityId))
                     throw new ArgumentException("Saved activity requires course and facility IDs.");
-                var course = content.FindCourse(activity.CourseId);
+                var course = content.FindCourse(work.CourseId);
                 if (course is null)
-                    throw new ArgumentException($"Saved activity references unknown course '{activity.CourseId}'.");
-                var facility = content.FindFacility(activity.FacilityId);
+                    throw new ArgumentException($"Saved activity references unknown course '{work.CourseId}'.");
+                var facility = content.FindFacility(work.FacilityId);
                 if (facility is null)
-                    throw new ArgumentException($"Saved activity references unknown facility '{activity.FacilityId}'.");
+                    throw new ArgumentException($"Saved activity references unknown facility '{work.FacilityId}'.");
                 if (!course.AllowedFacilityIds.IsDefaultOrEmpty &&
                     !course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase))
                 {
@@ -225,52 +194,46 @@ internal sealed class ActivityState
                 }
                 return;
             default:
-                throw new ArgumentException("Saved activity kind is invalid.");
+                throw new ArgumentException("Saved activity target is invalid.");
         }
     }
 
-    public SnapshotActivity? Capture() => IsActive
-        ? new SnapshotActivity(
-            Kind,
-            CourseId,
-            FacilityId,
+    public SnapshotActivity? Capture() => Target is null
+        ? null
+        : new SnapshotActivity(
+            Target,
             Mode,
             Elapsed,
             MoneySpent,
-            ExperienceGained,
-            FactionId,
-            WorkKind,
-            FactionReputationGained,
-            CompanyId,
-            RankId,
-            CrimeId,
             MoneyEarned,
-            CompanyReputationGained)
-        : null;
+            FactionReputationGained,
+            CompanyReputationGained,
+            ExperienceGained);
 
     public void Restore(SnapshotActivity? snapshot)
     {
         if (snapshot is null)
         {
-            IsActive = false;
+            Target = null;
+            Mode = default;
+            Elapsed = TimeSpan.Zero;
+            MoneySpent = 0m;
+            MoneyEarned = 0m;
+            FactionReputationGained = 0d;
+            CompanyReputationGained = 0d;
+            experienceGained.Clear();
             return;
         }
 
-        IsActive = true;
-        Kind = snapshot.Kind;
-        CourseId = snapshot.CourseId;
-        FacilityId = snapshot.FacilityId;
-        FactionId = snapshot.FactionId;
-        WorkKind = snapshot.WorkKind;
+        if (snapshot.Target is null)
+            throw new ArgumentException("Saved activity target is missing.");
+        Target = snapshot.Target;
         Mode = snapshot.Mode;
         Elapsed = snapshot.Elapsed;
         MoneySpent = snapshot.MoneySpent;
         MoneyEarned = snapshot.MoneyEarned;
         FactionReputationGained = snapshot.FactionReputationGained;
         CompanyReputationGained = snapshot.CompanyReputationGained;
-        CompanyId = snapshot.CompanyId;
-        RankId = snapshot.RankId;
-        CrimeId = snapshot.CrimeId;
         experienceGained.Clear();
         if (snapshot.ExperienceGained is not null)
         {
@@ -279,31 +242,29 @@ internal sealed class ActivityState
         }
     }
 
-    private void Start(ActivityKind kind, ActivityMode mode)
+    private static void ValidateTarget(ActivityTarget target)
     {
-        if (!Enum.IsDefined(kind))
-            throw new ArgumentOutOfRangeException(nameof(kind));
-        if (!Enum.IsDefined(mode))
-            throw new ArgumentOutOfRangeException(nameof(mode));
-        if (IsActive)
-            throw new InvalidOperationException("An activity is already active.");
-
-        IsActive = true;
-        Kind = kind;
-        CourseId = string.Empty;
-        FacilityId = string.Empty;
-        FactionId = string.Empty;
-        WorkKind = default;
-        CompanyId = string.Empty;
-        RankId = string.Empty;
-        CrimeId = string.Empty;
-        Mode = mode;
-        Elapsed = TimeSpan.Zero;
-        MoneySpent = 0m;
-        MoneyEarned = 0m;
-        FactionReputationGained = 0d;
-        CompanyReputationGained = 0d;
-        experienceGained.Clear();
+        switch (target)
+        {
+            case ActivityTarget.Study study:
+                ArgumentException.ThrowIfNullOrWhiteSpace(study.CourseId);
+                ArgumentException.ThrowIfNullOrWhiteSpace(study.FacilityId);
+                return;
+            case ActivityTarget.FactionWork faction:
+                ArgumentException.ThrowIfNullOrWhiteSpace(faction.FactionId);
+                if (!Enum.IsDefined(faction.WorkKind))
+                    throw new ArgumentOutOfRangeException(nameof(target));
+                return;
+            case ActivityTarget.CompanyWork company:
+                ArgumentException.ThrowIfNullOrWhiteSpace(company.CompanyId);
+                ArgumentException.ThrowIfNullOrWhiteSpace(company.RankId);
+                return;
+            case ActivityTarget.Crime crime:
+                ArgumentException.ThrowIfNullOrWhiteSpace(crime.CrimeId);
+                return;
+            default:
+                throw new ArgumentException("Unknown activity target.", nameof(target));
+        }
     }
 
     private void EnsureActive()

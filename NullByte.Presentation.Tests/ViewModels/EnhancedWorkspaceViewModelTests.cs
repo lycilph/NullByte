@@ -95,14 +95,9 @@ public sealed class EnhancedWorkspaceViewModelTests
         await workspace.ShowJournalTabCommand.ExecuteAsync(null);
         Assert.True(workspace.IsJournalTabActive);
 
-        game.Publish(FakeGame.CreateView(activity: new ActivityView(
-            ActivityKind.Study,
-            "algorithms",
-            "rothman-university",
-            ActivityMode.Focused,
-            TimeSpan.Zero,
-            0m,
-            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.Study("algorithms", "rothman-university"),
+            ActivityMode.Focused)));
 
         Assert.True(workspace.IsTerminalTabActive);
         Assert.False(workspace.IsJournalTabActive);
@@ -132,14 +127,9 @@ public sealed class EnhancedWorkspaceViewModelTests
         Assert.True(workspace.IsJournalTabActive);
 
         workspace.ShowCloudTabCommand.Execute(null);
-        game.Publish(FakeGame.CreateView(activity: new ActivityView(
-            ActivityKind.Study,
-            "algorithms",
-            "rothman-university",
-            ActivityMode.Focused,
-            TimeSpan.Zero,
-            0m,
-            System.Collections.Immutable.ImmutableDictionary<string, double>.Empty)));
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.Study("algorithms", "rothman-university"),
+            ActivityMode.Focused)));
 
         Assert.True(workspace.IsTerminalTabActive);
         Assert.False(workspace.IsCloudTabActive);

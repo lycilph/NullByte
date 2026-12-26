@@ -45,9 +45,9 @@ public sealed class FactionAugmentationCommandsTests
         Assert.Equal("Joined Test Lab.", Assert.Single(join).Text);
         Assert.Equal("Started hacking work for Test Lab.", Assert.Single(work).Text);
         Assert.NotNull(host.Game.Current.Activity);
-        Assert.Equal(ActivityKind.FactionWork, host.Game.Current.Activity!.Kind);
-        Assert.Equal(GameContent.TestLabFactionId, host.Game.Current.Activity.FactionId);
-        Assert.Equal(FactionWorkKind.Hacking, host.Game.Current.Activity.WorkKind);
+        Assert.Equal(
+            new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
+            host.Game.Current.Activity!.Target);
         Assert.Equal(ActivityMode.Focused, host.Game.Current.Activity.Mode);
         Assert.Equal("Active faction work: hacking for Test Lab", activity[0].Text);
         Assert.Equal("Mode: Focused", activity[1].Text);
