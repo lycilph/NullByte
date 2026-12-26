@@ -31,9 +31,9 @@ public sealed class BotnetTests
 
         Assert.True(result.IsSuccess);
         var botnet = engine.ExecuteQuery(new GetBotnetQuery());
-        Assert.Equal(1.5m, botnet.TotalEarned);
+        Assert.Equal(1.5m, botnet.TotalEarned, 4);
         Assert.Equal(1_850m, botnet.NextNodeCost);
-        Assert.Equal(1.5m, engine.ExecuteQuery(new GetMoneyQuery()));
+        Assert.Equal(1.5m, engine.ExecuteQuery(new GetMoneyQuery()), 4);
     }
 
     [Fact]

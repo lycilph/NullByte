@@ -534,7 +534,7 @@ public sealed class StudyActivityTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(9, snapshot.Version);
+        Assert.Equal(10, snapshot.Version);
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
         Assert.Equal(ActivityKind.Study, savedActivity.Kind);
         Assert.Equal("algorithms", savedActivity.CourseId);
