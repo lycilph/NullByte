@@ -1,4 +1,3 @@
-using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;

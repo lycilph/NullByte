@@ -1,4 +1,5 @@
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Files;
@@ -12,7 +13,7 @@ internal enum FileSystemEntryKind
 internal readonly record struct FileSystemEntry(string Name, FileSystemEntryKind Kind);
 
 /// <summary>In-memory per-server files and directories. Never touches the host file system.</summary>
-internal sealed class FileSystemState
+internal sealed class FileSystemState : IFileSystemStateView
 {
     private sealed class ServerFiles
     {

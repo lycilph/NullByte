@@ -1,4 +1,5 @@
 using NullByte.Core.Content;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Augmentations;
@@ -16,7 +17,7 @@ internal sealed class AugmentationModifiers
     public static AugmentationModifiers Neutral { get; } = new(
         Enum.GetValues<AugmentationModifier>().ToImmutableDictionary(modifier => modifier, _ => 1d));
 
-    public static AugmentationModifiers Calculate(GameContent content, AugmentationState state)
+    public static AugmentationModifiers Calculate(GameContent content, IAugmentationStateView state)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(state);

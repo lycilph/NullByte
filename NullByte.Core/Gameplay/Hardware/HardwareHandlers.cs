@@ -1,16 +1,18 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
-using NullByte.Core.Gameplay.Hardware;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 using System.Globalization;
 
-namespace NullByte.Core.Runtime;
+namespace NullByte.Core.Gameplay.Hardware;
 
-internal sealed partial class GameEngine
+internal static class HardwareHandlers
 {
-    private CommandResult<HardwarePurchaseResult> Handle(PurchaseHardwareCommand command, Actor actor)
+    public static CommandResult<HardwarePurchaseResult> Handle(
+        PurchaseHardwareCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
         if (string.IsNullOrWhiteSpace(command.HardwareId))
         {
@@ -19,7 +21,7 @@ internal sealed partial class GameEngine
                 "That hardware does not exist.");
         }
 
-        var definition = state.Content.FindHardware(command.HardwareId);
+        var definition = context.Content.FindHardware(command.HardwareId);
         if (definition is null)
         {
             return CommandResult<HardwarePurchaseResult>.Rejected(
@@ -27,14 +29,14 @@ internal sealed partial class GameEngine
                 "That hardware does not exist.");
         }
 
-        if (!state.Chronicle.IsUnlocked(UnlockIds.HardwareCommand))
+        if (!context.Chronicle.IsUnlocked(UnlockIds.HardwareCommand))
         {
             return CommandResult<HardwarePurchaseResult>.Rejected(
                 "unlock-required",
                 "Hardware purchasing is locked until you find a hardware advert.");
         }
 
-        var availability = state.Hardware.GetAvailability(definition, state.Player.Money);
+        var availability = context.Hardware.GetAvailability(definition, context.Player.Money);
         switch (availability)
         {
             case HardwareAvailability.Available:
@@ -45,8 +47,8 @@ internal sealed partial class GameEngine
                     $"You already own {definition.Name}.");
             case HardwareAvailability.MissingPrerequisites:
                 var missing = (definition.Prerequisites.IsDefaultOrEmpty ? [] : definition.Prerequisites)
-                    .Where(prerequisite => !state.Hardware.IsOwned(prerequisite))
-                    .Select(prerequisite => state.Content.FindHardware(prerequisite)?.Name ?? prerequisite);
+                    .Where(prerequisite => !context.Hardware.IsOwned(prerequisite))
+                    .Select(prerequisite => context.Content.FindHardware(prerequisite)?.Name ?? prerequisite);
                 return CommandResult<HardwarePurchaseResult>.Rejected(
                     "hardware-prerequisites",
                     $"{definition.Name} requires {string.Join(", ", missing)} first.");
@@ -76,9 +78,9 @@ internal sealed partial class GameEngine
             }
         }
 
-        state.Player.Money -= definition.Price;
-        state.Hardware.Add(definition.OwnershipScope, definition.Id);
-        Emit(new HardwarePurchased(definition.Id, definition.Price, definition.OwnershipScope));
+        context.Player.Money -= definition.Price;
+        context.Hardware.Add(definition.OwnershipScope, definition.Id);
+        context.Emit(new HardwarePurchased(definition.Id, definition.Price, definition.OwnershipScope));
 
         var lifetime = definition.OwnershipScope == HardwareOwnershipScope.Permanent
             ? Lifetime.Permanent
@@ -88,10 +90,10 @@ internal sealed partial class GameEngine
             switch (effect)
             {
                 case GrantGameplayUnlockEffect grant:
-                    var wasUnlocked = state.Chronicle.IsUnlocked(grant.UnlockId);
-                    state.Chronicle.Grant(lifetime, grant.UnlockId);
+                    var wasUnlocked = context.Chronicle.IsUnlocked(grant.UnlockId);
+                    context.Chronicle.Grant(lifetime, grant.UnlockId);
                     if (!wasUnlocked)
-                        Emit(new UnlockGranted(grant.UnlockId, lifetime));
+                        context.Emit(new UnlockGranted(grant.UnlockId, lifetime));
                     break;
                 case UnlockPresentationEffect:
                     break;
@@ -102,9 +104,9 @@ internal sealed partial class GameEngine
             new HardwarePurchaseResult(definition.Id, definition.Price, definition.OwnershipScope));
     }
 
-    private HardwareCatalogView Handle(GetHardwareCatalogQuery query)
+    public static HardwareCatalogView Handle(GetHardwareCatalogQuery query, IGameQueryContext context)
     {
-        var offers = state.Content.Hardware
+        var offers = context.Content.Hardware
             .Select(definition => new HardwareOfferView(
                 definition.Id,
                 definition.Name,
@@ -113,8 +115,8 @@ internal sealed partial class GameEngine
                 definition.OwnershipScope,
                 definition.Prerequisites.IsDefault ? [] : definition.Prerequisites,
                 definition.Effects,
-                state.Hardware.IsOwned(definition.Id),
-                state.Hardware.GetAvailability(definition, state.Player.Money)))
+                context.Hardware.IsOwned(definition.Id),
+                context.Hardware.GetAvailability(definition, context.Player.Money)))
             .ToImmutableArray();
         return new HardwareCatalogView(offers);
     }

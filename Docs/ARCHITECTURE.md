@@ -85,7 +85,8 @@ public interface IGameSession : IGame
 
 ### Commands and queries
 
-- All state changes enter through typed command records grouped by feature. Dispatch is a feature-grouped switch/handler method in Core; there are no handler registries or one-class-per-command files.
+- All state changes enter through typed command records grouped by feature. Each feature owns an explicit registration method that registers its typed command handlers, query handlers and update handlers in the central `GameHandlerRegistry`. Registration is validated during `GameEngine` construction with no reflection discovery or invocation; `GameCommandDispatcher` resolves missing handlers with `CommandResult.Failed` for commands and `NotSupportedException` for queries. Handlers receive capability-scoped context roles: read-only `IGameQueryContext` for queries and mutating `IGameCommandContext`/`IGameUpdateContext` for commands and simulation. There are no one-class-per-command requirements or external DI wiring.
+- Fixed-step advancement runs the `GameUpdatePipeline` in ascending explicit order: `100` Operations, `200` Activities, `300` Botnet. Features without ongoing simulation work register no update handler.
 - Commands and queries enter a bounded FIFO mailbox from any caller thread. Queries execute read-only on the loop and return immutable results.
 - Cancellation only prevents enqueueing. Once accepted, an item runs to completion in its batch.
 - A command/query task completes after its batch has published the new view and emitted its events; it does not wait for Rx observers.
@@ -188,7 +189,7 @@ loop:
   drain up to MaxBatchSize queued items in FIFO order
   execute commands; collect emitted events
   execute queries read-only
-  advance timed operations on each fixed step
+  advance simulation update pipeline on each fixed step
   if any step ran or the batch did work:
       stamp event sequence numbers
       publish immutable GameView

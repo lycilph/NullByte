@@ -1,4 +1,5 @@
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Botnet;
@@ -6,7 +7,7 @@ namespace NullByte.Core.Gameplay.Botnet;
 internal sealed record BotnetNodeState(int Level, int Ram, int Cores);
 
 /// <summary>Run-scoped botnet nodes and lifetime earnings.</summary>
-internal sealed class BotnetState
+internal sealed class BotnetState : IBotnetStateView
 {
     private readonly List<BotnetNodeState> nodes = [];
 

@@ -190,7 +190,7 @@ A save request is a typed query that returns an immutable save-snapshot DTO capt
 ### Commands
 
 - Commands are typed records grouped by feature (`HackCommand`, `ConnectCommand`, `PurchaseBotnetNodeCommand`, ...).
-- Dispatch is a plain feature-grouped handler method or `switch` over command types. There is no handler registry, per-handler DI registration or one-class-per-command ceremony.
+- Dispatch uses explicit feature-owned registered typed handlers through a central registry validated at construction, with an ordered update pipeline for simulation (see `Specs/GAME_ENGINE_HANDLER_ARCHITECTURE.md`). Reflection discovery, per-handler DI registration and one-class-per-command files are not used.
 - `Actor` travels with the command and is used for operation ownership/cancellation and simple permission/capability checks where gameplay requires them. Complex layered policy decorators are removed; handlers do not branch on actor kind except through those small shared checks.
 - Handlers are synchronous on the loop, perform no I/O and return typed results.
 
@@ -315,7 +315,7 @@ public sealed record EvaluateFactionInvitationsEffect : RuleEffect;
 - Custom `BroadcastStream`, `GamePublisher`, `GameDynamicViewStream`/`GameEventStream`, replay-for-first-subscriber, drop-oldest queues and hand-rolled observer lifecycle machinery.
 - Separate Domain facts and Core events vocabularies, four `IFactsProcessor` implementations and duplicated JSON fact-filter logic.
 - `GameCondition` trees, capability/system/milestone catalogs, `CapabilityAvailability`, the hardcoded journal guide, `NarrativeDeliveryQueue` bookkeeping, dialogue condition fields and the save/session-replacing prestige flow.
-- Command/query handler registries, one-class-per-command files, DI registration of every handler and most of the large `GameFactory` wiring.
+- Obsolete one-class-per-command files, reflection/DI handler registration wiring and most of the large `GameFactory` wiring. (Feature-owned typed handler registration is introduced separately by `Specs/GAME_ENGINE_HANDLER_ARCHITECTURE.md`.)
 - Content→Domain catalog mapping layers, save migration/restoration validation pipeline and `PendingCommandTracker`/health-monitor ceremony.
 - Domain, Content, Infrastructure and Wpf.Resources projects, plus the standalone ContentEditor project for now.
 

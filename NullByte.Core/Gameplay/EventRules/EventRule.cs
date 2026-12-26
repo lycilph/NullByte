@@ -8,6 +8,6 @@ internal sealed record EventRule(
     string Id,
     Lifetime Lifetime,
     Func<GameEvent, bool> Matches,
-    Func<GameState, bool>? CanApply,
+    Func<IGameCommandContext, bool>? CanApply,
     ImmutableArray<RuleEffect> Effects,
     bool Repeatable = false);

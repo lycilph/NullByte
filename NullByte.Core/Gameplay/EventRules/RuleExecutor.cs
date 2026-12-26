@@ -3,13 +3,14 @@ using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Runtime;
 
 namespace NullByte.Core.Gameplay.EventRules;
 
 internal static class RuleExecutor
 {
-    public static CommandResult<bool> ValidateEffects(GameState state, EventRule rule)
+    public static CommandResult<bool> ValidateEffects(IGameCommandContext context, EventRule rule)
     {
         foreach (var effect in rule.Effects)
         {
@@ -24,7 +25,7 @@ internal static class RuleExecutor
                     }
                     break;
                 case LogEntryEffect logEntry:
-                    if (state.Content.FindNarrativeEntry(logEntry.EntryId) is null)
+                    if (context.Content.FindNarrativeEntry(logEntry.EntryId) is null)
                     {
                         return CommandResult<bool>.Rejected(
                             "narrative-entry-not-found",
@@ -38,7 +39,7 @@ internal static class RuleExecutor
                             "invalid-discovery-id",
                             "A non-empty discovery ID is required.");
                     }
-                    if (state.Content.FindDiscovery(recordDiscovery.DiscoveryId) is null)
+                    if (context.Content.FindDiscovery(recordDiscovery.DiscoveryId) is null)
                     {
                         return CommandResult<bool>.Rejected(
                             "discovery-not-found",
@@ -52,7 +53,7 @@ internal static class RuleExecutor
                             "invalid-dialogue-entry-id",
                             "A non-empty dialogue entry ID is required.");
                     }
-                    if (state.Content.FindDialogueEntry(queueDialogue.EntryId) is null)
+                    if (context.Content.FindDialogueEntry(queueDialogue.EntryId) is null)
                     {
                         return CommandResult<bool>.Rejected(
                             "dialogue-entry-not-found",
@@ -70,38 +71,37 @@ internal static class RuleExecutor
     }
 
     public static void ApplyEffects(
-        GameState state,
+        IGameCommandContext context,
         EventRule rule,
-        GameEvent triggeringEvent,
-        Action<GameEvent> emit)
+        GameEvent triggeringEvent)
     {
         foreach (var effect in rule.Effects)
         {
             switch (effect)
             {
                 case GrantUnlockEffect grantUnlock:
-                    var wasUnlocked = state.Chronicle.IsUnlocked(grantUnlock.UnlockId);
-                    state.Chronicle.Grant(rule.Lifetime, grantUnlock.UnlockId);
+                    var wasUnlocked = context.Chronicle.IsUnlocked(grantUnlock.UnlockId);
+                    context.Chronicle.Grant(rule.Lifetime, grantUnlock.UnlockId);
                     if (!wasUnlocked)
-                        emit(new UnlockGranted(grantUnlock.UnlockId, rule.Lifetime));
+                        context.Emit(new UnlockGranted(grantUnlock.UnlockId, rule.Lifetime));
                     break;
                 case LogEntryEffect logEntry:
-                    var definition = state.Content.FindNarrativeEntry(logEntry.EntryId)!;
+                    var definition = context.Content.FindNarrativeEntry(logEntry.EntryId)!;
                     var text = RenderTemplate(definition.TextTemplate, triggeringEvent);
-                    var entry = state.Chronicle.AddEntry(rule.Lifetime, definition.Id, text);
-                    emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Lifetime));
+                    var entry = context.Chronicle.AddEntry(rule.Lifetime, definition.Id, text);
+                    context.Emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Lifetime));
                     break;
                 case RecordDiscoveryEffect recordDiscovery:
-                    var discovery = state.Content.FindDiscovery(recordDiscovery.DiscoveryId)!;
-                    if (state.Chronicle.RecordDiscovery(discovery.Id))
+                    var discovery = context.Content.FindDiscovery(recordDiscovery.DiscoveryId)!;
+                    if (context.Chronicle.RecordDiscovery(discovery.Id))
                     {
                         var discoveryText = RenderTemplate(discovery.TextTemplate, triggeringEvent);
-                        var discoveryEntry = state.Chronicle.AddEntry(
+                        var discoveryEntry = context.Chronicle.AddEntry(
                             Lifetime.Permanent,
                             discovery.Id,
                             discoveryText);
-                        emit(new DiscoveryRecorded(discovery.Id));
-                        emit(new NarrativeEntryAdded(
+                        context.Emit(new DiscoveryRecorded(discovery.Id));
+                        context.Emit(new NarrativeEntryAdded(
                             discoveryEntry.Id,
                             discoveryEntry.DefinitionId,
                             discoveryEntry.Text,
@@ -109,13 +109,13 @@ internal static class RuleExecutor
                     }
                     break;
                 case QueueDialogueSceneEffect queueDialogue:
-                    var dialogue = state.Content.FindDialogueEntry(queueDialogue.EntryId)!;
-                    if (state.Chronicle.QueueDialogueScene(dialogue.Id, dialogue.RootNodeId))
-                        emit(new DialogueSceneQueued(dialogue.Id));
+                    var dialogue = context.Content.FindDialogueEntry(queueDialogue.EntryId)!;
+                    if (context.Chronicle.QueueDialogueScene(dialogue.Id, dialogue.RootNodeId))
+                        context.Emit(new DialogueSceneQueued(dialogue.Id));
                     break;
                 case EvaluateFactionInvitationsEffect:
-                    foreach (var factionId in state.Factions.InviteEligible(state))
-                        emit(new FactionInvited(factionId));
+                    foreach (var factionId in context.Factions.InviteEligible(RequirementRules.From(context)))
+                        context.Emit(new FactionInvited(factionId));
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported rule effect '{effect.GetType().Name}'.");

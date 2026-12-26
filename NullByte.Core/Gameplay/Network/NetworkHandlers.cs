@@ -1,25 +1,28 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Files;
-using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Runtime;
+namespace NullByte.Core.Gameplay.Network;
 
-internal sealed partial class GameEngine
+internal static class NetworkHandlers
 {
-    private CommandResult<AnalyzeStartResult> Handle(AnalyzeCommand command, Actor actor)
+    public static CommandResult<AnalyzeStartResult> Handle(
+        AnalyzeCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
-        ServerState? target;
+        IServerStateView? target;
         if (command.Hostname is null)
         {
-            target = state.Network.Get(state.Player.CurrentServer);
+            target = context.Network.Get(context.Player.CurrentServer);
         }
         else
         {
-            target = state.Network.Find(command.Hostname);
+            target = context.Network.Find(command.Hostname);
             if (target is null)
             {
                 return CommandResult<AnalyzeStartResult>.Rejected(
@@ -28,15 +31,15 @@ internal sealed partial class GameEngine
             }
         }
 
-        if (!state.Player.HasDiscovered(target.Hostname))
+        if (!context.Player.HasDiscovered(target.Hostname))
         {
             return CommandResult<AnalyzeStartResult>.Rejected(
                 "server-not-discovered",
                 $"Server '{target.Hostname}' has not been discovered.");
         }
 
-        var duration = TimeSpan.FromSeconds(state.Balance.AnalyzeDurationSeconds);
-        var operation = state.Operations.Start(
+        var duration = TimeSpan.FromSeconds(context.Balance.AnalyzeDurationSeconds);
+        var operation = context.Operations.Start(
             OperationType.Analyze,
             target.Hostname,
             1,
@@ -46,22 +49,22 @@ internal sealed partial class GameEngine
             new AnalyzeStartResult(operation.Id, target.Hostname, duration));
     }
 
-    private CommandResult<ScanResult> Handle(ScanCommand command, Actor actor)
+    public static CommandResult<ScanResult> Handle(ScanCommand command, Actor actor, IGameCommandContext context)
     {
-        var current = state.Network.Get(state.Player.CurrentServer);
-        var neighbors = state.Network.GetConnectedServers(current.Hostname)
+        var current = context.Network.Get(context.Player.CurrentServer);
+        var neighbors = context.Network.GetConnectedServers(current.Hostname)
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var newlyDiscovered = new List<string>();
 
         foreach (var neighbor in neighbors)
         {
-            if (state.Player.Discover(neighbor.Hostname))
+            if (context.Player.Discover(neighbor.Hostname))
                 newlyDiscovered.Add(neighbor.Hostname);
         }
 
         if (newlyDiscovered.Count > 0)
-            Emit(new ServersDiscovered(newlyDiscovered.ToImmutableArray()));
+            context.Emit(new ServersDiscovered(newlyDiscovered.ToImmutableArray()));
 
         return CommandResult<ScanResult>.Success(new ScanResult(
             current.Hostname,
@@ -69,89 +72,64 @@ internal sealed partial class GameEngine
             newlyDiscovered.ToImmutableArray()));
     }
 
-    private CommandResult<string> Handle(ConnectCommand command, Actor actor)
+    public static CommandResult<string> Handle(ConnectCommand command, Actor actor, IGameCommandContext context)
     {
         if (string.IsNullOrWhiteSpace(command.Hostname))
             return CommandResult<string>.Rejected("invalid-target", "A server name is required.");
 
-        if (!state.Chronicle.IsUnlocked(UnlockIds.RemoteConnect))
+        if (!context.Chronicle.IsUnlocked(UnlockIds.RemoteConnect))
         {
             return CommandResult<string>.Rejected(
                 "unlock-required",
                 "Connecting requires the remote-connect unlock. Scan the current server first.");
         }
 
-        var target = state.Network.Find(command.Hostname);
+        var target = context.Network.Find(command.Hostname);
         if (target is null)
             return CommandResult<string>.Rejected("server-not-found", $"Unknown server: {command.Hostname.Trim()}");
 
-        if (string.Equals(target.Hostname, state.Player.CurrentServer, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(target.Hostname, context.Player.CurrentServer, StringComparison.OrdinalIgnoreCase))
             return CommandResult<string>.Rejected("already-connected", $"Already connected to {target.Hostname}.");
 
-        if (!state.Player.HasDiscovered(target.Hostname))
+        if (!context.Player.HasDiscovered(target.Hostname))
             return CommandResult<string>.Rejected("server-not-discovered", $"Server '{target.Hostname}' has not been discovered.");
 
-        if (!target.HasBackdoor && !state.Network.AreConnected(state.Player.CurrentServer, target.Hostname))
+        if (!target.HasBackdoor && !context.Network.AreConnected(context.Player.CurrentServer, target.Hostname))
         {
             return CommandResult<string>.Rejected(
                 "server-not-adjacent",
                 $"Server '{target.Hostname}' is not directly connected to the current server.");
         }
 
-        var previous = state.Player.CurrentServer;
-        state.Player.CurrentServer = target.Hostname;
-        state.Player.CurrentDirectory = string.Empty;
-        Emit(new ServerConnected(target.Hostname, previous));
+        var previous = context.Player.CurrentServer;
+        context.Player.CurrentServer = target.Hostname;
+        context.Player.CurrentDirectory = string.Empty;
+        context.Emit(new ServerConnected(target.Hostname, previous));
         return CommandResult<string>.Success(target.Hostname);
     }
 
-    private CommandResult<string> Handle(HomeCommand command, Actor actor)
+    public static CommandResult<string> Handle(HomeCommand command, Actor actor, IGameCommandContext context)
     {
-        var home = state.Player.HomeServer;
-        if (!string.Equals(state.Player.CurrentServer, home, StringComparison.OrdinalIgnoreCase))
+        var home = context.Player.HomeServer;
+        if (!string.Equals(context.Player.CurrentServer, home, StringComparison.OrdinalIgnoreCase))
         {
-            var previous = state.Player.CurrentServer;
-            state.Player.CurrentServer = home;
-            state.Player.CurrentDirectory = string.Empty;
-            Emit(new ServerConnected(home, previous));
+            var previous = context.Player.CurrentServer;
+            context.Player.CurrentServer = home;
+            context.Player.CurrentDirectory = string.Empty;
+            context.Emit(new ServerConnected(home, previous));
         }
-        else if (state.Player.CurrentDirectory.Length > 0)
+        else if (context.Player.CurrentDirectory.Length > 0)
         {
-            state.Player.CurrentDirectory = string.Empty;
-            Emit(new WorkingDirectoryChanged(home, string.Empty));
+            context.Player.CurrentDirectory = string.Empty;
+            context.Emit(new WorkingDirectoryChanged(home, string.Empty));
         }
 
         return CommandResult<string>.Success(home);
     }
 
-    private void ResolveAnalyze(OperationState operation)
+    public static CommandResult<NukeResult> Handle(NukeCommand command, Actor actor, IGameCommandContext context)
     {
-        var target = state.Network.Get(operation.TargetHostname);
-        var ports = target.SupportedPorts
-            .OrderBy(port => port)
-            .Select(port => new AnalyzePortStatus(port, target.HasPortOpen(port)))
-            .ToImmutableArray();
-        Emit(new AnalyzeCompleted(
-            operation.Id,
-            new AnalyzeResult(
-                target.Hostname,
-                target.HasRootAccess,
-                target.HasBackdoor,
-                target.RequiredPorts,
-                ports,
-                target.Money,
-                target.MaximumMoney,
-                target.Security,
-                target.MinimumSecurity,
-                target.RequiredHackingLevel,
-                target.GrowthParameter,
-                target.BaseDifficulty,
-                target.RamGb)));
-    }
-
-    private CommandResult<NukeResult> Handle(NukeCommand command, Actor actor)
-    {
-        var target = state.Network.Get(state.Player.CurrentServer);
+        var target = context.Network.Get(context.Player.CurrentServer);
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
         {
             return CommandResult<NukeResult>.Rejected(
@@ -161,7 +139,7 @@ internal sealed partial class GameEngine
         if (target.HasRootAccess)
             return CommandResult<NukeResult>.Rejected("already-rooted", $"Root access is already available on {target.Hostname}.");
 
-        var level = state.GetHackingLevel();
+        var level = context.GetHackingLevel();
         if (level < target.RequiredHackingLevel)
         {
             return CommandResult<NukeResult>.Rejected(
@@ -176,22 +154,22 @@ internal sealed partial class GameEngine
         }
 
         target.GrantRootAccess();
-        Emit(new RootAccessGranted(target.Hostname));
+        context.Emit(new RootAccessGranted(target.Hostname));
         return CommandResult<NukeResult>.Success(new NukeResult(target.Hostname));
     }
 
-    private NetworkOverviewView Handle(GetNetworkOverviewQuery query)
+    public static NetworkOverviewView Handle(GetNetworkOverviewQuery query, IGameQueryContext context)
     {
-        var discovered = state.Player.DiscoveredServers
-            .Select(hostname => state.Network.Get(hostname))
+        var discovered = context.Player.DiscoveredServers
+            .Select(hostname => context.Network.Get(hostname))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
         var servers = discovered
             .Select(server => new NetworkServerSummaryView(
                 server.Hostname,
-                ConnectedDiscoveredHostnames(server.Hostname),
-                string.Equals(server.Hostname, state.Player.CurrentServer, StringComparison.OrdinalIgnoreCase),
+                ConnectedDiscoveredHostnames(context, server.Hostname),
+                string.Equals(server.Hostname, context.Player.CurrentServer, StringComparison.OrdinalIgnoreCase),
                 server.HasRootAccess,
                 server.HasBackdoor))
             .ToImmutableArray();
@@ -199,13 +177,13 @@ internal sealed partial class GameEngine
         return new NetworkOverviewView(discovered.Length, servers);
     }
 
-    private ServerDetailsView? Handle(GetServerDetailsQuery query)
+    public static ServerDetailsView? Handle(GetServerDetailsQuery query, IGameQueryContext context)
     {
         if (string.IsNullOrWhiteSpace(query.Hostname))
             return null;
 
-        var server = state.Network.Find(query.Hostname);
-        if (server is null || !state.Player.HasDiscovered(server.Hostname))
+        var server = context.Network.Find(query.Hostname);
+        if (server is null || !context.Player.HasDiscovered(server.Hostname))
             return null;
 
         return new ServerDetailsView(
@@ -218,8 +196,8 @@ internal sealed partial class GameEngine
             server.RequiredHackingLevel,
             server.GrowthParameter,
             server.RamGb,
-            string.Equals(server.Hostname, state.Player.CurrentServer, StringComparison.OrdinalIgnoreCase),
-            ConnectedDiscoveredHostnames(server.Hostname),
+            string.Equals(server.Hostname, context.Player.CurrentServer, StringComparison.OrdinalIgnoreCase),
+            ConnectedDiscoveredHostnames(context, server.Hostname),
             server.SupportedPorts,
             server.OpenPorts,
             server.RequiredPorts,
@@ -227,9 +205,9 @@ internal sealed partial class GameEngine
             server.HasBackdoor);
     }
 
-    private ImmutableArray<string> ConnectedDiscoveredHostnames(string hostname) =>
-        state.Network.GetConnectedServers(hostname)
-            .Where(server => state.Player.HasDiscovered(server.Hostname))
+    private static ImmutableArray<string> ConnectedDiscoveredHostnames(IGameQueryContext context, string hostname) =>
+        context.Network.GetConnectedServers(hostname)
+            .Where(server => context.Player.HasDiscovered(server.Hostname))
             .Select(server => server.Hostname)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToImmutableArray();

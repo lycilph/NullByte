@@ -1,49 +1,52 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Requirements;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Runtime;
+namespace NullByte.Core.Gameplay.Factions;
 
-internal sealed partial class GameEngine
+internal static class FactionHandlers
 {
-    private CommandResult<string> Handle(JoinFactionCommand command, Actor actor)
+    public static CommandResult<string> Handle(JoinFactionCommand command, Actor actor, IGameCommandContext context)
     {
         if (string.IsNullOrWhiteSpace(command.FactionId))
             return CommandResult<string>.Rejected("faction-not-found", "That faction does not exist.");
 
-        var faction = state.Content.FindFaction(command.FactionId);
+        var faction = context.Content.FindFaction(command.FactionId);
         if (faction is null)
             return CommandResult<string>.Rejected("faction-not-found", "That faction does not exist.");
-        if (state.Factions.IsJoined(faction.Id))
+        if (context.Factions.IsJoined(faction.Id))
             return CommandResult<string>.Rejected("faction-already-joined", $"You are already a member of {faction.Name}.");
-        if (!state.Factions.IsInvited(faction.Id))
+        if (!context.Factions.IsInvited(faction.Id))
             return CommandResult<string>.Rejected("faction-invitation-required", $"You have not been invited to {faction.Name}.");
-        if (state.Factions.IsBlockedByEnemy(faction))
+        if (context.Factions.IsBlockedByEnemy(faction))
         {
-            var enemyId = faction.Enemies.First(state.Factions.IsJoined);
-            var enemyName = state.Content.FindFaction(enemyId)?.Name ?? enemyId;
+            var enemyId = faction.Enemies.First(context.Factions.IsJoined);
+            var enemyName = context.Content.FindFaction(enemyId)?.Name ?? enemyId;
             return CommandResult<string>.Rejected(
                 "faction-enemy-membership",
                 $"You cannot join {faction.Name} while you belong to {enemyName}.");
         }
 
-        if (!state.Factions.Join(faction.Id))
+        if (!context.Factions.Join(faction.Id))
             return CommandResult<string>.Rejected("faction-join-rejected", "The faction invitation is no longer available.");
 
-        Emit(new FactionJoined(faction.Id));
+        context.Emit(new FactionJoined(faction.Id));
         return CommandResult<string>.Success(faction.Id);
     }
 
-    private CommandResult<FactionWorkStartResult> Handle(StartFactionWorkCommand command, Actor actor)
+    public static CommandResult<FactionWorkStartResult> Handle(
+        StartFactionWorkCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
-        if (state.Activities.IsActive)
+        if (context.Activities.IsActive)
         {
             return CommandResult<FactionWorkStartResult>.Rejected(
                 "activity-already-running",
-                $"Stop the current {state.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
+                $"Stop the current {context.Activities.Kind.ToString().ToLowerInvariant()} before starting another activity.");
         }
 
         if (!Enum.IsDefined(command.Mode))
@@ -57,10 +60,10 @@ internal sealed partial class GameEngine
 
         if (string.IsNullOrWhiteSpace(command.FactionId))
             return CommandResult<FactionWorkStartResult>.Rejected("faction-not-found", "That faction does not exist.");
-        var faction = state.Content.FindFaction(command.FactionId);
+        var faction = context.Content.FindFaction(command.FactionId);
         if (faction is null)
             return CommandResult<FactionWorkStartResult>.Rejected("faction-not-found", "That faction does not exist.");
-        if (!state.Factions.IsJoined(faction.Id))
+        if (!context.Factions.IsJoined(faction.Id))
         {
             return CommandResult<FactionWorkStartResult>.Rejected(
                 "faction-membership-required",
@@ -73,8 +76,8 @@ internal sealed partial class GameEngine
                 $"{faction.Name} does not offer {command.WorkKind.ToString().ToLowerInvariant()} work.");
         }
 
-        state.Activities.StartFactionWork(faction.Id, command.WorkKind, command.Mode);
-        Emit(new ActivityStarted(
+        context.Activities.StartFactionWork(faction.Id, command.WorkKind, command.Mode);
+        context.Emit(new ActivityStarted(
             ActivityKind.FactionWork,
             string.Empty,
             string.Empty,
@@ -85,25 +88,22 @@ internal sealed partial class GameEngine
             new FactionWorkStartResult(faction.Id, command.WorkKind, command.Mode));
     }
 
-    private FactionsView Handle(GetFactionsQuery query)
+    public static FactionsView Handle(GetFactionsQuery query, IGameQueryContext context)
     {
-        var factions = state.Content.Factions
+        var factions = context.Content.Factions
             .Select(faction => new FactionStandingView(
                 faction.Id,
                 faction.Name,
                 faction.Description,
-                state.Factions.IsInvited(faction.Id),
-                state.Factions.IsJoined(faction.Id),
-                state.Factions.GetReputation(faction.Id),
-                state.Factions.GetFavor(faction.Id),
-                state.Factions.IsBlockedByEnemy(faction),
-                FormatRequirements(faction),
+                context.Factions.IsInvited(faction.Id),
+                context.Factions.IsJoined(faction.Id),
+                context.Factions.GetReputation(faction.Id),
+                context.Factions.GetFavor(faction.Id),
+                context.Factions.IsBlockedByEnemy(faction),
+                RequirementRules.Format(context.Content, faction.Requirements),
                 faction.WorkKinds.IsDefault ? [] : faction.WorkKinds,
                 faction.Enemies.IsDefault ? [] : faction.Enemies))
             .ToImmutableArray();
         return new FactionsView(factions);
     }
-
-    private string FormatRequirements(Content.FactionDefinition faction) =>
-        RequirementRules.Format(state.Content, faction.Requirements);
 }

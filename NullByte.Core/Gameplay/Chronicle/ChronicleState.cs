@@ -1,10 +1,11 @@
 using NullByte.Core.Content;
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Chronicle;
 
-internal sealed class ChronicleState
+internal sealed class ChronicleState : IChronicleStateView
 {
     private readonly List<NarrativeEntryState> entries = [];
     private readonly HashSet<string> permanentCompletedRules = new(StringComparer.Ordinal);

@@ -1,11 +1,12 @@
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Player;
 
-internal sealed class PlayerState
+internal sealed class PlayerState : IPlayerStateView
 {
     private readonly HashSet<string> discoveredServers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> skills = new(StringComparer.Ordinal);

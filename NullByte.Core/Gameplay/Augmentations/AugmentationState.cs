@@ -1,9 +1,10 @@
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Augmentations;
 
-internal sealed class AugmentationState
+internal sealed class AugmentationState : IAugmentationStateView
 {
     private readonly Dictionary<string, int> installed = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> queued = [];

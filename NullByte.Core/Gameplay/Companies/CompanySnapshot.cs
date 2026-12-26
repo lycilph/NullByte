@@ -1,5 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Persistence;
+using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Companies;
@@ -12,7 +13,7 @@ public sealed record SnapshotCompany(
 
 public sealed record SnapshotCompanies(ImmutableArray<SnapshotCompany> Companies);
 
-internal sealed class CompanyState
+internal sealed class CompanyState : ICompanyStateView
 {
     private readonly Dictionary<string, double> reputation = new(StringComparer.OrdinalIgnoreCase);
     private string? employedCompanyId;

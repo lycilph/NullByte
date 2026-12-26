@@ -1,15 +1,18 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Runtime;
+namespace NullByte.Core.Gameplay.Chronicle;
 
-internal sealed partial class GameEngine
+internal static class ChronicleHandlers
 {
-    private CommandResult<bool> Handle(MarkNarrativeSeenCommand command, Actor actor)
+    public static CommandResult<bool> Handle(
+        MarkNarrativeSeenCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
-        var entry = state.Chronicle.FindEntry(command.EntryId);
+        var entry = context.Chronicle.FindEntry(command.EntryId);
         if (entry is null)
         {
             return CommandResult<bool>.Rejected(
@@ -21,7 +24,10 @@ internal sealed partial class GameEngine
         return CommandResult<bool>.Success(true);
     }
 
-    private CommandResult<bool> Handle(ChooseDialogueReplyCommand command, Actor actor)
+    public static CommandResult<bool> Handle(
+        ChooseDialogueReplyCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
         if (string.IsNullOrWhiteSpace(command.EntryId))
         {
@@ -36,7 +42,7 @@ internal sealed partial class GameEngine
                 "A dialogue reply ID is required.");
         }
 
-        var entry = state.Content.FindDialogueEntry(command.EntryId);
+        var entry = context.Content.FindDialogueEntry(command.EntryId);
         if (entry is null)
         {
             return CommandResult<bool>.Rejected(
@@ -44,7 +50,7 @@ internal sealed partial class GameEngine
                 $"Dialogue entry '{command.EntryId}' does not exist.");
         }
 
-        var scene = state.Chronicle.FindQueuedDialogueScene(entry.Id);
+        var scene = context.Chronicle.FindQueuedDialogueScene(entry.Id);
         if (scene is null)
         {
             return CommandResult<bool>.Rejected(
@@ -68,13 +74,16 @@ internal sealed partial class GameEngine
                 $"Dialogue reply '{command.ReplyId}' is not available at node '{node.Id}'.");
         }
 
-        state.Chronicle.RecordDialogueChoice(entry.Id, node.Id, reply.Id);
-        state.Chronicle.AdvanceDialogueScene(scene, reply.NextNodeId);
-        Emit(new DialogueReplyChosen(entry.Id, node.Id, reply.Id, reply.NextNodeId));
+        context.Chronicle.RecordDialogueChoice(entry.Id, node.Id, reply.Id);
+        context.Chronicle.AdvanceDialogueScene(scene, reply.NextNodeId);
+        context.Emit(new DialogueReplyChosen(entry.Id, node.Id, reply.Id, reply.NextNodeId));
         return CommandResult<bool>.Success(true);
     }
 
-    private CommandResult<bool> Handle(CompleteDialogueEntryCommand command, Actor actor)
+    public static CommandResult<bool> Handle(
+        CompleteDialogueEntryCommand command,
+        Actor actor,
+        IGameCommandContext context)
     {
         if (string.IsNullOrWhiteSpace(command.EntryId))
         {
@@ -83,7 +92,7 @@ internal sealed partial class GameEngine
                 "A dialogue entry ID is required.");
         }
 
-        var entry = state.Content.FindDialogueEntry(command.EntryId);
+        var entry = context.Content.FindDialogueEntry(command.EntryId);
         if (entry is null)
         {
             return CommandResult<bool>.Rejected(
@@ -91,7 +100,7 @@ internal sealed partial class GameEngine
                 $"Dialogue entry '{command.EntryId}' does not exist.");
         }
 
-        var scene = state.Chronicle.FindQueuedDialogueScene(entry.Id);
+        var scene = context.Chronicle.FindQueuedDialogueScene(entry.Id);
         if (scene is null)
         {
             return CommandResult<bool>.Rejected(
@@ -113,23 +122,23 @@ internal sealed partial class GameEngine
                 $"Dialogue entry '{entry.Id}' still has replies to choose.");
         }
 
-        if (!state.Chronicle.CompleteDialogueEntry(entry.Id))
+        if (!context.Chronicle.CompleteDialogueEntry(entry.Id))
         {
             return CommandResult<bool>.Rejected(
                 "dialogue-not-queued",
                 $"Dialogue entry '{entry.Id}' is not queued.");
         }
 
-        Emit(new DialogueEntryCompleted(entry.Id));
+        context.Emit(new DialogueEntryCompleted(entry.Id));
         return CommandResult<bool>.Success(true);
     }
 
-    private JournalGuideView Handle(GetJournalGuideQuery query)
+    public static JournalGuideView Handle(GetJournalGuideQuery query, IGameQueryContext context)
     {
-        var entries = state.Content.JournalGuideEntries
+        var entries = context.Content.JournalGuideEntries
             .Where(entry =>
                 entry.RequiredUnlockIds.IsDefaultOrEmpty ||
-                entry.RequiredUnlockIds.All(state.Chronicle.IsUnlocked))
+                entry.RequiredUnlockIds.All(context.Chronicle.IsUnlocked))
             .Select(entry => new JournalGuideEntryView(entry.Id, entry.Title, entry.Content))
             .ToImmutableArray();
         return new JournalGuideView(entries);
