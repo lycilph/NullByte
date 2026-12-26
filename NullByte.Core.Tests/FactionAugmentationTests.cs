@@ -628,7 +628,7 @@ public sealed class FactionAugmentationTests
 
         var catalog = engine.ExecuteQuery(new GetAugmentationCatalogQuery());
         Assert.Empty(catalog.Queued);
-        Assert.Equal([new InstalledAugmentationView(GameContent.TestAugmentationId, 1)], catalog.Installed);
+        Assert.Equal([new InstalledAugmentationQueryResult(GameContent.TestAugmentationId, 1)], catalog.Installed);
         Assert.Equal(1, catalog.InstallCount);
 
         var factions = engine.ExecuteQuery(new GetFactionsQuery());

@@ -15,8 +15,8 @@ internal static class ActivitiesFeatureRegistration
             new DelegateCommandHandler<StopActivityCommand, bool>(ActivityHandlers.Handle));
         registry.RegisterCommand<SetActivityModeCommand, bool>(
             new DelegateCommandHandler<SetActivityModeCommand, bool>(ActivityHandlers.Handle));
-        registry.RegisterQuery<GetActivityCatalogQuery, ActivityCatalogView>(
-            new DelegateQueryHandler<GetActivityCatalogQuery, ActivityCatalogView>(ActivityHandlers.Handle));
+        registry.RegisterQuery<GetActivityCatalogQuery, ActivityCatalogQueryResult>(
+            new DelegateQueryHandler<GetActivityCatalogQuery, ActivityCatalogQueryResult>(ActivityHandlers.Handle));
         registry.RegisterUpdate(new ActivitiesUpdateHandler(), 200);
     }
 }

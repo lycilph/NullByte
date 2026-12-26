@@ -55,12 +55,12 @@ internal static class BotnetHandlers
         return CommandResult<BotnetPurchaseResult>.Success(new BotnetPurchaseResult(command.NodeIndex, price));
     }
 
-    public static BotnetDetailsView Handle(GetBotnetQuery _, IGameQueryContext context)
+    public static BotnetDetailsQueryResult Handle(GetBotnetQuery _, IGameQueryContext context)
     {
         var modifiers = context.GetAugmentationModifiers();
         var balance = context.Balance;
         var nodes = context.Botnet.Nodes
-            .Select((node, index) => new BotnetNodeView(
+            .Select((node, index) => new BotnetNodeQueryResult(
                 index,
                 node.Level,
                 node.Ram,
@@ -70,7 +70,7 @@ internal static class BotnetHandlers
                 BotnetFormulas.UpgradeCost(node, BotnetUpgradeKind.Ram, balance, modifiers),
                 BotnetFormulas.UpgradeCost(node, BotnetUpgradeKind.Cores, balance, modifiers)))
             .ToImmutableArray();
-        return new BotnetDetailsView(
+        return new BotnetDetailsQueryResult(
             nodes.Sum(node => node.ProductionPerSecond),
             context.Botnet.TotalEarned,
             BotnetFormulas.NodeCost(nodes.Length, balance, modifiers),

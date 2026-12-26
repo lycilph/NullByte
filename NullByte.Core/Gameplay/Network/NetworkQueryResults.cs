@@ -1,20 +1,19 @@
-using NullByte.Core.Gameplay.Network;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Views;
+namespace NullByte.Core.Gameplay.Network;
 
-public sealed record NetworkOverviewView(
+public sealed record NetworkOverviewQueryResult(
     int DiscoveredServerCount,
-    ImmutableArray<NetworkServerSummaryView> Servers);
+    ImmutableArray<NetworkServerSummaryQueryResult> Servers);
 
-public sealed record NetworkServerSummaryView(
+public sealed record NetworkServerSummaryQueryResult(
     string Hostname,
     ImmutableArray<string> ConnectedDiscoveredServers,
     bool IsCurrent,
     bool HasRootAccess = false,
     bool HasBackdoor = false);
 
-public sealed record ServerDetailsView(
+public sealed record ServerDetailsQueryResult(
     string Hostname,
     decimal Money,
     decimal MaximumMoney,

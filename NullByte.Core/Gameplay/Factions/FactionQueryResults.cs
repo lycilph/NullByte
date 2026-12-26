@@ -1,11 +1,10 @@
-using NullByte.Core.Gameplay.Factions;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Views;
+namespace NullByte.Core.Gameplay.Factions;
 
-public sealed record FactionsView(ImmutableArray<FactionStandingView> Factions);
+public sealed record FactionsQueryResult(ImmutableArray<FactionStandingQueryResult> Factions);
 
-public sealed record FactionStandingView(
+public sealed record FactionStandingQueryResult(
     string Id,
     string Name,
     string Description,

@@ -104,10 +104,10 @@ internal static class HardwareHandlers
             new HardwarePurchaseResult(definition.Id, definition.Price, definition.OwnershipScope));
     }
 
-    public static HardwareCatalogView Handle(GetHardwareCatalogQuery query, IGameQueryContext context)
+    public static HardwareCatalogQueryResult Handle(GetHardwareCatalogQuery query, IGameQueryContext context)
     {
         var offers = context.Content.Hardware
-            .Select(definition => new HardwareOfferView(
+            .Select(definition => new HardwareOfferQueryResult(
                 definition.Id,
                 definition.Name,
                 definition.Description,
@@ -118,6 +118,6 @@ internal static class HardwareHandlers
                 context.Hardware.IsOwned(definition.Id),
                 context.Hardware.GetAvailability(definition, context.Player.Money)))
             .ToImmutableArray();
-        return new HardwareCatalogView(offers);
+        return new HardwareCatalogQueryResult(offers);
     }
 }

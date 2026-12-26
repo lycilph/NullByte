@@ -12,7 +12,7 @@ internal static class ProgramFeatureRegistration
             new DelegateCommandHandler<PurchaseProgramCommand, ProgramPurchaseResult>(ProgramHandlers.Handle));
         registry.RegisterCommand<OpenServerPortCommand, OpenServerPortResult>(
             new DelegateCommandHandler<OpenServerPortCommand, OpenServerPortResult>(ProgramHandlers.Handle));
-        registry.RegisterQuery<GetProgramCatalogQuery, ProgramCatalogView>(
-            new DelegateQueryHandler<GetProgramCatalogQuery, ProgramCatalogView>(ProgramHandlers.Handle));
+        registry.RegisterQuery<GetProgramCatalogQuery, ProgramCatalogQueryResult>(
+            new DelegateQueryHandler<GetProgramCatalogQuery, ProgramCatalogQueryResult>(ProgramHandlers.Handle));
     }
 }

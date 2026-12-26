@@ -11,7 +11,7 @@ internal static class AugmentationFeatureRegistration
             new DelegateCommandHandler<PurchaseAugmentationCommand, AugmentationPurchaseResult>(AugmentationHandlers.Handle));
         registry.RegisterCommand<InstallAugmentationsCommand, AugmentationInstallResult>(
             new DelegateCommandHandler<InstallAugmentationsCommand, AugmentationInstallResult>(AugmentationHandlers.Handle));
-        registry.RegisterQuery<GetAugmentationCatalogQuery, AugmentationCatalogView>(
-            new DelegateQueryHandler<GetAugmentationCatalogQuery, AugmentationCatalogView>(AugmentationHandlers.Handle));
+        registry.RegisterQuery<GetAugmentationCatalogQuery, AugmentationCatalogQueryResult>(
+            new DelegateQueryHandler<GetAugmentationCatalogQuery, AugmentationCatalogQueryResult>(AugmentationHandlers.Handle));
     }
 }

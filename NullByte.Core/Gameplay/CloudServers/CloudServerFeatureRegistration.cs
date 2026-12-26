@@ -13,7 +13,7 @@ internal static class CloudServerFeatureRegistration
             new DelegateCommandHandler<UpgradeCloudServerCommand, CloudServerResult>(CloudServerHandlers.Handle));
         registry.RegisterCommand<RenameCloudServerCommand, CloudServerResult>(
             new DelegateCommandHandler<RenameCloudServerCommand, CloudServerResult>(CloudServerHandlers.Handle));
-        registry.RegisterQuery<GetCloudServersQuery, CloudServersView>(
-            new DelegateQueryHandler<GetCloudServersQuery, CloudServersView>(CloudServerHandlers.Handle));
+        registry.RegisterQuery<GetCloudServersQuery, CloudServersQueryResult>(
+            new DelegateQueryHandler<GetCloudServersQuery, CloudServersQueryResult>(CloudServerHandlers.Handle));
     }
 }

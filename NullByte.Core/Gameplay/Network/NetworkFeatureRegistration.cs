@@ -17,9 +17,9 @@ internal static class NetworkFeatureRegistration
             new DelegateCommandHandler<HomeCommand, string>(NetworkHandlers.Handle));
         registry.RegisterCommand<NukeCommand, NukeResult>(
             new DelegateCommandHandler<NukeCommand, NukeResult>(NetworkHandlers.Handle));
-        registry.RegisterQuery<GetNetworkOverviewQuery, NetworkOverviewView>(
-            new DelegateQueryHandler<GetNetworkOverviewQuery, NetworkOverviewView>(NetworkHandlers.Handle));
-        registry.RegisterQuery<GetServerDetailsQuery, ServerDetailsView?>(
-            new DelegateQueryHandler<GetServerDetailsQuery, ServerDetailsView?>(NetworkHandlers.Handle));
+        registry.RegisterQuery<GetNetworkOverviewQuery, NetworkOverviewQueryResult>(
+            new DelegateQueryHandler<GetNetworkOverviewQuery, NetworkOverviewQueryResult>(NetworkHandlers.Handle));
+        registry.RegisterQuery<GetServerDetailsQuery, ServerDetailsQueryResult?>(
+            new DelegateQueryHandler<GetServerDetailsQuery, ServerDetailsQueryResult?>(NetworkHandlers.Handle));
     }
 }

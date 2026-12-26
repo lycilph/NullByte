@@ -124,10 +124,43 @@ internal static class CloudServerHandlers
             new CloudServerResult(server.Id, hostname, (int)server.RamGb, 0m));
     }
 
-    public static CloudServersView Handle(GetCloudServersQuery query, IGameQueryContext context) =>
-        CreateView(context.Network, context.Balance);
+    public static CloudServersQueryResult Handle(GetCloudServersQuery query, IGameQueryContext context)
+    {
+        var snapshot = CreateSnapshot(context.Network, context.Balance);
+        return new CloudServersQueryResult(
+            snapshot.ServerCount,
+            snapshot.MaximumCount,
+            snapshot.RamTiers,
+            snapshot.PurchaseCosts,
+            snapshot.Servers
+                .Select(server => new CloudServerQueryResult(
+                    server.ServerId,
+                    server.Hostname,
+                    server.RamGb,
+                    server.NextRamGb,
+                    server.NextUpgradeCost))
+                .ToImmutableArray());
+    }
 
     public static CloudServersView CreateView(INetworkStateView network, BalanceConfig balance)
+    {
+        var snapshot = CreateSnapshot(network, balance);
+        return new CloudServersView(
+            snapshot.ServerCount,
+            snapshot.MaximumCount,
+            snapshot.RamTiers,
+            snapshot.PurchaseCosts,
+            snapshot.Servers
+                .Select(server => new CloudServerView(
+                    server.ServerId,
+                    server.Hostname,
+                    server.RamGb,
+                    server.NextRamGb,
+                    server.NextUpgradeCost))
+                .ToImmutableArray());
+    }
+
+    private static CloudServersSnapshot CreateSnapshot(INetworkStateView network, BalanceConfig balance)
     {
         ArgumentNullException.ThrowIfNull(network);
         ArgumentNullException.ThrowIfNull(balance);
@@ -160,7 +193,7 @@ internal static class CloudServerHandlers
                 var nextCost = nextRamGb is null
                     ? null
                     : CloudServerFormulas.CalculateNextUpgradeCost(ramGb, balance);
-                return new CloudServerView(
+                return new CloudServerRow(
                     server.Id,
                     server.Hostname,
                     ramGb,
@@ -169,13 +202,27 @@ internal static class CloudServerHandlers
             })
             .ToImmutableArray();
 
-        return new CloudServersView(
+        return new CloudServersSnapshot(
             serverCount,
             maximumCount,
             tiers,
             costs.MoveToImmutable(),
             servers);
     }
+
+    private sealed record CloudServersSnapshot(
+        int ServerCount,
+        int MaximumCount,
+        ImmutableArray<int> RamTiers,
+        ImmutableArray<decimal?> PurchaseCosts,
+        ImmutableArray<CloudServerRow> Servers);
+
+    private sealed record CloudServerRow(
+        ServerId ServerId,
+        string Hostname,
+        int RamGb,
+        int? NextRamGb,
+        decimal? NextUpgradeCost);
 
     private static ServerId GenerateServerId(NetworkState network)
     {

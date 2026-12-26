@@ -10,7 +10,7 @@ public sealed record UpgradeCloudServerCommand(ServerId ServerId) : ICommand<Clo
 
 public sealed record RenameCloudServerCommand(ServerId ServerId, string NewHostname) : ICommand<CloudServerResult>;
 
-public sealed record GetCloudServersQuery : IQuery<CloudServersView>;
+public sealed record GetCloudServersQuery : IQuery<CloudServersQueryResult>;
 
 public sealed record CloudServerResult(ServerId ServerId, string Hostname, int RamGb, decimal Cost);
 

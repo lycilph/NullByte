@@ -28,9 +28,9 @@ public sealed record OpenServerPortResult(
     int OpenedPorts,
     int RequiredPorts);
 
-public sealed record GetNetworkOverviewQuery : IQuery<NetworkOverviewView>;
+public sealed record GetNetworkOverviewQuery : IQuery<NetworkOverviewQueryResult>;
 
-public sealed record GetServerDetailsQuery(string Hostname) : IQuery<ServerDetailsView?>;
+public sealed record GetServerDetailsQuery(string Hostname) : IQuery<ServerDetailsQueryResult?>;
 
 public sealed record ServersDiscovered(ImmutableArray<string> Servers) : GameEvent;
 

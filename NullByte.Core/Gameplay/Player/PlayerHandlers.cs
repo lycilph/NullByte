@@ -2,7 +2,6 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Runtime;
-using NullByte.Core.Views;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Player;
@@ -61,7 +60,7 @@ internal static class PlayerHandlers
         return CommandResult<decimal>.Success(context.Player.Money);
     }
 
-    public static PlayerProfileView Handle(GetPlayerProfileQuery _, IGameQueryContext context) =>
+    public static PlayerProfileQueryResult Handle(GetPlayerProfileQuery _, IGameQueryContext context) =>
         new(
             context.Player.Money,
             context.Network.Get(context.Player.HomeServerId).Hostname,
@@ -73,7 +72,7 @@ internal static class PlayerHandlers
                 .Select(serverId => context.Network.Get(serverId).Hostname)
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .ToImmutableArray(),
-            SkillViews.Create(context.Content, context.Balance, context.Player, context.GetAugmentationModifiers()));
+            SkillViews.CreateQueryResults(context.Content, context.Balance, context.Player, context.GetAugmentationModifiers()));
 
     public static decimal Handle(GetMoneyQuery query, IGameQueryContext context) => context.Player.Money;
 }

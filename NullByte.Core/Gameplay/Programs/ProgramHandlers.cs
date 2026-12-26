@@ -61,10 +61,10 @@ internal static class ProgramHandlers
             new ProgramPurchaseResult(definition.Id, definition.Name, definition.Price));
     }
 
-    public static ProgramCatalogView Handle(GetProgramCatalogQuery query, IGameQueryContext context)
+    public static ProgramCatalogQueryResult Handle(GetProgramCatalogQuery query, IGameQueryContext context)
     {
         var offers = context.Content.Programs
-            .Select(definition => new ProgramOfferView(
+            .Select(definition => new ProgramOfferQueryResult(
                 definition.Id,
                 definition.Name,
                 definition.Description,
@@ -73,7 +73,7 @@ internal static class ProgramHandlers
                 context.Programs.IsOwned(definition.Id),
                 context.Programs.GetAvailability(definition, context.Player.Money)))
             .ToImmutableArray();
-        return new ProgramCatalogView(offers);
+        return new ProgramCatalogQueryResult(offers);
     }
 
     public static CommandResult<OpenServerPortResult> Handle(

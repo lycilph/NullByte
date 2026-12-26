@@ -16,7 +16,7 @@ public sealed record FactionWorkStartResult(
     FactionWorkKind WorkKind,
     ActivityMode Mode);
 
-public sealed record GetFactionsQuery : IQuery<FactionsView>;
+public sealed record GetFactionsQuery : IQuery<FactionsQueryResult>;
 
 public sealed record FactionInvited(string FactionId) : GameEvent;
 

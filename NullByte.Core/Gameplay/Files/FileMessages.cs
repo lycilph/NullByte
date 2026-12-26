@@ -11,11 +11,16 @@ public sealed record MakeDirectoryCommand(string Path) : ICommand<string>;
 
 public sealed record DeletePathCommand(string Path, bool Recursive = false) : ICommand<string>;
 
-public sealed record ReadFileCommand(string Path) : ICommand<FileContentView>;
+public sealed record ReadFileCommand(string Path) : ICommand<FileContentResult>;
 
-public sealed record GetDirectoryListingQuery(string Hostname, string Directory) : IQuery<DirectoryListingView?>;
+public sealed record GetDirectoryListingQuery(string Hostname, string Directory) : IQuery<DirectoryListingQueryResult?>;
 
-public sealed record GetFileContentQuery(string Hostname, string Path) : IQuery<FileContentView?>;
+public sealed record GetFileContentQuery(string Hostname, string Path) : IQuery<FileContentQueryResult?>;
+
+public sealed record FileContentResult(
+    string Hostname,
+    string Path,
+    string Content);
 
 public sealed record WorkingDirectoryChanged(string Hostname, string Directory) : GameEvent;
 

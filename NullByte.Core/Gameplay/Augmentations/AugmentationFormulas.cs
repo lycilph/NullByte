@@ -114,12 +114,12 @@ internal static class AugmentationFormulas
         return AugmentationAvailability.Available;
     }
 
-    public static ImmutableArray<AugmentationEffectView> GetEffects(AugmentationDefinition definition)
+    public static ImmutableArray<AugmentationEffectQueryResult> GetEffects(AugmentationDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return definition.Effects
             .OrderBy(pair => pair.Key)
-            .Select(pair => new AugmentationEffectView(pair.Key, pair.Value))
+            .Select(pair => new AugmentationEffectQueryResult(pair.Key, pair.Value))
             .ToImmutableArray();
     }
 

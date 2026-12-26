@@ -2,16 +2,6 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Views;
 
-public sealed record PlayerProfileView(
-    decimal Money,
-    string HomeServer,
-    string CurrentServer,
-    string CurrentDirectory,
-    int HackingLevel,
-    double HackingExperience,
-    ImmutableArray<string> DiscoveredServers,
-    ImmutableArray<SkillView> Skills = default);
-
 public sealed record PlayerView(
     decimal Money,
     string CurrentServer,

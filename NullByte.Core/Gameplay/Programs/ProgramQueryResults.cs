@@ -1,11 +1,10 @@
-using NullByte.Core.Gameplay.Programs;
 using System.Collections.Immutable;
 
-namespace NullByte.Core.Views;
+namespace NullByte.Core.Gameplay.Programs;
 
-public sealed record ProgramCatalogView(ImmutableArray<ProgramOfferView> Offers);
+public sealed record ProgramCatalogQueryResult(ImmutableArray<ProgramOfferQueryResult> Offers);
 
-public sealed record ProgramOfferView(
+public sealed record ProgramOfferQueryResult(
     string Id,
     string Name,
     string Description,
