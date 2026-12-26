@@ -45,13 +45,6 @@ internal static class FactionHandlers
         if (ActivityOperations.ValidateStart<FactionWorkStartResult>(context, command.Mode) is { } rejection)
             return rejection;
 
-        if (!Enum.IsDefined(command.WorkKind) || command.WorkKind != FactionWorkKind.Hacking)
-        {
-            return CommandResult<FactionWorkStartResult>.Rejected(
-                "faction-work-unavailable",
-                "Only hacking faction work is available.");
-        }
-
         if (string.IsNullOrWhiteSpace(command.FactionId))
             return CommandResult<FactionWorkStartResult>.Rejected("faction-not-found", "That faction does not exist.");
         var faction = context.Content.FindFaction(command.FactionId);
@@ -63,19 +56,42 @@ internal static class FactionHandlers
                 "faction-membership-required",
                 $"You are not a member of {faction.Name}.");
         }
-        if (faction.WorkKinds.IsDefaultOrEmpty || !faction.WorkKinds.Contains(command.WorkKind))
+
+        var offered = faction.WorkKinds.IsDefault
+            ? ImmutableArray<FactionWorkKind>.Empty
+            : faction.WorkKinds;
+        FactionWorkKind workKind;
+        if (command.WorkKind is { } requested)
+        {
+            if (!Enum.IsDefined(requested) || !offered.Contains(requested))
+            {
+                return CommandResult<FactionWorkStartResult>.Rejected(
+                    "faction-work-unavailable",
+                    $"{faction.Name} does not offer {requested.ToString().ToLowerInvariant()} work.");
+            }
+            workKind = requested;
+        }
+        else if (offered.Contains(FactionWorkKind.Hacking))
+        {
+            workKind = FactionWorkKind.Hacking;
+        }
+        else if (offered.Length > 0)
+        {
+            workKind = offered[0];
+        }
+        else
         {
             return CommandResult<FactionWorkStartResult>.Rejected(
                 "faction-work-unavailable",
-                $"{faction.Name} does not offer {command.WorkKind.ToString().ToLowerInvariant()} work.");
+                $"{faction.Name} does not offer any work.");
         }
 
         ActivityOperations.Start(
             context,
-            new ActivityTarget.FactionWork(faction.Id, command.WorkKind),
+            new ActivityTarget.FactionWork(faction.Id, workKind),
             command.Mode);
         return CommandResult<FactionWorkStartResult>.Success(
-            new FactionWorkStartResult(faction.Id, command.WorkKind, command.Mode));
+            new FactionWorkStartResult(faction.Id, workKind, command.Mode));
     }
 
     public static FactionsQueryResult Handle(GetFactionsQuery query, IGameQueryContext context)

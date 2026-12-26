@@ -16,7 +16,7 @@ namespace NullByte.Presentation.Content;
 /// </summary>
 public sealed class ContentLoader
 {
-    public const int CurrentFormatVersion = 3;
+    public const int CurrentFormatVersion = 4;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -247,8 +247,9 @@ public sealed class ContentLoader
             .Select(facility => new FacilityDefinition(
                 RequireString(facility?.Id, file, "facilities[].id"),
                 RequireString(facility?.Name, file, "facilities[].name"),
-                facility?.ExperienceMultiplier ?? 0d,
-                facility?.CostMultiplier ?? 0m))
+                facility!.Kind,
+                facility.ExperienceMultiplier,
+                facility.CostMultiplier))
             .ToImmutableArray();
     }
 
@@ -259,9 +260,10 @@ public sealed class ContentLoader
             .Select(course => new CourseDefinition(
                 RequireString(course?.Id, file, "courses[].id"),
                 RequireString(course?.Name, file, "courses[].name"),
-                course?.CostPerSecond ?? 0m,
-                MapSkillRates(course?.ExperiencePerSecond, file, "courses[].experiencePerSecond"),
-                RequireCollection(course?.AllowedFacilityIds, file, "courses[].allowedFacilityIds").ToImmutableArray()))
+                course!.Kind,
+                course.CostPerSecond,
+                MapSkillRates(course.ExperiencePerSecond, file, "courses[].experiencePerSecond"),
+                RequireCollection(course.AllowedFacilityIds, file, "courses[].allowedFacilityIds").ToImmutableArray()))
             .ToImmutableArray();
     }
 
@@ -273,27 +275,39 @@ public sealed class ContentLoader
             {
                 if (company is null)
                     throw Invalid(file, "companies cannot contain null entries.");
-                var ranks = RequireCollection(company.Ranks, file, "companies[].ranks")
-                    .Select(rank =>
+                var careers = RequireCollection(company.Careers, file, "companies[].careers")
+                    .Select(career =>
                     {
-                        if (rank is null)
-                            throw Invalid(file, "companies[].ranks cannot contain null entries.");
-                        if (rank.Requirements is null)
-                            throw Invalid(file, "companies[].ranks[].requirements is required.");
-                        return new CompanyRankDefinition(
-                            RequireString(rank.Id, file, "companies[].ranks[].id"),
-                            RequireString(rank.Name, file, "companies[].ranks[].name"),
-                            rank.SalaryPerSecond,
-                            rank.ReputationPerSecond,
-                            MapSkillRates(rank.ExperiencePerSecond, file, "companies[].ranks[].experiencePerSecond"),
-                            MapRequirements(rank.Requirements, file));
+                        if (career is null)
+                            throw Invalid(file, "companies[].careers cannot contain null entries.");
+                        var ranks = RequireCollection(career.Ranks, file, "companies[].careers[].ranks")
+                            .Select(rank =>
+                            {
+                                if (rank is null)
+                                    throw Invalid(file, "companies[].careers[].ranks cannot contain null entries.");
+                                return new CompanyRankDefinition(
+                                    RequireString(rank.Id, file, "companies[].careers[].ranks[].id"),
+                                    RequireString(rank.Name, file, "companies[].careers[].ranks[].name"),
+                                    rank.SalaryPerSecond,
+                                    rank.ReputationPerSecond,
+                                    MapSkillRates(rank.ExperiencePerSecond, file, "companies[].careers[].ranks[].experiencePerSecond"),
+                                    MapSkillRates(rank.ReputationWeights, file, "companies[].careers[].ranks[].reputationWeights"),
+                                    rank.ReputationSkillFloor,
+                                    rank.RequiredCompanyReputation,
+                                    MapSkillLevels(rank.RequiredSkills, file, "companies[].careers[].ranks[].requiredSkills"));
+                            })
+                            .ToImmutableArray();
+                        return new CompanyCareerDefinition(
+                            RequireString(career.Id, file, "companies[].careers[].id"),
+                            RequireString(career.Name, file, "companies[].careers[].name"),
+                            ranks);
                     })
                     .ToImmutableArray();
                 return new CompanyDefinition(
                     RequireString(company.Id, file, "companies[].id"),
                     RequireString(company.Name, file, "companies[].name"),
-                    RequireString(company.Description, file, "companies[].description"),
-                    ranks);
+                    company.Description ?? string.Empty,
+                    careers);
             })
             .ToImmutableArray();
     }
@@ -315,12 +329,12 @@ public sealed class ContentLoader
                 return new CrimeDefinition(
                     RequireString(crime.Id, file, "crimes[].id"),
                     RequireString(crime.Name, file, "crimes[].name"),
-                    RequireString(crime.Description, file, "crimes[].description"),
+                    crime.Description ?? string.Empty,
                     TimeSpan.FromSeconds(crime.DurationSeconds),
-                    crime.SuccessChance,
-                    crime.MoneyReward,
-                    MapSkillRates(crime.SuccessExperience, file, "crimes[].successExperience"),
-                    MapSkillRates(crime.FailureExperience, file, "crimes[].failureExperience"));
+                    crime.Money,
+                    crime.Difficulty,
+                    MapSkillRates(crime.Experience, file, "crimes[].experience"),
+                    MapSkillRates(crime.SuccessWeights, file, "crimes[].successWeights"));
             })
             .ToImmutableArray();
     }
@@ -339,12 +353,26 @@ public sealed class ContentLoader
     {
         if (requirements.Skills is null)
             throw Invalid(file, "'requirements.skills' is required.");
+        if (requirements.BackdooredServers is null)
+            throw Invalid(file, "'requirements.backdooredServers' is required.");
+        if (requirements.CompanyReputation is null)
+            throw Invalid(file, "'requirements.companyReputation' is required.");
         return new Requirements(
-            requirements.Skills.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+            MapSkillLevels(requirements.Skills, file, "requirements.skills"),
             requirements.Money,
             requirements.InstalledAugmentations,
-            requirements.CompanyId,
-            requirements.CompanyReputation);
+            requirements.BackdooredServers.ToImmutableArray(),
+            requirements.CompanyReputation.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static ImmutableDictionary<string, int> MapSkillLevels(
+        Dictionary<string, int>? levels,
+        string file,
+        string field)
+    {
+        if (levels is null)
+            throw Invalid(file, $"'{field}' is required.");
+        return levels.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
     }
 
     private static ImmutableArray<FactionDefinition> MapFactions(FactionContentDocument document, string file)
@@ -479,7 +507,14 @@ public sealed class ContentLoader
         {
             "openPort" when effect.Port is null =>
                 throw Invalid(file, "Program effect 'openPort' requires 'port'."),
+            "openPort" when effect.UnlockId is not null =>
+                throw Invalid(file, "Program effect 'openPort' has an unexpected 'unlockId'."),
             "openPort" => new OpenServerPortEffect(effect.Port!.Value),
+            "grantUnlock" when effect.UnlockId is null =>
+                throw Invalid(file, "Program effect 'grantUnlock' requires 'unlockId'."),
+            "grantUnlock" when effect.Port is not null =>
+                throw Invalid(file, "Program effect 'grantUnlock' has an unexpected 'port'."),
+            "grantUnlock" => new GrantUnlockEffect(effect.UnlockId!),
             _ => throw Invalid(file, $"Unknown program effect kind '{effect.Kind}'.")
         };
     }
@@ -488,6 +523,7 @@ public sealed class ContentLoader
     {
         HackChanceSkillFactor = balance.HackChanceSkillFactor,
         HackingChanceMultiplier = balance.HackingChanceMultiplier,
+        HackingIntelligenceBonus = balance.HackingIntelligenceBonus,
         HackBalanceFactor = balance.HackBalanceFactor,
         HackingMoneyMultiplier = balance.HackingMoneyMultiplier,
         HackSecurityIncrease = balance.HackSecurityIncrease,
@@ -495,6 +531,13 @@ public sealed class ContentLoader
         HackDifficultyFactor = balance.HackDifficultyFactor,
         HackDifficultyBase = balance.HackDifficultyBase,
         HackSkillBase = balance.HackSkillBase,
+        HackingSpeedMultiplier = balance.HackingSpeedMultiplier,
+        HackingSkillMultiplier = balance.HackingSkillMultiplier,
+        StrengthSkillMultiplier = balance.StrengthSkillMultiplier,
+        DefenseSkillMultiplier = balance.DefenseSkillMultiplier,
+        DexteritySkillMultiplier = balance.DexteritySkillMultiplier,
+        AgilitySkillMultiplier = balance.AgilitySkillMultiplier,
+        CharismaSkillMultiplier = balance.CharismaSkillMultiplier,
         SkillLogarithmMultiplier = balance.SkillLogarithmMultiplier,
         SkillExperienceOffset = balance.SkillExperienceOffset,
         SkillLevelOffset = balance.SkillLevelOffset,
@@ -503,10 +546,20 @@ public sealed class ContentLoader
         HackingExperienceDifficultyFactor = balance.HackingExperienceDifficultyFactor,
         HackingExperienceMultiplier = balance.HackingExperienceMultiplier,
         UnfocusedRewardFactor = balance.UnfocusedRewardFactor,
+        CrimeExperienceMultiplier = balance.CrimeExperienceMultiplier,
+        CrimeFailureExperienceFactor = balance.CrimeFailureExperienceFactor,
+        CrimeSkillDivisor = balance.CrimeSkillDivisor,
+        CrimeMoneyMultiplier = balance.CrimeMoneyMultiplier,
         ClassCostMultiplier = balance.ClassCostMultiplier,
         ClassExperienceMultiplier = balance.ClassExperienceMultiplier,
+        JobSalaryMultiplier = balance.JobSalaryMultiplier,
+        JobExperienceMultiplier = balance.JobExperienceMultiplier,
+        JobReputationMultiplier = balance.JobReputationMultiplier,
+        JobReputationSkillDivisor = balance.JobReputationSkillDivisor,
         FactionWorkReputationPerSecond = balance.FactionWorkReputationPerSecond,
         FactionReputationSkillDivisor = balance.FactionReputationSkillDivisor,
+        FactionFieldWorkFactor = balance.FactionFieldWorkFactor,
+        FactionSecurityWorkFactor = balance.FactionSecurityWorkFactor,
         FactionWorkExperiencePerSecond = balance.FactionWorkExperiencePerSecond,
         FactionReputationMultiplier = balance.FactionReputationMultiplier,
         FavorReputationBonusPerPoint = balance.FavorReputationBonusPerPoint,
@@ -544,7 +597,8 @@ public sealed class ContentLoader
         CloudServerBaseCost = balance.CloudServerBaseCost,
         CloudServerCostGrowth = balance.CloudServerCostGrowth,
         CloudServerRamUpgradeBaseCost = balance.CloudServerRamUpgradeBaseCost,
-        CloudServerRamUpgradeCostGrowth = balance.CloudServerRamUpgradeCostGrowth
+        CloudServerRamUpgradeCostGrowth = balance.CloudServerRamUpgradeCostGrowth,
+        StartingMoney = balance.StartingMoney
     };
 
     private static ImmutableArray<ServerDefinition> MapServers(ServerDocument[]? servers, string file)

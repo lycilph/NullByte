@@ -23,7 +23,8 @@ internal sealed class ActivityTargetJsonConverter : JsonConverter<ActivityTarget
         var kind = ReadString(properties, "kind");
         return kind.ToLowerInvariant() switch
         {
-            "study" => ReadStudy(properties, kind),
+            "study" => ReadCourse(properties, kind, static (courseId, facilityId) => new ActivityTarget.Study(courseId, facilityId)),
+            "training" => ReadCourse(properties, kind, static (courseId, facilityId) => new ActivityTarget.Training(courseId, facilityId)),
             "factionwork" => ReadFactionWork(properties, kind),
             "companywork" => ReadCompanyWork(properties, kind),
             "crime" => ReadCrime(properties, kind),
@@ -45,6 +46,11 @@ internal sealed class ActivityTargetJsonConverter : JsonConverter<ActivityTarget
                 writer.WriteString("courseId", study.CourseId);
                 writer.WriteString("facilityId", study.FacilityId);
                 break;
+            case ActivityTarget.Training training:
+                writer.WriteString("kind", "training");
+                writer.WriteString("courseId", training.CourseId);
+                writer.WriteString("facilityId", training.FacilityId);
+                break;
             case ActivityTarget.FactionWork faction:
                 writer.WriteString("kind", "factionWork");
                 writer.WriteString("factionId", faction.FactionId);
@@ -53,6 +59,7 @@ internal sealed class ActivityTargetJsonConverter : JsonConverter<ActivityTarget
             case ActivityTarget.CompanyWork company:
                 writer.WriteString("kind", "companyWork");
                 writer.WriteString("companyId", company.CompanyId);
+                writer.WriteString("careerId", company.CareerId);
                 writer.WriteString("rankId", company.RankId);
                 break;
             case ActivityTarget.Crime crime:
@@ -65,10 +72,13 @@ internal sealed class ActivityTargetJsonConverter : JsonConverter<ActivityTarget
         writer.WriteEndObject();
     }
 
-    private static ActivityTarget ReadStudy(Dictionary<string, JsonElement> properties, string kind)
+    private static ActivityTarget ReadCourse(
+        Dictionary<string, JsonElement> properties,
+        string kind,
+        Func<string, string, ActivityTarget> factory)
     {
         EnsureProperties(properties, kind, "courseId", "facilityId");
-        return new ActivityTarget.Study(
+        return factory(
             ReadString(properties, "courseId"),
             ReadString(properties, "facilityId"));
     }
@@ -83,9 +93,10 @@ internal sealed class ActivityTargetJsonConverter : JsonConverter<ActivityTarget
 
     private static ActivityTarget ReadCompanyWork(Dictionary<string, JsonElement> properties, string kind)
     {
-        EnsureProperties(properties, kind, "companyId", "rankId");
+        EnsureProperties(properties, kind, "companyId", "careerId", "rankId");
         return new ActivityTarget.CompanyWork(
             ReadString(properties, "companyId"),
+            ReadString(properties, "careerId"),
             ReadString(properties, "rankId"));
     }
 

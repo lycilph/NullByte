@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
@@ -45,18 +46,31 @@ internal static class ProgramHandlers
 
         foreach (var effect in definition.Effects)
         {
-            if (effect is not OpenServerPortEffect open ||
-                !Enum.IsDefined(open.Port))
+            switch (effect)
             {
-                return CommandResult<ProgramPurchaseResult>.Rejected(
-                    "invalid-program-effect",
-                    $"{definition.Name} has an invalid effect.");
+                case OpenServerPortEffect open when Enum.IsDefined(open.Port):
+                case GrantUnlockEffect grant when !string.IsNullOrWhiteSpace(grant.UnlockId):
+                    break;
+                default:
+                    return CommandResult<ProgramPurchaseResult>.Rejected(
+                        "invalid-program-effect",
+                        $"{definition.Name} has an invalid effect.");
             }
         }
 
         context.Player.Money -= definition.Price;
         context.Programs.Add(definition.Id);
         context.Emit(new ProgramPurchased(definition.Id, definition.Price));
+        foreach (var effect in definition.Effects)
+        {
+            if (effect is GrantUnlockEffect grant)
+            {
+                var wasUnlocked = context.Chronicle.IsUnlocked(grant.UnlockId);
+                context.Chronicle.Grant(Lifetime.Permanent, grant.UnlockId);
+                if (!wasUnlocked)
+                    context.Emit(new UnlockGranted(grant.UnlockId, Lifetime.Permanent));
+            }
+        }
         return CommandResult<ProgramPurchaseResult>.Success(
             new ProgramPurchaseResult(definition.Id, definition.Name, definition.Price));
     }

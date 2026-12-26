@@ -152,6 +152,12 @@ internal static class NetworkHandlers
                 "not-enough-open-ports",
                 $"Server '{target.Hostname}' requires {target.RequiredPorts} open port(s); {target.OpenPorts.Length} are open.");
         }
+        if (!context.Chronicle.IsUnlocked(UnlockIds.ActionNuke))
+        {
+            return CommandResult<NukeResult>.Rejected(
+                "unlock-required",
+                "NUKE requires the action.nuke unlock.");
+        }
 
         target.GrantRootAccess();
         context.Emit(new RootAccessGranted(target.Hostname));

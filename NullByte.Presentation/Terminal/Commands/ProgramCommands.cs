@@ -152,6 +152,7 @@ public sealed class ProgramCommands
     private static string EffectText(ProgramEffect effect) => effect switch
     {
         OpenServerPortEffect open => $"Opens {open.Port.ToString().ToLowerInvariant()} port",
+        GrantUnlockEffect grant => $"Grants {grant.UnlockId}",
         _ => effect.ToString() ?? string.Empty
     };
 }

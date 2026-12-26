@@ -18,20 +18,40 @@ internal static class TestContent
     public static ImmutableDictionary<string, double> CharismaRates(double rate) =>
         ImmutableDictionary<string, double>.Empty.Add(SkillIds.Charisma, rate);
 
+    public static ImmutableDictionary<string, double> SingleWeight(string skillId = SkillIds.Hacking) =>
+        ImmutableDictionary<string, double>.Empty.Add(skillId, 1d);
+
     public static Requirements Requirements(
         int hacking = 0,
         decimal money = 0m,
         int installed = 0,
         int charisma = 0,
         string companyId = "",
-        double companyReputation = 0d)
+        double companyReputation = 0d,
+        string[]? backdooredServers = null,
+        IReadOnlyDictionary<string, int>? skills = null)
     {
-        var skills = ImmutableDictionary<string, int>.Empty;
+        var skillMap = ImmutableDictionary.CreateBuilder<string, int>(StringComparer.Ordinal);
+        if (skills is not null)
+        {
+            foreach (var (skillId, level) in skills)
+                skillMap[skillId] = level;
+        }
         if (hacking > 0)
-            skills = skills.Add(SkillIds.Hacking, hacking);
+            skillMap[SkillIds.Hacking] = hacking;
         if (charisma > 0)
-            skills = skills.Add(SkillIds.Charisma, charisma);
-        return new Requirements(skills, money, installed, companyId, companyReputation);
+            skillMap[SkillIds.Charisma] = charisma;
+
+        var companyMap = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(companyId))
+            companyMap[companyId] = companyReputation;
+
+        return new Requirements(
+            skillMap.ToImmutable(),
+            money,
+            installed,
+            backdooredServers is null ? default : backdooredServers.ToImmutableArray(),
+            companyMap.ToImmutable());
     }
 
     public static GameContent Starter { get; } = new()
@@ -122,25 +142,28 @@ internal static class TestContent
         ],
         Facilities =
         [
-            new FacilityDefinition("rothman-university", "Rothman University", 1d, 1m),
-            new FacilityDefinition("summit-university", "Summit University", 2d, 3m)
+            new FacilityDefinition("rothman-university", "Rothman University", FacilityKind.University, 1d, 1m),
+            new FacilityDefinition("summit-university", "Summit University", FacilityKind.University, 2d, 3m)
         ],
         Courses =
         [
             new CourseDefinition(
                 "computer-science",
                 "Computer Science",
+                FacilityKind.University,
                 0m,
                 ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, 0.5d),
                 ["rothman-university"]),
             new CourseDefinition(
                 "algorithms",
                 "Algorithms",
+                FacilityKind.University,
                 40m,
                 ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, 2d)),
             new CourseDefinition(
                 "management",
                 "Management",
+                FacilityKind.University,
                 20m,
                 ImmutableDictionary<string, double>.Empty.Add(SkillIds.Charisma, 1.5d))
         ],
@@ -151,33 +174,47 @@ internal static class TestContent
                 "Omnitech Solutions",
                 "A mid-sized systems contractor that hires careful operators for dull, sensitive work.",
                 [
-                    new CompanyRankDefinition(
-                        "intern",
-                        "Intern",
-                        20m,
-                        5d,
-                        ImmutableDictionary<string, double>.Empty
-                            .Add(SkillIds.Hacking, 2d)
-                            .Add(SkillIds.Charisma, 4d),
-                        Requirements()),
-                    new CompanyRankDefinition(
-                        "analyst",
-                        "Analyst",
-                        45m,
-                        8d,
-                        ImmutableDictionary<string, double>.Empty
-                            .Add(SkillIds.Hacking, 3d)
-                            .Add(SkillIds.Charisma, 8d),
-                        Requirements(charisma: 2)),
-                    new CompanyRankDefinition(
-                        "senior-analyst",
-                        "Senior Analyst",
-                        90m,
-                        12d,
-                        ImmutableDictionary<string, double>.Empty
-                            .Add(SkillIds.Hacking, 4d)
-                            .Add(SkillIds.Charisma, 12d),
-                        Requirements(charisma: 4, companyId: GameContent.OmnitechCompanyId, companyReputation: 20d))
+                    new CompanyCareerDefinition(
+                        "software",
+                        "Software",
+                        [
+                            new CompanyRankDefinition(
+                                "intern",
+                                "Intern",
+                                20m,
+                                5d,
+                                ImmutableDictionary<string, double>.Empty
+                                    .Add(SkillIds.Hacking, 2d)
+                                    .Add(SkillIds.Charisma, 4d),
+                                SingleWeight(),
+                                0d,
+                                0d,
+                                ImmutableDictionary<string, int>.Empty),
+                            new CompanyRankDefinition(
+                                "analyst",
+                                "Analyst",
+                                45m,
+                                8d,
+                                ImmutableDictionary<string, double>.Empty
+                                    .Add(SkillIds.Hacking, 3d)
+                                    .Add(SkillIds.Charisma, 8d),
+                                SingleWeight(),
+                                0d,
+                                0d,
+                                ImmutableDictionary<string, int>.Empty.Add(SkillIds.Charisma, 2)),
+                            new CompanyRankDefinition(
+                                "senior-analyst",
+                                "Senior Analyst",
+                                90m,
+                                12d,
+                                ImmutableDictionary<string, double>.Empty
+                                    .Add(SkillIds.Hacking, 4d)
+                                    .Add(SkillIds.Charisma, 12d),
+                                SingleWeight(),
+                                0d,
+                                20d,
+                                ImmutableDictionary<string, int>.Empty.Add(SkillIds.Charisma, 4))
+                        ])
                 ])
         ],
         Crimes =
@@ -187,14 +224,14 @@ internal static class TestContent
                 "Mug",
                 "Jump a passerby in a quiet alley and take what they are carrying.",
                 TimeSpan.FromSeconds(1),
-                0.6d,
                 150m,
+                2d / 585d,
                 ImmutableDictionary<string, double>.Empty
                     .Add(SkillIds.Hacking, 6d)
                     .Add(SkillIds.Charisma, 3d),
                 ImmutableDictionary<string, double>.Empty
-                    .Add(SkillIds.Hacking, 1.5d)
-                    .Add(SkillIds.Charisma, 0.75d))
+                    .Add(SkillIds.Hacking, 1d)
+                    .Add(SkillIds.Charisma, 1d))
         ],
         Factions =
         [
@@ -309,7 +346,9 @@ internal static class TestContent
                 250_000m,
                 1_200d,
                 [],
-                Effects((AugmentationModifier.HackingMoney, 1.12d))),
+                Effects(
+                    (AugmentationModifier.HackingMoney, 1.12d),
+                    (AugmentationModifier.HackingGrow, 1.10d))),
             new AugmentationDefinition(
                 "datawave-cortex",
                 "Datawave Cortex",
@@ -351,7 +390,9 @@ internal static class TestContent
                 2_000_000m,
                 4_500d,
                 ["datawave-cortex"],
-                Effects((AugmentationModifier.HackingSkill, 1.15d))),
+                Effects(
+                    (AugmentationModifier.HackingSkill, 1.15d),
+                    (AugmentationModifier.HackingGrow, 1.15d))),
             new AugmentationDefinition(
                 "root-of-roots",
                 "Root of Roots",

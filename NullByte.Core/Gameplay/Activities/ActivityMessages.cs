@@ -11,6 +11,13 @@ public sealed record StartStudyCommand(
 
 public sealed record StudyStartResult(string CourseId, string FacilityId, ActivityMode Mode);
 
+public sealed record StartTrainingCommand(
+    string CourseId,
+    string? FacilityId = null,
+    ActivityMode Mode = ActivityMode.Focused) : ICommand<TrainingStartResult>;
+
+public sealed record TrainingStartResult(string CourseId, string FacilityId, ActivityMode Mode);
+
 public sealed record StartCrimeCommand(
     string CrimeId,
     ActivityMode Mode = ActivityMode.Focused) : ICommand<CrimeStartResult>;

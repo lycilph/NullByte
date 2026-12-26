@@ -13,14 +13,18 @@ public sealed class TerminalCommandCatalogTests
     [Fact]
     public void Create_ContainsAllTerminalCommandsInHelpOrder()
     {
-        using var host = TerminalTestHost.Create(connectUnlocked: true);
+        using var host = TerminalTestHost.Create(setup: TestSetup.Starter with
+        {
+            RandomSeed = 0,
+            InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.ActionNuke]
+        });
 
         Assert.Equal(
             [
                 "help", "exit", "status", "scan", "analyze", "connect", "home", "nuke",
                 "hack", "grow", "weaken", "backdoor", "cancel", "ops",
                 "programs", "openport",
-                "study", "company", "crime", "focus", "activity", "stop",
+                "study", "train", "company", "crime", "focus", "activity", "stop",
                 "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "run", "journal", "guide", "dialogue",
                 "factions", "augmentations", "install", "hardware", "botnet", "cloud", "interface",
                 "save", "load", "speed", "pause", "resume"
@@ -35,7 +39,7 @@ public sealed class TerminalCommandCatalogTests
             setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
-                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand, UnlockIds.DialogueCommand]
+                InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.HardwareCommand, UnlockIds.DialogueCommand, UnlockIds.ActionNuke]
             });
         await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
         await host.Terminal.ExecuteAsync("hardware buy kestrel-ix", TestCancellation);
@@ -61,8 +65,9 @@ public sealed class TerminalCommandCatalogTests
                 "  ops                  List active operations",
                 "  programs [buy <program>] List programs or purchase one",
                 "  openport <port>      Open a supported port using an owned program",
-                "  study [course] [facility]  List study courses or start one",
-                "  company [apply|work] [company]  List companies or work for one",
+                "  study [course] [facility]  List university courses or start one",
+                "  train [course] [facility]  List gym courses or start one",
+                "  company [apply|work] [company] [career]  List companies or work for one",
                 "  crime [crime]        List crimes or start one",
                 "  focus                Return the active activity to focused mode",
                 "  activity             Show the active activity",

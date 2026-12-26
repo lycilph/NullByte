@@ -38,27 +38,41 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         "Test Co",
         "A compact company used to test generalized careers.",
         [
-            new CompanyRankDefinition(
-                "trainee",
-                "Trainee",
-                10m,
-                10d,
-                Rates((SkillIds.Hacking, 1000d), (SkillIds.Charisma, 1000d)),
-                TestContent.Requirements()),
-            new CompanyRankDefinition(
-                "specialist",
-                "Specialist",
-                20m,
-                20d,
-                Rates((SkillIds.Hacking, 1000d), (SkillIds.Charisma, 1000d)),
-                TestContent.Requirements(charisma: 2)),
-            new CompanyRankDefinition(
-                "lead",
-                "Lead",
-                30m,
-                30d,
-                Rates((SkillIds.Hacking, 1000d), (SkillIds.Charisma, 1000d)),
-                TestContent.Requirements(charisma: 4, companyId: "test-co", companyReputation: 2d))
+            new CompanyCareerDefinition(
+                "software",
+                "Software",
+                [
+                    new CompanyRankDefinition(
+                        "trainee",
+                        "Trainee",
+                        10m,
+                        10d,
+                        Rates((SkillIds.Hacking, 1000d), (SkillIds.Charisma, 1000d)),
+                        TestContent.SingleWeight(),
+                        0d,
+                        0d,
+                        ImmutableDictionary<string, int>.Empty),
+                    new CompanyRankDefinition(
+                        "specialist",
+                        "Specialist",
+                        20m,
+                        20d,
+                        Rates((SkillIds.Hacking, 1000d), (SkillIds.Charisma, 1000d)),
+                        TestContent.SingleWeight(),
+                        0d,
+                        0d,
+                        ImmutableDictionary<string, int>.Empty.Add(SkillIds.Charisma, 2)),
+                    new CompanyRankDefinition(
+                        "lead",
+                        "Lead",
+                        30m,
+                        30d,
+                        Rates((SkillIds.Hacking, 1000d), (SkillIds.Charisma, 1000d)),
+                        TestContent.SingleWeight(),
+                        0d,
+                        5d,
+                        ImmutableDictionary<string, int>.Empty.Add(SkillIds.Charisma, 4))
+                ])
         ]);
 
     private static GameSetup WithContent(GameContent content, GameSetup? setup = null) =>
@@ -71,11 +85,11 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         {
             Facilities =
             [
-                new FacilityDefinition("school", "School", 1d, 1m)
+                new FacilityDefinition("school", "School", FacilityKind.University, 1d, 1m)
             ],
             Courses =
             [
-                new CourseDefinition("charisma-lab", "Charisma Lab", 0m, TestContent.CharismaRates(1000d))
+                new CourseDefinition("charisma-lab", "Charisma Lab", FacilityKind.University, 0m, TestContent.CharismaRates(1000d))
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content));
@@ -136,11 +150,11 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             ],
             Courses =
             [
-                new CourseDefinition("charisma-lab", "Charisma Lab", 0m, TestContent.CharismaRates(1000d))
+                new CourseDefinition("charisma-lab", "Charisma Lab", FacilityKind.University, 0m, TestContent.CharismaRates(1000d))
             ],
             Facilities =
             [
-                new FacilityDefinition("school", "School", 1d, 1m)
+                new FacilityDefinition("school", "School", FacilityKind.University, 1d, 1m)
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content));
@@ -183,37 +197,36 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(3, initialCompany.Ranks.Length);
 
         var rejectedUnknown = engine.ExecuteCommand(new ApplyForCompanyCommand("missing"), Actor.Terminal);
-        var rejectedNotEmployed = engine.ExecuteCommand(new StartCompanyWorkCommand("test-co"), Actor.Terminal);
         Assert.Equal("company-not-found", rejectedUnknown.RejectionCode);
-        Assert.Equal("company-employment-required", rejectedNotEmployed.RejectionCode);
         Assert.Empty(engine.Commit().Events);
 
         var applied = engine.ExecuteCommand(new ApplyForCompanyCommand("test-co"), Actor.Terminal);
         var appliedPublication = engine.Commit();
         Assert.True(applied.IsSuccess);
-        Assert.Equal(new CompanyEmploymentResult("test-co", "trainee"), applied.Value);
+        Assert.Equal(new CompanyEmploymentResult("test-co", "software", "trainee"), applied.Value);
         var hired = Assert.IsType<CompanyHired>(Assert.Single(appliedPublication.Events));
         Assert.Equal("test-co", hired.CompanyId);
+        Assert.Equal("software", hired.CareerId);
         Assert.Equal("trainee", hired.RankId);
         Assert.Equal(
             "company-already-employed",
             engine.ExecuteCommand(new ApplyForCompanyCommand("test-co"), Actor.Terminal).RejectionCode);
 
         var invalidMode = engine.ExecuteCommand(
-            new StartCompanyWorkCommand("test-co", (ActivityMode)99),
+            new StartCompanyWorkCommand("test-co", Mode: (ActivityMode)99),
             Actor.Terminal);
         Assert.Equal("activity-invalid", invalidMode.RejectionCode);
 
         var started = engine.ExecuteCommand(new StartCompanyWorkCommand("test-co"), Actor.Terminal);
         var startedPublication = engine.Commit();
         Assert.True(started.IsSuccess);
-        Assert.Equal(new CompanyWorkStartResult("test-co", "trainee", ActivityMode.Focused), started.Value);
+        Assert.Equal(new CompanyWorkStartResult("test-co", "software", "trainee", ActivityMode.Focused), started.Value);
         var startedEvent = Assert.IsType<ActivityStarted>(Assert.Single(startedPublication.Events));
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "trainee"), startedEvent.Target);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "trainee"), startedEvent.Target);
         Assert.Equal(ActivityMode.Focused, startedEvent.Mode);
         var initialActivity = startedPublication.View.Activity!;
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "trainee"), initialActivity.Target);
-        Assert.Equal(new ActivityLabelView("Test Co", "Trainee"), initialActivity.Label);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "trainee"), initialActivity.Target);
+        Assert.Equal(new ActivityLabelView("Test Co", "Software, Trainee"), initialActivity.Label);
 
         Assert.Equal(
             "activity-already-running",
@@ -231,40 +244,40 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(SkillIds.Hacking, Assert.IsType<SkillLevelGained>(firstEvents[0]).Skill);
         Assert.Equal(SkillIds.Charisma, Assert.IsType<SkillLevelGained>(firstEvents[1]).Skill);
         var firstPromotion = Assert.IsType<CompanyPromoted>(firstEvents[2]);
-        Assert.Equal(("test-co", "trainee", "specialist"), (firstPromotion.CompanyId, firstPromotion.PreviousRankId, firstPromotion.NewRankId));
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "specialist"), firstStep.View.Activity!.Target);
-        Assert.Equal(new ActivityLabelView("Test Co", "Specialist"), firstStep.View.Activity.Label);
+        Assert.Equal(("test-co", "software", "trainee", "specialist"), (firstPromotion.CompanyId, firstPromotion.CareerId, firstPromotion.PreviousRankId, firstPromotion.NewRankId));
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "specialist"), firstStep.View.Activity!.Target);
+        Assert.Equal(new ActivityLabelView("Test Co", "Software, Specialist"), firstStep.View.Activity.Label);
 
         TestGame.RunSteps(engine, 1);
         var secondStep = engine.Commit();
         Assert.Equal(1.5m, secondStep.View.Player.Money);
-        Assert.Equal(1.5d, secondStep.View.Activity!.CompanyReputationGained, 8);
+        Assert.Equal(3.5d, secondStep.View.Activity!.CompanyReputationGained, 8);
         Assert.Equal(100d, secondStep.View.Activity.ExperienceGained[SkillIds.Hacking], 6);
         Assert.Equal(100d, secondStep.View.Activity.ExperienceGained[SkillIds.Charisma], 6);
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "specialist"), secondStep.View.Activity!.Target);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "specialist"), secondStep.View.Activity!.Target);
         Assert.DoesNotContain(secondStep.Events, gameEvent => gameEvent is CompanyPromoted);
 
         TestGame.RunSteps(engine, 1);
         var thirdStep = engine.Commit();
         Assert.Equal(2.5m, thirdStep.View.Player.Money);
-        Assert.Equal(2.5d, thirdStep.View.Activity!.CompanyReputationGained, 8);
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "lead"), thirdStep.View.Activity!.Target);
-        Assert.Equal(new ActivityLabelView("Test Co", "Lead"), thirdStep.View.Activity.Label);
+        Assert.Equal(9.5d, thirdStep.View.Activity!.CompanyReputationGained, 8);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "lead"), thirdStep.View.Activity!.Target);
+        Assert.Equal(new ActivityLabelView("Test Co", "Software, Lead"), thirdStep.View.Activity.Label);
         var secondPromotion = Assert.Single(thirdStep.Events.OfType<CompanyPromoted>());
-        Assert.Equal(("test-co", "specialist", "lead"), (secondPromotion.CompanyId, secondPromotion.PreviousRankId, secondPromotion.NewRankId));
+        Assert.Equal(("test-co", "software", "specialist", "lead"), (secondPromotion.CompanyId, secondPromotion.CareerId, secondPromotion.PreviousRankId, secondPromotion.NewRankId));
 
         var catalog = engine.ExecuteQuery(new GetActivityCatalogQuery());
         var company = Assert.Single(catalog.Companies);
         Assert.True(company.IsEmployed);
         Assert.Equal("lead", company.CurrentRankId);
-        Assert.Equal(2.5d, company.Reputation, 8);
+        Assert.Equal(9.5d, company.Reputation, 8);
         Assert.True(company.Ranks.Single(rank => rank.Id == "lead").IsCurrent);
 
         var stopped = engine.ExecuteCommand(new StopActivityCommand(), Actor.Terminal);
         var stoppedPublication = engine.Commit();
         Assert.True(stopped.IsSuccess);
         var stopEvent = Assert.IsType<ActivityStopped>(Assert.Single(stoppedPublication.Events));
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "lead"), stopEvent.Target);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "lead"), stopEvent.Target);
         Assert.Null(stoppedPublication.View.Activity);
     }
 
@@ -276,7 +289,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         ExecuteSuccess(engine, new ApplyForCompanyCommand("test-co"), Actor.Terminal);
         ExecuteSuccess(
             engine,
-            new StartCompanyWorkCommand("test-co", ActivityMode.Background),
+            new StartCompanyWorkCommand("test-co", Mode: ActivityMode.Background),
             Actor.Terminal);
         engine.Commit();
 
@@ -296,7 +309,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         {
             Courses =
             [
-                new CourseDefinition("charisma-lab", "Charisma Lab", 0m, TestContent.CharismaRates(10_000d))
+                new CourseDefinition("charisma-lab", "Charisma Lab", FacilityKind.University, 0m, TestContent.CharismaRates(10_000d))
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content));
@@ -361,22 +374,14 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         ExecuteSuccess(engine, new StartCompanyWorkCommand("test-co"), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 2);
-        engine.Commit();
-
-        var applied = engine.ExecuteCommand(
-            new ApplyRuleCommand(
-                EventRules.EvaluateFactionInvitationsId,
-                new MoneyEarned(0m, 0m, "test", Actor.System)),
-            Actor.System);
         var publication = engine.Commit();
 
-        Assert.True(applied.IsSuccess);
-        Assert.True(applied.Value);
-        var invited = Assert.IsType<FactionInvited>(publication.Events[1]);
+        var invited = Assert.Single(publication.Events.OfType<FactionInvited>());
         Assert.Equal("company-fans", invited.FactionId);
         Assert.Equal(
             "1 Test Co reputation",
             Assert.Single(engine.ExecuteQuery(new GetFactionsQuery()).Factions).RequirementsText);
+        Assert.True(Assert.Single(engine.ExecuteQuery(new GetFactionsQuery()).Factions).IsInvited);
     }
 
     [Fact]
@@ -391,10 +396,10 @@ public sealed class GeneralizedSkillsAndActivitiesTests
                     "Test Crime",
                     "A test crime.",
                     TimeSpan.FromMilliseconds(50),
-                    1d,
                     100m,
+                    0.000001d,
                     Rates((SkillIds.Hacking, 10d), (SkillIds.Charisma, 5d)),
-                    Rates((SkillIds.Hacking, 2d), (SkillIds.Charisma, 1d)))
+                    Rates((SkillIds.Hacking, 1d), (SkillIds.Charisma, 1d)))
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(successContent));
@@ -466,10 +471,10 @@ public sealed class GeneralizedSkillsAndActivitiesTests
                     "Failed Crime",
                     "Always fails.",
                     TimeSpan.FromMilliseconds(50),
-                    0d,
                     100m,
+                    1e300d,
                     Rates((SkillIds.Hacking, 10d), (SkillIds.Charisma, 5d)),
-                    Rates((SkillIds.Hacking, 2d), (SkillIds.Charisma, 1d)))
+                    Rates((SkillIds.Hacking, 1d), (SkillIds.Charisma, 1d)))
             ]
         };
         var failureEngine = TestGame.CreateEngine(WithContent(failureContent));
@@ -480,11 +485,11 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var failed = Assert.IsType<CrimeCompleted>(Assert.Single(failurePublication.Events));
         Assert.False(failed.Succeeded);
         Assert.Equal(0m, failed.MoneyAwarded);
-        Assert.Equal(2d, failed.ExperienceGained[SkillIds.Hacking], 6);
-        Assert.Equal(1d, failed.ExperienceGained[SkillIds.Charisma], 6);
+        Assert.Equal(2.5d, failed.ExperienceGained[SkillIds.Hacking], 6);
+        Assert.Equal(1.25d, failed.ExperienceGained[SkillIds.Charisma], 6);
         Assert.Equal(0m, failurePublication.View.Player.Money);
-        Assert.Equal(2d, failurePublication.View.Player.Skills.Single(skill => skill.Id == SkillIds.Hacking).Experience, 6);
-        Assert.Equal(1d, failurePublication.View.Player.Skills.Single(skill => skill.Id == SkillIds.Charisma).Experience, 6);
+        Assert.Equal(2.5d, failurePublication.View.Player.Skills.Single(skill => skill.Id == SkillIds.Hacking).Experience, 6);
+        Assert.Equal(1.25d, failurePublication.View.Player.Skills.Single(skill => skill.Id == SkillIds.Charisma).Experience, 6);
     }
 
     [Fact]
@@ -499,10 +504,10 @@ public sealed class GeneralizedSkillsAndActivitiesTests
                     "Test Crime",
                     "A test crime.",
                     TimeSpan.FromMilliseconds(50),
-                    1d,
                     100m,
+                    0.000001d,
                     Rates((SkillIds.Hacking, 10d), (SkillIds.Charisma, 5d)),
-                    Rates((SkillIds.Hacking, 2d), (SkillIds.Charisma, 1d)))
+                    Rates((SkillIds.Hacking, 1d), (SkillIds.Charisma, 1d)))
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content));
@@ -538,13 +543,14 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.Equal(100d, snapshot.Player.Skills[SkillIds.Charisma], 6);
         var savedCompany = Assert.Single(snapshot.Companies.Companies);
         Assert.Equal("test-co", savedCompany.Id);
-        Assert.Equal(1.5d, savedCompany.Reputation, 8);
+        Assert.Equal("software", savedCompany.CareerId);
+        Assert.Equal(3.5d, savedCompany.Reputation, 8);
         Assert.True(savedCompany.IsEmployed);
         Assert.Equal("specialist", savedCompany.RankId);
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "specialist"), savedActivity.Target);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "specialist"), savedActivity.Target);
         Assert.Equal(1.5m, savedActivity.MoneyEarned);
-        Assert.Equal(1.5d, savedActivity.CompanyReputationGained, 8);
+        Assert.Equal(3.5d, savedActivity.CompanyReputationGained, 8);
         Assert.Equal(100d, savedActivity.ExperienceGained![SkillIds.Hacking], 6);
         Assert.Equal(100d, savedActivity.ExperienceGained[SkillIds.Charisma], 6);
 
@@ -554,7 +560,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var restoredCompany = Assert.Single(restored.ExecuteQuery(new GetActivityCatalogQuery()).Companies);
         Assert.True(restoredCompany.IsEmployed);
         Assert.Equal("specialist", restoredCompany.CurrentRankId);
-        Assert.Equal(1.5d, restoredCompany.Reputation, 8);
+        Assert.Equal(3.5d, restoredCompany.Reputation, 8);
 
         TestGame.RunSteps(original, 1);
         TestGame.RunSteps(restored, 1);
@@ -563,12 +569,12 @@ public sealed class GeneralizedSkillsAndActivitiesTests
 
         Assert.Equal(originalPublication.View.Player, restoredPublication.View.Player);
         Assert.Equal(originalPublication.View.Activity, restoredPublication.View.Activity);
-        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "lead"), restoredPublication.View.Activity!.Target);
+        Assert.Equal(new ActivityTarget.CompanyWork("test-co", "software", "lead"), restoredPublication.View.Activity!.Target);
         Assert.Equal(
             originalPublication.Events.OfType<CompanyPromoted>().Single().NewRankId,
             restoredPublication.Events.OfType<CompanyPromoted>().Single().NewRankId);
         Assert.Equal(2.5m, restoredPublication.View.Player.Money);
-        Assert.Equal(2.5d, restoredPublication.View.Activity.CompanyReputationGained, 8);
+        Assert.Equal(9.5d, restoredPublication.View.Activity.CompanyReputationGained, 8);
     }
 
     [Fact]
@@ -685,6 +691,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
     [InlineData("unemployed-with-rank")]
     [InlineData("company-missing-id")]
     [InlineData("activity-unknown-company")]
+    [InlineData("activity-unknown-career")]
     [InlineData("activity-unknown-rank")]
     [InlineData("activity-missing-crime")]
     [InlineData("activity-unknown-crime")]
@@ -695,7 +702,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
     {
         var engine = TestGame.CreateEngine();
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
-        var validCompany = new SnapshotCompany(GameContent.OmnitechCompanyId, 0d, false, string.Empty);
+        var validCompany = new SnapshotCompany(GameContent.OmnitechCompanyId, 0d, false, string.Empty, string.Empty);
         var validCrime = new SnapshotActivity(
             new ActivityTarget.Crime(GameContent.MugCrimeId),
             ActivityMode.Focused,
@@ -703,7 +710,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             0m,
             ExperienceGained: ImmutableDictionary<string, double>.Empty);
         var validCompanyActivity = new SnapshotActivity(
-            new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "intern"),
+            new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "software", "intern"),
             ActivityMode.Focused,
             TimeSpan.FromSeconds(1),
             0m,
@@ -766,11 +773,11 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             },
             "employed-without-rank" => snapshot with
             {
-                Companies = new SnapshotCompanies([validCompany with { IsEmployed = true, RankId = string.Empty }])
+                Companies = new SnapshotCompanies([validCompany with { IsEmployed = true, CareerId = "software", RankId = string.Empty }])
             },
             "employed-unknown-rank" => snapshot with
             {
-                Companies = new SnapshotCompanies([validCompany with { IsEmployed = true, RankId = "missing" }])
+                Companies = new SnapshotCompanies([validCompany with { IsEmployed = true, CareerId = "software", RankId = "missing" }])
             },
             "unemployed-with-rank" => snapshot with
             {
@@ -784,14 +791,21 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             {
                 Activity = validCompanyActivity with
                 {
-                    Target = new ActivityTarget.CompanyWork("missing", "intern")
+                    Target = new ActivityTarget.CompanyWork("missing", "software", "intern")
+                }
+            },
+            "activity-unknown-career" => snapshot with
+            {
+                Activity = validCompanyActivity with
+                {
+                    Target = new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "missing", "intern")
                 }
             },
             "activity-unknown-rank" => snapshot with
             {
                 Activity = validCompanyActivity with
                 {
-                    Target = new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "missing")
+                    Target = new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "software", "missing")
                 }
             },
             "activity-missing-crime" => snapshot with
@@ -837,22 +851,28 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             1m,
             1d,
             TestContent.HackingRates(1d),
-            TestContent.Requirements());
+            TestContent.SingleWeight(),
+            0d,
+            0d,
+            ImmutableDictionary<string, int>.Empty);
+        var career = new CompanyCareerDefinition("software", "Software", [rank]);
+        CompanyDefinition Company(params CompanyCareerDefinition[] careers) =>
+            new("co", "Co", "Co.", [.. careers]);
 
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
-            Courses = [new CourseDefinition("course", "Course", 0m, emptyRates)]
+            Courses = [new CourseDefinition("course", "Course", FacilityKind.University, 0m, emptyRates)]
         })));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
-            Courses = [new CourseDefinition("course", "Course", 0m, unknownRates)]
+            Courses = [new CourseDefinition("course", "Course", FacilityKind.University, 0m, unknownRates)]
         })));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
             Companies =
             [
-                new CompanyDefinition("co", "Co", "Co.", [rank]),
-                new CompanyDefinition("CO", "Co 2", "Co.", [rank])
+                Company(career),
+                new CompanyDefinition("CO", "Co 2", "Co.", [career])
             ]
         })));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
@@ -863,48 +883,28 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         {
             Companies =
             [
-                new CompanyDefinition("co", "Co", "Co.", [rank, rank])
+                Company(new CompanyCareerDefinition("software", "Software", [rank, rank]))
             ]
         })));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
             Companies =
             [
-                new CompanyDefinition(
-                    "co",
-                    "Co",
-                    "Co.",
-                    [rank with { ExperiencePerSecond = unknownRates }])
+                Company(new CompanyCareerDefinition("software", "Software", [rank with { ExperiencePerSecond = unknownRates }]))
             ]
         })));
         Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
-            Companies = [new CompanyDefinition("co", "Co", "Co.", [rank with { SalaryPerSecond = -1m }])]
+            Companies =
+            [
+                Company(new CompanyCareerDefinition("software", "Software", [rank with { SalaryPerSecond = -1m }]))
+            ]
         })));
         Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
-            Companies = [new CompanyDefinition("co", "Co", "Co.", [rank with { ReputationPerSecond = double.NaN }])]
-        })));
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
-        {
             Companies =
             [
-                new CompanyDefinition(
-                    "co",
-                    "Co",
-                    "Co.",
-                    [rank with { Requirements = TestContent.Requirements(companyReputation: 1d) }])
-            ]
-        })));
-        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
-        {
-            Companies =
-            [
-                new CompanyDefinition(
-                    "co",
-                    "Co",
-                    "Co.",
-                    [rank with { Requirements = TestContent.Requirements(companyId: "missing", companyReputation: 1d) }])
+                Company(new CompanyCareerDefinition("software", "Software", [rank with { ReputationPerSecond = double.NaN }]))
             ]
         })));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
@@ -915,7 +915,33 @@ public sealed class GeneralizedSkillsAndActivitiesTests
                     "lab",
                     "Lab",
                     "Lab.",
-                    new Requirements(unknownRates.ToImmutableDictionary(pair => pair.Key, pair => (int)pair.Value)),
+                    TestContent.Requirements(companyId: "missing", companyReputation: 1d),
+                    [],
+                    [FactionWorkKind.Hacking])
+            ]
+        })));
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
+        {
+            Factions =
+            [
+                new FactionDefinition(
+                    "lab",
+                    "Lab",
+                    "Lab.",
+                    new Requirements(ImmutableDictionary<string, int>.Empty.Add("luck", 1)),
+                    [],
+                    [FactionWorkKind.Hacking])
+            ]
+        })));
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
+        {
+            Factions =
+            [
+                new FactionDefinition(
+                    "lab",
+                    "Lab",
+                    "Lab.",
+                    TestContent.Requirements(backdooredServers: ["missing"]),
                     [],
                     [FactionWorkKind.Hacking])
             ]
@@ -926,8 +952,8 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             "Crime",
             "Crime.",
             TimeSpan.FromSeconds(1),
-            0.5d,
             10m,
+            0.5d,
             TestContent.HackingRates(1d),
             TestContent.CharismaRates(1d));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
@@ -944,7 +970,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         })));
         Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
-            Crimes = [crime with { SuccessChance = 1.5d }]
+            Crimes = [crime with { Difficulty = 0d }]
         })));
         Assert.Throws<ArgumentOutOfRangeException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
@@ -952,7 +978,15 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         })));
         Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
         {
-            Crimes = [crime with { SuccessExperience = unknownRates }]
+            Crimes = [crime with { Experience = unknownRates }]
+        })));
+        Assert.Throws<ArgumentException>(() => TestGame.CreateEngine(WithContent(new GameContent
+        {
+            Crimes = [crime with { SuccessWeights = unknownRates }]
         })));
     }
 }
+
+
+
+

@@ -98,9 +98,11 @@ internal interface IFileSystemStateView
 
 internal interface ICompanyStateView
 {
-    string? EmployedRankId { get; }
-
     bool IsEmployedAt(string companyId);
+
+    string? GetEmployedCareerId(string companyId);
+
+    string? GetEmployedRankId(string companyId);
 
     double GetReputation(string companyId);
 }

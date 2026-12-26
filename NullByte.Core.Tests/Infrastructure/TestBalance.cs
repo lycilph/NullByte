@@ -8,6 +8,7 @@ internal static class TestBalance
     {
         HackChanceSkillFactor = 1.75,
         HackingChanceMultiplier = 1.0,
+        HackingIntelligenceBonus = 1.0,
         HackBalanceFactor = 240.0,
         HackingMoneyMultiplier = 1.0,
         HackSecurityIncrease = 0.002,
@@ -15,6 +16,13 @@ internal static class TestBalance
         HackDifficultyFactor = 2.5,
         HackDifficultyBase = 500.0,
         HackSkillBase = 50.0,
+        HackingSpeedMultiplier = 1.0,
+        HackingSkillMultiplier = 1.0,
+        StrengthSkillMultiplier = 1.0,
+        DefenseSkillMultiplier = 1.0,
+        DexteritySkillMultiplier = 1.0,
+        AgilitySkillMultiplier = 1.0,
+        CharismaSkillMultiplier = 1.0,
         SkillLogarithmMultiplier = 32.0,
         SkillExperienceOffset = 534.6,
         SkillLevelOffset = 200.0,
@@ -23,10 +31,20 @@ internal static class TestBalance
         HackingExperienceDifficultyFactor = 0.3,
         HackingExperienceMultiplier = 1.0,
         UnfocusedRewardFactor = 0.8,
+        CrimeExperienceMultiplier = 1.0,
+        CrimeFailureExperienceFactor = 0.25,
+        CrimeSkillDivisor = 975.0,
+        CrimeMoneyMultiplier = 1.0,
         ClassCostMultiplier = 1.0m,
         ClassExperienceMultiplier = 1.0,
+        JobSalaryMultiplier = 1.0,
+        JobExperienceMultiplier = 1.0,
+        JobReputationMultiplier = 1.0,
+        JobReputationSkillDivisor = 1.0,
         FactionWorkReputationPerSecond = 10.0,
         FactionReputationSkillDivisor = 975.0,
+        FactionFieldWorkFactor = 0.9,
+        FactionSecurityWorkFactor = 0.8,
         FactionWorkExperiencePerSecond = 1.0,
         FactionReputationMultiplier = 1.0,
         FavorReputationBonusPerPoint = 0.01,
@@ -64,6 +82,8 @@ internal static class TestBalance
         CloudServerBaseCost = 100_000.0,
         CloudServerCostGrowth = 2.0,
         CloudServerRamUpgradeBaseCost = 50_000.0,
-        CloudServerRamUpgradeCostGrowth = 2.0
+        CloudServerRamUpgradeCostGrowth = 2.0,
+        StartingMoney = 0m
     };
 }
+

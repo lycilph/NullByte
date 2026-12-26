@@ -281,6 +281,7 @@ internal static class OperationHandlers
             target.Security,
             experienceGained));
         EmitSkillLevelGain(context, levelBefore);
+        EmitNewFactionInvitations(context);
     }
 
     private static void ResolveGrow(IGameMutableContext context, OperationState operation)
@@ -289,7 +290,11 @@ internal static class OperationHandlers
         var balance = context.Balance;
         var modifiers = context.GetAugmentationModifiers();
         var levelBefore = context.GetHackingLevel();
-        var moneyGrown = target.AddMoney(HackingFormulas.CalculateGrowAmount(target, operation.Threads, balance));
+        var moneyGrown = target.AddMoney(HackingFormulas.CalculateGrowAmount(
+            target,
+            operation.Threads,
+            balance,
+            modifiers.Get(AugmentationModifier.HackingGrow)));
         target.IncreaseSecurity(HackingFormulas.CalculateGrowSecurityIncrease(operation.Threads, balance));
         var experience = HackingFormulas.CalculateHackExperience(
             target.BaseDifficulty,
@@ -304,6 +309,7 @@ internal static class OperationHandlers
             target.Security,
             experience));
         EmitSkillLevelGain(context, levelBefore);
+        EmitNewFactionInvitations(context);
     }
 
     private static void ResolveWeaken(IGameMutableContext context, OperationState operation)
@@ -327,6 +333,7 @@ internal static class OperationHandlers
             target.Security,
             experience));
         EmitSkillLevelGain(context, levelBefore);
+        EmitNewFactionInvitations(context);
     }
 
     private static void ResolveBackdoor(IGameMutableContext context, OperationState operation)
@@ -334,6 +341,13 @@ internal static class OperationHandlers
         var target = context.Network.Get(operation.TargetServerId);
         target.InstallBackdoor();
         context.Emit(new BackdoorCompleted(operation.Id, target.Hostname));
+        EmitNewFactionInvitations(context);
+    }
+
+    private static void EmitNewFactionInvitations(IGameMutableContext context)
+    {
+        foreach (var factionId in context.Factions.InviteEligible(Requirements.RequirementRules.From(context)))
+            context.Emit(new Factions.FactionInvited(factionId));
     }
 
     private static void ResolveAnalyze(IGameMutableContext context, OperationState operation)

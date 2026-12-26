@@ -45,7 +45,7 @@ public sealed class NetworkCommands
         new(
             "nuke",
             "  nuke                 Gain root access on the current server when enough ports are open",
-            static () => true,
+            IsNukeAvailable,
             NukeAsync)
     ];
 
@@ -173,4 +173,7 @@ public sealed class NetworkCommands
 
     private bool IsConnectAvailable() =>
         game.Current.Unlocks.Unlocked.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal));
+
+    private bool IsNukeAvailable() =>
+        game.Current.Unlocks.Unlocked.Any(id => string.Equals(id, UnlockIds.ActionNuke, StringComparison.Ordinal));
 }

@@ -31,28 +31,28 @@ public sealed class FactionAugmentationCommandsTests
 
         var list = await host.Terminal.ExecuteAsync("factions", TestCancellation);
         var info = await host.Terminal.ExecuteAsync("factions info test-lab", TestCancellation);
-        var join = await host.Terminal.ExecuteAsync("factions join \"Test Lab\"", TestCancellation);
+        var join = await host.Terminal.ExecuteAsync("factions join \"test lab\"", TestCancellation);
         var work = await host.Terminal.ExecuteAsync("factions work test-lab", TestCancellation);
         var activity = await host.Terminal.ExecuteAsync("activity", TestCancellation);
-        var badWork = await host.Terminal.ExecuteAsync("factions work test-lab field", TestCancellation);
+        var badWork = await host.Terminal.ExecuteAsync("factions work test-lab bogus", TestCancellation);
         var usage = await host.Terminal.ExecuteAsync("factions info", TestCancellation);
         var unknown = await host.Terminal.ExecuteAsync("factions join missing", TestCancellation);
 
-        Assert.Contains(list, entry => entry.Text == "    Test Lab (test-lab)" && entry.Kind == TerminalEntryKind.Output);
-        Assert.Contains(info, entry => entry.Text == "Test Lab (test-lab)");
-        Assert.Contains(info, entry => entry.Text == "Work: hacking");
+        Assert.Contains(list, entry => entry.Text == "    test lab (test-lab)" && entry.Kind == TerminalEntryKind.Output);
+        Assert.Contains(info, entry => entry.Text == "test lab (test-lab)");
+        Assert.Contains(info, entry => entry.Text == "Work: hacking, field, security");
         Assert.Contains(info, entry => entry.Text == "Status: Invitation received");
-        Assert.Equal("Joined Test Lab.", Assert.Single(join).Text);
-        Assert.Equal("Started hacking work for Test Lab.", Assert.Single(work).Text);
+        Assert.Equal("Joined test lab.", Assert.Single(join).Text);
+        Assert.Equal("Started hacking work for test lab.", Assert.Single(work).Text);
         Assert.NotNull(host.Game.Current.Activity);
         Assert.Equal(
             new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
             host.Game.Current.Activity!.Target);
         Assert.Equal(ActivityMode.Focused, host.Game.Current.Activity.Mode);
-        Assert.Equal("Active faction work: hacking for Test Lab", activity[0].Text);
+        Assert.Equal("Active faction work: hacking for test lab", activity[0].Text);
         Assert.Equal("Mode: Focused", activity[1].Text);
         Assert.StartsWith("Elapsed: 00:00 | Reputation: 0 | 0 XP", activity[2].Text);
-        Assert.Equal("Only hacking work is available.", Assert.Single(badWork).Text);
+        Assert.Equal("Unknown work kind: 'bogus'.", Assert.Single(badWork).Text);
         Assert.Equal(TerminalEntryKind.Error, Assert.Single(badWork).Kind);
         Assert.Equal("Usage: factions info <faction>", Assert.Single(usage).Text);
         Assert.Equal("Unknown faction: 'missing'.", Assert.Single(unknown).Text);
@@ -96,13 +96,13 @@ public sealed class FactionAugmentationCommandsTests
         var buyUsage = await host.Terminal.ExecuteAsync("augmentations buy", TestCancellation);
 
         Assert.Contains(lockedList, entry => entry.Text.Contains("join a selling faction", StringComparison.Ordinal));
-        Assert.Contains(listed, entry => entry.Text.Contains("Test Augmentation (test-augmentation)", StringComparison.Ordinal));
+        Assert.Contains(listed, entry => entry.Text.Contains("test augmentation (test-augmentation)", StringComparison.Ordinal));
         Assert.Contains(listed, entry => entry.Text.Contains("available", StringComparison.Ordinal));
         Assert.Equal(
-            "Bought Test Augmentation for $1,000. It takes effect when augmentations are installed.",
+            "Bought test augmentation for $1,000. It takes effect when augmentations are installed.",
             Assert.Single(bought).Text);
-        Assert.Contains(queued, entry => entry.Text == "  Test Augmentation");
-        Assert.Equal("Installed Test Augmentation.", install[0].Text);
+        Assert.Contains(queued, entry => entry.Text == "  test augmentation");
+        Assert.Equal("Installed test augmentation.", install[0].Text);
         Assert.Equal("A new run has started.", install[1].Text);
         Assert.Equal(0m, host.Game.Current.Player.Money);
         Assert.Null(host.Game.Current.Activity);
@@ -181,7 +181,7 @@ public sealed class FactionAugmentationCommandsTests
         Assert.True(scriptFinished.Task.IsCompletedSuccessfully);
         var finished = await scriptFinished.Task.WaitAsync(TimeSpan.FromSeconds(30), TestCancellation);
         Assert.Equal("Script script-1 canceled.", finished.Text);
-        Assert.Equal("Installed Test Augmentation.", install[0].Text);
+        Assert.Equal("Installed test augmentation.", install[0].Text);
         Assert.Equal("A new run has started.", install[1].Text);
         Assert.Empty(host.Game.Current.Operations.Active);
     }
@@ -256,7 +256,7 @@ public sealed class FactionAugmentationCommandsTests
 
         Assert.Empty(await CandidatesAsync(host, "factions", 1, "", "join"));
         Assert.Equal(["test-lab"], await CandidatesAsync(host, "factions", 1, "", "work"));
-        Assert.Equal(["hacking"], await CandidatesAsync(host, "factions", 2, "", "work", "test-lab"));
+        Assert.Equal(["field", "hacking", "security"], await CandidatesAsync(host, "factions", 2, "", "work", "test-lab"));
     }
 
     [Fact]

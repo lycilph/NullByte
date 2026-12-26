@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Companies;
 using System.Collections.Immutable;
 
@@ -12,12 +13,14 @@ public sealed record ActivityCatalogQueryResult(
 public sealed record FacilityQueryResult(
     string Id,
     string Name,
+    FacilityKind Kind,
     double ExperienceMultiplier,
     decimal CostMultiplier);
 
 public sealed record CourseQueryResult(
     string Id,
     string Name,
+    FacilityKind Kind,
     decimal CostPerSecond,
     ImmutableArray<string> AllowedFacilityIds,
     ImmutableArray<CourseOfferQueryResult> Offers);

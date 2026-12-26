@@ -405,7 +405,7 @@ public sealed class HardwareTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(12, snapshot.Version);
+        Assert.Equal(13, snapshot.Version);
         Assert.Equal([PermanentHardwareId], snapshot.Hardware.PermanentOwned);
         Assert.Equal([RunHardwareId], snapshot.Hardware.RunOwned);
 
@@ -607,3 +607,4 @@ public sealed class HardwareTests
 
     private sealed record UnsupportedHardwareEffect : HardwareEffect;
 }
+

@@ -1,3 +1,5 @@
+using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 using System.Collections.Immutable;
@@ -153,22 +155,32 @@ internal sealed class ActivityState
                 if (faction is null)
                     throw new ArgumentException($"Saved activity references unknown faction '{work.FactionId}'.");
                 if (!Enum.IsDefined(work.WorkKind) ||
-                    (faction.WorkKinds.IsDefaultOrEmpty is false && !faction.WorkKinds.Contains(work.WorkKind)))
+                    (!faction.WorkKinds.IsDefaultOrEmpty && !faction.WorkKinds.Contains(work.WorkKind)))
                 {
                     throw new ArgumentException(
                         $"Saved activity work kind '{work.WorkKind}' is not offered by faction '{faction.Id}'.");
                 }
                 return;
             case ActivityTarget.CompanyWork work:
-                if (string.IsNullOrWhiteSpace(work.CompanyId) || string.IsNullOrWhiteSpace(work.RankId))
-                    throw new ArgumentException("Saved company work requires company and rank IDs.");
+                if (string.IsNullOrWhiteSpace(work.CompanyId) ||
+                    string.IsNullOrWhiteSpace(work.CareerId) ||
+                    string.IsNullOrWhiteSpace(work.RankId))
+                {
+                    throw new ArgumentException("Saved company work requires company, career and rank IDs.");
+                }
                 var company = content.FindCompany(work.CompanyId);
                 if (company is null)
                     throw new ArgumentException($"Saved activity references unknown company '{work.CompanyId}'.");
-                if (company.FindRank(work.RankId) is null)
+                var career = company.FindCareer(work.CareerId);
+                if (career is null)
                 {
                     throw new ArgumentException(
-                        $"Saved activity references unknown rank '{work.RankId}' for company '{company.Id}'.");
+                        $"Saved activity references unknown career '{work.CareerId}' for company '{company.Id}'.");
+                }
+                if (career.FindRank(work.RankId) is null)
+                {
+                    throw new ArgumentException(
+                        $"Saved activity references unknown rank '{work.RankId}' for career '{career.Id}' of company '{company.Id}'.");
                 }
                 return;
             case ActivityTarget.Crime work:
@@ -178,23 +190,39 @@ internal sealed class ActivityState
                     throw new ArgumentException($"Saved activity references unknown crime '{work.CrimeId}'.");
                 return;
             case ActivityTarget.Study work:
-                if (string.IsNullOrWhiteSpace(work.CourseId) || string.IsNullOrWhiteSpace(work.FacilityId))
-                    throw new ArgumentException("Saved activity requires course and facility IDs.");
-                var course = content.FindCourse(work.CourseId);
-                if (course is null)
-                    throw new ArgumentException($"Saved activity references unknown course '{work.CourseId}'.");
-                var facility = content.FindFacility(work.FacilityId);
-                if (facility is null)
-                    throw new ArgumentException($"Saved activity references unknown facility '{work.FacilityId}'.");
-                if (!course.AllowedFacilityIds.IsDefaultOrEmpty &&
-                    !course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase))
-                {
-                    throw new ArgumentException(
-                        $"Saved activity facility '{facility.Id}' is not allowed for course '{course.Id}'.");
-                }
+                ValidateCourseTarget(work.CourseId, work.FacilityId, FacilityKind.University, content);
+                return;
+            case ActivityTarget.Training work:
+                ValidateCourseTarget(work.CourseId, work.FacilityId, FacilityKind.Gym, content);
                 return;
             default:
                 throw new ArgumentException("Saved activity target is invalid.");
+        }
+    }
+
+    private static void ValidateCourseTarget(
+        string courseId,
+        string facilityId,
+        FacilityKind expectedKind,
+        GameContent content)
+    {
+        if (string.IsNullOrWhiteSpace(courseId) || string.IsNullOrWhiteSpace(facilityId))
+            throw new ArgumentException("Saved activity requires course and facility IDs.");
+        var course = content.FindCourse(courseId);
+        if (course is null)
+            throw new ArgumentException($"Saved activity references unknown course '{courseId}'.");
+        var facility = content.FindFacility(facilityId);
+        if (facility is null)
+            throw new ArgumentException($"Saved activity references unknown facility '{facilityId}'.");
+        if (course.Kind != expectedKind || facility.Kind != expectedKind)
+        {
+            throw new ArgumentException(
+                $"Saved activity course '{course.Id}' or facility '{facility.Id}' does not match the target kind '{expectedKind}'.");
+        }
+        if (!ActivityHandlers.IsFacilityAllowed(course, facility))
+        {
+            throw new ArgumentException(
+                $"Saved activity facility '{facility.Id}' is not allowed for course '{course.Id}'.");
         }
     }
 
@@ -250,6 +278,10 @@ internal sealed class ActivityState
                 ArgumentException.ThrowIfNullOrWhiteSpace(study.CourseId);
                 ArgumentException.ThrowIfNullOrWhiteSpace(study.FacilityId);
                 return;
+            case ActivityTarget.Training training:
+                ArgumentException.ThrowIfNullOrWhiteSpace(training.CourseId);
+                ArgumentException.ThrowIfNullOrWhiteSpace(training.FacilityId);
+                return;
             case ActivityTarget.FactionWork faction:
                 ArgumentException.ThrowIfNullOrWhiteSpace(faction.FactionId);
                 if (!Enum.IsDefined(faction.WorkKind))
@@ -257,6 +289,7 @@ internal sealed class ActivityState
                 return;
             case ActivityTarget.CompanyWork company:
                 ArgumentException.ThrowIfNullOrWhiteSpace(company.CompanyId);
+                ArgumentException.ThrowIfNullOrWhiteSpace(company.CareerId);
                 ArgumentException.ThrowIfNullOrWhiteSpace(company.RankId);
                 return;
             case ActivityTarget.Crime crime:

@@ -9,42 +9,45 @@ public sealed record SnapshotCompany(
     string Id,
     double Reputation,
     bool IsEmployed,
+    string CareerId,
     string RankId);
 
 public sealed record SnapshotCompanies(ImmutableArray<SnapshotCompany> Companies);
 
+internal sealed record CompanyJob(string CareerId, string RankId);
+
 internal sealed class CompanyState : ICompanyStateView
 {
     private readonly Dictionary<string, double> reputation = new(StringComparer.OrdinalIgnoreCase);
-    private string? employedCompanyId;
-    private string? employedRankId;
+    private readonly Dictionary<string, CompanyJob> jobs = new(StringComparer.OrdinalIgnoreCase);
 
-    public string? EmployedCompanyId => employedCompanyId;
+    public bool IsEmployedAt(string companyId) => jobs.ContainsKey(companyId);
 
-    public string? EmployedRankId => employedRankId;
+    public string? GetEmployedCareerId(string companyId) =>
+        jobs.TryGetValue(companyId, out var job) ? job.CareerId : null;
 
-    public bool IsEmployed => employedCompanyId is not null;
+    public string? GetEmployedRankId(string companyId) =>
+        jobs.TryGetValue(companyId, out var job) ? job.RankId : null;
 
-    public bool IsEmployedAt(string companyId) =>
-        employedCompanyId is not null &&
-        string.Equals(employedCompanyId, companyId, StringComparison.OrdinalIgnoreCase);
+    public CompanyJob? GetJob(string companyId) =>
+        jobs.TryGetValue(companyId, out var job) ? job : null;
 
     public double GetReputation(string companyId) => reputation.GetValueOrDefault(companyId);
 
-    public void Employ(string companyId, string rankId)
+    public void SetJob(string companyId, string careerId, string rankId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(careerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(rankId);
-        employedCompanyId = companyId;
-        employedRankId = rankId;
+        jobs[companyId] = new CompanyJob(careerId, rankId);
     }
 
-    public void Promote(string rankId)
+    public void Promote(string companyId, string rankId)
     {
-        if (employedCompanyId is null)
+        if (!jobs.TryGetValue(companyId, out var current))
             throw new InvalidOperationException("Cannot promote an unemployed player.");
         ArgumentException.ThrowIfNullOrWhiteSpace(rankId);
-        employedRankId = rankId;
+        jobs[companyId] = current with { RankId = rankId };
     }
 
     public void AddReputation(string companyId, double amount)
@@ -67,7 +70,6 @@ internal sealed class CompanyState : ICompanyStateView
             company => company.Id,
             StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var employed = 0;
         foreach (var company in companies.Companies)
         {
             if (company is null)
@@ -85,27 +87,31 @@ internal sealed class CompanyState : ICompanyStateView
             }
             if (company.IsEmployed)
             {
-                employed++;
-                if (string.IsNullOrWhiteSpace(company.RankId))
-                    throw new ArgumentException($"Saved employment for company '{definition.Id}' requires a rank ID.");
-                if (!definition.Ranks.Any(rank =>
-                        string.Equals(rank.Id, company.RankId, StringComparison.OrdinalIgnoreCase)))
+                if (string.IsNullOrWhiteSpace(company.CareerId))
+                    throw new ArgumentException($"Saved employment for company '{definition.Id}' requires a career ID.");
+                var career = definition.FindCareer(company.CareerId);
+                if (career is null)
                 {
                     throw new ArgumentException(
-                        $"Saved employment references unknown rank '{company.RankId}' for company '{definition.Id}'.");
+                        $"Saved employment references unknown career '{company.CareerId}' for company '{definition.Id}'.");
+                }
+                if (string.IsNullOrWhiteSpace(company.RankId))
+                    throw new ArgumentException($"Saved employment for company '{definition.Id}' requires a rank ID.");
+                if (career.FindRank(company.RankId) is null)
+                {
+                    throw new ArgumentException(
+                        $"Saved employment references unknown rank '{company.RankId}' for career '{career.Id}' of company '{definition.Id}'.");
                 }
             }
-            else if (!string.IsNullOrEmpty(company.RankId))
+            else if (!string.IsNullOrEmpty(company.CareerId) || !string.IsNullOrEmpty(company.RankId))
             {
                 throw new ArgumentException(
-                    $"Saved company '{definition.Id}' has a rank but is not employed.");
+                    $"Saved company '{definition.Id}' has a career or rank but is not employed.");
             }
         }
 
         if (seen.Count != definitions.Count)
             throw new ArgumentException("Save snapshot is missing state for one or more companies.");
-        if (employed > 1)
-            throw new ArgumentException("Save snapshot cannot employ the player at more than one company.");
     }
 
     public SnapshotCompanies Capture(GameContent content)
@@ -113,11 +119,16 @@ internal sealed class CompanyState : ICompanyStateView
         ArgumentNullException.ThrowIfNull(content);
         var entries = content.Companies
             .OrderBy(company => company.Id, StringComparer.OrdinalIgnoreCase)
-            .Select(company => new SnapshotCompany(
-                company.Id,
-                GetReputation(company.Id),
-                IsEmployedAt(company.Id),
-                IsEmployedAt(company.Id) ? employedRankId ?? string.Empty : string.Empty))
+            .Select(company =>
+            {
+                var employed = jobs.TryGetValue(company.Id, out var job);
+                return new SnapshotCompany(
+                    company.Id,
+                    GetReputation(company.Id),
+                    employed,
+                    employed ? job!.CareerId : string.Empty,
+                    employed ? job!.RankId : string.Empty);
+            })
             .ToImmutableArray();
         return new SnapshotCompanies(entries);
     }
@@ -127,17 +138,13 @@ internal sealed class CompanyState : ICompanyStateView
         ArgumentNullException.ThrowIfNull(snapshot);
 
         reputation.Clear();
-        employedCompanyId = null;
-        employedRankId = null;
+        jobs.Clear();
         foreach (var company in snapshot.Companies)
         {
             if (company.Reputation > 0d)
                 reputation[company.Id] = company.Reputation;
             if (company.IsEmployed)
-            {
-                employedCompanyId = company.Id;
-                employedRankId = company.RankId;
-            }
+                jobs[company.Id] = new CompanyJob(company.CareerId, company.RankId);
         }
     }
 }

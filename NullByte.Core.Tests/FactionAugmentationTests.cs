@@ -201,7 +201,7 @@ public sealed class FactionAugmentationTests
         Assert.Equal(
             new ActivityTarget.FactionWork(GameContent.TestLabFactionId, FactionWorkKind.Hacking),
             activity.Target);
-        Assert.Equal(new ActivityLabelView("Test Lab", string.Empty), activity.Label);
+        Assert.Equal(new ActivityLabelView("Test Lab", "Hacking"), activity.Label);
         Assert.Equal(ActivityMode.Focused, activity.Mode);
         Assert.Equal(TimeSpan.Zero, activity.Elapsed);
         Assert.Equal(0d, activity.FactionReputationGained);
@@ -671,11 +671,11 @@ public sealed class FactionAugmentationTests
             ],
             Facilities =
             [
-                new FacilityDefinition("school", "School", 1d, 1m)
+                new FacilityDefinition("school", "School", FacilityKind.University, 1d, 1m)
             ],
             Courses =
             [
-                new CourseDefinition("course", "Course", 0m, TestContent.HackingRates(1d))
+                new CourseDefinition("course", "Course", FacilityKind.University, 0m, TestContent.HackingRates(1d))
             ]
         };
         var startingExperience = HackingFormulas.CalculateExperienceForLevel(5, TestBalance.Default);
@@ -918,3 +918,4 @@ public sealed class FactionAugmentationTests
         }));
     }
 }
+

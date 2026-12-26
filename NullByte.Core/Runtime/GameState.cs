@@ -26,7 +26,11 @@ internal sealed class GameState
         Balance = setup.Balance;
         Content = setup.Content;
         Network = new NetworkState(setup);
-        Player = new PlayerState(setup.HomeServerId, setup.StartingDirectory, setup.StartingHackingExperience);
+        Player = new PlayerState(
+            setup.HomeServerId,
+            setup.StartingDirectory,
+            setup.StartingHackingExperience,
+            setup.Balance.StartingMoney);
         Files = new FileSystemState();
         foreach (var file in setup.Files)
             Files.WriteInitialFile(file.ServerId, file.Path, file.Content);

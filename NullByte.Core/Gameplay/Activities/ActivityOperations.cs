@@ -39,6 +39,7 @@ internal static class ActivityOperations
     private static string Describe(ActivityTarget target) => target switch
     {
         ActivityTarget.Study => "study",
+        ActivityTarget.Training => "training",
         ActivityTarget.FactionWork => "factionwork",
         ActivityTarget.CompanyWork => "companywork",
         ActivityTarget.Crime => "crime",

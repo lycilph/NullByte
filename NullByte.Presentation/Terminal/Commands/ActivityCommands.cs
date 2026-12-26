@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Companies;
@@ -23,7 +24,7 @@ public sealed class ActivityCommands
     [
         new(
             "study",
-            "  study [course] [facility]  List study courses or start one",
+            "  study [course] [facility]  List university courses or start one",
             static () => true,
             StudyAsync,
             [
@@ -31,13 +32,23 @@ public sealed class ActivityCommands
                 new TerminalArgumentCompletion(components.StudyFacilities)
             ]),
         new(
+            "train",
+            "  train [course] [facility]  List gym courses or start one",
+            static () => true,
+            TrainAsync,
+            [
+                new TerminalArgumentCompletion(components.TrainingCourses),
+                new TerminalArgumentCompletion(components.TrainingFacilities)
+            ]),
+        new(
             "company",
-            "  company [apply|work] [company]  List companies or work for one",
+            "  company [apply|work] [company] [career]  List companies or work for one",
             static () => true,
             CompanyAsync,
             [
                 new TerminalArgumentCompletion(components.CompanySubcommands),
-                new TerminalArgumentCompletion(components.CompanyIds)
+                new TerminalArgumentCompletion(components.CompanyIds),
+                new TerminalArgumentCompletion(components.CompanyCareers)
             ]),
         new(
             "crime",
@@ -62,45 +73,25 @@ public sealed class ActivityCommands
             StopAsync)
     ];
 
-    public async Task<IReadOnlyList<TerminalEntry>> StudyAsync(
+    public Task<IReadOnlyList<TerminalEntry>> StudyAsync(
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
-    {
-        if (arguments.Count == 1)
-            return await ListStudyAsync(cancellationToken).ConfigureAwait(false);
-        if (arguments.Count > 3)
-            return [TerminalFormat.Error("Usage: study [course] [facility]")];
+        CancellationToken cancellationToken) =>
+        StartCourseAsync(
+            arguments,
+            FacilityKind.University,
+            "study",
+            "studying",
+            cancellationToken);
 
-        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
-        var course = FindCourse(catalog, arguments[1]);
-        if (course is null)
-            return [TerminalFormat.Error($"Unknown course: '{arguments[1]}'.")];
-
-        FacilityQueryResult? facility = null;
-        if (arguments.Count == 3)
-        {
-            facility = FindFacility(catalog, arguments[2]);
-            if (facility is null)
-                return [TerminalFormat.Error($"Unknown facility: '{arguments[2]}'.")];
-            if (!course.Offers.Any(offer => string.Equals(
-                    offer.FacilityId,
-                    facility.Id,
-                    StringComparison.OrdinalIgnoreCase)))
-            {
-                return [TerminalFormat.Error($"'{course.Id}' is not offered at '{facility.Id}'.")];
-            }
-        }
-
-        var result = await game.SendAsync(
-            new StartStudyCommand(course.Id, facility?.Id, ActivityMode.Focused),
-            Actor.Terminal,
-            cancellationToken).ConfigureAwait(false);
-        if (!result.IsSuccess)
-            return [TerminalFormat.Error(result.Message ?? "The course could not be started.")];
-
-        var facilityName = FindFacility(catalog, result.Value!.FacilityId)?.Name ?? result.Value.FacilityId;
-        return [new($"Started studying {course.Name} at {facilityName}.", TerminalEntryKind.Output)];
-    }
+    public Task<IReadOnlyList<TerminalEntry>> TrainAsync(
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken) =>
+        StartCourseAsync(
+            arguments,
+            FacilityKind.Gym,
+            "train",
+            "training in",
+            cancellationToken);
 
     public async Task<IReadOnlyList<TerminalEntry>> CompanyAsync(
         IReadOnlyList<string> arguments,
@@ -108,42 +99,55 @@ public sealed class ActivityCommands
     {
         if (arguments.Count == 1)
             return await ListCompaniesAsync(cancellationToken).ConfigureAwait(false);
-        if (arguments.Count != 3)
-            return [TerminalFormat.Error("Usage: company [apply|work] <company>")];
+        if (arguments.Count is < 3 or > 4)
+            return [TerminalFormat.Error("Usage: company [apply|work] <company> [career]")];
 
         var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
         var company = FindCompany(catalog, arguments[2]);
         if (company is null)
             return [TerminalFormat.Error($"Unknown company: '{arguments[2]}'.")];
 
+        string? careerId = null;
+        if (arguments.Count == 4)
+        {
+            var career = FindCareer(company, arguments[3]);
+            if (career is null)
+                return [TerminalFormat.Error($"Unknown career: '{arguments[3]}'.")];
+            careerId = career.Id;
+        }
+
         if (string.Equals(arguments[1], "apply", StringComparison.OrdinalIgnoreCase))
         {
             var result = await game.SendAsync(
-                new ApplyForCompanyCommand(company.Id),
+                new ApplyForCompanyCommand(company.Id, careerId),
                 Actor.Terminal,
                 cancellationToken).ConfigureAwait(false);
             if (!result.IsSuccess)
                 return [TerminalFormat.Error(result.Message ?? "Unable to apply for the company.")];
             var value = result.Value!;
-            var rank = company.Ranks.FirstOrDefault(item =>
+            var career = company.Careers.FirstOrDefault(item =>
+                string.Equals(item.Id, value.CareerId, StringComparison.OrdinalIgnoreCase));
+            var rank = career?.Ranks.FirstOrDefault(item =>
                 string.Equals(item.Id, value.RankId, StringComparison.OrdinalIgnoreCase));
-            return [new($"Applied to {company.Name}. Position: {rank?.Name ?? value.RankId}.", TerminalEntryKind.Output)];
+            return [new($"Applied to {company.Name}. Career: {career?.Name ?? value.CareerId}, position: {rank?.Name ?? value.RankId}.", TerminalEntryKind.Output)];
         }
         if (string.Equals(arguments[1], "work", StringComparison.OrdinalIgnoreCase))
         {
             var result = await game.SendAsync(
-                new StartCompanyWorkCommand(company.Id, ActivityMode.Focused),
+                new StartCompanyWorkCommand(company.Id, careerId, ActivityMode.Focused),
                 Actor.Terminal,
                 cancellationToken).ConfigureAwait(false);
             if (!result.IsSuccess)
                 return [TerminalFormat.Error(result.Message ?? "Unable to start company work.")];
             var value = result.Value!;
-            var rank = company.Ranks.FirstOrDefault(item =>
+            var career = company.Careers.FirstOrDefault(item =>
+                string.Equals(item.Id, value.CareerId, StringComparison.OrdinalIgnoreCase));
+            var rank = career?.Ranks.FirstOrDefault(item =>
                 string.Equals(item.Id, value.RankId, StringComparison.OrdinalIgnoreCase));
-            return [new($"Started working at {company.Name} as {rank?.Name ?? value.RankId}.", TerminalEntryKind.Output)];
+            return [new($"Started working at {company.Name} as {career?.Name ?? value.CareerId}, {rank?.Name ?? value.RankId}.", TerminalEntryKind.Output)];
         }
 
-        return [TerminalFormat.Error("Usage: company [apply|work] <company>")];
+        return [TerminalFormat.Error("Usage: company [apply|work] <company> [career]")];
     }
 
     public async Task<IReadOnlyList<TerminalEntry>> CrimeAsync(
@@ -228,6 +232,12 @@ public sealed class ActivityCommands
                 new($"Mode: {mode}", TerminalEntryKind.Output),
                 new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
             ],
+            ActivityTarget.Training =>
+            [
+                new($"Active training: {ActivityDisplay.Label(activity)}", TerminalEntryKind.Output),
+                new($"Mode: {mode}", TerminalEntryKind.Output),
+                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
+            ],
             _ => throw new InvalidOperationException("Unknown activity target.")
         };
         return Task.FromResult(entries);
@@ -249,17 +259,93 @@ public sealed class ActivityCommands
             : [TerminalFormat.Error(result.Message ?? "Unable to stop the activity.")];
     }
 
-    private async Task<IReadOnlyList<TerminalEntry>> ListStudyAsync(CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<TerminalEntry>> StartCourseAsync(
+        IReadOnlyList<string> arguments,
+        FacilityKind kind,
+        string commandName,
+        string startedVerb,
+        CancellationToken cancellationToken)
+    {
+        if (arguments.Count == 1)
+            return await ListCoursesAsync(kind, commandName, cancellationToken).ConfigureAwait(false);
+        if (arguments.Count > 3)
+            return [TerminalFormat.Error($"Usage: {commandName} [course] [facility]")];
+
+        var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
+        var course = catalog.Courses.FirstOrDefault(candidate =>
+            candidate.Kind == kind &&
+            (string.Equals(candidate.Id, arguments[1], StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(candidate.Name, arguments[1], StringComparison.OrdinalIgnoreCase)));
+        if (course is null)
+            return [TerminalFormat.Error($"Unknown course: '{arguments[1]}'.")];
+
+        FacilityQueryResult? facility = null;
+        if (arguments.Count == 3)
+        {
+            facility = FindFacility(catalog, arguments[2]);
+            if (facility is null || facility.Kind != kind)
+                return [TerminalFormat.Error($"Unknown facility: '{arguments[2]}'.")];
+            if (!course.Offers.Any(offer => string.Equals(
+                    offer.FacilityId,
+                    facility.Id,
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                return [TerminalFormat.Error($"'{course.Id}' is not offered at '{facility.Id}'.")];
+            }
+        }
+
+        CommandResult<TerminalEntry> result;
+        if (kind == FacilityKind.Gym)
+        {
+            var training = await game.SendAsync(
+                new StartTrainingCommand(course.Id, facility?.Id, ActivityMode.Focused),
+                Actor.Terminal,
+                cancellationToken).ConfigureAwait(false);
+            result = training.IsSuccess
+                ? CommandResult<TerminalEntry>.Success(new TerminalEntry(string.Empty))
+                : CommandResult<TerminalEntry>.Rejected(training.RejectionCode!, training.Message!);
+        }
+        else
+        {
+            var study = await game.SendAsync(
+                new StartStudyCommand(course.Id, facility?.Id, ActivityMode.Focused),
+                Actor.Terminal,
+                cancellationToken).ConfigureAwait(false);
+            result = study.IsSuccess
+                ? CommandResult<TerminalEntry>.Success(new TerminalEntry(string.Empty))
+                : CommandResult<TerminalEntry>.Rejected(study.RejectionCode!, study.Message!);
+        }
+
+        if (!result.IsSuccess)
+            return [TerminalFormat.Error(result.Message ?? "The course could not be started.")];
+
+        var defaultFacilityId = course.Offers.FirstOrDefault()?.FacilityId;
+        var facilityName = facility is not null
+            ? facility.Name
+            : defaultFacilityId is not null
+                ? FindFacility(catalog, defaultFacilityId)?.Name ?? defaultFacilityId
+                : string.Empty;
+        return [new($"Started {startedVerb} {course.Name} at {facilityName}.", TerminalEntryKind.Output)];
+    }
+
+    private async Task<IReadOnlyList<TerminalEntry>> ListCoursesAsync(
+        FacilityKind kind,
+        string commandName,
+        CancellationToken cancellationToken)
     {
         var catalog = await game.QueryAsync(new GetActivityCatalogQuery(), cancellationToken).ConfigureAwait(false);
-        if (catalog.Courses.IsDefaultOrEmpty)
-            return [new("No study courses are available.", TerminalEntryKind.System)];
+        var courses = catalog.Courses.Where(course => course.Kind == kind).ToArray();
+        if (courses.Length == 0)
+            return [new($"No {commandName} courses are available.", TerminalEntryKind.System)];
 
         var facilityNames = catalog.Facilities
             .Where(facility => facility is not null)
             .ToDictionary(facility => facility.Id, facility => facility.Name, StringComparer.OrdinalIgnoreCase);
-        var lines = new List<TerminalEntry> { new("Study courses:", TerminalEntryKind.System) };
-        foreach (var course in catalog.Courses)
+        var lines = new List<TerminalEntry>
+        {
+            new(kind == FacilityKind.Gym ? "Training courses:" : "Study courses:", TerminalEntryKind.System)
+        };
+        foreach (var course in courses)
         {
             lines.Add(new($"{course.Name} ({course.Id})", TerminalEntryKind.Output));
             foreach (var offer in course.Offers)
@@ -288,21 +374,27 @@ public sealed class ActivityCommands
         var lines = new List<TerminalEntry> { new("Companies:", TerminalEntryKind.System) };
         foreach (var company in catalog.Companies)
         {
-            var status = company.IsEmployed ? $" (employed as {company.CurrentRankId})" : string.Empty;
+            var status = company.IsEmployed
+                ? $" (employed as {company.CurrentCareerId}/{company.CurrentRankId})"
+                : string.Empty;
             lines.Add(new(
                 string.Create(
                     CultureInfo.InvariantCulture,
                     $"{company.Name} ({company.Id}){status} · reputation {company.Reputation:0.##}"),
                 TerminalEntryKind.Output));
-            foreach (var rank in company.Ranks)
+            foreach (var career in company.Careers)
             {
-                var current = rank.IsCurrent ? " [current]" : string.Empty;
-                lines.Add(new(
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"  {rank.Name} ({rank.Id}): ${rank.SalaryPerSecond:N2}/s, {rank.ReputationPerSecond:0.##} reputation/s, {ActivityDisplay.FormatRates(rank.ExperiencePerSecond)}{current}"),
-                    TerminalEntryKind.Output));
-                lines.Add(new($"    Requires: {rank.RequirementsText}", TerminalEntryKind.Output));
+                lines.Add(new($"  Career: {career.Name} ({career.Id})", TerminalEntryKind.Output));
+                foreach (var rank in career.Ranks)
+                {
+                    var current = rank.IsCurrent ? " [current]" : string.Empty;
+                    lines.Add(new(
+                        string.Create(
+                            CultureInfo.InvariantCulture,
+                            $"    {rank.Name} ({rank.Id}): ${rank.SalaryPerSecond:N2}/s, {rank.ReputationPerSecond:0.##} reputation/s, {ActivityDisplay.FormatRates(rank.ExperiencePerSecond)}{current}"),
+                        TerminalEntryKind.Output));
+                    lines.Add(new($"      Requires: {rank.RequirementsText}", TerminalEntryKind.Output));
+                }
             }
         }
 
@@ -346,11 +438,6 @@ public sealed class ActivityCommands
         return string.Join(", ", ordered);
     }
 
-    private static CourseQueryResult? FindCourse(ActivityCatalogQueryResult catalog, string input) =>
-        catalog.Courses.FirstOrDefault(course =>
-            string.Equals(course.Id, input, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(course.Name, input, StringComparison.OrdinalIgnoreCase));
-
     private static FacilityQueryResult? FindFacility(ActivityCatalogQueryResult catalog, string input) =>
         catalog.Facilities.FirstOrDefault(facility =>
             string.Equals(facility.Id, input, StringComparison.OrdinalIgnoreCase) ||
@@ -360,6 +447,11 @@ public sealed class ActivityCommands
         catalog.Companies.FirstOrDefault(company =>
             string.Equals(company.Id, input, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(company.Name, input, StringComparison.OrdinalIgnoreCase));
+
+    private static CompanyCareerQueryResult? FindCareer(CompanyQueryResult company, string input) =>
+        company.Careers.FirstOrDefault(career =>
+            string.Equals(career.Id, input, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(career.Name, input, StringComparison.OrdinalIgnoreCase));
 
     private static CrimeQueryResult? FindCrime(ActivityCatalogQueryResult catalog, string input) =>
         catalog.Crimes.FirstOrDefault(crime =>

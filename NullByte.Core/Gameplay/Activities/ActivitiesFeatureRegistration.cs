@@ -9,6 +9,8 @@ internal static class ActivitiesFeatureRegistration
     {
         registry.RegisterCommand<StartStudyCommand, StudyStartResult>(
             new DelegateCommandHandler<StartStudyCommand, StudyStartResult>(ActivityHandlers.Handle));
+        registry.RegisterCommand<StartTrainingCommand, TrainingStartResult>(
+            new DelegateCommandHandler<StartTrainingCommand, TrainingStartResult>(ActivityHandlers.Handle));
         registry.RegisterCommand<StartCrimeCommand, CrimeStartResult>(
             new DelegateCommandHandler<StartCrimeCommand, CrimeStartResult>(ActivityHandlers.Handle));
         registry.RegisterCommand<StopActivityCommand, bool>(

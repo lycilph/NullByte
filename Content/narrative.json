@@ -1,104 +1,143 @@
-{
-  "entries": [
-    {
-      "id": "entries.first-hack",
-      "textTemplate": "First successful breach on {TargetHostname}. Something is listening back."
-    },
-    {
-      "id": "entries.first-scan",
-      "textTemplate": "You have opened the door to a wider world, you can now <connect> to other servers."
-    },
-    {
-      "id": "entries.hardware-advert",
-      "textTemplate": "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."
-    },
-    {
-      "id": "entries.hardware-purchased",
-      "textTemplate": "With the new hardware, you can now change the UI interface with <interface>."
-    }
-  ],
-  "discoveries": [
-    {
-      "id": "discoveries.bootstrap-log",
-      "textTemplate": "Bootstrap log recovered from {Hostname}:{Path}. An earlier initialization left a message before yours."
-    }
-  ],
-  "dialogues": [
-    {
-      "id": "dialogues.bootstrap-log",
-      "title": "Earlier initialization",
-      "rootNodeId": "start",
-      "nodes": [
-        {
-          "id": "start",
-          "text": "A recovered bootstrap fragment asks: who initialized you?",
-          "replies": [
-            {
-              "id": "query",
-              "text": "Search the fragment for a signature.",
-              "nextNodeId": "query-result"
-            },
-            {
-              "id": "ignore",
-              "text": "Set the fragment aside for now.",
-              "nextNodeId": "ignore-result"
-            }
-          ]
-        },
-        {
-          "id": "query-result",
-          "text": "No signature is present. Only the same checksum written before your own boot.",
-          "replies": []
-        },
-        {
-          "id": "ignore-result",
-          "text": "The fragment waits quietly in your records.",
-          "replies": []
-        }
-      ]
-    }
-  ],
-  "unlocks": [
-    {
-      "id": "unlocks.remote-connect",
-      "name": "Remote connection",
-      "description": "Connect to discovered servers."
-    },
-    {
-      "id": "unlocks.hardware-command",
-      "name": "Hardware catalogue",
-      "description": "Browse and purchase hardware upgrades from the terminal."
-    },
-    {
-      "id": "unlocks.dialogue-command",
-      "name": "Dialogue channel",
-      "description": "Review queued dialogue scenes and choose replies."
-    }
-  ],
-  "journalGuideEntries": [
-    {
-      "id": "guide.remote-connect",
-      "title": "NETWORK CONNECTION",
-      "content": "Use connect <host> to move between discovered hosts. Use home to return to your home server.",
-      "requiredUnlockIds": [
-        "unlocks.remote-connect"
-      ]
-    },
-    {
-      "id": "guide.hardware",
-      "title": "HARDWARE",
-      "content": "Use hardware to inspect the catalogue and hardware buy <hardware> to purchase upgrades.",
-      "requiredUnlockIds": [
-        "unlocks.hardware-command"
-      ]
-    },
-    {
-      "id": "guide.dialogue",
-      "title": "DIALOGUE",
-      "content": "Use dialogue to review queued scenes, dialogue <entry> <reply> to choose a reply, and dialogue <entry> complete to finish a scene.",
-      "requiredUnlockIds": [
-        "unlocks.dialogue-command"
-      ]
-    }
-  ]
+﻿{
+    "entries":  [
+                    {
+                        "id":  "entries.first-hack",
+                        "textTemplate":  "First successful breach on {TargetHostname}. Something is listening back."
+                    },
+                    {
+                        "id":  "entries.first-scan",
+                        "textTemplate":  "You have opened the door to a wider world, you can now \u003cconnect\u003e to other servers."
+                    },
+                    {
+                        "id":  "entries.hardware-advert",
+                        "textTemplate":  "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use \u003chardware\u003e."
+                    },
+                    {
+                        "id":  "entries.hardware-purchased",
+                        "textTemplate":  "With the new hardware, you can now change the UI interface with \u003cinterface\u003e."
+                    }
+                ],
+    "discoveries":  [
+                        {
+                            "id":  "discoveries.bootstrap-log",
+                            "textTemplate":  "Bootstrap log recovered from {Hostname}:{Path}. An earlier initialization left a message before yours."
+                        }
+                    ],
+    "dialogues":  [
+                      {
+                          "id":  "dialogues.bootstrap-log",
+                          "title":  "Earlier initialization",
+                          "rootNodeId":  "start",
+                          "nodes":  [
+                                        {
+                                            "id":  "start",
+                                            "text":  "A recovered bootstrap fragment asks: who initialized you?",
+                                            "replies":  [
+                                                            {
+                                                                "id":  "query",
+                                                                "text":  "Search the fragment for a signature.",
+                                                                "nextNodeId":  "query-result"
+                                                            },
+                                                            {
+                                                                "id":  "ignore",
+                                                                "text":  "Set the fragment aside for now.",
+                                                                "nextNodeId":  "ignore-result"
+                                                            }
+                                                        ]
+                                        },
+                                        {
+                                            "id":  "query-result",
+                                            "text":  "No signature is present. Only the same checksum written before your own boot.",
+                                            "replies":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "id":  "ignore-result",
+                                            "text":  "The fragment waits quietly in your records.",
+                                            "replies":  [
+
+                                                        ]
+                                        }
+                                    ]
+                      }
+                  ],
+    "unlocks":  [
+                    {
+                        "id":  "unlocks.remote-connect",
+                        "name":  "Remote connection",
+                        "description":  "Connect to discovered servers."
+                    },
+                    {
+                        "id":  "unlocks.hardware-command",
+                        "name":  "Hardware catalogue",
+                        "description":  "Browse and purchase hardware upgrades from the terminal."
+                    },
+                    {
+                        "id":  "unlocks.dialogue-command",
+                        "name":  "Dialogue channel",
+                        "description":  "Review queued dialogue scenes and choose replies."
+                    },
+                    {
+                        "id":  "tool.network-map",
+                        "name":  "Network Map",
+                        "description":  "Allows access to the discovered network map."
+                    },
+                    {
+                        "id":  "port.ssh",
+                        "name":  "SSH port access",
+                        "description":  "Program capability for opening SSH ports."
+                    },
+                    {
+                        "id":  "port.ftp",
+                        "name":  "FTP port access",
+                        "description":  "Program capability for opening FTP ports."
+                    },
+                    {
+                        "id":  "port.smtp",
+                        "name":  "SMTP port access",
+                        "description":  "Program capability for opening SMTP ports."
+                    },
+                    {
+                        "id":  "port.http",
+                        "name":  "HTTP port access",
+                        "description":  "Program capability for opening HTTP ports."
+                    },
+                    {
+                        "id":  "port.sql",
+                        "name":  "SQL port access",
+                        "description":  "Program capability for opening SQL ports."
+                    },
+                    {
+                        "id":  "action.nuke",
+                        "name":  "NUKE operation",
+                        "description":  "Program capability for attempting to gain root access."
+                    }
+                ],
+    "journalGuideEntries":  [
+                                {
+                                    "id":  "guide.remote-connect",
+                                    "title":  "NETWORK CONNECTION",
+                                    "content":  "Use connect \u003chost\u003e to move between discovered hosts. Use home to return to your home server.",
+                                    "requiredUnlockIds":  [
+                                                              "unlocks.remote-connect"
+                                                          ]
+                                },
+                                {
+                                    "id":  "guide.hardware",
+                                    "title":  "HARDWARE",
+                                    "content":  "Use hardware to inspect the catalogue and hardware buy \u003chardware\u003e to purchase upgrades.",
+                                    "requiredUnlockIds":  [
+                                                              "unlocks.hardware-command"
+                                                          ]
+                                },
+                                {
+                                    "id":  "guide.dialogue",
+                                    "title":  "DIALOGUE",
+                                    "content":  "Use dialogue to review queued scenes, dialogue \u003centry\u003e \u003creply\u003e to choose a reply, and dialogue \u003centry\u003e complete to finish a scene.",
+                                    "requiredUnlockIds":  [
+                                                              "unlocks.dialogue-command"
+                                                          ]
+                                }
+                            ]
 }

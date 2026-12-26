@@ -149,7 +149,7 @@ public sealed class TerminalCompletionViewModelTests
         Assert.True(await viewModel.CompleteAsync());
         Assert.Equal("study ", viewModel.Input);
         Assert.True(viewModel.IsCompletionOpen);
-        Assert.Equal(["algorithms", "computer-science", "management"], viewModel.CompletionCandidates);
+        Assert.Equal(["algorithms", "computer-science", "leadership", "management"], viewModel.CompletionCandidates);
 
         viewModel.Input = "study algo";
         Assert.True(await viewModel.CompleteAsync());
@@ -207,7 +207,7 @@ public sealed class TerminalCompletionViewModelTests
         Assert.True(await viewModel.CompleteAsync());
         Assert.Equal("connect ", viewModel.Input);
         Assert.True(viewModel.IsCompletionOpen);
-        Assert.Equal(["campus-wifi", "kiosk-04", "n00dles"], viewModel.CompletionCandidates);
+        Assert.Equal(["campus-wifi", "kiosk-04", "mill-office", "n00dles"], viewModel.CompletionCandidates);
 
         viewModel.Input = "connect ca";
         Assert.True(await viewModel.CompleteAsync());

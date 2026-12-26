@@ -15,68 +15,93 @@ namespace NullByte.Presentation.Tests.Content;
 public sealed class ContentLoaderTests
 {
     [Fact]
-    public void Load_CheckedInContent_ParsesCatalogBalanceAndNetwork()
+    public void Load_CheckedInContent_ParsesLegacyPackBalanceAndNetwork()
     {
         var setup = new ContentLoader().LoadDefault();
+
+        Assert.Equal(4, setup.Content.Facilities.Length);
+        Assert.Equal(8, setup.Content.Courses.Length);
+        Assert.Equal(3, setup.Content.Companies.Length);
+        Assert.Equal(6, setup.Content.Crimes.Length);
+        Assert.Equal(8, setup.Content.Factions.Length);
+        Assert.Equal(25, setup.Content.Augmentations.Length);
+        Assert.Equal(7, setup.Content.Programs.Length);
+        Assert.Single(setup.Content.Hardware);
 
         Assert.Equal(4, setup.Content.NarrativeEntries.Length);
         Assert.Single(setup.Content.Discoveries);
         Assert.Single(setup.Content.Dialogues);
-        Assert.Equal(3, setup.Content.Unlocks.Length);
+        Assert.Equal(10, setup.Content.Unlocks.Length);
         Assert.Equal(3, setup.Content.JournalGuideEntries.Length);
-        var bootstrapDiscovery = Assert.Single(setup.Content.Discoveries);
-        Assert.Equal(GameContent.BootstrapDiscoveryId, bootstrapDiscovery.Id);
-        Assert.Contains("{Hostname}", bootstrapDiscovery.TextTemplate, StringComparison.Ordinal);
-        var bootstrapDialogue = Assert.Single(setup.Content.Dialogues);
-        Assert.Equal(GameContent.BootstrapDialogueId, bootstrapDialogue.Id);
-        Assert.Equal("start", bootstrapDialogue.RootNodeId);
-        Assert.Equal(3, bootstrapDialogue.Nodes.Length);
-        Assert.Equal(["query", "ignore"], bootstrapDialogue.Nodes[0].Replies.Select(reply => reply.Id));
-        Assert.Empty(bootstrapDialogue.Nodes[1].Replies);
         Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.DialogueCommand);
+        Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.ActionNuke);
         Assert.Contains(
             setup.Content.JournalGuideEntries,
             entry => entry.Id == "guide.dialogue" && entry.RequiredUnlockIds.Contains(UnlockIds.DialogueCommand));
-        Assert.Equal(2, setup.Content.Facilities.Length);
-        Assert.Equal(3, setup.Content.Courses.Length);
-        Assert.Single(setup.Content.Companies);
-        Assert.Single(setup.Content.Crimes);
-
-        Assert.Equal(6, setup.Content.Factions.Length);
-        Assert.Equal(6, setup.Content.Factions.Length);
-        Assert.Equal(16, setup.Content.Augmentations.Length);
-        Assert.Single(setup.Content.Hardware);
 
         Assert.Equal(
             "First successful breach on {TargetHostname}. Something is listening back.",
             setup.Content.FindNarrativeEntry(GameContent.FirstHackEntryId)!.TextTemplate);
+
+        Assert.Equal(FacilityKind.University, setup.Content.FindFacility("rothman-university")!.Kind);
+        Assert.Equal(FacilityKind.Gym, setup.Content.FindFacility("iron-gym")!.Kind);
+        Assert.Equal(FacilityKind.University, setup.Content.FindCourse("algorithms")!.Kind);
+        Assert.Equal(FacilityKind.Gym, setup.Content.FindCourse("strength")!.Kind);
         var algorithms = setup.Content.FindCourse("algorithms")!;
         Assert.Equal(40m, algorithms.CostPerSecond);
         Assert.Empty(algorithms.AllowedFacilityIds);
         Assert.Equal(1d, setup.Content.FindFacility("rothman-university")!.ExperienceMultiplier);
+        Assert.Equal(1d, setup.Content.FindCourse("management")!.ExperiencePerSecond["charisma"]);
+        Assert.Equal(2d, setup.Content.FindCourse("leadership")!.ExperiencePerSecond["charisma"]);
+        Assert.Equal(1d, setup.Content.FindCourse("strength")!.ExperiencePerSecond["strength"]);
 
         var ghostline = setup.Content.FindFaction(GameContent.GhostlineFactionId)!;
-        Assert.Equal(3, ghostline.Requirements.Skills["hacking"]);
-        Assert.Equal(5_000m, ghostline.Requirements.Money);
-        Assert.Equal([FactionWorkKind.Hacking], ghostline.WorkKinds);
-        var management = setup.Content.FindCourse("management")!;
-        Assert.Equal(1.5d, management.ExperiencePerSecond["charisma"]);
-        var omnitech = setup.Content.FindCompany(GameContent.OmnitechCompanyId)!;
-        Assert.Equal(3, omnitech.Ranks.Length);
-        Assert.Equal(2, omnitech.Ranks[1].Requirements.Skills["charisma"]);
-        Assert.Equal(20d, omnitech.Ranks[2].Requirements.CompanyReputation);
+        Assert.Equal("ghostline", ghostline.Name);
+        Assert.Equal(50, ghostline.Requirements.Skills["hacking"]);
+        Assert.Equal(["phantom"], ghostline.Requirements.BackdooredServers);
+        Assert.Equal([FactionWorkKind.Hacking, FactionWorkKind.Field], ghostline.WorkKinds);
+        var redline = setup.Content.FindFaction(GameContent.RedlineFactionId)!;
+        Assert.Equal(30, redline.Requirements.Skills["strength"]);
+        Assert.Equal(100_000m, redline.Requirements.Money);
+        Assert.Equal([FactionWorkKind.Field, FactionWorkKind.Security], redline.WorkKinds);
+        var guild = setup.Content.FindFaction("ironclad-guild")!;
+        Assert.Equal(4000d, guild.Requirements.CompanyReputationRequirements["ironclad-systems"]);
+
+        var pixelworks = setup.Content.FindCompany("pixelworks")!;
+        Assert.Equal(2, pixelworks.Careers.Length);
+        Assert.Equal(5, pixelworks.Careers[0].Ranks.Length);
+        Assert.Equal(5, pixelworks.Careers[1].Ranks.Length);
+        Assert.Equal("software-intern", pixelworks.Careers[0].Ranks[0].Id);
+        Assert.Equal("Software Intern", pixelworks.Careers[0].Ranks[0].Name);
+        Assert.Equal(100d, pixelworks.Careers[0].Ranks[1].RequiredCompanyReputation);
+        Assert.Equal(25, pixelworks.Careers[0].Ranks[1].RequiredSkills["hacking"]);
+        Assert.Equal(25d, pixelworks.Careers[1].Ranks[0].ReputationSkillFloor);
+        Assert.Equal(30, setup.Content.Companies.Sum(company => company.Careers.Sum(career => career.Ranks.Length)));
+
         var mug = setup.Content.FindCrime(GameContent.MugCrimeId)!;
-        Assert.Equal(TimeSpan.FromSeconds(1), mug.Duration);
-        Assert.Equal(0.6d, mug.SuccessChance);
-        Assert.Equal(6d, mug.SuccessExperience["hacking"]);
-        Assert.Equal(3d, mug.SuccessExperience["charisma"]);
-        Assert.Equal(1.5d, mug.FailureExperience["hacking"]);
+        Assert.Equal("Mug", mug.Name);
+        Assert.Equal(TimeSpan.FromSeconds(4), mug.Duration);
+        Assert.Equal(720m, mug.MoneyReward);
+        Assert.Equal(0.2d, mug.Difficulty);
+        Assert.Equal(3d, mug.Experience["strength"]);
+        Assert.Equal(1.5d, mug.SuccessWeights["strength"]);
+        Assert.Equal(6, setup.Content.Crimes.Length);
 
         var cacheOptimizer = setup.Content.FindAugmentation("cache-optimizer")!;
+        Assert.Equal("cache optimizer", cacheOptimizer.Name);
         Assert.Equal(120_000m, cacheOptimizer.BasePrice);
         Assert.Equal(1.10d, cacheOptimizer.Effects[AugmentationModifier.HackingMoney]);
         Assert.Equal(["neural-overclock"], cacheOptimizer.Prerequisites);
         Assert.True(setup.Content.FindAugmentation(GameContent.NeurofluxGovernorAugmentationId)!.Repeatable);
+        Assert.Equal(1.10d, setup.Content.FindAugmentation("ghost-protocol")!.Effects[AugmentationModifier.HackingGrow]);
+        Assert.Equal(1.15d, setup.Content.FindAugmentation("blackice-core")!.Effects[AugmentationModifier.HackingGrow]);
+        var governor = setup.Content.FindAugmentation(GameContent.NeurofluxGovernorAugmentationId)!;
+        Assert.Equal(1.01d, governor.Effects[AugmentationModifier.StrengthSkill]);
+        Assert.Equal(1.01d, governor.Effects[AugmentationModifier.DefenseSkill]);
+        Assert.Equal(1.01d, governor.Effects[AugmentationModifier.DexteritySkill]);
+        Assert.Equal(1.01d, governor.Effects[AugmentationModifier.AgilitySkill]);
+        Assert.Equal(1.01d, governor.Effects[AugmentationModifier.CharismaSkill]);
+        Assert.Equal(1.01d, governor.Effects[AugmentationModifier.HackingExperience]);
 
         var hardware = Assert.Single(setup.Content.Hardware);
         Assert.Equal(GameContent.KestrelIxHardwareId, hardware.Id);
@@ -84,56 +109,80 @@ public sealed class ContentLoaderTests
         var effect = Assert.IsType<UnlockPresentationEffect>(Assert.Single(hardware.Effects));
         Assert.Equal(PresentationUnlockIds.EnhancedInterface, effect.FeatureId);
 
-        var program = Assert.Single(setup.Content.Programs);
-        Assert.Equal(GameContent.BruteSshProgramId, program.Id);
-        Assert.Equal("BruteSSH", program.Name);
-        Assert.Equal(1_000m, program.Price);
-        Assert.False(string.IsNullOrWhiteSpace(program.Description));
-        var programEffect = Assert.IsType<OpenServerPortEffect>(Assert.Single(program.Effects));
-        Assert.Equal(ServerPort.Ssh, programEffect.Port);
+        var programs = setup.Content.Programs;
+        Assert.Contains(programs, program => program.Id == "network-map" && program.Price == 500m &&
+            Assert.Single(program.Effects) is GrantUnlockEffect { UnlockId: UnlockIds.NetworkMapTool });
+        var brutessh = programs.Single(program => program.Id == GameContent.BruteSshProgramId);
+        Assert.Equal("BruteSSH", brutessh.Name);
+        Assert.Equal(1_000m, brutessh.Price);
+        Assert.Collection(
+            brutessh.Effects,
+            item => Assert.Equal(UnlockIds.PortSsh, Assert.IsType<GrantUnlockEffect>(item).UnlockId),
+            item => Assert.Equal(ServerPort.Ssh, Assert.IsType<OpenServerPortEffect>(item).Port));
+        var nukeProgram = programs.Single(program => program.Id == "nuke");
+        Assert.Equal(100m, nukeProgram.Price);
+        Assert.Equal(UnlockIds.ActionNuke, Assert.IsType<GrantUnlockEffect>(Assert.Single(nukeProgram.Effects)).UnlockId);
+        Assert.Equal(1_500_000m, programs.Single(program => program.Id == "sqlinject").Price);
 
         Assert.Equal(1.75d, setup.Balance.HackChanceSkillFactor);
+        Assert.Equal(5d, setup.Balance.HackTimeMultiplier);
+        Assert.Equal(1d, setup.Balance.HackingIntelligenceBonus);
+        Assert.Equal(1d, setup.Balance.HackingSpeedMultiplier);
+        Assert.Equal(1d, setup.Balance.StrengthSkillMultiplier);
+        Assert.Equal(1d, setup.Balance.DefenseSkillMultiplier);
+        Assert.Equal(1d, setup.Balance.DexteritySkillMultiplier);
+        Assert.Equal(1d, setup.Balance.AgilitySkillMultiplier);
+        Assert.Equal(1d, setup.Balance.CharismaSkillMultiplier);
+        Assert.Equal(1d, setup.Balance.CrimeExperienceMultiplier);
+        Assert.Equal(0.25d, setup.Balance.CrimeFailureExperienceFactor);
+        Assert.Equal(975d, setup.Balance.CrimeSkillDivisor);
+        Assert.Equal(1d, setup.Balance.CrimeMoneyMultiplier);
+        Assert.Equal(1d, setup.Balance.JobSalaryMultiplier);
+        Assert.Equal(1d, setup.Balance.JobExperienceMultiplier);
+        Assert.Equal(1d, setup.Balance.JobReputationMultiplier);
+        Assert.Equal(975d, setup.Balance.JobReputationSkillDivisor);
+        Assert.Equal(0.9d, setup.Balance.FactionFieldWorkFactor);
+        Assert.Equal(0.8d, setup.Balance.FactionSecurityWorkFactor);
         Assert.Equal(1.9d, setup.Balance.AugmentationQueuePriceGrowth);
         Assert.Equal(1.14d, setup.Balance.RepeatableAugmentationCostGrowth);
         Assert.Equal(0.8d, setup.Balance.UnfocusedRewardFactor);
-        Assert.Equal(0.004d, setup.Balance.GrowSecurityIncrease);
-        Assert.Equal(0.05d, setup.Balance.WeakenSecurityDecrease);
-        Assert.Equal(3.2d, setup.Balance.GrowDurationMultiplier);
-        Assert.Equal(4.0d, setup.Balance.WeakenDurationMultiplier);
-        Assert.Equal(1.0d, setup.Balance.BackdoorDurationMultiplier);
         Assert.Equal(2.0d, setup.Balance.AnalyzeDurationSeconds);
-        Assert.Equal(0.03d, setup.Balance.ServerBaseGrowthIncrement);
+        Assert.Equal(1_000m, setup.Balance.StartingMoney);
         Assert.Equal(1.0035d, setup.Balance.ServerMaximumGrowthRate);
-        Assert.Equal(1.0d, setup.Balance.ServerGrowthMultiplier);
         Assert.Equal(5, setup.Balance.CloudServerMaxCount);
-        Assert.Equal(100_000d, setup.Balance.CloudServerBaseCost);
-        Assert.Equal(2d, setup.Balance.CloudServerCostGrowth);
-        Assert.Equal(50_000d, setup.Balance.CloudServerRamUpgradeBaseCost);
-        Assert.Equal(2d, setup.Balance.CloudServerRamUpgradeCostGrowth);
 
-        Assert.Equal(new ServerId(Guid.Parse("11111111-1111-1111-1111-111111111111")), setup.HomeServerId);
-        Assert.Contains(setup.Servers, server => server.Id == new ServerId(Guid.Parse("22222222-2222-2222-2222-222222222222")) && server.Hostname == "n00dles");
-        Assert.Equal(5, setup.Servers.Length);
-        Assert.Equal(4, setup.Connections.Length);
-        Assert.Equal(5, setup.Files.Length);
+        Assert.Equal(new ServerId(Guid.Parse("5840a14e-5081-3c77-e3aa-ce786aeef7f4")), setup.HomeServerId);
+        Assert.Equal(50, setup.Servers.Length);
+        Assert.Equal(68, setup.Connections.Length);
+        Assert.Equal(7, setup.Files.Length);
         Assert.Equal(28d, setup.Servers.Single(server => server.Hostname == "n00dles").GrowthParameter);
         var home = setup.Servers.Single(server => server.Hostname == "home");
         Assert.True(home.StartingRootAccess);
         Assert.Empty(home.SupportedPorts);
+        Assert.True(setup.Files.All(file => file.ServerId != setup.HomeServerId ||
+            file.Path is "readme.txt" or "notes/boot.txt" or "scripts/hello.cs"));
         var n00dles = setup.Servers.Single(server => server.Hostname == "n00dles");
-        Assert.True(n00dles.StartingRootAccess);
+        Assert.False(n00dles.StartingRootAccess);
+        Assert.Single(setup.Servers, server => server.StartingRootAccess);
         var kiosk = setup.Servers.Single(server => server.Hostname == "kiosk-04");
-        Assert.Equal([ServerPort.Ssh], kiosk.SupportedPorts);
-        Assert.Equal(1, kiosk.RequiredPorts);
+        Assert.Empty(kiosk.SupportedPorts);
+        Assert.Equal(0, kiosk.RequiredPorts);
         Assert.False(kiosk.StartingRootAccess);
+        var sigma = setup.Servers.Single(server => server.Hostname == "sigma-cosmetics");
+        Assert.Equal([ServerPort.Smtp], sigma.SupportedPorts);
+        Assert.Equal(1, sigma.RequiredPorts);
+        Assert.Equal(10, sigma.RequiredHackingLevel);
         Assert.Contains(setup.Files, file =>
-            file.ServerId == new ServerId(Guid.Parse("11111111-1111-1111-1111-111111111111")) &&
+            file.ServerId == setup.HomeServerId &&
             file.Path == "readme.txt" &&
             file.Content.Contains("NullByte starter node", StringComparison.Ordinal));
         Assert.Contains(setup.Files, file =>
-            file.ServerId == new ServerId(Guid.Parse("22222222-2222-2222-2222-222222222222")) &&
+            file.ServerId == n00dles.Id &&
             file.Path == GameContent.HardwareAdvertPath &&
             file.Content.Contains("Kestrel-IX", StringComparison.Ordinal));
+        Assert.Contains(setup.Files, file => file.Path == "etc/system/profile.cfg");
+        Assert.Contains(setup.Files, file => file.Path == "var/archive/worker-pool.cfg");
+        Assert.Contains(setup.Files, file => file.Path == "var/log/runtime/dispatch-archive.log");
     }
 
     [Fact]
@@ -172,11 +221,11 @@ public sealed class ContentLoaderTests
     }
 
     [Fact]
-    public void Load_CompanyRankWithDanglingCompanyRequirement_ThrowsContentLoadException()
+    public void Load_FactionWithDanglingCompanyRequirement_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("activities.json", document =>
-            document["companies"]!.AsArray()[0]!["ranks"]!.AsArray()[2]!["requirements"]!["companyId"] = "missing");
+        content.EditJson("factions.json", document =>
+            document["factions"]!.AsArray()[6]!["requirements"]!["companyReputation"]!["missing"] = 1);
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
@@ -217,14 +266,14 @@ public sealed class ContentLoaderTests
     }
 
     [Fact]
-    public void Load_FormatVersionTwo_ThrowsContentLoadException()
+    public void Load_FormatVersionThree_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 2);
+        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 3);
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("format version 2", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("format version 3", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -606,7 +655,7 @@ public sealed class ContentLoaderTests
     {
         using var content = new TemporaryContent();
         content.EditJson("programs.json", document =>
-            document["programs"]!.AsArray()[0]!["effects"]!.AsArray()[0]!.AsObject().Remove("port"));
+            document["programs"]!.AsArray()[1]!["effects"]!.AsArray()[1]!.AsObject().Remove("port"));
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
@@ -618,7 +667,7 @@ public sealed class ContentLoaderTests
     {
         using var content = new TemporaryContent();
         content.EditJson("programs.json", document =>
-            document["programs"]!.AsArray()[0]!["effects"]!.AsArray()[0]!["port"] = "telnet");
+            document["programs"]!.AsArray()[1]!["effects"]!.AsArray()[1]!["port"] = "telnet");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 

@@ -52,7 +52,10 @@ public sealed record GameSetup
         ArgumentNullException.ThrowIfNull(Balance);
         ArgumentNullException.ThrowIfNull(Content);
         Balance.Validate();
-        Content.Validate();
+        Content.Validate(Servers
+            .Where(server => server is not null && !string.IsNullOrWhiteSpace(server.Hostname))
+            .Select(server => server.Hostname)
+            .ToArray());
         ValidateInitialUnlocks(InitialUnlocks);
         if (Servers.IsDefaultOrEmpty)
             throw new ArgumentException("A game setup requires at least one server.", nameof(Servers));

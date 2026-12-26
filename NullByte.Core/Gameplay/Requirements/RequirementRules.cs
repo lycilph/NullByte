@@ -1,6 +1,7 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Runtime;
+using System.Collections.Immutable;
 using System.Globalization;
 using RequirementsRecord = NullByte.Core.Content.Requirements;
 
@@ -12,7 +13,8 @@ internal readonly record struct RequirementState(
     decimal Money,
     int InstalledAugmentations,
     Func<string, int> GetSkillLevel,
-    Func<string, double> GetCompanyReputation);
+    Func<string, double> GetCompanyReputation,
+    Func<string, bool> HasBackdoor);
 
 internal static class RequirementRules
 {
@@ -22,7 +24,8 @@ internal static class RequirementRules
         state.Player.Money,
         state.Augmentations.InstalledCount,
         state.GetSkillLevel,
-        state.Companies.GetReputation);
+        state.Companies.GetReputation,
+        hostname => state.Network.Find(hostname) is { HasBackdoor: true });
 
     public static RequirementState From(IGameMutableContext context) => new(
         context.Content,
@@ -30,7 +33,8 @@ internal static class RequirementRules
         context.Player.Money,
         context.Augmentations.InstalledCount,
         context.GetSkillLevel,
-        context.Companies.GetReputation);
+        context.Companies.GetReputation,
+        hostname => context.Network.Find(hostname) is { HasBackdoor: true });
 
     public static bool Meets(
         RequirementState state,
@@ -48,16 +52,38 @@ internal static class RequirementRules
             return false;
         if (state.InstalledAugmentations < requirements.InstalledAugmentations)
             return false;
-        if (requirements.CompanyReputation > 0d)
+        if (!requirements.BackdooredServers.IsDefault)
         {
-            var companyId = string.IsNullOrWhiteSpace(requirements.CompanyId)
-                ? owningCompanyId
-                : requirements.CompanyId;
-            if (string.IsNullOrWhiteSpace(companyId) ||
-                state.GetCompanyReputation(companyId) < requirements.CompanyReputation)
+            foreach (var hostname in requirements.BackdooredServers)
             {
-                return false;
+                if (!state.HasBackdoor(hostname))
+                    return false;
             }
+        }
+        foreach (var (companyId, reputation) in requirements.CompanyReputationRequirements)
+        {
+            if (state.GetCompanyReputation(companyId) < reputation)
+                return false;
+        }
+
+        return true;
+    }
+
+    public static bool MeetsRank(
+        RequirementState state,
+        CompanyRankDefinition rank,
+        string companyId)
+    {
+        ArgumentNullException.ThrowIfNull(rank);
+        foreach (var (skillId, level) in rank.RequiredSkills)
+        {
+            if (state.GetSkillLevel(skillId) < level)
+                return false;
+        }
+        if (!string.IsNullOrWhiteSpace(companyId) &&
+            state.GetCompanyReputation(companyId) < rank.RequiredCompanyReputation)
+        {
+            return false;
         }
 
         return true;
@@ -83,13 +109,45 @@ internal static class RequirementRules
                 CultureInfo.InvariantCulture,
                 $"{requirements.InstalledAugmentations} installed augmentation(s)"));
         }
-        if (requirements.CompanyReputation > 0d)
+        if (!requirements.BackdooredServers.IsDefault)
         {
-            var companyId = requirements.CompanyId;
+            foreach (var hostname in requirements.BackdooredServers.Order(StringComparer.OrdinalIgnoreCase))
+                items.Add($"Backdoor {hostname}");
+        }
+        foreach (var companyId in requirements.CompanyReputationRequirements.Keys.Order(StringComparer.OrdinalIgnoreCase))
+        {
+            var threshold = requirements.CompanyReputationRequirements[companyId];
+            if (threshold <= 0d)
+                continue;
             var companyName = content.FindCompany(companyId)?.Name ?? companyId;
             items.Add(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{requirements.CompanyReputation:0.##} {companyName} reputation"));
+                $"{threshold:0.##} {companyName} reputation"));
+        }
+        return items.Count == 0 ? "No additional requirements" : string.Join(", ", items);
+    }
+
+    public static string FormatRank(
+        GameContent content,
+        CompanyDefinition company,
+        CompanyRankDefinition rank)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(company);
+        ArgumentNullException.ThrowIfNull(rank);
+
+        var items = new List<string>();
+        foreach (var skillId in rank.RequiredSkills.Keys.OrderBy(SkillName, StringComparer.OrdinalIgnoreCase))
+        {
+            var level = rank.RequiredSkills[skillId];
+            if (level > 0)
+                items.Add(string.Create(CultureInfo.InvariantCulture, $"{SkillName(skillId)} level {level}"));
+        }
+        if (rank.RequiredCompanyReputation > 0d)
+        {
+            items.Add(string.Create(
+                CultureInfo.InvariantCulture,
+                $"{rank.RequiredCompanyReputation:0.##} {company.Name} reputation"));
         }
         return items.Count == 0 ? "No additional requirements" : string.Join(", ", items);
     }

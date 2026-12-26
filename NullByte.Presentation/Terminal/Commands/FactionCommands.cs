@@ -132,34 +132,40 @@ public sealed class FactionCommands
         CancellationToken cancellationToken)
     {
         if (arguments.Count is < 3 or > 4)
-            return [TerminalFormat.Error("Usage: factions work <faction> [hacking]")];
+            return [TerminalFormat.Error(Usage)];
 
-        FactionWorkKind workKind;
+        FactionWorkKind? requestedKind = null;
         if (arguments.Count == 4)
         {
-            if (!Enum.TryParse(arguments[3], ignoreCase: true, out workKind) ||
+            if (!Enum.TryParse(arguments[3], ignoreCase: true, out FactionWorkKind workKind) ||
                 !Enum.IsDefined(workKind))
             {
-                return [TerminalFormat.Error($"Unknown work: '{arguments[3]}'. Only hacking work is available.")];
+                return [TerminalFormat.Error($"Unknown work kind: '{arguments[3]}'.")];
             }
-            if (workKind != FactionWorkKind.Hacking)
-                return [TerminalFormat.Error("Only hacking work is available.")];
-        }
-        else
-        {
-            workKind = FactionWorkKind.Hacking;
+            requestedKind = workKind;
         }
 
         var (faction, _) = await FindFactionAsync(arguments[2], cancellationToken).ConfigureAwait(false);
         if (faction is null)
             return [TerminalFormat.Error($"Unknown faction: '{arguments[2]}'.")];
 
+        if (requestedKind is { } explicitKind &&
+            (faction.WorkKinds.IsDefaultOrEmpty || !faction.WorkKinds.Contains(explicitKind)))
+        {
+            var offered = faction.WorkKinds.IsDefaultOrEmpty
+                ? "none"
+                : string.Join(", ", faction.WorkKinds.Select(kind => kind.ToString().ToLowerInvariant()));
+            return [TerminalFormat.Error($"{faction.Name} offers: {offered}.")];
+        }
+
         var result = await game.SendAsync(
-            new StartFactionWorkCommand(faction.Id, workKind, ActivityMode.Focused),
+            new StartFactionWorkCommand(faction.Id, requestedKind, ActivityMode.Focused),
             Actor.Terminal,
             cancellationToken).ConfigureAwait(false);
         return result.IsSuccess
-            ? [new TerminalEntry($"Started {workKind.ToString().ToLowerInvariant()} work for {faction.Name}.", TerminalEntryKind.Output)]
+            ? [new TerminalEntry(
+                $"Started {result.Value!.WorkKind.ToString().ToLowerInvariant()} work for {faction.Name}.",
+                TerminalEntryKind.Output)]
             : [TerminalFormat.Error(result.Message ?? "Unable to start faction work.")];
     }
 
@@ -194,5 +200,5 @@ public sealed class FactionCommands
     private static string FormatNumber(double value, string format) =>
         value.ToString(format, CultureInfo.InvariantCulture);
 
-    private const string Usage = "Usage: factions [info <faction> | join <faction> | work <faction> [hacking]]";
+    private const string Usage = "Usage: factions [info <faction> | join <faction> | work <faction> [hacking|field|security]]";
 }

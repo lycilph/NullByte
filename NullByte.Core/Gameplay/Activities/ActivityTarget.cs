@@ -11,9 +11,11 @@ public abstract record ActivityTarget
 
     public sealed record Study(string CourseId, string FacilityId) : ActivityTarget;
 
+    public sealed record Training(string CourseId, string FacilityId) : ActivityTarget;
+
     public sealed record FactionWork(string FactionId, FactionWorkKind WorkKind) : ActivityTarget;
 
-    public sealed record CompanyWork(string CompanyId, string RankId) : ActivityTarget;
+    public sealed record CompanyWork(string CompanyId, string CareerId, string RankId) : ActivityTarget;
 
     public sealed record Crime(string CrimeId) : ActivityTarget;
 }

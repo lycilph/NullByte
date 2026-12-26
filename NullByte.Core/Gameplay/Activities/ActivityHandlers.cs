@@ -1,5 +1,6 @@
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Requirements;
@@ -15,48 +16,26 @@ internal static class ActivityHandlers
     public static CommandResult<StudyStartResult> Handle(
         StartStudyCommand command,
         Actor actor,
-        IGameCommandContext context)
-    {
-        if (ActivityOperations.ValidateStart<StudyStartResult>(context, command.Mode) is { } rejection)
-            return rejection;
-
-        var course = context.Content.FindCourse(command.CourseId);
-        if (course is null)
-            return CommandResult<StudyStartResult>.Rejected("activity-definition-not-found", "Choose an available course and facility.");
-
-        FacilityDefinition? facility;
-        if (string.IsNullOrWhiteSpace(command.FacilityId))
-        {
-            facility = FindCheapestFacility(context, course);
-        }
-        else
-        {
-            facility = context.Content.FindFacility(command.FacilityId);
-            if (facility is null || !IsFacilityAllowed(course, facility))
-                facility = null;
-        }
-
-        if (facility is null)
-        {
-            return CommandResult<StudyStartResult>.Rejected(
-                "activity-definition-not-found",
-                "Choose an available course and facility.");
-        }
-
-        var initialCost = ActivityFormulas.CalculateCourseCost(
-            course,
-            facility,
-            TimeSpan.FromSeconds(1),
-            context.Balance);
-        if (initialCost > context.Player.Money)
-            return CommandResult<StudyStartResult>.Rejected("insufficient-funds", "You cannot afford this course.");
-
-        ActivityOperations.Start(
+        IGameCommandContext context) =>
+        StartCourse(
             context,
-            new ActivityTarget.Study(course.Id, facility.Id),
-            command.Mode);
-        return CommandResult<StudyStartResult>.Success(new StudyStartResult(course.Id, facility.Id, command.Mode));
-    }
+            command.CourseId,
+            command.FacilityId,
+            command.Mode,
+            FacilityKind.University,
+            (course, facility) => new StudyStartResult(course.Id, facility.Id, command.Mode));
+
+    public static CommandResult<TrainingStartResult> Handle(
+        StartTrainingCommand command,
+        Actor actor,
+        IGameCommandContext context) =>
+        StartCourse(
+            context,
+            command.CourseId,
+            command.FacilityId,
+            command.Mode,
+            FacilityKind.Gym,
+            (course, facility) => new TrainingStartResult(course.Id, facility.Id, command.Mode));
 
     public static CommandResult<CrimeStartResult> Handle(
         StartCrimeCommand command,
@@ -104,6 +83,7 @@ internal static class ActivityHandlers
             .Select(facility => new FacilityQueryResult(
                 facility.Id,
                 facility.Name,
+                facility.Kind,
                 facility.ExperienceMultiplier,
                 facility.CostMultiplier))
             .ToImmutableArray();
@@ -112,6 +92,7 @@ internal static class ActivityHandlers
             .Select(course => new CourseQueryResult(
                 course.Id,
                 course.Name,
+                course.Kind,
                 course.CostPerSecond,
                 course.AllowedFacilityIds.IsDefault ? ImmutableArray<string>.Empty : course.AllowedFacilityIds,
                 context.Content.Facilities
@@ -136,39 +117,67 @@ internal static class ActivityHandlers
             .Select(company =>
             {
                 var isEmployed = context.Companies.IsEmployedAt(company.Id);
-                var currentRankId = isEmployed ? context.Companies.EmployedRankId ?? string.Empty : string.Empty;
+                var currentCareerId = isEmployed ? context.Companies.GetEmployedCareerId(company.Id) ?? string.Empty : string.Empty;
+                var currentRankId = isEmployed ? context.Companies.GetEmployedRankId(company.Id) ?? string.Empty : string.Empty;
+                var careers = company.Careers
+                    .Select(career => new CompanyCareerQueryResult(
+                        career.Id,
+                        career.Name,
+                        career.Ranks
+                            .Select(rank => new CompanyRankQueryResult(
+                                rank.Id,
+                                rank.Name,
+                                career.Id,
+                                rank.SalaryPerSecond,
+                                rank.ReputationPerSecond,
+                                ActivityFormulas.CalculateJobExperiencePerSecond(
+                                    rank,
+                                    context.Balance,
+                                    modifiers),
+                                rank.RequiredSkills,
+                                rank.RequiredCompanyReputation,
+                                RequirementRules.FormatRank(context.Content, company, rank),
+                                isEmployed &&
+                                string.Equals(career.Id, currentCareerId, StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(rank.Id, currentRankId, StringComparison.OrdinalIgnoreCase)))
+                            .ToImmutableArray()))
+                    .ToImmutableArray();
                 return new CompanyQueryResult(
                     company.Id,
                     company.Name,
                     company.Description,
                     context.Companies.GetReputation(company.Id),
                     isEmployed,
+                    currentCareerId,
                     currentRankId,
-                    company.Ranks
-                        .Select(rank => new CompanyRankQueryResult(
-                            rank.Id,
-                            rank.Name,
-                            rank.SalaryPerSecond,
-                            rank.ReputationPerSecond,
-                            ActivityFormulas.CalculateRewardExperience(rank.ExperiencePerSecond, 1d, modifiers),
-                            rank.Requirements.Skills,
-                            rank.Requirements.CompanyReputation,
-                            RequirementRules.Format(context.Content, rank.Requirements),
-                            isEmployed && string.Equals(rank.Id, currentRankId, StringComparison.OrdinalIgnoreCase)))
-                        .ToImmutableArray());
+                    careers);
             })
             .ToImmutableArray();
 
         var crimes = context.Content.Crimes
-            .Select(crime => new CrimeQueryResult(
-                crime.Id,
-                crime.Name,
-                crime.Description,
-                crime.Duration,
-                crime.SuccessChance,
-                crime.MoneyReward,
-                crime.SuccessExperience,
-                crime.FailureExperience))
+            .Select(crime =>
+            {
+                var modifiers = context.GetAugmentationModifiers();
+                return new CrimeQueryResult(
+                    crime.Id,
+                    crime.Name,
+                    crime.Description,
+                    crime.Duration,
+                    ActivityFormulas.CalculateCrimeChance(crime, context.Balance, modifiers, context.GetSkillLevel),
+                    (decimal)ActivityFormulas.CalculateCrimeMoney(crime, ActivityMode.Focused, context.Balance, modifiers),
+                    ActivityFormulas.CalculateCrimeExperience(
+                        crime,
+                        succeeded: true,
+                        ActivityMode.Focused,
+                        context.Balance,
+                        modifiers),
+                    ActivityFormulas.CalculateCrimeExperience(
+                        crime,
+                        succeeded: false,
+                        ActivityMode.Focused,
+                        context.Balance,
+                        modifiers));
+            })
             .ToImmutableArray();
 
         return new ActivityCatalogQueryResult(facilities, courses, companies, crimes);
@@ -179,7 +188,10 @@ internal static class ActivityHandlers
         switch (context.Activities.Target)
         {
             case ActivityTarget.Study study:
-                AdvanceStudy(context, study);
+                AdvanceCourse(context, study.CourseId, study.FacilityId, FacilityKind.University);
+                break;
+            case ActivityTarget.Training training:
+                AdvanceCourse(context, training.CourseId, training.FacilityId, FacilityKind.Gym);
                 break;
             case ActivityTarget.FactionWork faction:
                 AdvanceFactionWork(context, faction);
@@ -197,12 +209,69 @@ internal static class ActivityHandlers
         }
     }
 
-    private static void AdvanceStudy(IGameUpdateContext context, ActivityTarget.Study study)
+    private static CommandResult<TResult> StartCourse<TResult>(
+        IGameCommandContext context,
+        string courseId,
+        string? facilityId,
+        ActivityMode mode,
+        FacilityKind kind,
+        Func<CourseDefinition, FacilityDefinition, TResult> resultFactory)
+    {
+        if (ActivityOperations.ValidateStart<TResult>(context, mode) is { } rejection)
+            return rejection;
+
+        var course = context.Content.FindCourse(courseId);
+        if (course is null || course.Kind != kind)
+        {
+            return CommandResult<TResult>.Rejected(
+                "activity-definition-not-found",
+                "Choose an available course and facility.");
+        }
+
+        FacilityDefinition? facility;
+        if (string.IsNullOrWhiteSpace(facilityId))
+        {
+            facility = FindCheapestFacility(context, course);
+        }
+        else
+        {
+            facility = context.Content.FindFacility(facilityId);
+            if (facility is null || facility.Kind != kind || !IsFacilityAllowed(course, facility))
+                facility = null;
+        }
+
+        if (facility is null)
+        {
+            return CommandResult<TResult>.Rejected(
+                "activity-definition-not-found",
+                "Choose an available course and facility.");
+        }
+
+        var initialCost = ActivityFormulas.CalculateCourseCost(
+            course,
+            facility,
+            TimeSpan.FromSeconds(1),
+            context.Balance);
+        if (initialCost > context.Player.Money)
+            return CommandResult<TResult>.Rejected("insufficient-funds", "You cannot afford this course.");
+
+        ActivityTarget target = kind == FacilityKind.Gym
+            ? new ActivityTarget.Training(course.Id, facility.Id)
+            : new ActivityTarget.Study(course.Id, facility.Id);
+        ActivityOperations.Start(context, target, mode);
+        return CommandResult<TResult>.Success(resultFactory(course, facility));
+    }
+
+    private static void AdvanceCourse(
+        IGameUpdateContext context,
+        string courseId,
+        string facilityId,
+        FacilityKind kind)
     {
         var activity = context.Activities;
-        var course = context.Content.FindCourse(study.CourseId);
-        var facility = context.Content.FindFacility(study.FacilityId);
-        if (course is null || facility is null)
+        var course = context.Content.FindCourse(courseId);
+        var facility = context.Content.FindFacility(facilityId);
+        if (course is null || facility is null || course.Kind != kind || facility.Kind != kind || !IsFacilityAllowed(course, facility))
             throw new InvalidOperationException("The active course definition is unavailable.");
 
         var cost = ActivityFormulas.CalculateCourseCost(course, facility, context.FixedStep, context.Balance);
@@ -239,26 +308,31 @@ internal static class ActivityHandlers
             throw new InvalidOperationException("The active faction definition is unavailable.");
         if (!context.Factions.IsJoined(faction.Id))
             throw new InvalidOperationException("The active faction work requires faction membership.");
-        if (work.WorkKind != FactionWorkKind.Hacking)
-            throw new InvalidOperationException("Only hacking faction work is supported.");
+        if (!Enum.IsDefined(work.WorkKind) ||
+            (!faction.WorkKinds.IsDefaultOrEmpty && !faction.WorkKinds.Contains(work.WorkKind)))
+            throw new InvalidOperationException("The active faction does not offer this work kind.");
 
         var modifiers = context.GetAugmentationModifiers();
         var rates = FactionFormulas.CalculateWorkRates(
-            context.GetHackingLevel(),
+            work.WorkKind,
             context.Factions.GetFavor(faction.Id),
             activity.Mode,
             context.Balance,
-            modifiers);
+            modifiers,
+            context.GetSkillLevel);
         var seconds = context.FixedStep.TotalSeconds;
-        var experience = rates.HackingExperiencePerSecond * seconds;
         var reputation = rates.ReputationPerSecond * seconds;
-        var gains = ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, experience);
+        var gains = rates.ExperiencePerSecond
+            .ToDictionary(pair => pair.Key, pair => pair.Value * seconds, StringComparer.Ordinal)
+            .ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
         context.Factions.AddReputation(faction.Id, reputation);
         activity.AdvanceElapsed(context.FixedStep);
         activity.AddFactionReputation(reputation);
-        activity.AddExperience(SkillIds.Hacking, experience);
+        foreach (var (skillId, amount) in gains)
+            activity.AddExperience(skillId, amount);
         SkillAwards.AwardExperience(context, gains);
+        EmitNewFactionInvitations(context);
     }
 
     private static void AdvanceCompanyWork(IGameUpdateContext context, ActivityTarget.CompanyWork work)
@@ -269,23 +343,31 @@ internal static class ActivityHandlers
             throw new InvalidOperationException("The active company definition is unavailable.");
         if (!context.Companies.IsEmployedAt(company.Id))
             throw new InvalidOperationException("The active company work requires employment.");
-        var rank = company.FindRank(context.Companies.EmployedRankId);
-        if (rank is null)
-            throw new InvalidOperationException("The active company rank is unavailable.");
-
-        if (!string.Equals(work.RankId, rank.Id, StringComparison.OrdinalIgnoreCase))
-            activity.SetRank(rank.Id);
+        var career = company.FindCareer(work.CareerId);
+        if (career is null)
+            throw new InvalidOperationException("The active company career is unavailable.");
+        var rank = career.FindRank(context.Companies.GetEmployedRankId(company.Id));
+        if (rank is null || !string.Equals(rank.Id, work.RankId, StringComparison.OrdinalIgnoreCase))
+        {
+            var targetRank = career.FindRank(work.RankId);
+            if (targetRank is null)
+                throw new InvalidOperationException("The active company rank is unavailable.");
+            rank = targetRank;
+        }
 
         var modifiers = context.GetAugmentationModifiers();
         var rewardFactor = ActivityFormulas.RewardFactor(activity.Mode, context.Balance);
-        var seconds = context.FixedStep.Ticks / (decimal)TimeSpan.TicksPerSecond;
-        var salary = decimal.Round(
-            rank.SalaryPerSecond * seconds * (decimal)rewardFactor,
-            6,
-            MidpointRounding.ToZero);
-        var reputation = rank.ReputationPerSecond * context.FixedStep.TotalSeconds * rewardFactor;
-        var gains = ActivityFormulas.CalculateRewardExperience(rank.ExperiencePerSecond, rewardFactor, modifiers)
-            .ToDictionary(pair => pair.Key, pair => pair.Value * context.FixedStep.TotalSeconds, StringComparer.Ordinal)
+        var seconds = context.FixedStep.TotalSeconds;
+        var salaryPerSecond = ActivityFormulas.CalculateJobSalaryPerSecond(rank, context.Balance, modifiers) * rewardFactor;
+        var salary = decimal.Round((decimal)(salaryPerSecond * seconds), 6, MidpointRounding.ToZero);
+        var reputation = ActivityFormulas.CalculateJobReputationPerSecond(
+            rank,
+            company,
+            context.Balance,
+            modifiers,
+            context.GetSkillLevel) * rewardFactor * seconds;
+        var gains = ActivityFormulas.CalculateJobExperiencePerSecond(rank, context.Balance, modifiers)
+            .ToDictionary(pair => pair.Key, pair => pair.Value * rewardFactor * seconds, StringComparer.Ordinal)
             .ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
         context.Player.Money += salary;
@@ -299,17 +381,19 @@ internal static class ActivityHandlers
 
         while (true)
         {
-            var rankIndex = company.FindRankIndex(context.Companies.EmployedRankId);
-            if (rankIndex < 0 || rankIndex >= company.Ranks.Length - 1)
+            var rankIndex = career.FindRankIndex(context.Companies.GetEmployedRankId(company.Id));
+            if (rankIndex < 0 || rankIndex >= career.Ranks.Length - 1)
                 break;
-            var next = company.Ranks[rankIndex + 1];
-            if (!RequirementRules.Meets(RequirementRules.From(context), next.Requirements, company.Id))
+            var next = career.Ranks[rankIndex + 1];
+            if (!RequirementRules.MeetsRank(RequirementRules.From(context), next, company.Id))
                 break;
-            var previous = company.Ranks[rankIndex];
-            context.Companies.Promote(next.Id);
+            var previousId = career.Ranks[rankIndex].Id;
+            context.Companies.Promote(company.Id, next.Id);
             activity.SetRank(next.Id);
-            context.Emit(new CompanyPromoted(company.Id, previous.Id, next.Id));
+            context.Emit(new CompanyPromoted(company.Id, career.Id, previousId, next.Id));
         }
+
+        EmitNewFactionInvitations(context);
     }
 
     private static void AdvanceCrime(IGameUpdateContext context, ActivityTarget.Crime work)
@@ -328,16 +412,22 @@ internal static class ActivityHandlers
             return;
 
         var modifiers = context.GetAugmentationModifiers();
-        var rewardFactor = ActivityFormulas.RewardFactor(activity.Mode, context.Balance);
         for (var completion = previousCompletions; completion < newCompletions; completion++)
         {
-            var success = context.Random.NextDouble() < crime.SuccessChance;
+            var chance = ActivityFormulas.CalculateCrimeChance(
+                crime,
+                context.Balance,
+                modifiers,
+                context.GetSkillLevel);
+            var success = context.Random.NextDouble() < chance;
             var money = success
-                ? decimal.Round(crime.MoneyReward * (decimal)rewardFactor, 2, MidpointRounding.ToZero)
+                ? (decimal)ActivityFormulas.CalculateCrimeMoney(crime, activity.Mode, context.Balance, modifiers)
                 : 0m;
-            var gains = ActivityFormulas.CalculateRewardExperience(
-                success ? crime.SuccessExperience : crime.FailureExperience,
-                rewardFactor,
+            var gains = ActivityFormulas.CalculateCrimeExperience(
+                crime,
+                success,
+                activity.Mode,
+                context.Balance,
                 modifiers);
             if (money > 0m)
             {
@@ -349,6 +439,14 @@ internal static class ActivityHandlers
             context.Emit(new CrimeCompleted(crime.Id, success, money, gains));
             SkillAwards.AwardExperience(context, gains);
         }
+
+        EmitNewFactionInvitations(context);
+    }
+
+    private static void EmitNewFactionInvitations(IGameUpdateContext context)
+    {
+        foreach (var factionId in context.Factions.InviteEligible(RequirementRules.From(context)))
+            context.Emit(new FactionInvited(factionId));
     }
 
     private static FacilityDefinition? FindCheapestFacility(IGameCommandContext context, CourseDefinition course) =>
@@ -361,7 +459,8 @@ internal static class ActivityHandlers
                 context.Balance))
             .FirstOrDefault();
 
-    private static bool IsFacilityAllowed(CourseDefinition course, FacilityDefinition facility) =>
-        course.AllowedFacilityIds.IsDefaultOrEmpty ||
-        course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase);
+    internal static bool IsFacilityAllowed(CourseDefinition course, FacilityDefinition facility) =>
+        facility.Kind == course.Kind &&
+        (course.AllowedFacilityIds.IsDefaultOrEmpty ||
+         course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase));
 }

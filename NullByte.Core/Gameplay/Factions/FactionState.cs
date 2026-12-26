@@ -51,6 +51,8 @@ internal sealed class FactionState : IFactionStateView
         return builder.ToImmutable();
     }
 
+    public bool IsEnemyOfJoined(FactionDefinition faction) => IsBlockedByEnemy(faction);
+
     public ImmutableArray<string> InviteEligible(RequirementState state)
     {
         var eligible = GetEligibleInvitations(state);

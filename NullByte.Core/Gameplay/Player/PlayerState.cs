@@ -12,13 +12,20 @@ internal sealed class PlayerState : IPlayerStateView
     private readonly HashSet<ServerId> discoveredServers = [];
     private readonly Dictionary<string, double> skills = new(StringComparer.Ordinal);
 
-    public PlayerState(ServerId homeServerId, string startingDirectory, double hackingExperience)
+    public PlayerState(
+        ServerId homeServerId,
+        string startingDirectory,
+        double hackingExperience,
+        decimal startingMoney = 0m)
     {
         if (!homeServerId.IsValid)
             throw new ArgumentException("A home server ID is required.", nameof(homeServerId));
+        if (startingMoney < 0m)
+            throw new ArgumentOutOfRangeException(nameof(startingMoney), "Starting money cannot be negative.");
         HomeServerId = homeServerId;
         CurrentServerId = homeServerId;
         CurrentDirectory = startingDirectory;
+        Money = startingMoney;
         foreach (var skillId in SkillIds.All)
             skills[skillId] = 0d;
         skills[SkillIds.Hacking] = hackingExperience;

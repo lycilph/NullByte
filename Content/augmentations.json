@@ -1,224 +1,463 @@
-{
-  "augmentations": [
-    {
-      "id": "test-augmentation",
-      "name": "Test Augmentation",
-      "description": "A basic neural enhancement used to verify augmentation purchasing and installation.",
-      "sellerFactionIds": ["test-lab"],
-      "basePrice": 1000.0,
-      "baseReputation": 1.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingSkill": 1.10
-      },
-      "repeatable": false
-    },
-    {
-      "id": "synaptic-bridge",
-      "name": "Synaptic Bridge",
-      "description": "Links the runtime's task queue to a faster path. Everything that thinks about networks thinks slightly more.",
-      "sellerFactionIds": ["ghostline"],
-      "basePrice": 60000.0,
-      "baseReputation": 250.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingSkill": 1.08
-      },
-      "repeatable": false
-    },
-    {
-      "id": "neural-overclock",
-      "name": "Neural Overclock",
-      "description": "Runs hacking routines hotter. Operations finish sooner and slip through more often.",
-      "sellerFactionIds": ["ghostline"],
-      "basePrice": 90000.0,
-      "baseReputation": 400.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingSpeed": 1.05,
-        "hackingChance": 1.10
-      },
-      "repeatable": false
-    },
-    {
-      "id": "cache-optimizer",
-      "name": "Cache Optimizer",
-      "description": "Reorders what a hack takes, so more of it is worth taking.",
-      "sellerFactionIds": ["ghostline"],
-      "basePrice": 120000.0,
-      "baseReputation": 600.0,
-      "prerequisites": ["neural-overclock"],
-      "effects": {
-        "hackingMoney": 1.10
-      },
-      "repeatable": false
-    },
-    {
-      "id": "wetware-compiler",
-      "name": "Wetware Compiler",
-      "description": "Turns every operation into practice.",
-      "sellerFactionIds": ["ghostline"],
-      "basePrice": 150000.0,
-      "baseReputation": 800.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingExperience": 1.20
-      },
-      "repeatable": false
-    },
-    {
-      "id": "packet-sniffer",
-      "name": "Packet Sniffer",
-      "description": "Reads a host's habits before touching it.",
-      "sellerFactionIds": ["nightwatch"],
-      "basePrice": 180000.0,
-      "baseReputation": 900.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingChance": 1.12,
-        "hackingSpeed": 1.05
-      },
-      "repeatable": false
-    },
-    {
-      "id": "ghost-protocol",
-      "name": "Ghost Protocol",
-      "description": "Leaves less trace and takes more with it.",
-      "sellerFactionIds": ["nightwatch"],
-      "basePrice": 250000.0,
-      "baseReputation": 1200.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingMoney": 1.12
-      },
-      "repeatable": false
-    },
-    {
-      "id": "datawave-cortex",
-      "name": "Datawave Cortex",
-      "description": "A second layer of pattern matching under the first.",
-      "sellerFactionIds": ["nightwatch"],
-      "basePrice": 400000.0,
-      "baseReputation": 1500.0,
-      "prerequisites": ["synaptic-bridge"],
-      "effects": {
-        "hackingSkill": 1.10,
-        "hackingExperience": 1.10
-      },
-      "repeatable": false
-    },
-    {
-      "id": "node-amplifier",
-      "name": "Node Amplifier",
-      "description": "Botnet nodes run closer to what their hardware can really do, and cost less to extend.",
-      "sellerFactionIds": ["nightwatch", "blackice-circle"],
-      "basePrice": 500000.0,
-      "baseReputation": 1500.0,
-      "prerequisites": [],
-      "effects": {
-        "botnetProduction": 1.15,
-        "botnetCost": 0.9
-      },
-      "repeatable": false
-    },
-    {
-      "id": "ice-breaker-array",
-      "name": "Ice Breaker Array",
-      "description": "Purpose-built for hosts that were meant to be unbreakable.",
-      "sellerFactionIds": ["blackice-circle"],
-      "basePrice": 700000.0,
-      "baseReputation": 2000.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingSkill": 1.12,
-        "hackingChance": 1.08
-      },
-      "repeatable": false
-    },
-    {
-      "id": "quantum-lattice",
-      "name": "Quantum Lattice",
-      "description": "Holds several attempts open at once and keeps the best.",
-      "sellerFactionIds": ["blackice-circle"],
-      "basePrice": 1200000.0,
-      "baseReputation": 3000.0,
-      "prerequisites": ["ice-breaker-array"],
-      "effects": {
-        "hackingMoney": 1.15,
-        "hackingSpeed": 1.10
-      },
-      "repeatable": false
-    },
-    {
-      "id": "blackice-core",
-      "name": "Blackice Core",
-      "description": "A piece of the thing the circle lives in, now yours.",
-      "sellerFactionIds": ["blackice-circle"],
-      "basePrice": 2000000.0,
-      "baseReputation": 4500.0,
-      "prerequisites": ["datawave-cortex"],
-      "effects": {
-        "hackingSkill": 1.15,
-        "botnetProduction": 1.10
-      },
-      "repeatable": false
-    },
-    {
-      "id": "root-of-roots",
-      "name": "Root of Roots",
-      "description": "Every faction hears you a little better.",
-      "sellerFactionIds": ["null-order"],
-      "basePrice": 3000000.0,
-      "baseReputation": 3000.0,
-      "prerequisites": [],
-      "effects": {
-        "factionReputation": 1.25
-      },
-      "repeatable": false
-    },
-    {
-      "id": "void-compiler",
-      "name": "Void Compiler",
-      "description": "Compiles intent. The operation has already finished when it starts.",
-      "sellerFactionIds": ["null-order"],
-      "basePrice": 4000000.0,
-      "baseReputation": 5000.0,
-      "prerequisites": ["quantum-lattice"],
-      "effects": {
-        "hackingSpeed": 1.20,
-        "hackingChance": 1.15
-      },
-      "repeatable": false
-    },
-    {
-      "id": "null-singularity",
-      "name": "Null Singularity",
-      "description": "There is nothing between you and the host. There never was.",
-      "sellerFactionIds": ["null-order"],
-      "basePrice": 6000000.0,
-      "baseReputation": 6000.0,
-      "prerequisites": ["blackice-core"],
-      "effects": {
-        "hackingSkill": 1.25,
-        "hackingExperience": 1.30,
-        "hackingMoney": 1.20
-      },
-      "repeatable": false
-    },
-    {
-      "id": "neuroflux-governor",
-      "name": "Neuroflux Governor",
-      "description": "A regulator that never settles. Every level improves nearly everything a little, and the next one costs more.",
-      "sellerFactionIds": [],
-      "basePrice": 250000.0,
-      "baseReputation": 500.0,
-      "prerequisites": [],
-      "effects": {
-        "hackingSkill": 1.01,
-        "hackingExperience": 1.01,
-        "factionReputation": 1.01
-      },
-      "repeatable": true
-    }
-  ]
+﻿{
+    "augmentations":  [
+                          {
+                              "id":  "synaptic-bridge",
+                              "name":  "synaptic bridge",
+                              "description":  "Links the runtime\u0027s task queue to a faster path. Everything that thinks about networks thinks slightly more.",
+                              "sellerFactionIds":  [
+                                                       "ghostline"
+                                                   ],
+                              "basePrice":  60000,
+                              "baseReputation":  250,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingSkill":  1.08
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "neural-overclock",
+                              "name":  "neural overclock",
+                              "description":  "Runs hacking routines hotter. Operations finish sooner and slip through more often.",
+                              "sellerFactionIds":  [
+                                                       "ghostline"
+                                                   ],
+                              "basePrice":  90000,
+                              "baseReputation":  400,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingSpeed":  1.05,
+                                              "hackingChance":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "cache-optimizer",
+                              "name":  "cache optimizer",
+                              "description":  "Reorders what a hack takes, so more of it is worth taking.",
+                              "sellerFactionIds":  [
+                                                       "ghostline"
+                                                   ],
+                              "basePrice":  120000,
+                              "baseReputation":  600,
+                              "prerequisites":  [
+                                                    "neural-overclock"
+                                                ],
+                              "effects":  {
+                                              "hackingMoney":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "wetware-compiler",
+                              "name":  "wetware compiler",
+                              "description":  "Turns every operation into practice.",
+                              "sellerFactionIds":  [
+                                                       "ghostline",
+                                                       "nightwatch"
+                                                   ],
+                              "basePrice":  150000,
+                              "baseReputation":  800,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingExperience":  1.20
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "packet-sniffer",
+                              "name":  "packet sniffer",
+                              "description":  "Reads a host\u0027s habits before touching it.",
+                              "sellerFactionIds":  [
+                                                       "nightwatch",
+                                                       "blackice-circle"
+                                                   ],
+                              "basePrice":  180000,
+                              "baseReputation":  900,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingChance":  1.12,
+                                              "hackingSpeed":  1.05
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "ghost-protocol",
+                              "name":  "ghost protocol",
+                              "description":  "Grows what it leaves behind, and leaves more behind.",
+                              "sellerFactionIds":  [
+                                                       "nightwatch"
+                                                   ],
+                              "basePrice":  250000,
+                              "baseReputation":  1200,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingMoney":  1.12,
+                                              "hackingGrow":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "datawave-cortex",
+                              "name":  "datawave cortex",
+                              "description":  "A second layer of pattern matching under the first.",
+                              "sellerFactionIds":  [
+                                                       "nightwatch"
+                                                   ],
+                              "basePrice":  400000,
+                              "baseReputation":  1500,
+                              "prerequisites":  [
+                                                    "synaptic-bridge"
+                                                ],
+                              "effects":  {
+                                              "hackingSkill":  1.10,
+                                              "hackingExperience":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "node-amplifier",
+                              "name":  "node amplifier",
+                              "description":  "Botnet nodes run closer to what their hardware can really do, and cost less to extend.",
+                              "sellerFactionIds":  [
+                                                       "nightwatch",
+                                                       "blackice-circle"
+                                                   ],
+                              "basePrice":  500000,
+                              "baseReputation":  1500,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "botnetProduction":  1.15,
+                                              "botnetCost":  0.9
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "ice-breaker-array",
+                              "name":  "ice breaker array",
+                              "description":  "Purpose-built for hosts that were meant to be unbreakable.",
+                              "sellerFactionIds":  [
+                                                       "blackice-circle"
+                                                   ],
+                              "basePrice":  700000,
+                              "baseReputation":  2000,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingSkill":  1.12,
+                                              "hackingChance":  1.08
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "quantum-lattice",
+                              "name":  "quantum lattice",
+                              "description":  "Holds several attempts open at once and keeps the best.",
+                              "sellerFactionIds":  [
+                                                       "blackice-circle"
+                                                   ],
+                              "basePrice":  1200000,
+                              "baseReputation":  3000,
+                              "prerequisites":  [
+                                                    "ice-breaker-array"
+                                                ],
+                              "effects":  {
+                                              "hackingMoney":  1.15,
+                                              "hackingSpeed":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "blackice-core",
+                              "name":  "blackice core",
+                              "description":  "A piece of the thing the circle lives in, now yours.",
+                              "sellerFactionIds":  [
+                                                       "blackice-circle"
+                                                   ],
+                              "basePrice":  2000000,
+                              "baseReputation":  4500,
+                              "prerequisites":  [
+                                                    "datawave-cortex"
+                                                ],
+                              "effects":  {
+                                              "hackingSkill":  1.15,
+                                              "hackingGrow":  1.15,
+                                              "botnetProduction":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "root-of-roots",
+                              "name":  "root of roots",
+                              "description":  "Every faction hears you a little better.",
+                              "sellerFactionIds":  [
+                                                       "null-order"
+                                                   ],
+                              "basePrice":  3000000,
+                              "baseReputation":  3000,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "factionReputation":  1.25
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "void-compiler",
+                              "name":  "void compiler",
+                              "description":  "Compiles intent. The operation has already finished when it starts.",
+                              "sellerFactionIds":  [
+                                                       "null-order"
+                                                   ],
+                              "basePrice":  4000000,
+                              "baseReputation":  5000,
+                              "prerequisites":  [
+                                                    "quantum-lattice"
+                                                ],
+                              "effects":  {
+                                              "hackingSpeed":  1.20,
+                                              "hackingChance":  1.15
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "null-singularity",
+                              "name":  "null singularity",
+                              "description":  "There is nothing between you and the host. There never was.",
+                              "sellerFactionIds":  [
+                                                       "null-order"
+                                                   ],
+                              "basePrice":  6000000,
+                              "baseReputation":  6000,
+                              "prerequisites":  [
+                                                    "blackice-core"
+                                                ],
+                              "effects":  {
+                                              "hackingSkill":  1.25,
+                                              "hackingExperience":  1.30,
+                                              "hackingMoney":  1.20
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "reflex-lattice",
+                              "name":  "reflex lattice",
+                              "description":  "Faster hands, steadier feet.",
+                              "sellerFactionIds":  [
+                                                       "redline"
+                                                   ],
+                              "basePrice":  120000,
+                              "baseReputation":  600,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "dexteritySkill":  1.12,
+                                              "agilitySkill":  1.12
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "dermal-plating",
+                              "name":  "dermal plating",
+                              "description":  "Skin that does not mind.",
+                              "sellerFactionIds":  [
+                                                       "redline"
+                                                   ],
+                              "basePrice":  150000,
+                              "baseReputation":  700,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "defenseSkill":  1.15,
+                                              "strengthSkill":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "muscle-weave",
+                              "name":  "muscle weave",
+                              "description":  "Strength where it counts and the nerve to use it.",
+                              "sellerFactionIds":  [
+                                                       "redline"
+                                                   ],
+                              "basePrice":  200000,
+                              "baseReputation":  900,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "strengthSkill":  1.15,
+                                              "crimeSuccess":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "street-instinct",
+                              "name":  "street instinct",
+                              "description":  "Knowing which door is open before trying it.",
+                              "sellerFactionIds":  [
+                                                       "redline"
+                                                   ],
+                              "basePrice":  350000,
+                              "baseReputation":  1500,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "crimeMoney":  1.20,
+                                              "crimeSuccess":  1.15
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "combat-exp-array",
+                              "name":  "combat exp array",
+                              "description":  "Every bruise teaches something.",
+                              "sellerFactionIds":  [
+                                                       "redline"
+                                                   ],
+                              "basePrice":  450000,
+                              "baseReputation":  1800,
+                              "prerequisites":  [
+                                                    "reflex-lattice"
+                                                ],
+                              "effects":  {
+                                              "strengthExperience":  1.20,
+                                              "defenseExperience":  1.20,
+                                              "dexterityExperience":  1.20,
+                                              "agilityExperience":  1.20
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "silver-tongue",
+                              "name":  "silver tongue",
+                              "description":  "The right words arrive a moment before they are needed.",
+                              "sellerFactionIds":  [
+                                                       "ironclad-guild"
+                                                   ],
+                              "basePrice":  100000,
+                              "baseReputation":  500,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "charismaSkill":  1.15,
+                                              "charismaExperience":  1.20
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "career-uplink",
+                              "name":  "career uplink",
+                              "description":  "A direct line to whoever decides on promotions.",
+                              "sellerFactionIds":  [
+                                                       "ironclad-guild"
+                                                   ],
+                              "basePrice":  250000,
+                              "baseReputation":  900,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "jobSalary":  1.20,
+                                              "jobReputation":  1.20
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "executive-presence",
+                              "name":  "executive presence",
+                              "description":  "People remember having met you.",
+                              "sellerFactionIds":  [
+                                                       "meridian-cartel"
+                                                   ],
+                              "basePrice":  300000,
+                              "baseReputation":  1000,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "charismaSkill":  1.12,
+                                              "jobReputation":  1.25,
+                                              "factionReputation":  1.10
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "boardroom-ledger",
+                              "name":  "boardroom ledger",
+                              "description":  "Every favor owed, written down and priced.",
+                              "sellerFactionIds":  [
+                                                       "meridian-cartel"
+                                                   ],
+                              "basePrice":  600000,
+                              "baseReputation":  2000,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "jobSalary":  1.30,
+                                              "factionReputation":  1.15
+                                          },
+                              "repeatable":  false
+                          },
+                          {
+                              "id":  "neuroflux-governor",
+                              "name":  "neuroflux governor",
+                              "description":  "A regulator that never settles. Every level improves nearly everything a little, and the next one costs more.",
+                              "sellerFactionIds":  [
+
+                                                   ],
+                              "basePrice":  250000,
+                              "baseReputation":  500,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingSkill":  1.01,
+                                              "strengthSkill":  1.01,
+                                              "defenseSkill":  1.01,
+                                              "dexteritySkill":  1.01,
+                                              "agilitySkill":  1.01,
+                                              "charismaSkill":  1.01,
+                                              "hackingExperience":  1.01,
+                                              "factionReputation":  1.01
+                                          },
+                              "repeatable":  true
+                          },
+                          {
+                              "id":  "test-augmentation",
+                              "name":  "test augmentation",
+                              "description":  "A basic neural enhancement used to verify augmentation purchasing and installation.",
+                              "sellerFactionIds":  [
+                                                       "test-lab"
+                                                   ],
+                              "basePrice":  1000,
+                              "baseReputation":  1,
+                              "prerequisites":  [
+
+                                                ],
+                              "effects":  {
+                                              "hackingSkill":  1.10
+                                          },
+                              "repeatable":  false
+                          }
+                      ]
 }

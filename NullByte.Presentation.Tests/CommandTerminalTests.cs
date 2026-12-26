@@ -242,7 +242,7 @@ public sealed class CommandTerminalTests
         Assert.Contains(undiscovered, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("not been discovered", StringComparison.Ordinal));
 
         var scan = await terminal.ExecuteAsync("scan", TestCancellation);
-        Assert.Contains(scan, entry => entry.Text.Contains("campus-wifi, kiosk-04, n00dles", StringComparison.Ordinal));
+        Assert.Contains(scan, entry => entry.Text.Contains("campus-wifi, kiosk-04, mill-office, n00dles", StringComparison.Ordinal));
         Assert.Contains(scan, entry => entry.Text.Contains("Newly discovered", StringComparison.Ordinal));
 
         var connect = await terminal.ExecuteAsync("connect n00dles", TestCancellation);
@@ -410,7 +410,12 @@ public sealed class CommandTerminalTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+            TestSetup.Starter with
+            {
+                RandomSeed = 0,
+                InitialUnlocks = [UnlockIds.RemoteConnect],
+                Balance = TestSetup.Starter.Balance with { HackTimeMultiplier = 1 }
+            },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -490,7 +495,12 @@ public sealed class CommandTerminalTests
     {
         var fakeTime = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+            TestSetup.Starter with
+            {
+                RandomSeed = 0,
+                InitialUnlocks = [UnlockIds.RemoteConnect],
+                Balance = TestSetup.Starter.Balance with { HackTimeMultiplier = 1 }
+            },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -523,16 +533,14 @@ public sealed class CommandTerminalTests
         CancellationToken cancellationToken,
         TimeSpan? timeout = null)
     {
-        var activeOperation = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = game.Views.Subscribe(view =>
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(5));
+        while (DateTime.UtcNow < deadline)
         {
-            if (!view.Operations.Active.IsDefaultOrEmpty)
-                activeOperation.TrySetResult(view.Operations.Active[0].Duration);
-        });
-        var current = game.Current;
-        if (!current.Operations.Active.IsDefaultOrEmpty)
-            activeOperation.TrySetResult(current.Operations.Active[0].Duration);
-
-        return await activeOperation.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(5), cancellationToken);
+            var active = game.Current.Operations.Active;
+            if (!active.IsDefaultOrEmpty)
+                return active[0].Duration;
+            await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+        }
+        throw new TimeoutException("The operation did not start.");
     }
 }

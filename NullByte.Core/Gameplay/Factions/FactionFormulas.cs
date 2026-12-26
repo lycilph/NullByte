@@ -1,22 +1,49 @@
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Factions;
 
 internal static class FactionFormulas
 {
-    public static (double ReputationPerSecond, double HackingExperiencePerSecond) CalculateWorkRates(
-        int hackingLevel,
+    private static readonly IReadOnlyDictionary<FactionWorkKind, ImmutableDictionary<string, double>> WorkWeights =
+        new Dictionary<FactionWorkKind, ImmutableDictionary<string, double>>
+        {
+            [FactionWorkKind.Hacking] = ImmutableDictionary<string, double>.Empty
+                .Add(SkillIds.Hacking, 1.0d),
+            [FactionWorkKind.Field] = ImmutableDictionary<string, double>.Empty
+                .Add(SkillIds.Hacking, 0.1d)
+                .Add(SkillIds.Strength, 0.1d)
+                .Add(SkillIds.Defense, 0.1d)
+                .Add(SkillIds.Dexterity, 0.1d)
+                .Add(SkillIds.Agility, 0.1d)
+                .Add(SkillIds.Charisma, 0.5d),
+            [FactionWorkKind.Security] = ImmutableDictionary<string, double>.Empty
+                .Add(SkillIds.Hacking, 0.1d)
+                .Add(SkillIds.Strength, 0.2d)
+                .Add(SkillIds.Defense, 0.2d)
+                .Add(SkillIds.Dexterity, 0.2d)
+                .Add(SkillIds.Agility, 0.2d)
+                .Add(SkillIds.Charisma, 0.1d)
+        };
+
+    public static IReadOnlyCollection<string> WorkSkills(FactionWorkKind kind) =>
+        WorkWeights.TryGetValue(kind, out var weights)
+            ? weights.Keys.ToArray()
+            : throw new ArgumentOutOfRangeException(nameof(kind));
+
+    public static (double ReputationPerSecond, ImmutableDictionary<string, double> ExperiencePerSecond) CalculateWorkRates(
+        FactionWorkKind workKind,
         double favor,
         ActivityMode mode,
         BalanceConfig balance,
-        AugmentationModifiers modifiers)
+        AugmentationModifiers modifiers,
+        Func<string, int> getSkillLevel)
     {
         ArgumentNullException.ThrowIfNull(balance);
         ArgumentNullException.ThrowIfNull(modifiers);
-        if (hackingLevel < 1)
-            throw new ArgumentOutOfRangeException(nameof(hackingLevel), "Hacking level must be at least 1.");
+        ArgumentNullException.ThrowIfNull(getSkillLevel);
         if (!double.IsFinite(favor) || favor < 0d)
             throw new ArgumentOutOfRangeException(nameof(favor), "Faction favor must be finite and non-negative.");
         if (!double.IsFinite(balance.FactionWorkReputationPerSecond) || balance.FactionWorkReputationPerSecond < 0d)
@@ -29,19 +56,35 @@ internal static class FactionFormulas
             throw new InvalidOperationException("The faction reputation multiplier must be finite and non-negative.");
         if (!double.IsFinite(balance.FavorReputationBonusPerPoint) || balance.FavorReputationBonusPerPoint < 0d)
             throw new InvalidOperationException("The favor reputation bonus must be finite and non-negative.");
+        if (!WorkWeights.TryGetValue(workKind, out var weights))
+            throw new ArgumentOutOfRangeException(nameof(workKind));
 
         var rewardFactor = ActivityFormulas.RewardFactor(mode, balance);
+        var workFactor = workKind switch
+        {
+            FactionWorkKind.Hacking => 1.0d,
+            FactionWorkKind.Field => balance.FactionFieldWorkFactor,
+            FactionWorkKind.Security => balance.FactionSecurityWorkFactor,
+            _ => throw new ArgumentOutOfRangeException(nameof(workKind))
+        };
+        var weightedLevel = weights.Sum(pair => pair.Value * getSkillLevel(pair.Key));
         var reputation = balance.FactionWorkReputationPerSecond *
-                         hackingLevel /
+                         weightedLevel /
                          balance.FactionReputationSkillDivisor *
+                         workFactor *
                          (1d + favor * balance.FavorReputationBonusPerPoint) *
                          balance.FactionReputationMultiplier *
                          modifiers.Get(AugmentationModifier.FactionReputation) *
                          rewardFactor;
-        var experience = balance.FactionWorkExperiencePerSecond *
-                         rewardFactor *
-                         modifiers.Get(AugmentationModifier.HackingExperience);
-        return (reputation, experience);
+        var experience = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.Ordinal);
+        foreach (var (skillId, weight) in weights)
+        {
+            experience[skillId] = weight *
+                balance.FactionWorkExperiencePerSecond *
+                rewardFactor *
+                SkillFormulas.GetExperienceMultiplier(skillId, modifiers);
+        }
+        return (reputation, experience.ToImmutable());
     }
 
     public static ImmutableDictionary<string, double> ConvertReputationToFavor(

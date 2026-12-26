@@ -62,7 +62,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 12", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 13", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -143,7 +143,7 @@ public sealed class SaveGameServiceTests
         Assert.Equal("study", target.GetProperty("kind").GetString());
         Assert.Equal(["companies"], PropertyNames(root.GetProperty("companies")));
         Assert.Equal(
-            ["id", "reputation", "isEmployed", "rankId"],
+            ["id", "reputation", "isEmployed", "careerId", "rankId"],
             PropertyNames(root.GetProperty("companies").GetProperty("companies")[0]));
         Assert.Equal(["factions"], PropertyNames(root.GetProperty("factions")));
         Assert.Equal(
@@ -180,7 +180,7 @@ public sealed class SaveGameServiceTests
         await service.SaveAsync(original, "cloud", TestCancellation);
 
         var json = await File.ReadAllTextAsync(Path.Combine(directory.Path, "cloud.json"), TestCancellation);
-        Assert.Contains("\"version\": 12", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 13", json, StringComparison.Ordinal);
         Assert.Contains("\"isCloudServer\": true", json, StringComparison.Ordinal);
         Assert.Contains($"\"serverId\": \"{serverId.Value}\"", json, StringComparison.Ordinal);
 
@@ -223,7 +223,7 @@ public sealed class SaveGameServiceTests
         {
             var loaded = (GameRuntime)loadedGame;
             var catalog = await loaded.QueryAsync(new GetProgramCatalogQuery(), TestCancellation);
-            Assert.True(Assert.Single(catalog.Offers).IsOwned);
+            Assert.True(Assert.Single(catalog.Offers, offer => offer.Id == GameContent.BruteSshProgramId).IsOwned);
             var details = await loaded.QueryAsync(new GetServerDetailsQuery("kiosk-04"), TestCancellation);
             Assert.NotNull(details);
             Assert.Equal([ServerPort.Ssh], details.OpenPorts);
@@ -309,11 +309,11 @@ public sealed class SaveGameServiceTests
                 break;
             case "company":
                 Assert.True((await original.SendAsync(
-                    new ApplyForCompanyCommand(GameContent.OmnitechCompanyId),
+                    new ApplyForCompanyCommand("pixelworks", "software"),
                     Actor.Terminal,
                     TestCancellation)).IsSuccess);
                 Assert.True((await original.SendAsync(
-                    new StartCompanyWorkCommand(GameContent.OmnitechCompanyId),
+                    new StartCompanyWorkCommand("pixelworks", "software"),
                     Actor.Terminal,
                     TestCancellation)).IsSuccess);
                 break;
@@ -661,13 +661,13 @@ public sealed class SaveGameServiceTests
         element.EnumerateObject().Select(property => property.Name).ToArray();
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
-        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.ActionNuke] },
         LoopOptions,
         time,
         TaskPoolScheduler.Default);
 
     private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
-        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect, UnlockIds.ActionNuke] },
         LoopOptions,
         snapshot,
         time,
