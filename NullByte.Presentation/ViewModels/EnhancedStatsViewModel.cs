@@ -16,27 +16,13 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
     private readonly IGame game;
     private readonly ISaveGameService? saves;
     private readonly ViewProjection projection;
+    private readonly Dictionary<string, EnhancedSkillViewModel> skillsById;
 
     [ObservableProperty]
     public partial string MoneyDisplay { get; set; } = "$0.00";
 
     [ObservableProperty]
     public partial int ServerCount { get; set; }
-
-    [ObservableProperty]
-    public partial int HackingLevel { get; set; } = 1;
-
-    [ObservableProperty]
-    public partial double HackingExperience { get; set; }
-
-    [ObservableProperty]
-    public partial double HackingProgress { get; set; }
-
-    [ObservableProperty]
-    public partial string HackingDisplay { get; set; } = "Level 1 · 0.0 XP";
-
-    [ObservableProperty]
-    public partial string SkillsDisplay { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(QuickSaveCommand))]
@@ -58,10 +44,16 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
         this.game = game;
         this.saves = saves;
         Activity = activity;
+        Skills = SkillIds.All
+            .Select(skillId => new EnhancedSkillViewModel(skillId))
+            .ToArray();
+        skillsById = Skills.ToDictionary(skill => skill.Id, StringComparer.Ordinal);
         projection = ViewProjection.Bind(game, dispatcher, static view => view, Apply);
     }
 
     public ActivityPresenter Activity { get; }
+
+    public IReadOnlyList<EnhancedSkillViewModel> Skills { get; }
 
     public void Dispose() => projection.Dispose();
 
@@ -94,24 +86,13 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
     {
         MoneyDisplay = string.Create(CultureInfo.InvariantCulture, $"${view.Player.Money:N2}");
         ServerCount = view.Player.DiscoveredServerCount;
-        HackingLevel = view.Player.HackingLevel;
-        HackingExperience = view.Player.HackingExperience;
-        var span = view.Player.HackingExperienceForNextLevel - view.Player.HackingLevelStartExperience;
-        HackingProgress = span > 0d
-            ? Math.Clamp(
-                (view.Player.HackingExperience - view.Player.HackingLevelStartExperience) / span,
-                0d,
-                1d)
-            : 0d;
-        HackingDisplay = string.Create(
-            CultureInfo.InvariantCulture,
-            $"Level {view.Player.HackingLevel} · {view.Player.HackingExperience:0.0} XP");
-        SkillsDisplay = view.Player.Skills.IsDefaultOrEmpty
-            ? string.Empty
-            : string.Join(
-                Environment.NewLine,
-                view.Player.Skills.Select(skill => string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"{SkillIds.GetDisplayName(skill.Id)}: level {skill.Level} · {skill.Experience:0.0} XP")));
+        if (view.Player.Skills.IsDefaultOrEmpty)
+            return;
+
+        foreach (var skill in view.Player.Skills)
+        {
+            if (skillsById.TryGetValue(skill.Id, out var item))
+                item.Update(skill);
+        }
     }
 }

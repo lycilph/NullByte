@@ -55,6 +55,37 @@ public sealed class EnhancedShellViewTests
         });
     }
 
+    [Fact]
+    public void EnhancedTextBoxStyle_WhenApplied_UsesGreenSelectionBrush()
+    {
+        RunOnSta(() =>
+        {
+            var theme = (ResourceDictionary)Application.LoadComponent(
+                new Uri("/NullByte;component/Resources/EnhancedTheme.xaml", UriKind.Relative));
+            var styles = (ResourceDictionary)Application.LoadComponent(
+                new Uri("/NullByte;component/Resources/EnhancedStyles.xaml", UriKind.Relative));
+            var host = new Border();
+            host.Resources.MergedDictionaries.Add(theme);
+            host.Resources.MergedDictionaries.Add(styles);
+            var input = new TextBox
+            {
+                Style = (Style)host.FindResource("EnhancedTextBoxStyle")
+            };
+            host.Child = input;
+            input.ApplyTemplate();
+            input.Measure(new Size(200, 30));
+            input.Arrange(new Rect(0, 0, 200, 30));
+            input.UpdateLayout();
+            FlushDispatcher();
+
+            var selection = Assert.IsType<SolidColorBrush>(input.SelectionBrush);
+            var caret = Assert.IsType<SolidColorBrush>(input.CaretBrush);
+
+            Assert.Equal(Color.FromRgb(0x4A, 0xDE, 0x80), selection.Color);
+            Assert.Equal(Color.FromRgb(0xE3, 0xEE, 0xE6), caret.Color);
+        });
+    }
+
     private static void FlushDispatcher() =>
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
 

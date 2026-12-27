@@ -4,7 +4,10 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 
 namespace NullByte.Presentation.Views;
@@ -94,6 +97,7 @@ public partial class TerminalSurface : UserControl
             {
                 hookedWindow.Activated += OnWindowActivated;
                 hookedWindow.PreviewKeyDown += OnWindowPreviewKeyDown;
+                hookedWindow.PreviewMouseLeftButtonUp += OnWindowPreviewMouseLeftButtonUp;
             }
         }
 
@@ -121,6 +125,32 @@ public partial class TerminalSurface : UserControl
             FocusActiveSurface();
     }
 
+    private void OnWindowPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!IsVisible || terminal is null || !terminal.IsInputEnabled || activity?.IsBlocking == true)
+            return;
+        if (e.OriginalSource is DependencyObject source && IsNonTerminalFocusTarget(source))
+            return;
+        FocusInputAtEnd();
+    }
+
+    private static bool IsNonTerminalFocusTarget(DependencyObject source)
+    {
+        for (var current = source; current is not null; current = GetParent(current))
+        {
+            if (current is TextBoxBase or PasswordBox or ComboBox or DebugPanel)
+                return true;
+        }
+        return false;
+    }
+
+    private static DependencyObject? GetParent(DependencyObject child) =>
+        child is FrameworkContentElement content
+            ? content.Parent
+            : child is Visual or Visual3D
+                ? VisualTreeHelper.GetParent(child)
+                : LogicalTreeHelper.GetParent(child);
+
     // Handled on the window because the input box is disabled while an operation runs.
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -142,6 +172,7 @@ public partial class TerminalSurface : UserControl
             return;
         hookedWindow.Activated -= OnWindowActivated;
         hookedWindow.PreviewKeyDown -= OnWindowPreviewKeyDown;
+        hookedWindow.PreviewMouseLeftButtonUp -= OnWindowPreviewMouseLeftButtonUp;
         hookedWindow = null;
     }
 

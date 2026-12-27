@@ -59,6 +59,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBox Grid.Column="0"
                                  Text="{Binding PurchaseHostname, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource EnhancedTextBoxStyle}"
                                  Margin="0,0,8,0" />
                         <ComboBox Grid.Column="1"
                                   ItemsSource="{Binding RamTiers}"
@@ -105,6 +106,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0"
                                              Text="{Binding RenameDraft, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource EnhancedTextBoxStyle}"
                                              Margin="0,0,8,0" />
                                     <Button Grid.Column="1"
                                             Content="Rename"
