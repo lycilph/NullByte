@@ -7,7 +7,7 @@ internal sealed class GameCommandDispatcher(GameHandlerRegistry registry)
     public CommandResult<TResult> ExecuteCommand<TResult>(
         ICommand<TResult> command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(context);
@@ -20,7 +20,7 @@ internal sealed class GameCommandDispatcher(GameHandlerRegistry registry)
         return (CommandResult<TResult>)registration.Execute(command, actor, context);
     }
 
-    public TResult ExecuteQuery<TResult>(IQuery<TResult> query, IGameQueryContext context)
+    public TResult ExecuteQuery<TResult>(IQuery<TResult> query, IGameContext context)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(context);

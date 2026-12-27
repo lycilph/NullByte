@@ -11,7 +11,7 @@ internal static class SkillFormulas
         ArgumentNullException.ThrowIfNull(modifiers);
         ValidateKnownSkill(skillId);
 
-        return CalculateLevel(experience, balance, GetLevelMultiplier(skillId, modifiers));
+        return CalculateLevel(experience, balance, GetLevelMultiplier(skillId, balance, modifiers));
     }
 
     public static int CalculateLevel(double experience, BalanceConfig balance, double skillMultiplier = 1d)
@@ -37,7 +37,7 @@ internal static class SkillFormulas
         ArgumentNullException.ThrowIfNull(modifiers);
         ValidateKnownSkill(skillId);
 
-        return CalculateExperienceForLevel(level, balance, GetLevelMultiplier(skillId, modifiers));
+        return CalculateExperienceForLevel(level, balance, GetLevelMultiplier(skillId, balance, modifiers));
     }
 
     public static double CalculateExperienceForLevel(int level, BalanceConfig balance, double skillMultiplier = 1d)
@@ -56,28 +56,54 @@ internal static class SkillFormulas
         return experience;
     }
 
-    public static double GetLevelMultiplier(string skillId, AugmentationModifiers modifiers) =>
-        ApplyModifier(GetLevelModifier(skillId), modifiers);
-
-    public static double GetExperienceMultiplier(string skillId, AugmentationModifiers modifiers) =>
-        ApplyModifier(GetExperienceModifier(skillId), modifiers);
-
-    private static double ApplyModifier(AugmentationModifier? modifier, AugmentationModifiers modifiers)
+    public static double GetLevelMultiplier(string skillId, BalanceConfig balance, AugmentationModifiers modifiers)
     {
+        ArgumentNullException.ThrowIfNull(balance);
         ArgumentNullException.ThrowIfNull(modifiers);
-        return modifier is null ? 1d : modifiers.Get(modifier.Value);
+        ValidateKnownSkill(skillId);
+
+        var balanceMultiplier = skillId switch
+        {
+            SkillIds.Hacking => balance.HackingSkillMultiplier,
+            SkillIds.Strength => balance.StrengthSkillMultiplier,
+            SkillIds.Defense => balance.DefenseSkillMultiplier,
+            SkillIds.Dexterity => balance.DexteritySkillMultiplier,
+            SkillIds.Agility => balance.AgilitySkillMultiplier,
+            SkillIds.Charisma => balance.CharismaSkillMultiplier,
+            _ => throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.")
+        };
+        var modifier = GetLevelModifier(skillId);
+        var combined = balanceMultiplier * modifiers.Get(modifier);
+        if (!double.IsFinite(combined) || combined <= 0d)
+            throw new InvalidOperationException($"The {skillId} skill multiplier must be finite and positive.");
+        return combined;
     }
 
-    private static AugmentationModifier? GetLevelModifier(string skillId) => skillId switch
+    public static double GetExperienceMultiplier(string skillId, AugmentationModifiers modifiers)
+    {
+        ArgumentNullException.ThrowIfNull(modifiers);
+        ValidateKnownSkill(skillId);
+        return modifiers.Get(GetExperienceModifier(skillId));
+    }
+
+    private static AugmentationModifier GetLevelModifier(string skillId) => skillId switch
     {
         SkillIds.Hacking => AugmentationModifier.HackingSkill,
+        SkillIds.Strength => AugmentationModifier.StrengthSkill,
+        SkillIds.Defense => AugmentationModifier.DefenseSkill,
+        SkillIds.Dexterity => AugmentationModifier.DexteritySkill,
+        SkillIds.Agility => AugmentationModifier.AgilitySkill,
         SkillIds.Charisma => AugmentationModifier.CharismaSkill,
         _ => throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.")
     };
 
-    private static AugmentationModifier? GetExperienceModifier(string skillId) => skillId switch
+    private static AugmentationModifier GetExperienceModifier(string skillId) => skillId switch
     {
         SkillIds.Hacking => AugmentationModifier.HackingExperience,
+        SkillIds.Strength => AugmentationModifier.StrengthExperience,
+        SkillIds.Defense => AugmentationModifier.DefenseExperience,
+        SkillIds.Dexterity => AugmentationModifier.DexterityExperience,
+        SkillIds.Agility => AugmentationModifier.AgilityExperience,
         SkillIds.Charisma => AugmentationModifier.CharismaExperience,
         _ => throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.")
     };

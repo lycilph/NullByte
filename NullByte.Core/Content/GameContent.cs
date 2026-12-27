@@ -9,15 +9,12 @@ namespace NullByte.Core.Content;
 
 public sealed record GameContent
 {
-    public const string FirstHackEntryId = "entries.first-hack";
-    public const string FirstScanEntryId = "entries.first-scan";
+    public const string InitializationEntryId = "system.initialization";
     public const string HardwareAdvertEntryId = "entries.hardware-advert";
     public const string HardwarePurchasedEntryId = "entries.hardware-purchased";
 
     public const string HardwareAdvertHostname = "n00dles";
     public const string HardwareAdvertPath = "advert/new-cyberdeck.msg";
-    public const string BootstrapLogHostname = "home";
-    public const string BootstrapLogPath = "notes/boot.txt";
 
     public const string TestLabFactionId = "test-lab";
     public const string GhostlineFactionId = "ghostline";
@@ -28,9 +25,6 @@ public sealed record GameContent
 
     public const string TestAugmentationId = "test-augmentation";
     public const string NeurofluxGovernorAugmentationId = "neuroflux-governor";
-
-    public const string BootstrapDiscoveryId = "discoveries.bootstrap-log";
-    public const string BootstrapDialogueId = "dialogues.bootstrap-log";
 
     public const string KestrelIxHardwareId = "kestrel-ix";
 
@@ -74,6 +68,18 @@ public sealed record GameContent
             : Discoveries.FirstOrDefault(discovery =>
                 discovery is not null &&
                 string.Equals(discovery.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public DiscoveryDefinition? FindDiscoveryForFile(string hostname, string path)
+    {
+        if (string.IsNullOrWhiteSpace(hostname) || string.IsNullOrWhiteSpace(path))
+            return null;
+        var normalizedHost = hostname.Trim();
+        var normalizedPath = path.Trim().Trim('/');
+        return Discoveries.FirstOrDefault(discovery =>
+            discovery is not null &&
+            string.Equals(discovery.Hostname, normalizedHost, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(discovery.Path.Trim('/'), normalizedPath, StringComparison.OrdinalIgnoreCase));
+    }
 
     public DialogueEntryDefinition? FindDialogueEntry(string id) =>
         string.IsNullOrWhiteSpace(id)
@@ -137,7 +143,9 @@ public sealed record GameContent
             : Programs.FirstOrDefault(program =>
                 string.Equals(program.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    public void Validate()
+    public void Validate() => Validate(null);
+
+    public void Validate(IReadOnlyCollection<string>? knownServerHostnames)
     {
         var entryIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in NarrativeEntries)
@@ -152,25 +160,28 @@ public sealed record GameContent
                 throw new ArgumentException($"Narrative entry '{entry.Id}' requires a text template.", nameof(NarrativeEntries));
         }
 
-        ValidateNarrativeDiscoveryAndDialogueContent();
+        ValidateNarrativeDiscoveryAndDialogueContent(knownServerHostnames);
         ValidateFacilitiesAndCourses();
         var companyIds = ValidateCompaniesAndCollectIds();
         ValidateCrimes();
-        ValidateFactionContent(companyIds);
+        ValidateFactionContent(companyIds, knownServerHostnames);
         ValidateCompanyRankRequirements(companyIds);
         ValidateAugmentationContent();
         ValidateHardwareContent();
         ValidateProgramContent();
         ValidateUnlockAndGuideContent();
+        ValidateNarrativeConditions();
     }
 
-    private void ValidateNarrativeDiscoveryAndDialogueContent()
+    private void ValidateNarrativeDiscoveryAndDialogueContent(IReadOnlyCollection<string>? knownServerHostnames)
     {
         if (Discoveries.IsDefault)
             throw new ArgumentException("Discoveries cannot be default.", nameof(Discoveries));
         if (Dialogues.IsDefault)
             throw new ArgumentException("Dialogues cannot be default.", nameof(Dialogues));
 
+        var knownHostnames = knownServerHostnames?
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var discoveryIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var discovery in Discoveries)
         {
@@ -182,9 +193,31 @@ public sealed record GameContent
                 throw new ArgumentException($"Duplicate discovery ID '{discovery.Id}'.", nameof(Discoveries));
             if (discovery.TextTemplate is null)
                 throw new ArgumentException($"Discovery '{discovery.Id}' requires a text template.", nameof(Discoveries));
+            if (string.IsNullOrWhiteSpace(discovery.Hostname) || discovery.Hostname != discovery.Hostname.Trim())
+                throw new ArgumentException($"Discovery '{discovery.Id}' requires a hostname.", nameof(Discoveries));
+            if (knownHostnames is not null && !knownHostnames.Contains(discovery.Hostname))
+                throw new ArgumentException($"Discovery '{discovery.Id}' references unknown server '{discovery.Hostname}'.", nameof(Discoveries));
+            if (string.IsNullOrWhiteSpace(discovery.Path) || discovery.Path != discovery.Path.Trim())
+                throw new ArgumentException($"Discovery '{discovery.Id}' requires a path.", nameof(Discoveries));
+            if (discovery.Classification is not null &&
+                discovery.Classification is not ("optional" or "required"))
+            {
+                throw new ArgumentException(
+                    $"Discovery '{discovery.Id}' has unknown classification '{discovery.Classification}'.",
+                    nameof(Discoveries));
+            }
         }
 
         var dialogueIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var discoveryKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var discovery in Discoveries)
+        {
+            if (!discoveryKeys.Add($"{discovery.Hostname}|{discovery.Path}"))
+                throw new ArgumentException(
+                    $"Duplicate discovery for '{discovery.Hostname}:{discovery.Path}'.",
+                    nameof(Discoveries));
+        }
+
         foreach (var entry in Dialogues)
         {
             if (entry is null)
@@ -193,6 +226,12 @@ public sealed record GameContent
                 throw new ArgumentException("Dialogue entry IDs must be non-empty and trimmed.", nameof(Dialogues));
             if (!dialogueIds.Add(entry.Id))
                 throw new ArgumentException($"Duplicate dialogue entry ID '{entry.Id}'.", nameof(Dialogues));
+            if (!Enum.IsDefined(entry.Kind))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' has an unknown kind.", nameof(Dialogues));
+            if (string.IsNullOrWhiteSpace(entry.Act))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' requires an act.", nameof(Dialogues));
+            if (string.IsNullOrWhiteSpace(entry.Category))
+                throw new ArgumentException($"Dialogue entry '{entry.Id}' requires a category.", nameof(Dialogues));
             if (string.IsNullOrWhiteSpace(entry.Title))
                 throw new ArgumentException($"Dialogue entry '{entry.Id}' requires a title.", nameof(Dialogues));
             if (string.IsNullOrWhiteSpace(entry.RootNodeId) || entry.RootNodeId != entry.RootNodeId.Trim())
@@ -200,8 +239,22 @@ public sealed record GameContent
             if (entry.Nodes.IsDefaultOrEmpty)
                 throw new ArgumentException($"Dialogue entry '{entry.Id}' requires at least one node.", nameof(Dialogues));
 
+            if (entry.Kind == DialogueEntryKind.Scene)
+            {
+                if (string.IsNullOrWhiteSpace(entry.PendingNotice))
+                    throw new ArgumentException($"Dialogue scene '{entry.Id}' requires a pending notice.", nameof(Dialogues));
+            }
+            else if (entry.PendingNotice is not null)
+            {
+                throw new ArgumentException($"Dialogue topic '{entry.Id}' cannot define a pending notice.", nameof(Dialogues));
+            }
+
+            if (entry.Requirements is not null)
+                ValidateConditionShape(entry.Requirements, $"Dialogue entry '{entry.Id}' requirements");
+
             var nodeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var repliesByNode = new List<(string NodeId, ImmutableArray<DialogueReplyDefinition> Replies)>();
+            var additionIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var node in entry.Nodes)
             {
                 if (node is null)
@@ -214,6 +267,23 @@ public sealed record GameContent
                     throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' requires text.", nameof(Dialogues));
                 if (node.Replies.IsDefault)
                     throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' requires a replies collection.", nameof(Dialogues));
+                if (!node.Additions.IsDefault)
+                {
+                    foreach (var addition in node.Additions)
+                    {
+                        if (addition is null)
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' contains a null addition.", nameof(Dialogues));
+                        if (string.IsNullOrWhiteSpace(addition.Id) || addition.Id != addition.Id.Trim())
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition IDs must be non-empty and trimmed.", nameof(Dialogues));
+                        if (!additionIds.Add(addition.Id))
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' contains duplicate addition ID '{addition.Id}'.", nameof(Dialogues));
+                        if (string.IsNullOrWhiteSpace(addition.Text))
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition '{addition.Id}' requires text.", nameof(Dialogues));
+                        if (addition.Condition is null)
+                            throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition '{addition.Id}' requires a condition.", nameof(Dialogues));
+                        ValidateConditionShape(addition.Condition, $"Dialogue entry '{entry.Id}' addition '{addition.Id}'");
+                    }
+                }
                 repliesByNode.Add((node.Id, node.Replies));
             }
 
@@ -236,17 +306,77 @@ public sealed record GameContent
                         throw new ArgumentException($"Dialogue entry '{entry.Id}' contains duplicate reply ID '{reply.Id}'.", nameof(Dialogues));
                     if (string.IsNullOrWhiteSpace(reply.Text))
                         throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' requires text.", nameof(Dialogues));
-                    if (string.IsNullOrWhiteSpace(reply.NextNodeId) || reply.NextNodeId != reply.NextNodeId.Trim())
-                        throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' requires a next node ID.", nameof(Dialogues));
-                    if (!nodeIds.Contains(reply.NextNodeId))
+                    if (reply.NextNodeId is not null)
                     {
-                        throw new ArgumentException(
-                            $"Dialogue node '{nodeId}' reply '{reply.Id}' references unknown node '{reply.NextNodeId}'.",
-                            nameof(Dialogues));
+                        if (string.IsNullOrWhiteSpace(reply.NextNodeId) || reply.NextNodeId != reply.NextNodeId.Trim())
+                            throw new ArgumentException($"Dialogue node '{nodeId}' reply '{reply.Id}' has an invalid next node ID.", nameof(Dialogues));
+                        if (!nodeIds.Contains(reply.NextNodeId))
+                        {
+                            throw new ArgumentException(
+                                $"Dialogue node '{nodeId}' reply '{reply.Id}' references unknown node '{reply.NextNodeId}'.",
+                                nameof(Dialogues));
+                        }
                     }
                 }
             }
         }
+    }
+
+    private static void ValidateConditionShape(NarrativeCondition condition, string owner)
+    {
+        switch (condition)
+        {
+            case AllOfCondition allOf:
+                ValidateConditionList(allOf.Conditions, owner);
+                break;
+            case AnyOfCondition anyOf:
+                ValidateConditionList(anyOf.Conditions, owner);
+                break;
+            case NotCondition not:
+                if (not.Condition is null)
+                    throw new ArgumentException($"{owner} has a null inner condition.", nameof(Dialogues));
+                ValidateConditionShape(not.Condition, owner);
+                break;
+            case MilestoneCompletedCondition milestone:
+                RequireConditionId(milestone.MilestoneId, owner, "milestone");
+                break;
+            case DialogueEntryCompletedCondition completed:
+                RequireConditionId(completed.EntryId, owner, "entry");
+                break;
+            case DialogueChoiceRecordedCondition choice:
+                RequireConditionId(choice.EntryId, owner, "entry");
+                RequireConditionId(choice.ReplyId, owner, "reply");
+                break;
+            case DiscoveryReadCondition discovery:
+                RequireConditionId(discovery.DiscoveryId, owner, "discovery");
+                break;
+            case CapabilityAvailableCondition capability:
+                RequireConditionId(capability.CapabilityId, owner, "capability");
+                break;
+            case ProgramOwnedCondition program:
+                RequireConditionId(program.ProgramId, owner, "program");
+                break;
+            default:
+                throw new ArgumentException($"{owner} uses an unknown condition type.", nameof(Dialogues));
+        }
+    }
+
+    private static void ValidateConditionList(ImmutableArray<NarrativeCondition> conditions, string owner)
+    {
+        if (conditions.IsDefaultOrEmpty)
+            throw new ArgumentException($"{owner} requires at least one condition.", nameof(Dialogues));
+        foreach (var child in conditions)
+        {
+            if (child is null)
+                throw new ArgumentException($"{owner} contains a null condition.", nameof(Dialogues));
+            ValidateConditionShape(child, owner);
+        }
+    }
+
+    private static void RequireConditionId(string? value, string owner, string kind)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value != value.Trim())
+            throw new ArgumentException($"{owner} requires a non-empty trimmed {kind} ID.", nameof(Dialogues));
     }
 
     private void ValidateUnlockAndGuideContent()
@@ -304,6 +434,78 @@ public sealed record GameContent
         }
     }
 
+    private void ValidateNarrativeConditions()
+    {
+        foreach (var entry in Dialogues)
+        {
+            if (entry.Requirements is not null)
+                ValidateConditionReferences(entry.Requirements, $"Dialogue entry '{entry.Id}' requirements");
+            foreach (var node in entry.Nodes)
+            {
+                if (node.Additions.IsDefault)
+                    continue;
+                foreach (var addition in node.Additions)
+                {
+                    ValidateConditionReferences(
+                        addition.Condition,
+                        $"Dialogue entry '{entry.Id}' addition '{addition.Id}'");
+                }
+            }
+        }
+    }
+
+    private void ValidateConditionReferences(NarrativeCondition condition, string owner)
+    {
+        switch (condition)
+        {
+            case AllOfCondition allOf:
+                foreach (var child in allOf.Conditions)
+                    ValidateConditionReferences(child, owner);
+                break;
+            case AnyOfCondition anyOf:
+                foreach (var child in anyOf.Conditions)
+                    ValidateConditionReferences(child, owner);
+                break;
+            case NotCondition not:
+                ValidateConditionReferences(not.Condition, owner);
+                break;
+            case MilestoneCompletedCondition milestone:
+                if (!NarrativeMilestoneIds.All.Contains(milestone.MilestoneId, StringComparer.Ordinal))
+                    throw new ArgumentException($"{owner} references unknown milestone '{milestone.MilestoneId}'.", nameof(Dialogues));
+                break;
+            case DialogueEntryCompletedCondition completed:
+                if (FindDialogueEntry(completed.EntryId) is null)
+                    throw new ArgumentException($"{owner} references unknown dialogue entry '{completed.EntryId}'.", nameof(Dialogues));
+                break;
+            case DialogueChoiceRecordedCondition choice:
+                var choiceEntry = FindDialogueEntry(choice.EntryId)
+                    ?? throw new ArgumentException($"{owner} references unknown dialogue entry '{choice.EntryId}'.", nameof(Dialogues));
+                if (!choiceEntry.Nodes.Any(node =>
+                        node.Replies.Any(reply =>
+                            string.Equals(reply.Id, choice.ReplyId, StringComparison.OrdinalIgnoreCase))))
+                {
+                    throw new ArgumentException(
+                        $"{owner} references unknown reply '{choice.ReplyId}' in dialogue entry '{choice.EntryId}'.",
+                        nameof(Dialogues));
+                }
+                break;
+            case DiscoveryReadCondition discovery:
+                if (FindDiscovery(discovery.DiscoveryId) is null)
+                    throw new ArgumentException($"{owner} references unknown discovery '{discovery.DiscoveryId}'.", nameof(Dialogues));
+                break;
+            case CapabilityAvailableCondition capability:
+                if (FindUnlock(capability.CapabilityId) is null)
+                    throw new ArgumentException($"{owner} references unknown capability '{capability.CapabilityId}'.", nameof(Dialogues));
+                break;
+            case ProgramOwnedCondition program:
+                if (FindProgram(program.ProgramId) is null)
+                    throw new ArgumentException($"{owner} references unknown program '{program.ProgramId}'.", nameof(Dialogues));
+                break;
+            default:
+                throw new ArgumentException($"{owner} uses an unknown condition type.", nameof(Dialogues));
+        }
+    }
+
     private void ValidateProgramContent()
     {
         if (Programs.IsDefault)
@@ -332,6 +534,7 @@ public sealed record GameContent
                 throw new ArgumentException($"Program '{program.Id}' requires at least one effect.", nameof(Programs));
 
             var openedPorts = new HashSet<ServerPort>();
+            var grantedUnlocks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var effect in program.Effects)
             {
                 switch (effect)
@@ -354,6 +557,12 @@ public sealed record GameContent
                                 nameof(Programs));
                         }
                         break;
+                    case GrantUnlockEffect grant:
+                        if (string.IsNullOrWhiteSpace(grant.UnlockId))
+                            throw new ArgumentException($"Program '{program.Id}' requires a non-empty unlock ID.", nameof(Programs));
+                        if (!grantedUnlocks.Add(grant.UnlockId))
+                            throw new ArgumentException($"Program '{program.Id}' contains duplicate unlock '{grant.UnlockId}'.", nameof(Programs));
+                        break;
                     default:
                         throw new ArgumentException(
                             $"Program '{program.Id}' has an unsupported effect type.",
@@ -365,15 +574,17 @@ public sealed record GameContent
 
     private void ValidateFacilitiesAndCourses()
     {
-        var facilityIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var facilityKinds = new Dictionary<string, FacilityKind>(StringComparer.OrdinalIgnoreCase);
         foreach (var facility in Facilities)
         {
             if (facility is null)
-                throw new ArgumentException("Study facilities cannot contain null values.", nameof(Facilities));
+                throw new ArgumentException("Facilities cannot contain null values.", nameof(Facilities));
             if (string.IsNullOrWhiteSpace(facility.Id) || facility.Id != facility.Id.Trim())
                 throw new ArgumentException("Facility IDs must be non-empty and trimmed.", nameof(Facilities));
-            if (!facilityIds.Add(facility.Id))
+            if (!facilityKinds.TryAdd(facility.Id, facility.Kind))
                 throw new ArgumentException($"Duplicate facility ID '{facility.Id}'.", nameof(Facilities));
+            if (!Enum.IsDefined(facility.Kind))
+                throw new ArgumentException($"Facility '{facility.Id}' has an unknown kind.", nameof(Facilities));
             if (string.IsNullOrWhiteSpace(facility.Name))
                 throw new ArgumentException($"Facility '{facility.Id}' requires a name.", nameof(Facilities));
             if (!double.IsFinite(facility.ExperienceMultiplier) || facility.ExperienceMultiplier <= 0d)
@@ -399,6 +610,8 @@ public sealed record GameContent
                 throw new ArgumentException("Course IDs must be non-empty and trimmed.", nameof(Courses));
             if (!courseIds.Add(course.Id))
                 throw new ArgumentException($"Duplicate course ID '{course.Id}'.", nameof(Courses));
+            if (!Enum.IsDefined(course.Kind))
+                throw new ArgumentException($"Course '{course.Id}' has an unknown kind.", nameof(Courses));
             if (string.IsNullOrWhiteSpace(course.Name))
                 throw new ArgumentException($"Course '{course.Id}' requires a name.", nameof(Courses));
             if (course.CostPerSecond < 0m)
@@ -419,10 +632,16 @@ public sealed record GameContent
                 if (!allowedIds.Add(facilityId))
                     throw new ArgumentException(
                         $"Course '{course.Id}' contains duplicate allowed facility ID '{facilityId}'.", nameof(Courses));
-                if (!facilityIds.Contains(facilityId))
+                if (!facilityKinds.TryGetValue(facilityId, out var facilityKind))
                 {
                     throw new ArgumentException(
                         $"Course '{course.Id}' references unknown facility '{facilityId}'.", nameof(Courses));
+                }
+                if (facilityKind != course.Kind)
+                {
+                    throw new ArgumentException(
+                        $"Course '{course.Id}' kind '{course.Kind}' does not match facility '{facilityId}' kind '{facilityKind}'.",
+                        nameof(Courses));
                 }
             }
         }
@@ -441,37 +660,62 @@ public sealed record GameContent
                 throw new ArgumentException($"Duplicate company ID '{company.Id}'.", nameof(Companies));
             if (string.IsNullOrWhiteSpace(company.Name))
                 throw new ArgumentException($"Company '{company.Id}' requires a name.", nameof(Companies));
-            if (string.IsNullOrWhiteSpace(company.Description))
-                throw new ArgumentException($"Company '{company.Id}' requires a description.", nameof(Companies));
-            if (company.Ranks.IsDefaultOrEmpty)
-                throw new ArgumentException($"Company '{company.Id}' requires at least one rank.", nameof(Companies));
+            if (company.Careers.IsDefaultOrEmpty)
+                throw new ArgumentException($"Company '{company.Id}' requires at least one career.", nameof(Companies));
 
+            var careerIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var rankIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var rank in company.Ranks)
+            foreach (var career in company.Careers)
             {
-                if (rank is null)
-                    throw new ArgumentException($"Company '{company.Id}' contains a null rank.", nameof(Companies));
-                if (string.IsNullOrWhiteSpace(rank.Id) || rank.Id != rank.Id.Trim())
-                    throw new ArgumentException($"Company '{company.Id}' rank IDs must be non-empty and trimmed.", nameof(Companies));
-                if (!rankIds.Add(rank.Id))
-                    throw new ArgumentException($"Company '{company.Id}' contains duplicate rank ID '{rank.Id}'.", nameof(Companies));
-                if (string.IsNullOrWhiteSpace(rank.Name))
-                    throw new ArgumentException($"Company '{company.Id}' rank '{rank.Id}' requires a name.", nameof(Companies));
-                if (rank.SalaryPerSecond < 0m)
+                if (career is null)
+                    throw new ArgumentException($"Company '{company.Id}' contains a null career.", nameof(Companies));
+                if (string.IsNullOrWhiteSpace(career.Id) || career.Id != career.Id.Trim())
+                    throw new ArgumentException($"Company '{company.Id}' career IDs must be non-empty and trimmed.", nameof(Companies));
+                if (!careerIds.Add(career.Id))
+                    throw new ArgumentException($"Company '{company.Id}' contains duplicate career ID '{career.Id}'.", nameof(Companies));
+                if (string.IsNullOrWhiteSpace(career.Name))
+                    throw new ArgumentException($"Company '{company.Id}' career '{career.Id}' requires a name.", nameof(Companies));
+                if (career.Ranks.IsDefaultOrEmpty)
+                    throw new ArgumentException($"Company '{company.Id}' career '{career.Id}' requires at least one rank.", nameof(Companies));
+
+                foreach (var rank in career.Ranks)
                 {
-                    throw new ArgumentOutOfRangeException(
-                        nameof(Companies),
-                        $"Company '{company.Id}' rank '{rank.Id}' salary cannot be negative.");
+                    if (rank is null)
+                        throw new ArgumentException($"Company '{company.Id}' career '{career.Id}' contains a null rank.", nameof(Companies));
+                    if (string.IsNullOrWhiteSpace(rank.Id) || rank.Id != rank.Id.Trim())
+                        throw new ArgumentException($"Company '{company.Id}' rank IDs must be non-empty and trimmed.", nameof(Companies));
+                    if (!rankIds.Add(rank.Id))
+                        throw new ArgumentException($"Company '{company.Id}' contains duplicate rank ID '{rank.Id}'.", nameof(Companies));
+                    if (string.IsNullOrWhiteSpace(rank.Name))
+                        throw new ArgumentException($"Company '{company.Id}' rank '{rank.Id}' requires a name.", nameof(Companies));
+                    if (rank.SalaryPerSecond < 0m)
+                    {
+                        throw new ArgumentOutOfRangeException(
+                            nameof(Companies),
+                            $"Company '{company.Id}' rank '{rank.Id}' salary cannot be negative.");
+                    }
+                    if (!double.IsFinite(rank.ReputationPerSecond) || rank.ReputationPerSecond < 0d)
+                    {
+                        throw new ArgumentOutOfRangeException(
+                            nameof(Companies),
+                            $"Company '{company.Id}' rank '{rank.Id}' reputation rate must be finite and non-negative.");
+                    }
+                    if (!double.IsFinite(rank.ReputationSkillFloor) || rank.ReputationSkillFloor < 0d)
+                    {
+                        throw new ArgumentOutOfRangeException(
+                            nameof(Companies),
+                            $"Company '{company.Id}' rank '{rank.Id}' reputation skill floor must be finite and non-negative.");
+                    }
+                    if (!double.IsFinite(rank.RequiredCompanyReputation) || rank.RequiredCompanyReputation < 0d)
+                    {
+                        throw new ArgumentOutOfRangeException(
+                            nameof(Companies),
+                            $"Company '{company.Id}' rank '{rank.Id}' required company reputation must be finite and non-negative.");
+                    }
+                    ValidateSkillRates(rank.ExperiencePerSecond, $"Company '{company.Id}' rank '{rank.Id}'", nameof(Companies));
+                    ValidateSkillWeights(rank.ReputationWeights, $"Company '{company.Id}' rank '{rank.Id}' reputation weights", nameof(Companies));
+                    ValidateSkillLevels(rank.RequiredSkills, $"Company '{company.Id}' rank '{rank.Id}'", nameof(Companies));
                 }
-                if (!double.IsFinite(rank.ReputationPerSecond) || rank.ReputationPerSecond < 0d)
-                {
-                    throw new ArgumentOutOfRangeException(
-                        nameof(Companies),
-                        $"Company '{company.Id}' rank '{rank.Id}' reputation rate must be finite and non-negative.");
-                }
-                ValidateSkillRates(rank.ExperiencePerSecond, $"Company '{company.Id}' rank '{rank.Id}'", nameof(Companies));
-                if (rank.Requirements is null)
-                    throw new ArgumentException($"Company '{company.Id}' rank '{rank.Id}' requires requirements.", nameof(Companies));
             }
         }
 
@@ -482,13 +726,15 @@ public sealed record GameContent
     {
         foreach (var company in Companies)
         {
-            foreach (var rank in company.Ranks)
+            foreach (var career in company.Careers)
             {
-                ValidateRequirements(
-                    rank.Requirements,
-                    $"Company '{company.Id}' rank '{rank.Id}'",
-                    nameof(Companies),
-                    companyIds);
+                foreach (var rank in career.Ranks)
+                {
+                    ValidateRequirementMapSkills(
+                        rank.RequiredSkills,
+                        $"Company '{company.Id}' rank '{rank.Id}'",
+                        nameof(Companies));
+                }
             }
         }
     }
@@ -506,24 +752,20 @@ public sealed record GameContent
                 throw new ArgumentException($"Duplicate crime ID '{crime.Id}'.", nameof(Crimes));
             if (string.IsNullOrWhiteSpace(crime.Name))
                 throw new ArgumentException($"Crime '{crime.Id}' requires a name.", nameof(Crimes));
-            if (string.IsNullOrWhiteSpace(crime.Description))
-                throw new ArgumentException($"Crime '{crime.Id}' requires a description.", nameof(Crimes));
             if (crime.Duration <= TimeSpan.Zero)
                 throw new ArgumentOutOfRangeException(nameof(Crimes), $"Crime '{crime.Id}' duration must be positive.");
-            if (!double.IsFinite(crime.SuccessChance) || crime.SuccessChance < 0d || crime.SuccessChance > 1d)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(Crimes),
-                    $"Crime '{crime.Id}' success chance must be between zero and one.");
-            }
             if (crime.MoneyReward < 0m)
                 throw new ArgumentOutOfRangeException(nameof(Crimes), $"Crime '{crime.Id}' money reward cannot be negative.");
-            ValidateSkillRates(crime.SuccessExperience, $"Crime '{crime.Id}' success experience", nameof(Crimes));
-            ValidateSkillRates(crime.FailureExperience, $"Crime '{crime.Id}' failure experience", nameof(Crimes));
+            if (!double.IsFinite(crime.Difficulty) || crime.Difficulty <= 0d)
+                throw new ArgumentOutOfRangeException(nameof(Crimes), $"Crime '{crime.Id}' difficulty must be finite and positive.");
+            ValidateSkillRates(crime.Experience, $"Crime '{crime.Id}' experience", nameof(Crimes));
+            ValidateSkillWeights(crime.SuccessWeights, $"Crime '{crime.Id}' success weights", nameof(Crimes));
         }
     }
 
-    private void ValidateFactionContent(HashSet<string> companyIds)
+    private void ValidateFactionContent(
+        HashSet<string> companyIds,
+        IReadOnlyCollection<string>? knownServerHostnames)
     {
         var factionIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var faction in Factions)
@@ -540,7 +782,12 @@ public sealed record GameContent
                 throw new ArgumentException($"Faction '{faction.Id}' requires a description.", nameof(Factions));
             if (faction.Requirements is null)
                 throw new ArgumentException($"Faction '{faction.Id}' requires requirements.", nameof(Factions));
-            ValidateRequirements(faction.Requirements, $"Faction '{faction.Id}'", nameof(Factions), companyIds);
+            ValidateRequirements(
+                faction.Requirements,
+                $"Faction '{faction.Id}'",
+                nameof(Factions),
+                companyIds,
+                knownServerHostnames);
             if (faction.WorkKinds.IsDefaultOrEmpty)
                 throw new ArgumentException($"Faction '{faction.Id}' requires at least one work kind.", nameof(Factions));
 
@@ -746,7 +993,7 @@ public sealed record GameContent
         string parameterName)
     {
         if (rates is null || rates.IsEmpty)
-            throw new ArgumentException($"{owner} requires at least one skill experience rate.", parameterName);
+            throw new ArgumentException($"{owner} requires at least one skill rate.", parameterName);
         foreach (var (skillId, rate) in rates)
         {
             if (!SkillIds.IsKnown(skillId))
@@ -760,35 +1007,88 @@ public sealed record GameContent
         }
     }
 
+    private static void ValidateSkillWeights(
+        ImmutableDictionary<string, double>? weights,
+        string owner,
+        string parameterName)
+    {
+        if (weights is null || weights.IsEmpty)
+            throw new ArgumentException($"{owner} requires at least one skill weight.", parameterName);
+        var total = 0d;
+        foreach (var (skillId, weight) in weights)
+        {
+            if (!SkillIds.IsKnown(skillId))
+                throw new ArgumentException($"{owner} references unknown skill '{skillId}'.", parameterName);
+            if (!double.IsFinite(weight) || weight < 0d)
+                throw new ArgumentOutOfRangeException(parameterName, $"{owner} skill weight for '{skillId}' must be finite and non-negative.");
+            total += weight;
+        }
+        if (!double.IsFinite(total) || total <= 0d)
+            throw new ArgumentException($"{owner} requires at least one positive skill weight.", parameterName);
+    }
+
+    private static void ValidateSkillLevels(
+        ImmutableDictionary<string, int>? levels,
+        string owner,
+        string parameterName) =>
+        ValidateRequirementMapSkills(levels, owner, parameterName);
+
+    private static void ValidateRequirementMapSkills(
+        ImmutableDictionary<string, int>? levels,
+        string owner,
+        string parameterName)
+    {
+        if (levels is null)
+            throw new ArgumentException($"{owner} requires a skill map.", parameterName);
+        foreach (var (skillId, level) in levels)
+        {
+            if (!SkillIds.IsKnown(skillId))
+                throw new ArgumentException($"{owner} references unknown skill '{skillId}'.", parameterName);
+            if (level < 0)
+                throw new ArgumentOutOfRangeException(parameterName, $"{owner} skill requirements cannot be negative.");
+        }
+    }
+
     private static void ValidateRequirements(
         Requirements requirements,
         string owner,
         string parameterName,
-        HashSet<string> companyIds)
+        HashSet<string> companyIds,
+        IReadOnlyCollection<string>? knownServerHostnames)
     {
         if (requirements.Skills is null)
             throw new ArgumentException($"{owner} requirements require a skill map.", parameterName);
-        foreach (var (skillId, level) in requirements.Skills)
-        {
-            if (!SkillIds.IsKnown(skillId))
-                throw new ArgumentException($"{owner} requirements reference unknown skill '{skillId}'.", parameterName);
-            if (level < 0)
-                throw new ArgumentOutOfRangeException(parameterName, $"{owner} skill requirements cannot be negative.");
-        }
+        ValidateRequirementMapSkills(requirements.Skills, owner, parameterName);
         if (requirements.Money < 0m)
             throw new ArgumentOutOfRangeException(parameterName, $"{owner} money requirements cannot be negative.");
         if (requirements.InstalledAugmentations < 0)
             throw new ArgumentOutOfRangeException(parameterName, $"{owner} augmentation requirements cannot be negative.");
-        if (!double.IsFinite(requirements.CompanyReputation) || requirements.CompanyReputation < 0d)
+
+        var knownHostnames = knownServerHostnames?
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var seenServers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!requirements.BackdooredServers.IsDefault)
         {
-            throw new ArgumentOutOfRangeException(
-                parameterName,
-                $"{owner} company reputation requirements must be finite and non-negative.");
+            foreach (var hostname in requirements.BackdooredServers)
+            {
+                if (string.IsNullOrWhiteSpace(hostname) || hostname != hostname.Trim())
+                    throw new ArgumentException($"{owner} contains an invalid backdoored server hostname.", parameterName);
+                if (!seenServers.Add(hostname))
+                    throw new ArgumentException($"{owner} contains duplicate backdoored server '{hostname}'.", parameterName);
+                if (knownHostnames is not null && !knownHostnames.Contains(hostname))
+                    throw new ArgumentException($"{owner} references unknown server '{hostname}'.", parameterName);
+            }
         }
-        var companyId = requirements.CompanyId ?? string.Empty;
-        if (companyId.Length > 0 && !companyIds.Contains(companyId))
-            throw new ArgumentException($"{owner} requirements reference unknown company '{companyId}'.", parameterName);
-        if (requirements.CompanyReputation > 0d && companyId.Length == 0)
-            throw new ArgumentException($"{owner} company reputation requirements require a company ID.", parameterName);
+
+        var reputation = requirements.CompanyReputationRequirements;
+        foreach (var (companyId, threshold) in reputation)
+        {
+            if (string.IsNullOrWhiteSpace(companyId) || companyId != companyId.Trim())
+                throw new ArgumentException($"{owner} contains an invalid company reputation company ID.", parameterName);
+            if (!companyIds.Contains(companyId))
+                throw new ArgumentException($"{owner} references unknown company '{companyId}'.", parameterName);
+            if (!double.IsFinite(threshold) || threshold < 0d)
+                throw new ArgumentOutOfRangeException(parameterName, $"{owner} company reputation requirements must be finite and non-negative.");
+        }
     }
 }

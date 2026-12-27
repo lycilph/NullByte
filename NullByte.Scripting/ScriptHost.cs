@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Scripting;
 using NullByte.ScriptApi;
 using NullByte.Scripting.Adapters;
 using NullByte.Scripting.Compilation;
@@ -47,7 +48,9 @@ public sealed class ScriptHost
         string scriptId,
         string source,
         Action<string> output,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string hostname = "home",
+        string filename = "script.cs")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(scriptId);
         ArgumentNullException.ThrowIfNull(source);
@@ -60,7 +63,7 @@ public sealed class ScriptHost
         // resume on the caller's context (the WPF dispatcher for terminal runs). Start the whole
         // run on the thread pool so neither compilation nor execution ever touches the UI thread.
         return await Task.Run(
-            () => RunCoreAsync(scriptId, source, output, cancellationToken),
+            () => RunCoreAsync(scriptId, source, output, hostname, filename, cancellationToken),
             CancellationToken.None).ConfigureAwait(false);
     }
 
@@ -68,6 +71,8 @@ public sealed class ScriptHost
         string scriptId,
         string source,
         Action<string> output,
+        string hostname,
+        string filename,
         CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
@@ -76,6 +81,13 @@ public sealed class ScriptHost
         var compilation = compilations.GetOrCompile(source);
         if (compilation.Assembly is null)
             return new ScriptRunResult(ScriptRunStatus.CompilationFailed, compilation.Diagnostics, "Script compilation failed.");
+
+        var started = await game.SendAsync(
+            new RecordScriptStartedCommand(hostname, filename),
+            Actor.System,
+            cancellationToken).ConfigureAwait(false);
+        if (!started.IsSuccess)
+            return new ScriptRunResult(ScriptRunStatus.Failed, [], started.Message ?? "The script could not be started.");
 
         var actor = Actor.Script(scriptId);
         var api = new ScriptApiAdapter(game, actor, output, cancellationToken, operationWaiter);

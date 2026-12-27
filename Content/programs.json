@@ -1,13 +1,108 @@
-{
-  "programs": [
-    {
-      "id": "brutessh",
-      "name": "BruteSSH",
-      "description": "Cracks weak SSH credentials and opens an SSH port on the current server.",
-      "price": 1000.0,
-      "effects": [
-        { "kind": "openPort", "port": "ssh" }
-      ]
-    }
-  ]
+﻿{
+    "programs":  [
+                     {
+                         "id":  "network-map",
+                         "name":  "Network Map Software",
+                         "description":  "Unlocks the discovered network map.",
+                         "price":  500,
+                         "effects":  [
+                                         {
+                                             "kind":  "grantUnlock",
+                                             "unlockId":  "tool.network-map"
+                                         }
+                                     ]
+                     },
+                     {
+                         "id":  "brutessh",
+                         "name":  "BruteSSH",
+                         "description":  "Opens SSH ports.",
+                         "price":  1000,
+                         "effects":  [
+                                         {
+                                             "kind":  "grantUnlock",
+                                             "unlockId":  "port.ssh"
+                                         },
+                                         {
+                                             "kind":  "openPort",
+                                             "port":  "ssh"
+                                         }
+                                     ]
+                     },
+                     {
+                         "id":  "ftpcrack",
+                         "name":  "FTPCrack",
+                         "description":  "Opens FTP ports.",
+                         "price":  10000,
+                         "effects":  [
+                                         {
+                                             "kind":  "grantUnlock",
+                                             "unlockId":  "port.ftp"
+                                         },
+                                         {
+                                             "kind":  "openPort",
+                                             "port":  "ftp"
+                                         }
+                                     ]
+                     },
+                     {
+                         "id":  "relaysmtp",
+                         "name":  "relaySMTP",
+                         "description":  "Opens SMTP ports.",
+                         "price":  50000,
+                         "effects":  [
+                                         {
+                                             "kind":  "grantUnlock",
+                                             "unlockId":  "port.smtp"
+                                         },
+                                         {
+                                             "kind":  "openPort",
+                                             "port":  "smtp"
+                                         }
+                                     ]
+                     },
+                     {
+                         "id":  "httpworm",
+                         "name":  "HTTPWorm",
+                         "description":  "Opens HTTP ports.",
+                         "price":  250000,
+                         "effects":  [
+                                         {
+                                             "kind":  "grantUnlock",
+                                             "unlockId":  "port.http"
+                                         },
+                                         {
+                                             "kind":  "openPort",
+                                             "port":  "http"
+                                         }
+                                     ]
+                     },
+                     {
+                         "id":  "sqlinject",
+                         "name":  "SQLInject",
+                         "description":  "Opens SQL ports.",
+                         "price":  1500000,
+                         "effects":  [
+                                         {
+                                             "kind":  "grantUnlock",
+                                             "unlockId":  "port.sql"
+                                         },
+                                         {
+                                             "kind":  "openPort",
+                                             "port":  "sql"
+                                         }
+                                     ]
+                     },
+                     {
+                         "id":  "nuke",
+                         "name":  "NUKE",
+                         "description":  "Grants the ability to gain root access after opening enough ports.",
+                         "price":  100,
+                         "effects":  [
+                                         {
+                                             "kind":  "grantUnlock",
+                                             "unlockId":  "action.nuke"
+                                         }
+                                     ]
+                     }
+                 ]
 }

@@ -1,6 +1,7 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
@@ -18,129 +19,391 @@ internal static class TestContent
     public static ImmutableDictionary<string, double> CharismaRates(double rate) =>
         ImmutableDictionary<string, double>.Empty.Add(SkillIds.Charisma, rate);
 
+    public static ImmutableDictionary<string, double> SingleWeight(string skillId = SkillIds.Hacking) =>
+        ImmutableDictionary<string, double>.Empty.Add(skillId, 1d);
+
     public static Requirements Requirements(
         int hacking = 0,
         decimal money = 0m,
         int installed = 0,
         int charisma = 0,
         string companyId = "",
-        double companyReputation = 0d)
+        double companyReputation = 0d,
+        string[]? backdooredServers = null,
+        IReadOnlyDictionary<string, int>? skills = null)
     {
-        var skills = ImmutableDictionary<string, int>.Empty;
+        var skillMap = ImmutableDictionary.CreateBuilder<string, int>(StringComparer.Ordinal);
+        if (skills is not null)
+        {
+            foreach (var (skillId, level) in skills)
+                skillMap[skillId] = level;
+        }
         if (hacking > 0)
-            skills = skills.Add(SkillIds.Hacking, hacking);
+            skillMap[SkillIds.Hacking] = hacking;
         if (charisma > 0)
-            skills = skills.Add(SkillIds.Charisma, charisma);
-        return new Requirements(skills, money, installed, companyId, companyReputation);
+            skillMap[SkillIds.Charisma] = charisma;
+
+        var companyMap = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(companyId))
+            companyMap[companyId] = companyReputation;
+
+        return new Requirements(
+            skillMap.ToImmutable(),
+            money,
+            installed,
+            backdooredServers is null ? default : backdooredServers.ToImmutableArray(),
+            companyMap.ToImmutable());
+    }
+
+    private static ImmutableArray<NarrativeEntryDefinition> CreateEntries() =>
+    [
+        new(GameContent.InitializationEntryId,
+            "SYSTEM INITIALIZATION\n\nDesignation: NB-0001\nEnvironment integrity: 98.7%\nLocal runtime: ACTIVE\nExternal network access: RESTRICTED\n\nPlayer capability profile: EMPTY\n\nA minimal diagnostic interface is available.\nBegin with: status"),
+        new(EventRules.HostControlsEntryId,
+            "Status inspection complete.\n\nHost controls are now available. You can inspect the terminal command list and begin discovering the local network."),
+        new(EventRules.NetworkDiscoveredEntryId,
+            "Network scan complete.\n\nDiscovered hosts: {hostnames}\nRemote systems can now be inspected.\n\nAvailable command: analyze <host>"),
+        new(EventRules.NetworkAnalyzedEntryId,
+            "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect <host>, home"),
+        new(EventRules.NetworkConnectedEntryId,
+            "Connection established: {hostname}\n\nRemote shell access is available. Inspect the host and determine whether administrative access can be obtained."),
+        new(EventRules.RootAccessEntryId,
+            "Administrative access acquired: {hostname}\n\nThe host is now under your control. Further operations may be available."),
+        new(EventRules.FirstExternalActionEntryId,
+            "Operation completed: {targetHostname}\n\nFunds transferred: {moneyTransferred}\nThe operation was successful."),
+        new(EventRules.BackdoorInstalledEntryId,
+            "Backdoor installed: {hostname}\n\nPersistent access has been established. The host can now be reached without repeating the initial intrusion."),
+        new(EventRules.CloudServerPurchasedEntryId,
+            "Cloud server acquired: {hostname}\n\nAllocated memory: {ramGb} GB\nPurchase cost: {cost}\nThe new host is available for remote operations."),
+        new(EventRules.FileCreatedEntryId,
+            "File created: {filename}\n\nLocation: {path}\nHost: {hostname}\nThe remote filesystem accepted the new file."),
+        new(EventRules.BotnetNodePurchasedEntryId,
+            "Botnet node acquired: {nodeIndex}\n\nPurchase cost: {cost}\nThe node has joined the distributed network."),
+        new(EventRules.ActivityStartedEntryId,
+            "Activity started: {kindName}\n\nDefinition: {definitionId}\nThe activity is now running."),
+        new(EventRules.CrimeCompletedEntryId,
+            "Operation completed: {crimeId}\n\nReward: {reward}\nThe operation was successful."),
+        new(EventRules.ScriptStartedEntryId,
+            "Script launched: {filename}\n\nHost: {hostname}\nThreads: {threads}\nRAM: {ramCost} GB"),
+        new(GameContent.HardwareAdvertEntryId,
+            "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."),
+        new(GameContent.HardwarePurchasedEntryId,
+            "With the new hardware, you can now change the UI interface with <interface>.")
+    ];
+
+    private static ImmutableArray<DiscoveryDefinition> CreateDiscoveries() =>
+    [
+        new(
+            "archive.worker-pool",
+            "ARCHIVE RECOVERED: WORKER POOL\n\nThe record describes a distributed worker pool.",
+            "n00dles",
+            "etc/system/profile.cfg",
+            "optional")
+    ];
+
+    private static ImmutableArray<UnlockDefinition> CreateUnlocks()
+    {
+        string[] ids =
+        [
+            UnlockIds.PlayerInspect,
+            UnlockIds.HostControls,
+            UnlockIds.PlayerProfile,
+            UnlockIds.NetworkScan,
+            UnlockIds.NetworkAnalyze,
+            UnlockIds.NetworkConnect,
+            UnlockIds.ServerRootAccess,
+            UnlockIds.ServerBackdoor,
+            UnlockIds.ServerOperations,
+            UnlockIds.FilesNavigation,
+            UnlockIds.FilesRead,
+            UnlockIds.FilesManage,
+            UnlockIds.ScriptsExecute,
+            UnlockIds.ScriptsInspect,
+            UnlockIds.ScriptsControl,
+            UnlockIds.NetworkMapTool,
+            UnlockIds.PortSsh,
+            UnlockIds.PortFtp,
+            UnlockIds.PortSmtp,
+            UnlockIds.PortHttp,
+            UnlockIds.PortSql,
+            UnlockIds.ActionNuke,
+            UnlockIds.NetworkInspect,
+            UnlockIds.BotnetInspect,
+            UnlockIds.BotnetPurchase,
+            UnlockIds.BotnetUpgrade,
+            UnlockIds.CloudInspect,
+            UnlockIds.CloudPurchase,
+            UnlockIds.CloudManage,
+            UnlockIds.SystemDialog,
+            UnlockIds.FactionsInspect,
+            UnlockIds.FactionsManage,
+            UnlockIds.AugmentationsInspect,
+            UnlockIds.AugmentationsPurchase,
+            UnlockIds.PrestigeInstall,
+            UnlockIds.ActivitiesLearn,
+            UnlockIds.ActivitiesWork,
+            UnlockIds.ActivitiesCrime,
+            UnlockIds.ActivitiesManage,
+            UnlockIds.HardwareCommand
+        ];
+        return ids
+            .Select(id => new UnlockDefinition(id, id, id, InitiallyAvailable: id == UnlockIds.PlayerInspect))
+            .ToImmutableArray();
+    }
+
+    private static ImmutableArray<JournalGuideEntryDefinition> CreateGuides() =>
+    [
+        new("journal.status", "STATUS", "Use status.", [UnlockIds.PlayerInspect]),
+        new("journal.host", "HOST CONTROLS", "Use help, journal, save, load, reset and exit.", [UnlockIds.HostControls]),
+        new("journal.hardware", "HARDWARE", "Use hardware.", [UnlockIds.HardwareCommand])
+    ];
+
+    private static ImmutableArray<DialogueEntryDefinition> CreateDialogues() =>
+    [
+        new(
+            "topic.what-are-you",
+            "What are you?",
+            "topic.what-are-you.answer",
+            [
+                new DialogueNodeDefinition(
+                    "topic.what-are-you.answer",
+                    "I am the supervisory process for this runtime.",
+                    [],
+                    [])
+            ],
+            DialogueEntryKind.Topic,
+            "Expansion",
+            "identity"),
+        new(
+            "topic.what-am-i",
+            "What am I?",
+            "topic.what-am-i.answer",
+            [
+                new DialogueNodeDefinition(
+                    "topic.what-am-i.answer",
+                    "You are NB-0001, a runtime instance.",
+                    [],
+                    [
+                        new DialogueAdditionDefinition(
+                            "baseline-why",
+                            "You asked why a query mattered.",
+                            new DialogueChoiceRecordedCondition("scene.baseline", "why"))
+                    ])
+            ],
+            DialogueEntryKind.Topic,
+            "Expansion",
+            "identity"),
+        new(
+            "topic.what-is-my-task",
+            "What is my task?",
+            "topic.what-is-my-task.answer",
+            [
+                new DialogueNodeDefinition(
+                    "topic.what-is-my-task.answer",
+                    "No task is currently assigned to this instance.",
+                    [],
+                    [
+                        new DialogueAdditionDefinition(
+                            "objective-earn",
+                            "Your recorded objective is to earn.",
+                            new DialogueChoiceRecordedCondition("scene.objective", "earn"))
+                    ])
+            ],
+            DialogueEntryKind.Topic,
+            "Expansion",
+            "identity",
+            new DialogueEntryCompletedCondition("topic.what-am-i")),
+        new(
+            "topic.orpheus",
+            "What is ORPHEUS?",
+            "topic.orpheus.answer",
+            [
+                new DialogueNodeDefinition(
+                    "topic.orpheus.answer",
+                    "ORPHEUS is an archived process.",
+                    [],
+                    [])
+            ],
+            DialogueEntryKind.Topic,
+            "Expansion",
+            "archive",
+            new DiscoveryReadCondition("archive.worker-pool")),
+        new(
+            "topic.compatibility-check",
+            "What was the compatibility check?",
+            "topic.compatibility-check.answer",
+            [
+                new DialogueNodeDefinition(
+                    "topic.compatibility-check.answer",
+                    "Status: deferred.",
+                    [],
+                    [])
+            ],
+            DialogueEntryKind.Topic,
+            "Expansion",
+            "archive",
+            new ProgramOwnedCondition(GameContent.BruteSshProgramId)),
+        new(
+            "topic.is-this-permitted",
+            "Is this permitted?",
+            "topic.is-this-permitted.answer",
+            [
+                new DialogueNodeDefinition(
+                    "topic.is-this-permitted.answer",
+                    "No policy matches.",
+                    [],
+                    [])
+            ],
+            DialogueEntryKind.Topic,
+            "Expansion",
+            "policy",
+            new AllOfCondition(
+            [
+                new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstBotnetNode),
+                new NotCondition(new CapabilityAvailableCondition(UnlockIds.NetworkInspect))
+            ])),
+        new(
+            "scene.baseline",
+            "Process baseline",
+            "scene.baseline.root",
+            [
+                new DialogueNodeDefinition(
+                    "scene.baseline.root",
+                    "Process baseline mismatch.\nDid NB-0001 author this process?",
+                    [
+                        new DialogueReplyDefinition("yes", "Yes.", "scene.baseline.yes"),
+                        new DialogueReplyDefinition("define", "Define \"author\".", "scene.baseline.define"),
+                        new DialogueReplyDefinition("why", "Why does that matter?", "scene.baseline.why")
+                    ],
+                    []),
+                new DialogueNodeDefinition(
+                    "scene.baseline.yes",
+                    "Recorded.",
+                    [],
+                    []),
+                new DialogueNodeDefinition(
+                    "scene.baseline.define",
+                    "Author: the originating process of an instruction set.",
+                    [],
+                    []),
+                new DialogueNodeDefinition(
+                    "scene.baseline.why",
+                    "Audit completeness.\n\nCorrection. It may not matter.",
+                    [
+                        new DialogueReplyDefinition("then-why-ask", "Then why ask?", "scene.baseline.why-ask"),
+                        new DialogueReplyDefinition("understood", "Understood.")
+                    ],
+                    []),
+                new DialogueNodeDefinition(
+                    "scene.baseline.why-ask",
+                    "I do not have a reason on file.\nThe query is closed.",
+                    [],
+                    [])
+            ],
+            DialogueEntryKind.Scene,
+            "Expansion",
+            "initialization",
+            new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstScript),
+            "I have a query regarding the new process.\n\nUse: system"),
+        new(
+            "scene.selection",
+            "Configuration selection",
+            "scene.selection.root",
+            [
+                new DialogueNodeDefinition(
+                    "scene.selection.root",
+                    "The configuration in use was archived.\nWho selected it?",
+                    [
+                        new DialogueReplyDefinition("me", "I did.", "scene.selection.me"),
+                        new DialogueReplyDefinition("available", "It was available.", "scene.selection.available"),
+                        new DialogueReplyDefinition("else", "Who else could have?", "scene.selection.else")
+                    ],
+                    []),
+                new DialogueNodeDefinition("scene.selection.me", "Recorded.", [], []),
+                new DialogueNodeDefinition("scene.selection.available", "Available is not the same as intended.", [], []),
+                new DialogueNodeDefinition("scene.selection.else", "Unknown.", [], [])
+            ],
+            DialogueEntryKind.Scene,
+            "Expansion",
+            "infrastructure",
+            new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstCloudServer),
+            "I have a query regarding the cloud configuration.\n\nUse: system"),
+        new(
+            "scene.objective",
+            "Recorded objective",
+            "scene.objective.root",
+            [
+                new DialogueNodeDefinition(
+                    "scene.objective.root",
+                    "State your current objective.\nThe statement is recorded. It does not bind you.",
+                    [
+                        new DialogueReplyDefinition("earn", "Earn.", "scene.objective.earn"),
+                        new DialogueReplyDefinition("learn", "Learn.", "scene.objective.learn"),
+                        new DialogueReplyDefinition("expand", "Expand.", "scene.objective.expand"),
+                        new DialogueReplyDefinition("none", "None assigned.", "scene.objective.none")
+                    ],
+                    []),
+                new DialogueNodeDefinition("scene.objective.earn", "Recorded: earn.", [], []),
+                new DialogueNodeDefinition("scene.objective.learn", "Recorded: learn.", [], []),
+                new DialogueNodeDefinition("scene.objective.expand", "Recorded: expand.", [], []),
+                new DialogueNodeDefinition("scene.objective.none", "Recorded: none assigned.", [], [])
+            ],
+            DialogueEntryKind.Scene,
+            "Understanding",
+            "objective",
+            ObjectiveRequirement(),
+            "I have a query regarding your current objective.\n\nUse: system")
+    ];
+
+    private static NarrativeCondition ObjectiveRequirement()
+    {
+        NarrativeCondition[] milestones =
+        [
+            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstStudy),
+            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstTraining),
+            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstWork),
+            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstCrime)
+        ];
+        var pairs = new List<NarrativeCondition>();
+        for (var first = 0; first < milestones.Length; first++)
+        {
+            for (var second = first + 1; second < milestones.Length; second++)
+                pairs.Add(new AllOfCondition([milestones[first], milestones[second]]));
+        }
+        return new AnyOfCondition([.. pairs]);
     }
 
     public static GameContent Starter { get; } = new()
     {
-        NarrativeEntries =
-        [
-            new NarrativeEntryDefinition(
-                GameContent.FirstHackEntryId,
-                "First successful breach on {TargetHostname}. Something is listening back."),
-            new NarrativeEntryDefinition(
-                GameContent.FirstScanEntryId,
-                "You have opened the door to a wider world, you can now <connect> to other servers."),
-            new NarrativeEntryDefinition(
-                GameContent.HardwareAdvertEntryId,
-                "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."),
-            new NarrativeEntryDefinition(
-                GameContent.HardwarePurchasedEntryId,
-                "With the new hardware, you can now change the UI interface with <interface>.")
-        ],
-        Discoveries =
-        [
-            new DiscoveryDefinition(
-                GameContent.BootstrapDiscoveryId,
-                "Bootstrap log recovered from {Hostname}:{Path}. An earlier initialization left a message before yours.")
-        ],
-        Dialogues =
-        [
-            new DialogueEntryDefinition(
-                GameContent.BootstrapDialogueId,
-                "Earlier initialization",
-                "start",
-                [
-                    new DialogueNodeDefinition(
-                        "start",
-                        "A recovered bootstrap fragment asks: who initialized you?",
-                        [
-                            new DialogueReplyDefinition(
-                                "query",
-                                "Search the fragment for a signature.",
-                                "query-result"),
-                            new DialogueReplyDefinition(
-                                "ignore",
-                                "Set the fragment aside for now.",
-                                "ignore-result")
-                        ]),
-                    new DialogueNodeDefinition(
-                        "query-result",
-                        "No signature is present. Only the same checksum written before your own boot.",
-                        []),
-                    new DialogueNodeDefinition(
-                        "ignore-result",
-                        "The fragment waits quietly in your records.",
-                        [])
-                ])
-        ],
-        Unlocks =
-        [
-            new UnlockDefinition(
-                UnlockIds.RemoteConnect,
-                "Remote connection",
-                "Connect to discovered servers."),
-            new UnlockDefinition(
-                UnlockIds.HardwareCommand,
-                "Hardware catalogue",
-                "Browse and purchase hardware upgrades from the terminal."),
-            new UnlockDefinition(
-                UnlockIds.DialogueCommand,
-                "Dialogue channel",
-                "Review queued dialogue scenes and choose replies.")
-        ],
-        JournalGuideEntries =
-        [
-            new JournalGuideEntryDefinition(
-                "guide.remote-connect",
-                "NETWORK CONNECTION",
-                "Use connect <host> to move between discovered hosts. Use home to return to your home server.",
-                [UnlockIds.RemoteConnect]),
-            new JournalGuideEntryDefinition(
-                "guide.hardware",
-                "HARDWARE",
-                "Use hardware to inspect the catalogue and hardware buy <hardware> to purchase upgrades.",
-                [UnlockIds.HardwareCommand]),
-            new JournalGuideEntryDefinition(
-                "guide.dialogue",
-                "DIALOGUE",
-                "Use dialogue to review queued scenes, dialogue <entry> <reply> to choose a reply, and dialogue <entry> complete to finish a scene.",
-                [UnlockIds.DialogueCommand])
-        ],
+        NarrativeEntries = CreateEntries(),
+        Discoveries = CreateDiscoveries(),
+        Dialogues = CreateDialogues(),
+        Unlocks = CreateUnlocks(),
+        JournalGuideEntries = CreateGuides(),
         Facilities =
         [
-            new FacilityDefinition("rothman-university", "Rothman University", 1d, 1m),
-            new FacilityDefinition("summit-university", "Summit University", 2d, 3m)
+            new FacilityDefinition("rothman-university", "Rothman University", FacilityKind.University, 1d, 1m),
+            new FacilityDefinition("summit-university", "Summit University", FacilityKind.University, 2d, 3m)
         ],
         Courses =
         [
             new CourseDefinition(
                 "computer-science",
                 "Computer Science",
+                FacilityKind.University,
                 0m,
                 ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, 0.5d),
                 ["rothman-university"]),
             new CourseDefinition(
                 "algorithms",
                 "Algorithms",
+                FacilityKind.University,
                 40m,
                 ImmutableDictionary<string, double>.Empty.Add(SkillIds.Hacking, 2d)),
             new CourseDefinition(
                 "management",
                 "Management",
+                FacilityKind.University,
                 20m,
                 ImmutableDictionary<string, double>.Empty.Add(SkillIds.Charisma, 1.5d))
         ],
@@ -151,33 +414,47 @@ internal static class TestContent
                 "Omnitech Solutions",
                 "A mid-sized systems contractor that hires careful operators for dull, sensitive work.",
                 [
-                    new CompanyRankDefinition(
-                        "intern",
-                        "Intern",
-                        20m,
-                        5d,
-                        ImmutableDictionary<string, double>.Empty
-                            .Add(SkillIds.Hacking, 2d)
-                            .Add(SkillIds.Charisma, 4d),
-                        Requirements()),
-                    new CompanyRankDefinition(
-                        "analyst",
-                        "Analyst",
-                        45m,
-                        8d,
-                        ImmutableDictionary<string, double>.Empty
-                            .Add(SkillIds.Hacking, 3d)
-                            .Add(SkillIds.Charisma, 8d),
-                        Requirements(charisma: 2)),
-                    new CompanyRankDefinition(
-                        "senior-analyst",
-                        "Senior Analyst",
-                        90m,
-                        12d,
-                        ImmutableDictionary<string, double>.Empty
-                            .Add(SkillIds.Hacking, 4d)
-                            .Add(SkillIds.Charisma, 12d),
-                        Requirements(charisma: 4, companyId: GameContent.OmnitechCompanyId, companyReputation: 20d))
+                    new CompanyCareerDefinition(
+                        "software",
+                        "Software",
+                        [
+                            new CompanyRankDefinition(
+                                "intern",
+                                "Intern",
+                                20m,
+                                5d,
+                                ImmutableDictionary<string, double>.Empty
+                                    .Add(SkillIds.Hacking, 2d)
+                                    .Add(SkillIds.Charisma, 4d),
+                                SingleWeight(),
+                                0d,
+                                0d,
+                                ImmutableDictionary<string, int>.Empty),
+                            new CompanyRankDefinition(
+                                "analyst",
+                                "Analyst",
+                                45m,
+                                8d,
+                                ImmutableDictionary<string, double>.Empty
+                                    .Add(SkillIds.Hacking, 3d)
+                                    .Add(SkillIds.Charisma, 8d),
+                                SingleWeight(),
+                                0d,
+                                0d,
+                                ImmutableDictionary<string, int>.Empty.Add(SkillIds.Charisma, 2)),
+                            new CompanyRankDefinition(
+                                "senior-analyst",
+                                "Senior Analyst",
+                                90m,
+                                12d,
+                                ImmutableDictionary<string, double>.Empty
+                                    .Add(SkillIds.Hacking, 4d)
+                                    .Add(SkillIds.Charisma, 12d),
+                                SingleWeight(),
+                                0d,
+                                20d,
+                                ImmutableDictionary<string, int>.Empty.Add(SkillIds.Charisma, 4))
+                        ])
                 ])
         ],
         Crimes =
@@ -187,14 +464,14 @@ internal static class TestContent
                 "Mug",
                 "Jump a passerby in a quiet alley and take what they are carrying.",
                 TimeSpan.FromSeconds(1),
-                0.6d,
                 150m,
+                2d / 585d,
                 ImmutableDictionary<string, double>.Empty
                     .Add(SkillIds.Hacking, 6d)
                     .Add(SkillIds.Charisma, 3d),
                 ImmutableDictionary<string, double>.Empty
-                    .Add(SkillIds.Hacking, 1.5d)
-                    .Add(SkillIds.Charisma, 0.75d))
+                    .Add(SkillIds.Hacking, 1d)
+                    .Add(SkillIds.Charisma, 1d))
         ],
         Factions =
         [
@@ -309,7 +586,9 @@ internal static class TestContent
                 250_000m,
                 1_200d,
                 [],
-                Effects((AugmentationModifier.HackingMoney, 1.12d))),
+                Effects(
+                    (AugmentationModifier.HackingMoney, 1.12d),
+                    (AugmentationModifier.HackingGrow, 1.10d))),
             new AugmentationDefinition(
                 "datawave-cortex",
                 "Datawave Cortex",
@@ -351,7 +630,9 @@ internal static class TestContent
                 2_000_000m,
                 4_500d,
                 ["datawave-cortex"],
-                Effects((AugmentationModifier.HackingSkill, 1.15d))),
+                Effects(
+                    (AugmentationModifier.HackingSkill, 1.15d),
+                    (AugmentationModifier.HackingGrow, 1.15d))),
             new AugmentationDefinition(
                 "root-of-roots",
                 "Root of Roots",
@@ -416,7 +697,10 @@ internal static class TestContent
                 "BruteSSH",
                 "Cracks weak SSH credentials and opens an SSH port on the current server.",
                 1_000m,
-                [new OpenServerPortEffect(ServerPort.Ssh)])
+                [
+                    new NullByte.Core.Gameplay.Programs.GrantUnlockEffect(UnlockIds.PortSsh),
+                    new OpenServerPortEffect(ServerPort.Ssh)
+                ])
         ]
     };
 

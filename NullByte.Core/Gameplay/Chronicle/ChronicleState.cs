@@ -1,4 +1,5 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
@@ -15,14 +16,13 @@ internal sealed class ChronicleState : IChronicleStateView
     private readonly HashSet<string> discoveries = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<DialogueSceneState> queuedDialogueScenes = [];
     private readonly HashSet<string> completedDialogueEntries = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<DialogueChoiceState> dialogueChoices = [];
+    private readonly Dictionary<string, ImmutableArray<string>> dialoguePaths =
+        new(StringComparer.OrdinalIgnoreCase);
     private long nextEntryId = 1;
 
     public IReadOnlyList<NarrativeEntryState> Entries => entries;
 
     public IReadOnlyList<DialogueSceneState> QueuedDialogueScenes => queuedDialogueScenes;
-
-    public IReadOnlyList<DialogueChoiceState> DialogueChoices => dialogueChoices;
 
     public ImmutableArray<string> EffectiveUnlocks =>
         permanentUnlocks
@@ -39,6 +39,9 @@ internal sealed class ChronicleState : IChronicleStateView
 
     public bool IsCompleted(Lifetime lifetime, string ruleId) =>
         CompletedRules(lifetime).Contains(ruleId);
+
+    public bool IsRuleCompleted(Lifetime lifetime, string ruleId) =>
+        IsCompleted(lifetime, ruleId);
 
     public void Complete(Lifetime lifetime, string ruleId) => CompletedRules(lifetime).Add(ruleId);
 
@@ -61,6 +64,8 @@ internal sealed class ChronicleState : IChronicleStateView
 
     public bool IsDiscovered(string discoveryId) => discoveries.Contains(discoveryId);
 
+    public bool IsDiscoveryRecorded(string discoveryId) => IsDiscovered(discoveryId);
+
     public bool QueueDialogueScene(string entryId, string rootNodeId)
     {
         if (completedDialogueEntries.Contains(entryId) ||
@@ -77,33 +82,48 @@ internal sealed class ChronicleState : IChronicleStateView
         queuedDialogueScenes.FirstOrDefault(scene =>
             string.Equals(scene.EntryId, entryId, StringComparison.OrdinalIgnoreCase));
 
-    public void AdvanceDialogueScene(DialogueSceneState scene, string nextNodeId) =>
-        scene.NodeId = nextNodeId;
+    public bool IsDialogueScenePending(string entryId) =>
+        FindQueuedDialogueScene(entryId) is not null;
 
-    public void RecordDialogueChoice(string entryId, string nodeId, string replyId)
-    {
-        if (dialogueChoices.Any(choice =>
-                string.Equals(choice.EntryId, entryId, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(choice.NodeId, nodeId, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(choice.ReplyId, replyId, StringComparison.OrdinalIgnoreCase)))
-        {
-            return;
-        }
-
-        dialogueChoices.Add(new DialogueChoiceState(entryId, nodeId, replyId));
-    }
-
-    public bool CompleteDialogueEntry(string entryId)
+    public bool RemoveQueuedDialogueScene(string entryId)
     {
         var scene = FindQueuedDialogueScene(entryId);
-        if (scene is null)
-            return false;
-
-        queuedDialogueScenes.Remove(scene);
-        return completedDialogueEntries.Add(entryId);
+        return scene is not null && queuedDialogueScenes.Remove(scene);
     }
 
+    internal void ClearQueuedDialogueScenes() => queuedDialogueScenes.Clear();
+
+    public void AdvanceDialogueScene(DialogueSceneState scene, string? nextNodeId)
+    {
+        if (nextNodeId is not null)
+            scene.NodeId = nextNodeId;
+    }
+
+    public bool CompleteDialogueEntry(string entryId, ImmutableArray<string> replyIds)
+    {
+        var wasPending = RemoveQueuedDialogueScene(entryId);
+        var wasCompleted = completedDialogueEntries.Add(entryId);
+        dialoguePaths[entryId] = replyIds.IsDefault ? [] : replyIds;
+        return wasPending || wasCompleted;
+    }
+
+    public bool CompleteDialogueEntry(string entryId) =>
+        CompleteDialogueEntry(entryId, ImmutableArray<string>.Empty);
+
     public bool IsDialogueEntryCompleted(string entryId) => completedDialogueEntries.Contains(entryId);
+
+    public ImmutableArray<string> GetCommittedReplyIds(string entryId) =>
+        dialoguePaths.TryGetValue(entryId, out var path) ? path : [];
+
+    public bool HasRecordedChoice(string entryId, string replyId) =>
+        dialoguePaths.TryGetValue(entryId, out var path) &&
+        path.Any(id => string.Equals(id, replyId, StringComparison.OrdinalIgnoreCase));
+
+    internal ImmutableArray<DialoguePathState> CaptureDialoguePaths() =>
+        completedDialogueEntries
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .Select(entryId => new DialoguePathState(entryId, GetCommittedReplyIds(entryId)))
+            .ToImmutableArray();
 
     internal static void ValidateSnapshot(SnapshotChronicle? chronicle, SnapshotValidationContext context)
     {
@@ -117,7 +137,7 @@ internal sealed class ChronicleState : IChronicleStateView
             chronicle.Discoveries.IsDefault ||
             chronicle.QueuedDialogueScenes.IsDefault ||
             chronicle.CompletedDialogueEntries.IsDefault ||
-            chronicle.DialogueChoices.IsDefault)
+            chronicle.DialoguePaths.IsDefault)
         {
             throw new ArgumentException("Save snapshot is missing chronicle collections.");
         }
@@ -150,7 +170,7 @@ internal sealed class ChronicleState : IChronicleStateView
         ValidateDiscoveries(chronicle.Discoveries);
         ValidateQueuedDialogueScenes(chronicle.QueuedDialogueScenes, chronicle.CompletedDialogueEntries, context.Content);
         ValidateCompletedDialogueEntries(chronicle.CompletedDialogueEntries, context.Content);
-        ValidateDialogueChoices(chronicle.DialogueChoices, context.Content);
+        ValidateDialoguePaths(chronicle.DialoguePaths, chronicle.CompletedDialogueEntries, context.Content);
     }
 
     private static void ValidateDiscoveries(ImmutableArray<string> discoveryIds)
@@ -184,10 +204,17 @@ internal sealed class ChronicleState : IChronicleStateView
                 throw new ArgumentException($"Save snapshot dialogue entry '{scene.EntryId}' is both queued and completed.");
             var entry = content.FindDialogueEntry(scene.EntryId)
                 ?? throw new ArgumentException($"Save snapshot queued dialogue entry '{scene.EntryId}' does not exist.");
+            if (entry.Kind != DialogueEntryKind.Scene)
+                throw new ArgumentException($"Save snapshot queued dialogue entry '{scene.EntryId}' is not a scene.");
             if (string.IsNullOrWhiteSpace(scene.NodeId) || FindNode(entry, scene.NodeId) is null)
             {
                 throw new ArgumentException(
                     $"Save snapshot queued dialogue scene '{scene.EntryId}' has an invalid node '{scene.NodeId}'.");
+            }
+            if (scene.Announced is null)
+            {
+                throw new ArgumentException(
+                    $"Save snapshot queued dialogue scene '{scene.EntryId}' is missing its announced state.");
             }
         }
     }
@@ -206,29 +233,38 @@ internal sealed class ChronicleState : IChronicleStateView
         }
     }
 
-    private static void ValidateDialogueChoices(ImmutableArray<SnapshotDialogueChoice> choices, GameContent content)
+    private static void ValidateDialoguePaths(
+        ImmutableArray<SnapshotDialoguePath> paths,
+        ImmutableArray<string> completedEntries,
+        GameContent content)
     {
+        var completed = completedEntries.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var choice in choices)
+        foreach (var path in paths)
         {
-            if (choice is null)
-                throw new ArgumentException("Save snapshot contains a null dialogue choice.");
-            if (string.IsNullOrWhiteSpace(choice.EntryId) ||
-                string.IsNullOrWhiteSpace(choice.NodeId) ||
-                string.IsNullOrWhiteSpace(choice.ReplyId))
+            if (path is null)
+                throw new ArgumentException("Save snapshot contains a null dialogue path.");
+            if (string.IsNullOrWhiteSpace(path.EntryId))
+                throw new ArgumentException("Save snapshot dialogue paths require an entry ID.");
+            if (!seen.Add(path.EntryId))
+                throw new ArgumentException($"Save snapshot contains duplicate dialogue path for '{path.EntryId}'.");
+            if (!completed.Contains(path.EntryId))
+                throw new ArgumentException($"Save snapshot dialogue path '{path.EntryId}' is not a completed entry.");
+            var entry = content.FindDialogueEntry(path.EntryId)
+                ?? throw new ArgumentException($"Save snapshot dialogue path references unknown entry '{path.EntryId}'.");
+            if (path.ReplyIds.IsDefault)
+                throw new ArgumentException($"Save snapshot dialogue path '{path.EntryId}' is missing reply IDs.");
+            if (!TryResolve(entry, path.ReplyIds, out var resolution) || !resolution.IsComplete)
             {
-                throw new ArgumentException("Save snapshot dialogue choices require entry, node and reply IDs.");
+                throw new ArgumentException(
+                    $"Save snapshot dialogue path for '{path.EntryId}' is not a valid completed path.");
             }
+        }
 
-            var entry = content.FindDialogueEntry(choice.EntryId)
-                ?? throw new ArgumentException($"Save snapshot dialogue choice references unknown dialogue entry '{choice.EntryId}'.");
-            var node = FindNode(entry, choice.NodeId)
-                ?? throw new ArgumentException($"Save snapshot dialogue choice references unknown node '{choice.NodeId}'.");
-            var reply = FindReply(node, choice.ReplyId)
-                ?? throw new ArgumentException($"Save snapshot dialogue choice references unknown reply '{choice.ReplyId}'.");
-            var key = $"{entry.Id}|{node.Id}|{reply.Id}";
-            if (!seen.Add(key))
-                throw new ArgumentException($"Save snapshot contains duplicate dialogue choice '{key}'.");
+        foreach (var entryId in completed)
+        {
+            if (!seen.Contains(entryId))
+                throw new ArgumentException($"Save snapshot completed dialogue entry '{entryId}' is missing its path.");
         }
     }
 
@@ -239,6 +275,57 @@ internal sealed class ChronicleState : IChronicleStateView
     internal static DialogueReplyDefinition? FindReply(DialogueNodeDefinition node, string replyId) =>
         node.Replies.FirstOrDefault(reply =>
             reply is not null && string.Equals(reply.Id, replyId, StringComparison.OrdinalIgnoreCase));
+
+    internal static bool TryResolve(
+        DialogueEntryDefinition entry,
+        IReadOnlyList<string>? selectedReplyIds,
+        out DialogueResolution resolution)
+    {
+        resolution = default!;
+        var replies = selectedReplyIds ?? [];
+        if (replies.Any(string.IsNullOrWhiteSpace) ||
+            replies.Distinct(StringComparer.OrdinalIgnoreCase).Count() != replies.Count)
+        {
+            return false;
+        }
+
+        var root = FindNode(entry, entry.RootNodeId);
+        if (root is null)
+            return false;
+
+        var current = root;
+        var selected = ImmutableArray.CreateBuilder<string>(replies.Count);
+        for (var index = 0; index < replies.Count; index++)
+        {
+            var replyId = replies[index];
+            var reply = FindReply(current, replyId);
+            if (reply is null)
+                return false;
+
+            selected.Add(reply.Id);
+            if (reply.NextNodeId is null)
+            {
+                if (index != replies.Count - 1)
+                    return false;
+
+                resolution = new DialogueResolution(current, selected.ToImmutable(), true, reply.Text);
+                return true;
+            }
+
+            var next = FindNode(entry, reply.NextNodeId);
+            if (next is null)
+                return false;
+            current = next;
+        }
+
+        var isLeaf = current.Replies.IsEmpty;
+        resolution = new DialogueResolution(
+            current,
+            selected.ToImmutable(),
+            isLeaf,
+            isLeaf ? current.Text : null);
+        return true;
+    }
 
     private static void ValidateRuleIds(ImmutableArray<string> ruleIds, string lifetimeName)
     {
@@ -280,11 +367,11 @@ internal sealed class ChronicleState : IChronicleStateView
             .ToImmutableArray(),
         discoveries.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
         queuedDialogueScenes
-            .Select(scene => new SnapshotDialogueScene(scene.EntryId, scene.NodeId))
+            .Select(scene => new SnapshotDialogueScene(scene.EntryId, scene.NodeId, scene.Announced))
             .ToImmutableArray(),
         completedDialogueEntries.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
-        dialogueChoices
-            .Select(choice => new SnapshotDialogueChoice(choice.EntryId, choice.NodeId, choice.ReplyId))
+        CaptureDialoguePaths()
+            .Select(path => new SnapshotDialoguePath(path.EntryId, path.ReplyIds))
             .ToImmutableArray());
 
     public void Restore(SnapshotChronicle snapshot)
@@ -299,7 +386,7 @@ internal sealed class ChronicleState : IChronicleStateView
         discoveries.Clear();
         queuedDialogueScenes.Clear();
         completedDialogueEntries.Clear();
-        dialogueChoices.Clear();
+        dialoguePaths.Clear();
 
         foreach (var ruleId in snapshot.PermanentCompletedRules)
             permanentCompletedRules.Add(ruleId);
@@ -320,11 +407,11 @@ internal sealed class ChronicleState : IChronicleStateView
         foreach (var discovery in snapshot.Discoveries)
             discoveries.Add(discovery);
         foreach (var scene in snapshot.QueuedDialogueScenes)
-            queuedDialogueScenes.Add(new DialogueSceneState(scene.EntryId, scene.NodeId));
+            queuedDialogueScenes.Add(new DialogueSceneState(scene.EntryId, scene.NodeId, scene.Announced ?? false));
         foreach (var entry in snapshot.CompletedDialogueEntries)
             completedDialogueEntries.Add(entry);
-        foreach (var choice in snapshot.DialogueChoices)
-            dialogueChoices.Add(new DialogueChoiceState(choice.EntryId, choice.NodeId, choice.ReplyId));
+        foreach (var path in snapshot.DialoguePaths)
+            dialoguePaths[path.EntryId] = path.ReplyIds;
 
         nextEntryId = snapshot.NextEntryId;
     }
@@ -343,7 +430,7 @@ internal sealed class ChronicleState : IChronicleStateView
             .ToImmutableArray(),
         discoveries.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
         completedDialogueEntries.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
-        dialogueChoices.ToImmutableArray());
+        CaptureDialoguePaths());
 
     public void ReplacePermanent(PermanentChronicle permanent)
     {
@@ -353,8 +440,9 @@ internal sealed class ChronicleState : IChronicleStateView
         permanentUnlocks.Clear();
         entries.RemoveAll(entry => entry.Lifetime == Lifetime.Permanent);
         discoveries.Clear();
+        queuedDialogueScenes.Clear();
         completedDialogueEntries.Clear();
-        dialogueChoices.Clear();
+        dialoguePaths.Clear();
 
         foreach (var ruleId in permanent.CompletedRules)
             permanentCompletedRules.Add(ruleId);
@@ -371,8 +459,8 @@ internal sealed class ChronicleState : IChronicleStateView
             discoveries.Add(discovery);
         foreach (var entry in permanent.CompletedDialogueEntries)
             completedDialogueEntries.Add(entry);
-        foreach (var choice in permanent.DialogueChoices)
-            dialogueChoices.Add(choice);
+        foreach (var path in permanent.DialoguePaths)
+            dialoguePaths[path.EntryId] = path.ReplyIds;
 
         nextEntryId = permanent.NextEntryId;
     }
@@ -391,3 +479,9 @@ internal sealed class ChronicleState : IChronicleStateView
         _ => throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime, "Unknown lifetime.")
     };
 }
+
+internal sealed record DialogueResolution(
+    DialogueNodeDefinition Node,
+    ImmutableArray<string> SelectedReplyIds,
+    bool IsComplete,
+    string? TerminalText);

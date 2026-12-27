@@ -94,4 +94,128 @@ internal static class ActivityFormulas
             result[skillId] = rate * rewardFactor * SkillFormulas.GetExperienceMultiplier(skillId, modifiers);
         return result.ToImmutable();
     }
+
+    public static double CalculateJobReputationPerSecond(
+        CompanyRankDefinition rank,
+        CompanyDefinition company,
+        BalanceConfig balance,
+        AugmentationModifiers modifiers,
+        Func<string, int> getSkillLevel)
+    {
+        ArgumentNullException.ThrowIfNull(rank);
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(modifiers);
+        if (!double.IsFinite(balance.JobReputationSkillDivisor) || balance.JobReputationSkillDivisor <= 0d)
+            throw new InvalidOperationException("The job reputation skill divisor must be finite and positive.");
+        if (!double.IsFinite(balance.JobReputationMultiplier) || balance.JobReputationMultiplier < 0d)
+            throw new InvalidOperationException("The job reputation multiplier must be finite and non-negative.");
+
+        var totalWeight = rank.ReputationWeights.Values.Sum();
+        if (!double.IsFinite(totalWeight) || totalWeight <= 0d)
+            throw new InvalidOperationException($"The rank '{rank.Name}' has invalid reputation weights.");
+        var weightedLevel = rank.ReputationWeights.Sum(pair => pair.Value * getSkillLevel(pair.Key)) / totalWeight;
+        var effectiveLevel = Math.Max(weightedLevel, rank.ReputationSkillFloor);
+        return rank.ReputationPerSecond *
+            effectiveLevel /
+            balance.JobReputationSkillDivisor *
+            balance.JobReputationMultiplier *
+            modifiers.Get(AugmentationModifier.JobReputation);
+    }
+
+    public static double CalculateJobSalaryPerSecond(
+        CompanyRankDefinition rank,
+        BalanceConfig balance,
+        AugmentationModifiers modifiers)
+    {
+        ArgumentNullException.ThrowIfNull(rank);
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(modifiers);
+        return (double)rank.SalaryPerSecond *
+            balance.JobSalaryMultiplier *
+            modifiers.Get(AugmentationModifier.JobSalary);
+    }
+
+    public static ImmutableDictionary<string, double> CalculateJobExperiencePerSecond(
+        CompanyRankDefinition rank,
+        BalanceConfig balance,
+        AugmentationModifiers modifiers)
+    {
+        ArgumentNullException.ThrowIfNull(rank);
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(modifiers);
+        if (!double.IsFinite(balance.JobExperienceMultiplier) || balance.JobExperienceMultiplier < 0d)
+            throw new InvalidOperationException("The job experience multiplier must be finite and non-negative.");
+
+        var result = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.Ordinal);
+        foreach (var (skillId, rate) in rank.ExperiencePerSecond)
+        {
+            result[skillId] = rate *
+                balance.JobExperienceMultiplier *
+                SkillFormulas.GetExperienceMultiplier(skillId, modifiers);
+        }
+        return result.ToImmutable();
+    }
+
+    public static double CalculateCrimeChance(
+        CrimeDefinition crime,
+        BalanceConfig balance,
+        AugmentationModifiers modifiers,
+        Func<string, int> getSkillLevel)
+    {
+        ArgumentNullException.ThrowIfNull(crime);
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(modifiers);
+        if (!double.IsFinite(crime.Difficulty) || crime.Difficulty <= 0d)
+            throw new InvalidOperationException($"The crime '{crime.Id}' has an invalid difficulty.");
+        if (!double.IsFinite(balance.CrimeSkillDivisor) || balance.CrimeSkillDivisor <= 0d)
+            throw new InvalidOperationException("The crime skill divisor must be finite and positive.");
+
+        var weighted = crime.SuccessWeights.Sum(pair => pair.Value * getSkillLevel(pair.Key));
+        return Math.Clamp(
+            weighted / (crime.Difficulty * balance.CrimeSkillDivisor) * modifiers.Get(AugmentationModifier.CrimeSuccess),
+            0d,
+            1d);
+    }
+
+    public static double CalculateCrimeMoney(
+        CrimeDefinition crime,
+        ActivityMode mode,
+        BalanceConfig balance,
+        AugmentationModifiers modifiers)
+    {
+        ArgumentNullException.ThrowIfNull(crime);
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(modifiers);
+        return (double)crime.MoneyReward *
+            balance.CrimeMoneyMultiplier *
+            modifiers.Get(AugmentationModifier.CrimeMoney) *
+            RewardFactor(mode, balance);
+    }
+
+    public static double CrimeExperienceFactor(bool succeeded, ActivityMode mode, BalanceConfig balance)
+    {
+        ArgumentNullException.ThrowIfNull(balance);
+        return balance.CrimeExperienceMultiplier *
+            RewardFactor(mode, balance) *
+            (succeeded ? 1d : balance.CrimeFailureExperienceFactor);
+    }
+
+    public static ImmutableDictionary<string, double> CalculateCrimeExperience(
+        CrimeDefinition crime,
+        bool succeeded,
+        ActivityMode mode,
+        BalanceConfig balance,
+        AugmentationModifiers modifiers)
+    {
+        ArgumentNullException.ThrowIfNull(crime);
+        ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(modifiers);
+        var factor = CrimeExperienceFactor(succeeded, mode, balance);
+        var result = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.Ordinal);
+        foreach (var (skillId, rate) in crime.Experience)
+        {
+            result[skillId] = rate * factor * SkillFormulas.GetExperienceMultiplier(skillId, modifiers);
+        }
+        return result.ToImmutable();
+    }
 }

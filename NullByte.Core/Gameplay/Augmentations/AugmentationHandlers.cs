@@ -12,7 +12,7 @@ internal static class AugmentationHandlers
     public static CommandResult<AugmentationPurchaseResult> Handle(
         PurchaseAugmentationCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(command.AugmentationId))
             return CommandResult<AugmentationPurchaseResult>.Rejected("augmentation-not-found", "That augmentation does not exist.");
@@ -82,7 +82,7 @@ internal static class AugmentationHandlers
     public static CommandResult<AugmentationInstallResult> Handle(
         InstallAugmentationsCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (context.Augmentations.Queued.IsDefaultOrEmpty)
         {
@@ -98,7 +98,7 @@ internal static class AugmentationHandlers
             new AugmentationInstallResult(reset.Installed, reset.InstallCount));
     }
 
-    public static AugmentationCatalogQueryResult Handle(GetAugmentationCatalogQuery query, IGameQueryContext context)
+    public static AugmentationCatalogQueryResult Handle(GetAugmentationCatalogQuery query, IGameContext context)
     {
         var offers = context.Content.Augmentations
             .Select(definition =>
@@ -159,7 +159,7 @@ internal static class AugmentationHandlers
     }
 
     private static CommandResult<string> ResolveSeller(
-        IGameCommandContext context,
+        IGameContext context,
         AugmentationDefinition definition,
         string? requestedFactionId)
     {

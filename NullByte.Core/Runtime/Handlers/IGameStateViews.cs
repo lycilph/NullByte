@@ -1,4 +1,5 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
@@ -98,9 +99,11 @@ internal interface IFileSystemStateView
 
 internal interface ICompanyStateView
 {
-    string? EmployedRankId { get; }
-
     bool IsEmployedAt(string companyId);
+
+    string? GetEmployedCareerId(string companyId);
+
+    string? GetEmployedRankId(string companyId);
 
     double GetReputation(string companyId);
 }
@@ -173,4 +176,16 @@ internal interface IChronicleStateView
     ImmutableArray<string> EffectiveCompletedDialogueEntries { get; }
 
     bool IsUnlocked(string unlockId);
+
+    bool IsRuleCompleted(Lifetime lifetime, string ruleId);
+
+    bool IsDialogueEntryCompleted(string entryId);
+
+    bool IsDialogueScenePending(string entryId);
+
+    ImmutableArray<string> GetCommittedReplyIds(string entryId);
+
+    bool HasRecordedChoice(string entryId, string replyId);
+
+    bool IsDiscoveryRecorded(string discoveryId);
 }

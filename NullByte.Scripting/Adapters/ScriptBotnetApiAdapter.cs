@@ -1,5 +1,7 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Botnet;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.ScriptApi;
 
 namespace NullByte.Scripting.Adapters;
@@ -9,6 +11,15 @@ internal sealed class ScriptBotnetApiAdapter(IGame game, Actor actor, Cancellati
 {
     public async Task<ScriptBotnetInfo> GetStateAsync()
     {
+        var view = game.Current;
+        if (view.Mode != GameMode.Freeplay &&
+            !view.Unlocks.Unlocked.Contains(UnlockIds.BotnetInspect, StringComparer.Ordinal))
+        {
+            throw new ScriptApiException(
+                "unlock-required",
+                $"This action requires the '{UnlockIds.BotnetInspect}' capability, which is not available yet.");
+        }
+
         var botnet = await game.QueryAsync(new GetBotnetQuery(), cancellationToken).ConfigureAwait(false);
         return new ScriptBotnetInfo(
             botnet.ProductionPerSecond,

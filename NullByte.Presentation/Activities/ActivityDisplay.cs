@@ -14,6 +14,7 @@ internal static class ActivityDisplay
         ActivityTarget.CompanyWork => "FOCUSED · COMPANY WORK",
         ActivityTarget.Crime => "FOCUSED · CRIME",
         ActivityTarget.Study => "FOCUSED · STUDY",
+        ActivityTarget.Training => "FOCUSED · TRAINING",
         _ => throw new InvalidOperationException("Unknown activity target.")
     };
 
@@ -26,6 +27,7 @@ internal static class ActivityDisplay
         ActivityTarget.CompanyWork => CompanyWorkLabel(activity.Label),
         ActivityTarget.Crime => CrimeLabel(activity.Label),
         ActivityTarget.Study => StudyLabel(activity.Label),
+        ActivityTarget.Training => StudyLabel(activity.Label),
         _ => throw new InvalidOperationException("Unknown activity target.")
     };
 
@@ -35,7 +37,9 @@ internal static class ActivityDisplay
             : label.Name;
 
     public static string FactionWorkLabel(ActivityLabelView label) =>
-        $"Hacking work for {label.Name}";
+        label.Detail.Length > 0
+            ? $"{label.Detail} work for {label.Name}"
+            : $"Hacking work for {label.Name}";
 
     public static string CompanyWorkLabel(ActivityLabelView label) =>
         label.Detail.Length > 0 && label.Name.Length > 0
@@ -55,7 +59,7 @@ internal static class ActivityDisplay
         ActivityTarget.Crime => string.Create(
             CultureInfo.InvariantCulture,
             $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneyEarned:N2} earned · {FormatExperience(activity.ExperienceGained)}"),
-        ActivityTarget.Study => string.Create(
+        ActivityTarget.Study or ActivityTarget.Training => string.Create(
             CultureInfo.InvariantCulture,
             $"{Elapsed(activity.Elapsed)} elapsed · ${activity.MoneySpent:N2} tuition · {FormatExperience(activity.ExperienceGained)}"),
         _ => throw new InvalidOperationException("Unknown activity target.")
@@ -72,7 +76,7 @@ internal static class ActivityDisplay
         ActivityTarget.Crime => string.Create(
             CultureInfo.InvariantCulture,
             $"Elapsed: {Elapsed(activity.Elapsed)} | Earned: ${activity.MoneyEarned:N2} | {FormatExperience(activity.ExperienceGained)}"),
-        ActivityTarget.Study => string.Create(
+        ActivityTarget.Study or ActivityTarget.Training => string.Create(
             CultureInfo.InvariantCulture,
             $"Elapsed: {Elapsed(activity.Elapsed)} | Tuition: ${activity.MoneySpent:N2} | {FormatExperience(activity.ExperienceGained)}"),
         _ => throw new InvalidOperationException("Unknown activity target.")

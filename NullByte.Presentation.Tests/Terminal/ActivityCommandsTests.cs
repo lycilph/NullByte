@@ -37,8 +37,11 @@ public sealed class ActivityCommandsTests
                 "  Rothman University (rothman-university): $40.00/s, 2 Hacking XP/s",
                 "  Summit University (summit-university): $120.00/s, 4 Hacking XP/s",
                 "Management (management)",
-                "  Rothman University (rothman-university): $20.00/s, 1.5 Charisma XP/s",
-                "  Summit University (summit-university): $60.00/s, 3 Charisma XP/s"
+                "  Rothman University (rothman-university): $40.00/s, 1 Charisma XP/s",
+                "  Summit University (summit-university): $120.00/s, 2 Charisma XP/s",
+                "Leadership (leadership)",
+                "  Rothman University (rothman-university): $80.00/s, 2 Charisma XP/s",
+                "  Summit University (summit-university): $240.00/s, 4 Charisma XP/s"
             ],
             entries.Select(entry => entry.Text));
     }
@@ -124,34 +127,32 @@ public sealed class ActivityCommandsTests
         var list = await host.Terminal.ExecuteAsync("company", TestCancellation);
         var usage = await host.Terminal.ExecuteAsync("company unknown", TestCancellation);
         var unknown = await host.Terminal.ExecuteAsync("company apply missing", TestCancellation);
-        var notEmployed = await host.Terminal.ExecuteAsync("company work omnitech", TestCancellation);
-        var applied = await host.Terminal.ExecuteAsync("company apply omnitech", TestCancellation);
-        var alreadyEmployed = await host.Terminal.ExecuteAsync("company apply omnitech", TestCancellation);
-        var started = await host.Terminal.ExecuteAsync("company work omnitech", TestCancellation);
+        var careerRequired = await host.Terminal.ExecuteAsync("company apply pixelworks", TestCancellation);
+        var applied = await host.Terminal.ExecuteAsync("company apply pixelworks software", TestCancellation);
+        var alreadyEmployed = await host.Terminal.ExecuteAsync("company apply pixelworks software", TestCancellation);
+        var started = await host.Terminal.ExecuteAsync("company work pixelworks software", TestCancellation);
         var activity = await host.Terminal.ExecuteAsync("activity", TestCancellation);
 
-        Assert.Contains(list, entry => entry.Text == "Omnitech Solutions (omnitech) · reputation 0");
-        Assert.Contains(list, entry => entry.Text.Contains("Intern (intern): $20.00/s", StringComparison.Ordinal));
-        Assert.Equal("Usage: company [apply|work] <company>", Assert.Single(usage).Text);
+        Assert.Contains(list, entry => entry.Text.StartsWith("Pixelworks (pixelworks)", StringComparison.Ordinal));
+        Assert.Contains(list, entry => entry.Text.Contains("Software Intern (software-intern): $4.00/s", StringComparison.Ordinal));
+        Assert.Equal("Usage: company [apply|work] <company> [career]", Assert.Single(usage).Text);
         Assert.Equal("Unknown company: 'missing'.", Assert.Single(unknown).Text);
-        Assert.Equal("Apply to Omnitech Solutions before working there.", Assert.Single(notEmployed).Text);
-        Assert.Equal("Applied to Omnitech Solutions. Position: Intern.", Assert.Single(applied).Text);
-        Assert.Equal("You already work for Omnitech Solutions.", Assert.Single(alreadyEmployed).Text);
-        Assert.Equal("Started working at Omnitech Solutions as Intern.", Assert.Single(started).Text);
+        Assert.Equal("Choose a career at Pixelworks.", Assert.Single(careerRequired).Text);
+        Assert.Equal("Applied to Pixelworks. Career: Software, position: Software Intern.", Assert.Single(applied).Text);
+        Assert.Equal("You already work for Pixelworks.", Assert.Single(alreadyEmployed).Text);
+        Assert.Equal("Started working at Pixelworks as Software, Software Intern.", Assert.Single(started).Text);
         Assert.NotNull(host.Game.Current.Activity);
         Assert.Equal(
-            new ActivityTarget.CompanyWork(GameContent.OmnitechCompanyId, "intern"),
+            new ActivityTarget.CompanyWork("pixelworks", "software", "software-intern"),
             host.Game.Current.Activity!.Target);
-        Assert.Equal("Active company work: Intern at Omnitech Solutions", activity[0].Text);
+        Assert.Equal("Active company work: Software, Software Intern at Pixelworks", activity[0].Text);
         Assert.Equal("Mode: Focused", activity[1].Text);
         Assert.StartsWith("Elapsed: 00:00 | Earned: $0.00 | Company reputation: 0 | 0 XP", activity[2].Text);
 
         host.Time.Advance(TimeSpan.FromMilliseconds(50));
         await host.Game.QueryAsync(new GetMoneyQuery(), TestCancellation);
         var progressed = await host.Terminal.ExecuteAsync("activity", TestCancellation);
-        Assert.StartsWith(
-            "Elapsed: 00:00 | Earned: $1.00 | Company reputation: 0.25 | 0.1 Hacking XP, 0.2 Charisma XP",
-            progressed[2].Text);
+        Assert.StartsWith("Elapsed: 00:00 | Earned: $0.20", progressed[2].Text);
 
         var stopped = await host.Terminal.ExecuteAsync("stop", TestCancellation);
         Assert.Equal("Activity stopped.", Assert.Single(stopped).Text);
@@ -170,9 +171,9 @@ public sealed class ActivityCommandsTests
         var activity = await host.Terminal.ExecuteAsync("activity", TestCancellation);
         var alreadyRunning = await host.Terminal.ExecuteAsync("crime mug", TestCancellation);
 
-        Assert.Contains(list, entry => entry.Text == "Mug (mug): 1s, 60% success, $150.00");
-        Assert.Contains(list, entry => entry.Text == "  Success: 6 Hacking XP, 3 Charisma XP");
-        Assert.Contains(list, entry => entry.Text == "  Failure: 1.5 Hacking XP, 0.75 Charisma XP");
+        Assert.Contains(list, entry => entry.Text == "Mug (mug): 4s, 2.1% success, $720.00");
+        Assert.Contains(list, entry => entry.Text == "  Success: 3 Strength XP, 3 Defense XP, 3 Dexterity XP, 3 Agility XP");
+        Assert.Contains(list, entry => entry.Text == "  Failure: 0.75 Strength XP, 0.75 Defense XP, 0.75 Dexterity XP, 0.75 Agility XP");
         Assert.Equal("Usage: crime [crime]", Assert.Single(usage).Text);
         Assert.Equal("Unknown crime: 'missing'.", Assert.Single(unknown).Text);
         Assert.Equal("Started crime Mug.", Assert.Single(started).Text);

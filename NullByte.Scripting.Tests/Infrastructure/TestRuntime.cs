@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Runtime;
 using System.Reactive.Concurrency;
 
@@ -9,7 +9,7 @@ internal static class TestRuntime
     public static readonly TimeSpan FixedStep = TimeSpan.FromMilliseconds(50);
 
     public static GameRuntime Create(FakeTimeProvider fakeTime) => new(
-        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Freeplay },
         new GameLoopOptions
         {
             FixedStep = FixedStep,

@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Files;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -21,7 +22,7 @@ public sealed class ScriptCommands
         new(
             "run",
             "  run <path>           Run a C# script from the current server",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ScriptsExecute),
             RunAsync,
             [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)])
     ];
@@ -39,7 +40,7 @@ public sealed class ScriptCommands
         if (file is null)
             return [TerminalFormat.Error($"File '{TerminalFormat.Path(path)}' does not exist.")];
 
-        scripts.Start(TerminalFormat.Path(path), file.Content, cancellationToken);
+        scripts.Start(player.CurrentServer, path, file.Content, cancellationToken);
         return [];
     }
 }

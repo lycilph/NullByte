@@ -3,6 +3,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Network;
@@ -42,7 +43,12 @@ public sealed class NetworkServerModelTests
 
     private static GameEngine CreateAtKiosk(GameSetup? setup = null)
     {
-        var engine = TestGame.CreateUnlockedEngine(setup);
+        var resolved = setup ?? TestSetup.Starter;
+        resolved = resolved with
+        {
+            InitialUnlocks = [.. resolved.InitialUnlocks, UnlockIds.ActionNuke]
+        };
+        var engine = TestGame.CreateUnlockedEngine(resolved);
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
         engine.Commit();
@@ -84,9 +90,15 @@ public sealed class NetworkServerModelTests
         Assert.Equal("BruteSSH", program.Name);
         Assert.False(string.IsNullOrWhiteSpace(program.Description));
         Assert.Equal(1_000m, program.Price);
-        var effect = Assert.IsType<OpenServerPortEffect>(Assert.Single(program.Effects));
-        Assert.Equal(ServerPort.Ssh, effect.Port);
-        Assert.Equal("ssh", effect.Port.ToString().ToLowerInvariant());
+        Assert.Collection(
+            program.Effects,
+            item => Assert.Equal(UnlockIds.PortSsh, Assert.IsType<GrantUnlockEffect>(item).UnlockId),
+            item =>
+            {
+                var effect = Assert.IsType<OpenServerPortEffect>(item);
+                Assert.Equal(ServerPort.Ssh, effect.Port);
+                Assert.Equal("ssh", effect.Port.ToString().ToLowerInvariant());
+            });
     }
 
     [Theory]
@@ -241,7 +253,10 @@ public sealed class NetworkServerModelTests
         Assert.Equal("BruteSSH", initial.Name);
         Assert.False(string.IsNullOrWhiteSpace(initial.Description));
         Assert.Equal(1_000m, initial.Price);
-        Assert.IsType<OpenServerPortEffect>(Assert.Single(initial.Effects));
+        Assert.Collection(
+            initial.Effects,
+            item => Assert.IsType<GrantUnlockEffect>(item),
+            item => Assert.IsType<OpenServerPortEffect>(item));
 
         ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         engine.Commit();
@@ -332,7 +347,11 @@ public sealed class NetworkServerModelTests
     [Fact]
     public void AnalyzeCommand_DiscoveredServer_WorksWithoutConnectionAndReadsStateAtCompletion()
     {
-        var engine = TestGame.CreateUnlockedEngine(TestSetup.Starter with { RandomSeed = 0 });
+        var engine = TestGame.CreateUnlockedEngine(TestSetup.Starter with
+        {
+            RandomSeed = 0,
+            InitialUnlocks = [UnlockIds.ActionNuke]
+        });
         ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
@@ -672,7 +691,7 @@ public sealed class NetworkServerModelTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(12, snapshot.Version);
+        Assert.Equal(14, snapshot.Version);
         Assert.Equal([GameContent.BruteSshProgramId], snapshot.Programs.Owned);
         var savedKiosk = snapshot.Servers.Single(server => server.Hostname == "kiosk-04");
         Assert.Equal([ServerPort.Ssh], savedKiosk.OpenPorts);
@@ -800,13 +819,14 @@ public sealed class NetworkServerModelTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 0,
+            InitialUnlocks = [UnlockIds.ActionNuke],
             Balance = TestBalance.Default with
             {
                 FactionWorkReputationPerSecond = 2_000d,
                 FactionReputationSkillDivisor = 1d
             }
         };
-        var engine = TestGame.CreateEngine(TestGame.WithRemoteConnect(setup));
+        var engine = TestGame.CreateEngine(TestGame.ResolveSetup(setup));
         BuyBruteSsh(engine);
         ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
@@ -862,3 +882,4 @@ public sealed class NetworkServerModelTests
 
     private sealed record UnsupportedProgramEffect : ProgramEffect;
 }
+

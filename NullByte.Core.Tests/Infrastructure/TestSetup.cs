@@ -79,7 +79,8 @@ internal static class TestSetup
             Balance = TestBalance.Default,
             Content = TestContent.Starter,
             HomeServerId = HomeId,
-            RandomSeed = 0
+            RandomSeed = 0,
+            Mode = GameMode.Freeplay
         };
     }
 }

@@ -7,7 +7,7 @@ public sealed record CrimeDefinition(
     string Name,
     string Description,
     TimeSpan Duration,
-    double SuccessChance,
     decimal MoneyReward,
-    ImmutableDictionary<string, double> SuccessExperience,
-    ImmutableDictionary<string, double> FailureExperience);
+    double Difficulty,
+    ImmutableDictionary<string, double> Experience,
+    ImmutableDictionary<string, double> SuccessWeights);

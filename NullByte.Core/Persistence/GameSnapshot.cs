@@ -21,11 +21,13 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 14;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
     public int Version { get; init; }
+
+    public GameMode Mode { get; init; }
 
     public SnapshotClock Clock { get; init; } = null!;
 
@@ -61,6 +63,8 @@ public sealed record GameSnapshot
 
         if (Version != CurrentVersion)
             throw new NotSupportedException($"Save version {Version} is not supported.");
+        if (!Enum.IsDefined(Mode))
+            throw new ArgumentException($"Save snapshot has an invalid progression mode '{Mode}'.");
 
         var context = new SnapshotValidationContext(setup, Directories);
         NetworkState.ValidateSnapshot(Servers, context);

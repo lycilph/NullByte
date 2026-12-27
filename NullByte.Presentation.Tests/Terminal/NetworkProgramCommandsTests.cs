@@ -1,9 +1,12 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Presentation.Tests.Terminal;
 
@@ -11,12 +14,27 @@ public sealed class NetworkProgramCommandsTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
+    private static GameSetup TestNetworkSetup()
+    {
+        var setup = TestSetup.Starter;
+        return setup with
+        {
+            Mode = GameMode.Freeplay,
+            Servers = setup.Servers
+                .Select(server => string.Equals(server.Hostname, "kiosk-04", StringComparison.OrdinalIgnoreCase)
+                    ? server with { SupportedPorts = [ServerPort.Ssh], RequiredPorts = 1 }
+                    : server)
+                .ToImmutableArray()
+        };
+    }
+
     [Fact]
     public async Task ExecuteAsync_Analyze_WaitsForFixedTwoSecondOperationAndReportsDetails()
     {
         var time = new FakeTimeProvider();
         using var host = TerminalTestHost.Create(
             time: time,
+            setup: TestNetworkSetup(),
             loopOptions: new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -42,11 +60,11 @@ public sealed class NetworkProgramCommandsTests
         Assert.Contains(kiosk, entry => entry.Text == "Backdoor: Not installed");
         Assert.Contains(kiosk, entry => entry.Text == "Ports [required 1]:");
         Assert.Contains(kiosk, entry => entry.Text == "  ssh: Closed");
-        Assert.Contains(kiosk, entry => entry.Text == "Money: $60,000 / $120,000");
-        Assert.Contains(kiosk, entry => entry.Text == "Security: 5.00 / 2.00");
+        Assert.Contains(kiosk, entry => entry.Text == "Money: $50,000 / $75,000");
+        Assert.Contains(kiosk, entry => entry.Text == "Security: 4.00 / 2.00");
         Assert.Contains(kiosk, entry => entry.Text == "Hacking level required: 3");
-        Assert.Contains(kiosk, entry => entry.Text == "Growth: 25.00");
-        Assert.Contains(kiosk, entry => entry.Text == "Base difficulty: 5.00");
+        Assert.Contains(kiosk, entry => entry.Text == "Growth: 26.00");
+        Assert.Contains(kiosk, entry => entry.Text == "Base difficulty: 4.00");
         Assert.Contains(kiosk, entry => entry.Text == "RAM: 4.00 GB");
 
         await host.Terminal.ExecuteAsync("connect kiosk-04", TestCancellation);
@@ -86,6 +104,7 @@ public sealed class NetworkProgramCommandsTests
         var time = new FakeTimeProvider();
         using var host = TerminalTestHost.Create(
             time: time,
+            setup: TestNetworkSetup(),
             loopOptions: new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -158,16 +177,14 @@ public sealed class NetworkProgramCommandsTests
         IGame game,
         CancellationToken cancellationToken)
     {
-        var activeOperation = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = game.Views.Subscribe(view =>
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline)
         {
-            if (!view.Operations.Active.IsDefaultOrEmpty)
-                activeOperation.TrySetResult(view.Operations.Active[0].Duration);
-        });
-        var current = game.Current;
-        if (!current.Operations.Active.IsDefaultOrEmpty)
-            activeOperation.TrySetResult(current.Operations.Active[0].Duration);
-
-        return await activeOperation.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            var active = game.Current.Operations.Active;
+            if (!active.IsDefaultOrEmpty)
+                return active[0].Duration;
+            await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+        }
+        throw new TimeoutException("The operation did not start.");
     }
 }

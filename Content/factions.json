@@ -1,88 +1,210 @@
-{
-  "factions": [
-    {
-      "id": "test-lab",
-      "name": "Test Lab",
-      "description": "A small research collective that welcomes new operators and provides a place to test faction work and augmentations.",
-      "requirements": {
-        "skills": {},
-        "money": 0.0,
-        "installedAugmentations": 0,
-        "companyId": "",
-        "companyReputation": 0.0
-      },
-      "enemies": [],
-      "workKinds": ["hacking"]
-    },
-    {
-      "id": "ghostline",
-      "name": "Ghostline",
-      "description": "A loose network of runtimes that trade in access. It admires anyone who gets into a host unseen.",
-      "requirements": {
-        "skills": { "hacking": 3 },
-        "money": 5000.0,
-        "installedAugmentations": 0,
-        "companyId": "",
-        "companyReputation": 0.0
-      },
-      "enemies": [],
-      "workKinds": ["hacking"]
-    },
-    {
-      "id": "nightwatch",
-      "name": "Nightwatch",
-      "description": "Former network auditors who watch the watchers. They take an interest in capable operators.",
-      "requirements": {
-        "skills": { "hacking": 5 },
-        "money": 25000.0,
-        "installedAugmentations": 0,
-        "companyId": "",
-        "companyReputation": 0.0
-      },
-      "enemies": ["redline"],
-      "workKinds": ["hacking"]
-    },
-    {
-      "id": "redline",
-      "name": "Redline",
-      "description": "Couriers, breakers and bodyguards. They deal in people who can take a hit and be gone before the alarm.",
-      "requirements": {
-        "skills": { "charisma": 2 },
-        "money": 100000.0,
-        "installedAugmentations": 0,
-        "companyId": "",
-        "companyReputation": 0.0
-      },
-      "enemies": ["nightwatch"],
-      "workKinds": ["hacking"]
-    },
-    {
-      "id": "blackice-circle",
-      "name": "Blackice Circle",
-      "description": "A closed circle of operators who learned to live inside blackice. They want proof that you can too.",
-      "requirements": {
-        "skills": { "hacking": 8 },
-        "money": 0.0,
-        "installedAugmentations": 1,
-        "companyId": "",
-        "companyReputation": 0.0
-      },
-      "enemies": [],
-      "workKinds": ["hacking"]
-    },
-    {
-      "id": "null-order",
-      "name": "Null Order",
-      "description": "They claim the null host was never built, only found. Membership asks for a record of earlier runs.",
-      "requirements": {
-        "skills": { "hacking": 14 },
-        "money": 2000000.0,
-        "installedAugmentations": 4,
-        "companyId": "",
-        "companyReputation": 0.0
-      },
-      "enemies": [],
-      "workKinds": ["hacking"]
-    }
-  ]
+﻿{
+    "factions":  [
+                     {
+                         "id":  "ghostline",
+                         "name":  "ghostline",
+                         "description":  "A loose network of runtimes that trade in access. It admires anyone who gets into phantom unseen.",
+                         "requirements":  {
+                                              "skills":  {
+                                                             "hacking":  50
+                                                         },
+                                              "money":  0,
+                                              "installedAugmentations":  0,
+                                              "backdooredServers":  [
+                                                                        "phantom"
+                                                                    ],
+                                              "companyReputation":  {
+
+                                                                    }
+                                          },
+                         "enemies":  [
+
+                                     ],
+                         "workKinds":  [
+                                           "hacking",
+                                           "field"
+                                       ]
+                     },
+                     {
+                         "id":  "nightwatch",
+                         "name":  "nightwatch",
+                         "description":  "Former network auditors who watch the watchers. They take an interest in neurocore.",
+                         "requirements":  {
+                                              "skills":  {
+                                                             "hacking":  65
+                                                         },
+                                              "money":  0,
+                                              "installedAugmentations":  0,
+                                              "backdooredServers":  [
+                                                                        "neurocore"
+                                                                    ],
+                                              "companyReputation":  {
+
+                                                                    }
+                                          },
+                         "enemies":  [
+                                         "redline"
+                                     ],
+                         "workKinds":  [
+                                           "hacking",
+                                           "field"
+                                       ]
+                     },
+                     {
+                         "id":  "blackice-circle",
+                         "name":  "blackice circle",
+                         "description":  "A closed circle of operators who learned to live inside blackice. They want proof that you can too.",
+                         "requirements":  {
+                                              "skills":  {
+                                                             "hacking":  80
+                                                         },
+                                              "money":  0,
+                                              "installedAugmentations":  0,
+                                              "backdooredServers":  [
+                                                                        "blackice"
+                                                                    ],
+                                              "companyReputation":  {
+
+                                                                    }
+                                          },
+                         "enemies":  [
+
+                                     ],
+                         "workKinds":  [
+                                           "hacking",
+                                           "field",
+                                           "security"
+                                       ]
+                     },
+                     {
+                         "id":  "null-order",
+                         "name":  "null order",
+                         "description":  "They claim the null host was never built, only found. Membership asks for a record of earlier runs.",
+                         "requirements":  {
+                                              "skills":  {
+                                                             "hacking":  100
+                                                         },
+                                              "money":  2000000,
+                                              "installedAugmentations":  4,
+                                              "backdooredServers":  [
+                                                                        "null"
+                                                                    ],
+                                              "companyReputation":  {
+
+                                                                    }
+                                          },
+                         "enemies":  [
+
+                                     ],
+                         "workKinds":  [
+                                           "hacking"
+                                       ]
+                     },
+                     {
+                         "id":  "redline",
+                         "name":  "redline",
+                         "description":  "Couriers, breakers and bodyguards. They deal in people who can take a hit and be gone before the alarm.",
+                         "requirements":  {
+                                              "skills":  {
+                                                             "strength":  30,
+                                                             "defense":  30,
+                                                             "dexterity":  30,
+                                                             "agility":  30
+                                                         },
+                                              "money":  100000,
+                                              "installedAugmentations":  0,
+                                              "backdooredServers":  [
+
+                                                                    ],
+                                              "companyReputation":  {
+
+                                                                    }
+                                          },
+                         "enemies":  [
+                                         "nightwatch"
+                                     ],
+                         "workKinds":  [
+                                           "field",
+                                           "security"
+                                       ]
+                     },
+                     {
+                         "id":  "ironclad-guild",
+                         "name":  "ironclad guild",
+                         "description":  "Ironclad Systems\u0027 inner circle. It rewards people who keep the company\u0027s servers, and secrets, in order.",
+                         "requirements":  {
+                                              "skills":  {
+
+                                                         },
+                                              "money":  0,
+                                              "installedAugmentations":  0,
+                                              "backdooredServers":  [
+
+                                                                    ],
+                                              "companyReputation":  {
+                                                                        "ironclad-systems":  4000
+                                                                    }
+                                          },
+                         "enemies":  [
+                                         "meridian-cartel"
+                                     ],
+                         "workKinds":  [
+                                           "hacking",
+                                           "field",
+                                           "security"
+                                       ]
+                     },
+                     {
+                         "id":  "meridian-cartel",
+                         "name":  "meridian cartel",
+                         "description":  "Meridian Dynamics\u0027 executives, and those who want to be. It prefers people who are good at being in the room.",
+                         "requirements":  {
+                                              "skills":  {
+
+                                                         },
+                                              "money":  0,
+                                              "installedAugmentations":  0,
+                                              "backdooredServers":  [
+
+                                                                    ],
+                                              "companyReputation":  {
+                                                                        "meridian-dynamics":  4000
+                                                                    }
+                                          },
+                         "enemies":  [
+                                         "ironclad-guild"
+                                     ],
+                         "workKinds":  [
+                                           "hacking",
+                                           "field",
+                                           "security"
+                                       ]
+                     },
+                     {
+                         "id":  "test-lab",
+                         "name":  "test lab",
+                         "description":  "A small research collective that welcomes new operators and provides a place to test faction work and augmentations.",
+                         "requirements":  {
+                                              "skills":  {
+
+                                                         },
+                                              "money":  0,
+                                              "installedAugmentations":  0,
+                                              "backdooredServers":  [
+
+                                                                    ],
+                                              "companyReputation":  {
+
+                                                                    }
+                                          },
+                         "enemies":  [
+
+                                     ],
+                         "workKinds":  [
+                                           "hacking",
+                                           "field",
+                                           "security"
+                                       ]
+                     }
+                 ]
 }

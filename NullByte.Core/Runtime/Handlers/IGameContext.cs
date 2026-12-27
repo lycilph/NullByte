@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
@@ -13,11 +14,22 @@ using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Gameplay.Skills;
+using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Runtime;
 
-internal interface IGameMutableContext : IGameReadContext
+internal interface IGameContext
 {
+    GameSetup Setup { get; }
+
+    GameClock Clock { get; }
+
+    GameMode Mode { get; }
+
+    GameContent Content => Setup.Content;
+
+    BalanceConfig Balance => Setup.Balance;
+
     PlayerState Player { get; }
 
     NetworkState Network { get; }
@@ -44,11 +56,19 @@ internal interface IGameMutableContext : IGameReadContext
 
     DeterministicRandom Random { get; }
 
+    TimeSpan FixedStep { get; }
+
     void Emit(GameEvent gameEvent);
+
+    PrestigeResetResult Prestige();
 
     void SetSpeed(double speed);
 
     void SetPaused(bool paused);
+
+    bool IsCapabilityAvailable(string unlockId);
+
+    GameSnapshot CaptureSnapshot();
 
     int GetSkillLevel(string skillId) =>
         SkillFormulas.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, GetAugmentationModifiers());
@@ -57,14 +77,4 @@ internal interface IGameMutableContext : IGameReadContext
 
     AugmentationModifiers GetAugmentationModifiers() =>
         AugmentationModifiers.Calculate(Content, Augmentations);
-}
-
-internal interface IGameCommandContext : IGameMutableContext
-{
-    PrestigeResetResult Prestige();
-}
-
-internal interface IGameUpdateContext : IGameMutableContext
-{
-    TimeSpan FixedStep { get; }
 }

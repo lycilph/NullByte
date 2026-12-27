@@ -1,8 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Core.Gameplay.Files;
-using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Runtime;
 
@@ -10,7 +8,34 @@ namespace NullByte.Core.Gameplay.EventRules;
 
 internal static class RuleExecutor
 {
-    public static CommandResult<bool> ValidateEffects(IGameCommandContext context, EventRule rule)
+    public static CommandResult<bool> TryApply(
+        IGameContext context,
+        EventRule rule,
+        GameEvent triggeringEvent)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(rule);
+        ArgumentNullException.ThrowIfNull(triggeringEvent);
+
+        if (rule.TutorialOnly && context.Mode == GameMode.Freeplay)
+            return CommandResult<bool>.Success(false);
+        if (!rule.Repeatable && context.Chronicle.IsCompleted(rule.Lifetime, rule.Id))
+            return CommandResult<bool>.Success(false);
+        if (rule.Repeatable && context.Factions.GetEligibleInvitations(RequirementRules.From(context)).IsEmpty)
+            return CommandResult<bool>.Success(false);
+
+        var validation = ValidateEffects(context, rule);
+        if (!validation.IsSuccess)
+            return validation;
+
+        if (!rule.Repeatable)
+            context.Chronicle.Complete(rule.Lifetime, rule.Id);
+        context.Emit(new RuleApplied(rule.Id, rule.Lifetime));
+        ApplyEffects(context, rule, triggeringEvent);
+        return CommandResult<bool>.Success(true);
+    }
+
+    public static CommandResult<bool> ValidateEffects(IGameContext context, EventRule rule)
     {
         foreach (var effect in rule.Effects)
         {
@@ -71,7 +96,7 @@ internal static class RuleExecutor
     }
 
     public static void ApplyEffects(
-        IGameCommandContext context,
+        IGameContext context,
         EventRule rule,
         GameEvent triggeringEvent)
     {
@@ -87,7 +112,7 @@ internal static class RuleExecutor
                     break;
                 case LogEntryEffect logEntry:
                     var definition = context.Content.FindNarrativeEntry(logEntry.EntryId)!;
-                    var text = RenderTemplate(definition.TextTemplate, triggeringEvent);
+                    var text = TemplateRenderer.Render(definition.TextTemplate, triggeringEvent);
                     var entry = context.Chronicle.AddEntry(rule.Lifetime, definition.Id, text);
                     context.Emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Lifetime));
                     break;
@@ -95,7 +120,7 @@ internal static class RuleExecutor
                     var discovery = context.Content.FindDiscovery(recordDiscovery.DiscoveryId)!;
                     if (context.Chronicle.RecordDiscovery(discovery.Id))
                     {
-                        var discoveryText = RenderTemplate(discovery.TextTemplate, triggeringEvent);
+                        var discoveryText = TemplateRenderer.Render(discovery.TextTemplate, triggeringEvent);
                         var discoveryEntry = context.Chronicle.AddEntry(
                             Lifetime.Permanent,
                             discovery.Id,
@@ -111,7 +136,7 @@ internal static class RuleExecutor
                 case QueueDialogueSceneEffect queueDialogue:
                     var dialogue = context.Content.FindDialogueEntry(queueDialogue.EntryId)!;
                     if (context.Chronicle.QueueDialogueScene(dialogue.Id, dialogue.RootNodeId))
-                        context.Emit(new DialogueSceneQueued(dialogue.Id));
+                        context.Emit(new DialogueSceneQueued(dialogue.Id, dialogue.PendingNotice));
                     break;
                 case EvaluateFactionInvitationsEffect:
                     foreach (var factionId in context.Factions.InviteEligible(RequirementRules.From(context)))
@@ -122,14 +147,4 @@ internal static class RuleExecutor
             }
         }
     }
-
-    private static string RenderTemplate(string template, GameEvent triggeringEvent) => triggeringEvent switch
-    {
-        HackCompleted hack => template.Replace("{TargetHostname}", hack.TargetHostname, StringComparison.Ordinal),
-        FileRead file => template
-            .Replace("{TargetHostname}", file.Hostname, StringComparison.Ordinal)
-            .Replace("{Hostname}", file.Hostname, StringComparison.Ordinal)
-            .Replace("{Path}", file.Path, StringComparison.Ordinal),
-        _ => template
-    };
 }

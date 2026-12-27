@@ -50,15 +50,31 @@ internal sealed record DiscoveryDocument
     public required string Id { get; init; }
 
     public required string TextTemplate { get; init; }
+
+    public required string Hostname { get; init; }
+
+    public required string Path { get; init; }
+
+    public string? Classification { get; init; }
 }
 
 internal sealed record DialogueEntryDocument
 {
     public required string Id { get; init; }
 
+    public required NullByte.Core.Content.DialogueEntryKind Kind { get; init; }
+
+    public required string Act { get; init; }
+
+    public required string Category { get; init; }
+
     public required string Title { get; init; }
 
     public required string RootNodeId { get; init; }
+
+    public ConditionDocument? Requirements { get; init; }
+
+    public string? PendingNotice { get; init; }
 
     public required DialogueNodeDocument[] Nodes { get; init; }
 }
@@ -70,6 +86,17 @@ internal sealed record DialogueNodeDocument
     public required string Text { get; init; }
 
     public required DialogueReplyDocument[] Replies { get; init; }
+
+    public required DialogueAdditionDocument[] Additions { get; init; }
+}
+
+internal sealed record DialogueAdditionDocument
+{
+    public required string Id { get; init; }
+
+    public required string Text { get; init; }
+
+    public required ConditionDocument Condition { get; init; }
 }
 
 internal sealed record DialogueReplyDocument
@@ -78,7 +105,28 @@ internal sealed record DialogueReplyDocument
 
     public required string Text { get; init; }
 
-    public required string NextNodeId { get; init; }
+    public string? NextNodeId { get; init; }
+}
+
+internal sealed record ConditionDocument
+{
+    public required string Type { get; init; }
+
+    public ConditionDocument[]? Conditions { get; init; }
+
+    public ConditionDocument? Condition { get; init; }
+
+    public string? MilestoneId { get; init; }
+
+    public string? EntryId { get; init; }
+
+    public string? ReplyId { get; init; }
+
+    public string? DiscoveryId { get; init; }
+
+    public string? CapabilityId { get; init; }
+
+    public string? ProgramId { get; init; }
 }
 
 internal sealed record UnlockDocument
@@ -88,6 +136,8 @@ internal sealed record UnlockDocument
     public required string Name { get; init; }
 
     public required string Description { get; init; }
+
+    public bool InitiallyAvailable { get; init; }
 }
 
 internal sealed record JournalGuideEntryDocument
@@ -118,6 +168,8 @@ internal sealed record FacilityDocument
 
     public required string Name { get; init; }
 
+    public required NullByte.Core.Content.FacilityKind Kind { get; init; }
+
     public required double ExperienceMultiplier { get; init; }
 
     public required decimal CostMultiplier { get; init; }
@@ -128,6 +180,8 @@ internal sealed record CourseDocument
     public required string Id { get; init; }
 
     public required string Name { get; init; }
+
+    public required NullByte.Core.Content.FacilityKind Kind { get; init; }
 
     public required decimal CostPerSecond { get; init; }
 
@@ -142,7 +196,16 @@ internal sealed record CompanyDocument
 
     public required string Name { get; init; }
 
-    public required string Description { get; init; }
+    public string? Description { get; init; }
+
+    public required CompanyCareerDocument[] Careers { get; init; }
+}
+
+internal sealed record CompanyCareerDocument
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
 
     public required CompanyRankDocument[] Ranks { get; init; }
 }
@@ -159,7 +222,13 @@ internal sealed record CompanyRankDocument
 
     public required Dictionary<string, double> ExperiencePerSecond { get; init; }
 
-    public required RequirementsDocument Requirements { get; init; }
+    public required Dictionary<string, double> ReputationWeights { get; init; }
+
+    public required double ReputationSkillFloor { get; init; }
+
+    public required double RequiredCompanyReputation { get; init; }
+
+    public required Dictionary<string, int> RequiredSkills { get; init; }
 }
 
 internal sealed record RequirementsDocument
@@ -170,9 +239,9 @@ internal sealed record RequirementsDocument
 
     public required int InstalledAugmentations { get; init; }
 
-    public required string CompanyId { get; init; }
+    public required string[] BackdooredServers { get; init; }
 
-    public required double CompanyReputation { get; init; }
+    public required Dictionary<string, double> CompanyReputation { get; init; }
 }
 
 internal sealed record CrimeDocument
@@ -181,17 +250,17 @@ internal sealed record CrimeDocument
 
     public required string Name { get; init; }
 
-    public required string Description { get; init; }
+    public string? Description { get; init; }
 
     public required double DurationSeconds { get; init; }
 
-    public required double SuccessChance { get; init; }
+    public required decimal Money { get; init; }
 
-    public required decimal MoneyReward { get; init; }
+    public required double Difficulty { get; init; }
 
-    public required Dictionary<string, double> SuccessExperience { get; init; }
+    public required Dictionary<string, double> Experience { get; init; }
 
-    public required Dictionary<string, double> FailureExperience { get; init; }
+    public required Dictionary<string, double> SuccessWeights { get; init; }
 }
 
 internal sealed record FactionContentDocument
@@ -277,6 +346,8 @@ internal sealed record BalanceDocument
 
     public required double HackingChanceMultiplier { get; init; }
 
+    public required double HackingIntelligenceBonus { get; init; }
+
     public required double HackBalanceFactor { get; init; }
 
     public required double HackingMoneyMultiplier { get; init; }
@@ -290,6 +361,20 @@ internal sealed record BalanceDocument
     public required double HackDifficultyBase { get; init; }
 
     public required double HackSkillBase { get; init; }
+
+    public required double HackingSpeedMultiplier { get; init; }
+
+    public required double HackingSkillMultiplier { get; init; }
+
+    public required double StrengthSkillMultiplier { get; init; }
+
+    public required double DefenseSkillMultiplier { get; init; }
+
+    public required double DexteritySkillMultiplier { get; init; }
+
+    public required double AgilitySkillMultiplier { get; init; }
+
+    public required double CharismaSkillMultiplier { get; init; }
 
     public required double SkillLogarithmMultiplier { get; init; }
 
@@ -307,13 +392,33 @@ internal sealed record BalanceDocument
 
     public required double UnfocusedRewardFactor { get; init; }
 
+    public required double CrimeExperienceMultiplier { get; init; }
+
+    public required double CrimeFailureExperienceFactor { get; init; }
+
+    public required double CrimeSkillDivisor { get; init; }
+
+    public required double CrimeMoneyMultiplier { get; init; }
+
     public required decimal ClassCostMultiplier { get; init; }
 
     public required double ClassExperienceMultiplier { get; init; }
 
+    public required double JobSalaryMultiplier { get; init; }
+
+    public required double JobExperienceMultiplier { get; init; }
+
+    public required double JobReputationMultiplier { get; init; }
+
+    public required double JobReputationSkillDivisor { get; init; }
+
     public required double FactionWorkReputationPerSecond { get; init; }
 
     public required double FactionReputationSkillDivisor { get; init; }
+
+    public required double FactionFieldWorkFactor { get; init; }
+
+    public required double FactionSecurityWorkFactor { get; init; }
 
     public required double FactionWorkExperiencePerSecond { get; init; }
 
@@ -390,6 +495,8 @@ internal sealed record BalanceDocument
     public required double CloudServerRamUpgradeBaseCost { get; init; }
 
     public required double CloudServerRamUpgradeCostGrowth { get; init; }
+
+    public required decimal StartingMoney { get; init; }
 }
 
 internal sealed record NetworkContentDocument
@@ -471,4 +578,6 @@ internal sealed record ProgramEffectDocument
     public required string Kind { get; init; }
 
     public ServerPort? Port { get; init; }
+
+    public string? UnlockId { get; init; }
 }

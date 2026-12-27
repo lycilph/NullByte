@@ -29,16 +29,25 @@ public sealed class TerminalCompletionComponents
         new SaveSlotCompletionProvider(includeAutosave: false);
 
     public ITerminalCompletionProvider StudyCourses { get; } =
-        new StudyCourseCompletionProvider();
+        new StudyCourseCompletionProvider(NullByte.Core.Content.FacilityKind.University);
 
     public ITerminalCompletionProvider StudyFacilities { get; } =
-        new StudyFacilityCompletionProvider();
+        new StudyFacilityCompletionProvider(NullByte.Core.Content.FacilityKind.University);
+
+    public ITerminalCompletionProvider TrainingCourses { get; } =
+        new StudyCourseCompletionProvider(NullByte.Core.Content.FacilityKind.Gym);
+
+    public ITerminalCompletionProvider TrainingFacilities { get; } =
+        new StudyFacilityCompletionProvider(NullByte.Core.Content.FacilityKind.Gym);
 
     public ITerminalCompletionProvider CompanySubcommands { get; } =
         new StaticCompletionProvider(["apply", "work"]);
 
     public ITerminalCompletionProvider CompanyIds { get; } =
         new CompanyIdCompletionProvider();
+
+    public ITerminalCompletionProvider CompanyCareers { get; } =
+        new CompanyCareerCompletionProvider();
 
     public ITerminalCompletionProvider CrimeIds { get; } =
         new CrimeIdCompletionProvider();
@@ -50,7 +59,7 @@ public sealed class TerminalCompletionComponents
         new StaticCompletionProvider(["info", "join", "work"]);
 
     public ITerminalCompletionProvider FactionWorkKinds { get; } =
-        new StaticCompletionProvider(["hacking"]);
+        new FactionWorkKindCompletionProvider();
 
     public ITerminalCompletionProvider AugmentationIds { get; } =
         new AugmentationIdCompletionProvider();
@@ -63,12 +72,6 @@ public sealed class TerminalCompletionComponents
 
     public ITerminalCompletionProvider HardwareSubcommands { get; } =
         new StaticCompletionProvider(["buy"]);
-
-    public ITerminalCompletionProvider QueuedDialogueEntries { get; } =
-        new QueuedDialogueEntryCompletionProvider();
-
-    public ITerminalCompletionProvider DialogueActions { get; } =
-        new DialogueActionCompletionProvider();
 
     public ITerminalCompletionProvider InterfaceOptions { get; } =
         new StaticCompletionProvider(["classic", "enhanced"]);

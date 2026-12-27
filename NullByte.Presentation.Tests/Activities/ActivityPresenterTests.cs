@@ -77,8 +77,8 @@ public sealed class ActivityPresenterTests
     {
         var game = new FakeGame();
         game.Publish(FakeGame.CreateView(activity: TestActivity.View(
-            new ActivityTarget.CompanyWork("test-co", "tester"),
-            new ActivityLabelView("Test Co", "Tester"),
+            new ActivityTarget.CompanyWork("test-co", "software", "tester"),
+            new ActivityLabelView("Test Co", "Software, Tester"),
             ActivityMode.Focused,
             TimeSpan.FromSeconds(65),
             moneyEarned: 12.5m,
@@ -89,7 +89,7 @@ public sealed class ActivityPresenterTests
 
         Assert.True(presenter.IsBlocking);
         Assert.Equal("FOCUSED · COMPANY WORK", presenter.Heading);
-        Assert.Equal("Tester at Test Co", presenter.ActivityLabel);
+        Assert.Equal("Software, Tester at Test Co", presenter.ActivityLabel);
         Assert.Equal(
             "01:05 elapsed · $12.50 earned · 8 reputation · 4.5 Charisma XP",
             presenter.Details);

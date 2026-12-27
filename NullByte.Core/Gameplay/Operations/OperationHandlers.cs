@@ -11,7 +11,7 @@ internal static class OperationHandlers
 {
     private const int MaxThreads = 1024;
 
-    public static CommandResult<HackResult> Handle(HackCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<HackResult> Handle(HackCommand command, Actor actor, IGameContext context)
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<HackResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
@@ -44,7 +44,7 @@ internal static class OperationHandlers
         return CommandResult<HackResult>.Success(new HackResult(operation.Id, target.Hostname, duration));
     }
 
-    public static CommandResult<GrowResult> Handle(GrowCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<GrowResult> Handle(GrowCommand command, Actor actor, IGameContext context)
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<GrowResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
@@ -73,7 +73,7 @@ internal static class OperationHandlers
         return CommandResult<GrowResult>.Success(new GrowResult(operation.Id, target.Hostname, duration));
     }
 
-    public static CommandResult<WeakenResult> Handle(WeakenCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<WeakenResult> Handle(WeakenCommand command, Actor actor, IGameContext context)
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<WeakenResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
@@ -102,7 +102,7 @@ internal static class OperationHandlers
         return CommandResult<WeakenResult>.Success(new WeakenResult(operation.Id, target.Hostname, duration));
     }
 
-    public static CommandResult<BackdoorResult> Handle(BackdoorCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<BackdoorResult> Handle(BackdoorCommand command, Actor actor, IGameContext context)
     {
         var target = context.Network.Get(context.Player.CurrentServerId);
         if (target.HasBackdoor)
@@ -142,7 +142,7 @@ internal static class OperationHandlers
         return CommandResult<BackdoorResult>.Success(new BackdoorResult(operation.Id, target.Hostname, duration));
     }
 
-    public static CommandResult<bool> Handle(CancelOperationCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<bool> Handle(CancelOperationCommand command, Actor actor, IGameContext context)
     {
         var operation = context.Operations.FindOwned(command.OperationId, actor);
         if (operation is null)
@@ -161,7 +161,7 @@ internal static class OperationHandlers
         return CommandResult<bool>.Success(true);
     }
 
-    public static CommandResult<int> Handle(CancelOwnedOperationsCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<int> Handle(CancelOwnedOperationsCommand command, Actor actor, IGameContext context)
     {
         var removed = context.Operations.RemoveOwned(actor);
         foreach (var operation in removed)
@@ -175,7 +175,7 @@ internal static class OperationHandlers
         return CommandResult<int>.Success(removed.Count);
     }
 
-    public static CommandResult<double> Handle(SetSimulationSpeedCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<double> Handle(SetSimulationSpeedCommand command, Actor actor, IGameContext context)
     {
         if (!double.IsFinite(command.Speed) || command.Speed < 0.1 || command.Speed > 100)
             return CommandResult<double>.Rejected("invalid-speed", "Simulation speed must be between 0.1 and 100.");
@@ -184,13 +184,13 @@ internal static class OperationHandlers
         return CommandResult<double>.Success(command.Speed);
     }
 
-    public static CommandResult<bool> Handle(SetPausedCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<bool> Handle(SetPausedCommand command, Actor actor, IGameContext context)
     {
         context.SetPaused(command.Paused);
         return CommandResult<bool>.Success(command.Paused);
     }
 
-    public static void Advance(IGameUpdateContext context)
+    public static void Advance(IGameContext context)
     {
         var operations = context.Operations.Active;
         for (var index = 0; index < operations.Count;)
@@ -207,7 +207,7 @@ internal static class OperationHandlers
         }
     }
 
-    private static void ResolveOperation(IGameMutableContext context, OperationState operation)
+    private static void ResolveOperation(IGameContext context, OperationState operation)
     {
         switch (operation.Type)
         {
@@ -231,7 +231,7 @@ internal static class OperationHandlers
         }
     }
 
-    private static void ResolveHack(IGameMutableContext context, OperationState operation)
+    private static void ResolveHack(IGameContext context, OperationState operation)
     {
         var target = context.Network.Get(operation.TargetServerId);
         var balance = context.Balance;
@@ -281,15 +281,20 @@ internal static class OperationHandlers
             target.Security,
             experienceGained));
         EmitSkillLevelGain(context, levelBefore);
+        EmitNewFactionInvitations(context);
     }
 
-    private static void ResolveGrow(IGameMutableContext context, OperationState operation)
+    private static void ResolveGrow(IGameContext context, OperationState operation)
     {
         var target = context.Network.Get(operation.TargetServerId);
         var balance = context.Balance;
         var modifiers = context.GetAugmentationModifiers();
         var levelBefore = context.GetHackingLevel();
-        var moneyGrown = target.AddMoney(HackingFormulas.CalculateGrowAmount(target, operation.Threads, balance));
+        var moneyGrown = target.AddMoney(HackingFormulas.CalculateGrowAmount(
+            target,
+            operation.Threads,
+            balance,
+            modifiers.Get(AugmentationModifier.HackingGrow)));
         target.IncreaseSecurity(HackingFormulas.CalculateGrowSecurityIncrease(operation.Threads, balance));
         var experience = HackingFormulas.CalculateHackExperience(
             target.BaseDifficulty,
@@ -304,9 +309,10 @@ internal static class OperationHandlers
             target.Security,
             experience));
         EmitSkillLevelGain(context, levelBefore);
+        EmitNewFactionInvitations(context);
     }
 
-    private static void ResolveWeaken(IGameMutableContext context, OperationState operation)
+    private static void ResolveWeaken(IGameContext context, OperationState operation)
     {
         var target = context.Network.Get(operation.TargetServerId);
         var balance = context.Balance;
@@ -327,16 +333,24 @@ internal static class OperationHandlers
             target.Security,
             experience));
         EmitSkillLevelGain(context, levelBefore);
+        EmitNewFactionInvitations(context);
     }
 
-    private static void ResolveBackdoor(IGameMutableContext context, OperationState operation)
+    private static void ResolveBackdoor(IGameContext context, OperationState operation)
     {
         var target = context.Network.Get(operation.TargetServerId);
         target.InstallBackdoor();
         context.Emit(new BackdoorCompleted(operation.Id, target.Hostname));
+        EmitNewFactionInvitations(context);
     }
 
-    private static void ResolveAnalyze(IGameMutableContext context, OperationState operation)
+    private static void EmitNewFactionInvitations(IGameContext context)
+    {
+        foreach (var factionId in context.Factions.InviteEligible(Requirements.RequirementRules.From(context)))
+            context.Emit(new Factions.FactionInvited(factionId));
+    }
+
+    private static void ResolveAnalyze(IGameContext context, OperationState operation)
     {
         var target = context.Network.Get(operation.TargetServerId);
         var ports = target.SupportedPorts
@@ -361,7 +375,7 @@ internal static class OperationHandlers
                 target.RamGb)));
     }
 
-    private static void EmitSkillLevelGain(IGameMutableContext context, int previousLevel)
+    private static void EmitSkillLevelGain(IGameContext context, int previousLevel)
     {
         var newLevel = context.GetHackingLevel();
         if (newLevel > previousLevel)

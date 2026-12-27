@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay;
 using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
@@ -47,8 +48,8 @@ public sealed class SaveGameServiceTests
         await original.SendAsync(new ChangeDirectoryCommand("notes"), Actor.Terminal, TestCancellation);
         await original.SendAsync(
             new ApplyRuleCommand(
-                EventRules.FirstSuccessfulHackId,
-                new HackCompleted(1, "n00dles", true, 10m, 3.002, 12.5)),
+                EventRules.ReadHardwareAdvertId,
+                new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System,
             TestCancellation);
         await original.SendAsync(new MarkNarrativeSeenCommand(1), Actor.Terminal, TestCancellation);
@@ -62,7 +63,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 12", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 14", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -79,7 +80,7 @@ public sealed class SaveGameServiceTests
             Assert.Equal("notes", loaded.Current.Player.CurrentDirectory);
             Assert.True(loaded.Clock.IsPaused);
             Assert.Equal(2d, loaded.Clock.Speed);
-            Assert.Contains(UnlockIds.RemoteConnect, loaded.Current.Unlocks.Unlocked);
+            Assert.Contains(UnlockIds.HardwareCommand, loaded.Current.Unlocks.Unlocked);
 
             var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
             AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
@@ -115,7 +116,7 @@ public sealed class SaveGameServiceTests
         var root = document.RootElement;
         Assert.Equal(
             [
-                "version", "clock", "randomState", "player", "servers", "files", "directories",
+                "version", "mode", "clock", "randomState", "player", "servers", "files", "directories",
                 "activity", "companies", "factions", "augmentations", "hardware", "programs", "botnet",
                 "chronicle"
             ],
@@ -143,7 +144,7 @@ public sealed class SaveGameServiceTests
         Assert.Equal("study", target.GetProperty("kind").GetString());
         Assert.Equal(["companies"], PropertyNames(root.GetProperty("companies")));
         Assert.Equal(
-            ["id", "reputation", "isEmployed", "rankId"],
+            ["id", "reputation", "isEmployed", "careerId", "rankId"],
             PropertyNames(root.GetProperty("companies").GetProperty("companies")[0]));
         Assert.Equal(["factions"], PropertyNames(root.GetProperty("factions")));
         Assert.Equal(
@@ -159,7 +160,7 @@ public sealed class SaveGameServiceTests
             [
                 "permanentCompletedRules", "runCompletedRules", "permanentUnlocks", "runUnlocks",
                 "nextEntryId", "entries", "discoveries", "queuedDialogueScenes",
-                "completedDialogueEntries", "dialogueChoices"
+                "completedDialogueEntries", "dialoguePaths"
             ],
             PropertyNames(root.GetProperty("chronicle")));
     }
@@ -180,7 +181,7 @@ public sealed class SaveGameServiceTests
         await service.SaveAsync(original, "cloud", TestCancellation);
 
         var json = await File.ReadAllTextAsync(Path.Combine(directory.Path, "cloud.json"), TestCancellation);
-        Assert.Contains("\"version\": 12", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 14", json, StringComparison.Ordinal);
         Assert.Contains("\"isCloudServer\": true", json, StringComparison.Ordinal);
         Assert.Contains($"\"serverId\": \"{serverId.Value}\"", json, StringComparison.Ordinal);
 
@@ -223,7 +224,7 @@ public sealed class SaveGameServiceTests
         {
             var loaded = (GameRuntime)loadedGame;
             var catalog = await loaded.QueryAsync(new GetProgramCatalogQuery(), TestCancellation);
-            Assert.True(Assert.Single(catalog.Offers).IsOwned);
+            Assert.True(Assert.Single(catalog.Offers, offer => offer.Id == GameContent.BruteSshProgramId).IsOwned);
             var details = await loaded.QueryAsync(new GetServerDetailsQuery("kiosk-04"), TestCancellation);
             Assert.NotNull(details);
             Assert.Equal([ServerPort.Ssh], details.OpenPorts);
@@ -309,11 +310,11 @@ public sealed class SaveGameServiceTests
                 break;
             case "company":
                 Assert.True((await original.SendAsync(
-                    new ApplyForCompanyCommand(GameContent.OmnitechCompanyId),
+                    new ApplyForCompanyCommand("pixelworks", "software"),
                     Actor.Terminal,
                     TestCancellation)).IsSuccess);
                 Assert.True((await original.SendAsync(
-                    new StartCompanyWorkCommand(GameContent.OmnitechCompanyId),
+                    new StartCompanyWorkCommand("pixelworks", "software"),
                     Actor.Terminal,
                     TestCancellation)).IsSuccess);
                 break;
@@ -564,6 +565,73 @@ public sealed class SaveGameServiceTests
     }
 
     [Fact]
+    public async Task SaveGameService_LoadAsync_WithVersionThirteen_ThrowsNotSupportedException()
+    {
+        using var directory = new TemporaryDirectory();
+        await File.WriteAllTextAsync(
+            Path.Combine(directory.Path, "v13.json"),
+            """{"version":13}""",
+            TestCancellation);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(new FakeTimeProvider(), snapshot));
+
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(
+            () => service.LoadAsync("v13", TestCancellation));
+
+        Assert.Contains("13", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveGameService_ConcurrentSaveAndNewGameAndReplace_AreSerialized()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        using var runtime = CreateRuntime(time);
+        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
+        await service.SaveAsync(runtime, "slot", TestCancellation);
+        var queryStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseQuery = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blocking = new BlockingGame(runtime, queryStarted, releaseQuery);
+        var saveTask = service.SaveAsync(blocking, SaveGameService.AutosaveSlot, TestCancellation);
+        await queryStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        var created = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var beforeReplaceCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGame? replacement = null;
+        var newGameTask = service.NewGameAndReplaceAsync(
+            GameMode.Tutorial,
+            mode =>
+            {
+                created.TrySetResult();
+                return new GameRuntime(
+                    TestSetup.Starter with { RandomSeed = 0, Mode = mode },
+                    LoopOptions,
+                    time,
+                    TaskPoolScheduler.Default);
+            },
+            _ =>
+            {
+                beforeReplaceCalled.TrySetResult();
+                return Task.CompletedTask;
+            },
+            game => replacement = game,
+            TestCancellation);
+        await Task.Yield();
+
+        Assert.False(created.Task.IsCompleted);
+        Assert.False(beforeReplaceCalled.Task.IsCompleted);
+        Assert.False(newGameTask.IsCompleted);
+
+        releaseQuery.TrySetResult();
+        await saveTask.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+        await newGameTask.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+
+        Assert.True(created.Task.IsCompleted);
+        Assert.True(beforeReplaceCalled.Task.IsCompleted);
+        Assert.NotNull(replacement);
+        Assert.Equal(GameMode.Tutorial, replacement!.Current.Mode);
+        (replacement as IDisposable)?.Dispose();
+    }
+
+    [Fact]
     public async Task SaveGameService_ListSlotsAsync_WithMissingDirectory_ReturnsEmpty()
     {
         using var directory = new TemporaryDirectory();
@@ -661,13 +729,13 @@ public sealed class SaveGameServiceTests
         element.EnumerateObject().Select(property => property.Name).ToArray();
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
-        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Freeplay },
         LoopOptions,
         time,
         TaskPoolScheduler.Default);
 
     private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
-        TestSetup.Starter with { RandomSeed = 0, InitialUnlocks = [UnlockIds.RemoteConnect] },
+        TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Freeplay },
         LoopOptions,
         snapshot,
         time,

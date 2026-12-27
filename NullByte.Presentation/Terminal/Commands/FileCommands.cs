@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Files;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -18,36 +19,36 @@ public sealed class FileCommands
         new(
             "ls",
             "  ls [path]            List a directory",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesNavigation),
             ListAsync,
             [new TerminalArgumentCompletion(components.DirectoriesOnlyPaths)]),
         new(
             "cd",
             "  cd [path]            Change the working directory",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesNavigation),
             ChangeDirectoryAsync,
             [new TerminalArgumentCompletion(components.DirectoriesOnlyPaths)]),
         new(
             "pwd",
             "  pwd                  Print the working directory",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesNavigation),
             (_, _) => Task.FromResult(Pwd())),
         new(
             "cat",
             "  cat <path>           Print a file",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesRead),
             ReadFileAsync,
             [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
         new(
             "mkdir",
             "  mkdir <path>         Create a directory",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             MakeDirectoryAsync,
             [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
         new(
             "rm",
             "  rm [-r] <path>       Delete a file or directory",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             DeleteAsync,
             [
                 new TerminalArgumentCompletion(components.RmOptionsOrPaths),
@@ -58,7 +59,7 @@ public sealed class FileCommands
         new(
             "write",
             "  write <path> [text]  Create or replace a file",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             WriteFileAsync,
             [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)])
     ];

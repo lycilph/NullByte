@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Operations;
 using System.Globalization;
 
@@ -21,22 +22,22 @@ public sealed class HackingCommands
         new(
             "hack",
             "  hack [threads]       Start a timed hack against the current server",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ServerOperations),
             HackAsync),
         new(
             "grow",
             "  grow [threads]       Start a timed grow against the current server",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ServerOperations),
             GrowAsync),
         new(
             "weaken",
             "  weaken [threads]     Start a timed weaken against the current server",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ServerOperations),
             WeakenAsync),
         new(
             "backdoor",
             "  backdoor             Install a timed backdoor on the current server",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ServerBackdoor),
             BackdoorAsync),
         new(
             "cancel",

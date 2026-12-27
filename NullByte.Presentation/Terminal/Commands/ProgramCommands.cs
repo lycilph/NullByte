@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Programs;
 using System.Globalization;
@@ -20,7 +21,7 @@ public sealed class ProgramCommands
         new(
             "programs",
             "  programs [buy <program>] List programs or purchase one",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.HostControls),
             ProgramsAsync,
             [
                 new TerminalArgumentCompletion(components.ProgramSubcommands),
@@ -32,7 +33,7 @@ public sealed class ProgramCommands
         new(
             "openport",
             "  openport <port>      Open a supported port using an owned program",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ServerRootAccess),
             OpenPortAsync,
             [new TerminalArgumentCompletion(components.ServerPorts)])
     ];
@@ -152,6 +153,7 @@ public sealed class ProgramCommands
     private static string EffectText(ProgramEffect effect) => effect switch
     {
         OpenServerPortEffect open => $"Opens {open.Port.ToString().ToLowerInvariant()} port",
+        GrantUnlockEffect grant => $"Grants {grant.UnlockId}",
         _ => effect.ToString() ?? string.Empty
     };
 }

@@ -8,7 +8,7 @@ public sealed record JoinFactionCommand(string FactionId) : ICommand<string>;
 
 public sealed record StartFactionWorkCommand(
     string FactionId,
-    FactionWorkKind WorkKind = FactionWorkKind.Hacking,
+    FactionWorkKind? WorkKind = null,
     ActivityMode Mode = ActivityMode.Focused) : ICommand<FactionWorkStartResult>;
 
 public sealed record FactionWorkStartResult(

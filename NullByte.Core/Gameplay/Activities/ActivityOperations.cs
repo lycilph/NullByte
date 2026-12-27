@@ -6,7 +6,7 @@ namespace NullByte.Core.Gameplay.Activities;
 internal static class ActivityOperations
 {
     public static CommandResult<TResult>? ValidateStart<TResult>(
-        IGameCommandContext context,
+        IGameContext context,
         ActivityMode mode)
     {
         if (context.Activities.IsActive)
@@ -22,13 +22,13 @@ internal static class ActivityOperations
         return null;
     }
 
-    public static void Start(IGameMutableContext context, ActivityTarget target, ActivityMode mode)
+    public static void Start(IGameContext context, ActivityTarget target, ActivityMode mode)
     {
         context.Activities.Start(target, mode);
         context.Emit(new ActivityStarted(target, mode));
     }
 
-    public static void Stop(IGameMutableContext context, ActivityStopReason reason)
+    public static void Stop(IGameContext context, ActivityStopReason reason)
     {
         var target = context.Activities.Target
             ?? throw new InvalidOperationException("No activity is active.");
@@ -39,6 +39,7 @@ internal static class ActivityOperations
     private static string Describe(ActivityTarget target) => target switch
     {
         ActivityTarget.Study => "study",
+        ActivityTarget.Training => "training",
         ActivityTarget.FactionWork => "factionwork",
         ActivityTarget.CompanyWork => "companywork",
         ActivityTarget.Crime => "crime",

@@ -140,7 +140,7 @@ public sealed class ServerIdentityTests
         };
         var state = new GameState(setup);
         var events = new List<GameEvent>();
-        var context = new GameCommandContext(
+        var context = new GameContext(
             state,
             setup,
             GameClock.Start,

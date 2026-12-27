@@ -11,6 +11,8 @@ internal static class PlayerFeatureRegistration
             new DelegateCommandHandler<SetHackingLevelCommand, SetHackingLevelResult>(PlayerHandlers.Handle));
         registry.RegisterCommand<EarnMoneyCommand, decimal>(
             new DelegateCommandHandler<EarnMoneyCommand, decimal>(PlayerHandlers.Handle));
+        registry.RegisterCommand<RecordStatusInspectedCommand, bool>(
+            new DelegateCommandHandler<RecordStatusInspectedCommand, bool>(PlayerHandlers.Handle));
         registry.RegisterQuery<GetPlayerProfileQuery, PlayerProfileQueryResult>(
             new DelegateQueryHandler<GetPlayerProfileQuery, PlayerProfileQueryResult>(PlayerHandlers.Handle));
         registry.RegisterQuery<GetMoneyQuery, decimal>(

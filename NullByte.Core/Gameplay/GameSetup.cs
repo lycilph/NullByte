@@ -45,14 +45,21 @@ public sealed record GameSetup
 
     public required GameContent Content { get; init; }
 
+    public GameMode Mode { get; init; } = GameMode.Tutorial;
+
     public ImmutableArray<string> InitialUnlocks { get; init; } = [];
 
     public void Validate()
     {
         ArgumentNullException.ThrowIfNull(Balance);
         ArgumentNullException.ThrowIfNull(Content);
+        if (!Enum.IsDefined(Mode))
+            throw new ArgumentException($"Unknown progression mode '{Mode}'.", nameof(Mode));
         Balance.Validate();
-        Content.Validate();
+        Content.Validate(Servers
+            .Where(server => server is not null && !string.IsNullOrWhiteSpace(server.Hostname))
+            .Select(server => server.Hostname)
+            .ToArray());
         ValidateInitialUnlocks(InitialUnlocks);
         if (Servers.IsDefaultOrEmpty)
             throw new ArgumentException("A game setup requires at least one server.", nameof(Servers));

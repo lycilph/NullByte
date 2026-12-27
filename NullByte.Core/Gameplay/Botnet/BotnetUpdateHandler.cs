@@ -4,5 +4,5 @@ namespace NullByte.Core.Gameplay.Botnet;
 
 internal sealed class BotnetUpdateHandler : IGameUpdateHandler
 {
-    public void Handle(IGameUpdateContext context) => BotnetHandlers.Advance(context);
+    public void Handle(IGameContext context) => BotnetHandlers.Advance(context);
 }

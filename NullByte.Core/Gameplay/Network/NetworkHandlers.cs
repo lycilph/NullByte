@@ -13,7 +13,7 @@ internal static class NetworkHandlers
     public static CommandResult<AnalyzeStartResult> Handle(
         AnalyzeCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         IServerStateView? target;
         if (command.Hostname is null)
@@ -49,7 +49,7 @@ internal static class NetworkHandlers
             new AnalyzeStartResult(operation.Id, target.Hostname, duration));
     }
 
-    public static CommandResult<ScanResult> Handle(ScanCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<ScanResult> Handle(ScanCommand command, Actor actor, IGameContext context)
     {
         var current = context.Network.Get(context.Player.CurrentServerId);
         var neighbors = context.Network.GetConnectedServers(current.Id)
@@ -72,17 +72,10 @@ internal static class NetworkHandlers
             newlyDiscovered.ToImmutableArray()));
     }
 
-    public static CommandResult<string> Handle(ConnectCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<string> Handle(ConnectCommand command, Actor actor, IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(command.Hostname))
             return CommandResult<string>.Rejected("invalid-target", "A server name is required.");
-
-        if (!context.Chronicle.IsUnlocked(UnlockIds.RemoteConnect))
-        {
-            return CommandResult<string>.Rejected(
-                "unlock-required",
-                "Connecting requires the remote-connect unlock. Scan the current server first.");
-        }
 
         var target = context.Network.Find(command.Hostname);
         if (target is null)
@@ -108,7 +101,7 @@ internal static class NetworkHandlers
         return CommandResult<string>.Success(target.Hostname);
     }
 
-    public static CommandResult<string> Handle(HomeCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<string> Handle(HomeCommand command, Actor actor, IGameContext context)
     {
         var home = context.Network.Get(context.Player.HomeServerId);
         if (context.Player.CurrentServerId != home.Id)
@@ -127,7 +120,7 @@ internal static class NetworkHandlers
         return CommandResult<string>.Success(home.Hostname);
     }
 
-    public static CommandResult<NukeResult> Handle(NukeCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<NukeResult> Handle(NukeCommand command, Actor actor, IGameContext context)
     {
         var target = context.Network.Get(context.Player.CurrentServerId);
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
@@ -152,13 +145,19 @@ internal static class NetworkHandlers
                 "not-enough-open-ports",
                 $"Server '{target.Hostname}' requires {target.RequiredPorts} open port(s); {target.OpenPorts.Length} are open.");
         }
+        if (!context.IsCapabilityAvailable(UnlockIds.ActionNuke))
+        {
+            return CommandResult<NukeResult>.Rejected(
+                "unlock-required",
+                "NUKE requires the action.nuke unlock.");
+        }
 
         target.GrantRootAccess();
         context.Emit(new RootAccessGranted(target.Hostname));
         return CommandResult<NukeResult>.Success(new NukeResult(target.Hostname));
     }
 
-    public static NetworkOverviewQueryResult Handle(GetNetworkOverviewQuery query, IGameQueryContext context)
+    public static NetworkOverviewQueryResult Handle(GetNetworkOverviewQuery query, IGameContext context)
     {
         var discovered = context.Player.DiscoveredServers
             .Select(serverId => context.Network.Get(serverId))
@@ -177,7 +176,7 @@ internal static class NetworkHandlers
         return new NetworkOverviewQueryResult(discovered.Length, servers);
     }
 
-    public static ServerDetailsQueryResult? Handle(GetServerDetailsQuery query, IGameQueryContext context)
+    public static ServerDetailsQueryResult? Handle(GetServerDetailsQuery query, IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(query.Hostname))
             return null;
@@ -205,7 +204,7 @@ internal static class NetworkHandlers
             server.HasBackdoor);
     }
 
-    private static ImmutableArray<string> ConnectedDiscoveredHostnames(IGameQueryContext context, ServerId serverId) =>
+    private static ImmutableArray<string> ConnectedDiscoveredHostnames(IGameContext context, ServerId serverId) =>
         context.Network.GetConnectedServers(serverId)
             .Where(server => context.Player.HasDiscovered(server.Id))
             .Select(server => server.Hostname)

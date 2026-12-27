@@ -71,19 +71,19 @@ internal sealed class GameHandlerRegistry
 
     internal interface ICommandRegistration
     {
-        object Execute(object command, Actor actor, IGameCommandContext context);
+        object Execute(object command, Actor actor, IGameContext context);
     }
 
     internal interface IQueryRegistration
     {
-        object Execute(object query, IGameQueryContext context);
+        object Execute(object query, IGameContext context);
     }
 
     private sealed class CommandRegistration<TCommand, TResult>(ICommandHandler<TCommand, TResult> handler)
         : ICommandRegistration
         where TCommand : ICommand<TResult>
     {
-        public object Execute(object command, Actor actor, IGameCommandContext context) =>
+        public object Execute(object command, Actor actor, IGameContext context) =>
             handler.Handle((TCommand)command, actor, context);
     }
 
@@ -91,7 +91,7 @@ internal sealed class GameHandlerRegistry
         : IQueryRegistration
         where TQuery : IQuery<TResult>
     {
-        public object Execute(object query, IGameQueryContext context) =>
+        public object Execute(object query, IGameContext context) =>
             handler.Handle((TQuery)query, context)!;
     }
 }

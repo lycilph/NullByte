@@ -16,7 +16,7 @@ namespace NullByte.Presentation.Content;
 /// </summary>
 public sealed class ContentLoader
 {
-    public const int CurrentFormatVersion = 3;
+    public const int CurrentFormatVersion = 5;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -167,9 +167,17 @@ public sealed class ContentLoader
     {
         var discoveries = RequireCollection(document.Discoveries, file, "discoveries");
         return discoveries
-            .Select(discovery => new DiscoveryDefinition(
-                RequireString(discovery?.Id, file, "discoveries[].id"),
-                RequireString(discovery?.TextTemplate, file, "discoveries[].textTemplate")))
+            .Select(discovery =>
+            {
+                if (discovery is null)
+                    throw Invalid(file, "discoveries cannot contain null entries.");
+                return new DiscoveryDefinition(
+                    RequireString(discovery.Id, file, "discoveries[].id"),
+                    RequireString(discovery.TextTemplate, file, "discoveries[].textTemplate"),
+                    RequireString(discovery.Hostname, file, "discoveries[].hostname"),
+                    RequireString(discovery.Path, file, "discoveries[].path"),
+                    discovery.Classification);
+            })
             .ToImmutableArray();
     }
 
@@ -194,32 +202,151 @@ public sealed class ContentLoader
                                 return new DialogueReplyDefinition(
                                     RequireString(reply.Id, file, "dialogues[].nodes[].replies[].id"),
                                     RequireString(reply.Text, file, "dialogues[].nodes[].replies[].text"),
-                                    RequireString(reply.NextNodeId, file, "dialogues[].nodes[].replies[].nextNodeId"));
+                                    reply.NextNodeId);
+                            })
+                            .ToImmutableArray();
+                        var additions = RequireCollection(node.Additions, file, "dialogues[].nodes[].additions")
+                            .Select(addition =>
+                            {
+                                if (addition is null)
+                                    throw Invalid(file, "dialogues[].nodes[].additions cannot contain null entries.");
+                                return new DialogueAdditionDefinition(
+                                    RequireString(addition.Id, file, "dialogues[].nodes[].additions[].id"),
+                                    RequireString(addition.Text, file, "dialogues[].nodes[].additions[].text"),
+                                    MapCondition(
+                                        addition.Condition ?? throw Invalid(file, "'dialogues[].nodes[].additions[].condition' is required."),
+                                        file,
+                                        "dialogues[].nodes[].additions[].condition"));
                             })
                             .ToImmutableArray();
                         return new DialogueNodeDefinition(
                             RequireString(node.Id, file, "dialogues[].nodes[].id"),
                             RequireString(node.Text, file, "dialogues[].nodes[].text"),
-                            replies);
+                            replies,
+                            additions);
                     })
                     .ToImmutableArray();
                 return new DialogueEntryDefinition(
                     RequireString(entry.Id, file, "dialogues[].id"),
                     RequireString(entry.Title, file, "dialogues[].title"),
                     RequireString(entry.RootNodeId, file, "dialogues[].rootNodeId"),
-                    nodes);
+                    nodes,
+                    entry.Kind,
+                    RequireString(entry.Act, file, "dialogues[].act"),
+                    RequireString(entry.Category, file, "dialogues[].category"),
+                    entry.Requirements is null
+                        ? null
+                        : MapCondition(entry.Requirements, file, "dialogues[].requirements"),
+                    entry.PendingNotice);
             })
             .ToImmutableArray();
+    }
+
+    private static NarrativeCondition MapCondition(ConditionDocument condition, string file, string field)
+    {
+        var type = RequireString(condition.Type, file, $"{field}.type");
+        switch (type)
+        {
+            case "allOf":
+                RejectConditionFields(condition, file, field, allowConditions: true);
+                return new AllOfCondition(
+                    RequireCollection(condition.Conditions, file, $"{field}.conditions")
+                        .Select(child => MapCondition(
+                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries."),
+                            file,
+                            $"{field}.conditions[]"))
+                        .ToImmutableArray());
+            case "anyOf":
+                RejectConditionFields(condition, file, field, allowConditions: true);
+                return new AnyOfCondition(
+                    RequireCollection(condition.Conditions, file, $"{field}.conditions")
+                        .Select(child => MapCondition(
+                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries."),
+                            file,
+                            $"{field}.conditions[]"))
+                        .ToImmutableArray());
+            case "not":
+                RejectConditionFields(condition, file, field, allowCondition: true);
+                return new NotCondition(
+                    MapCondition(
+                        condition.Condition ?? throw Invalid(file, $"'{field}.condition' is required."),
+                        file,
+                        $"{field}.condition"));
+            case "milestoneCompleted":
+                RejectConditionFields(condition, file, field, allowMilestone: true);
+                return new MilestoneCompletedCondition(
+                    RequireString(condition.MilestoneId, file, $"{field}.milestoneId"));
+            case "dialogueEntryCompleted":
+                RejectConditionFields(condition, file, field, allowEntry: true);
+                return new DialogueEntryCompletedCondition(
+                    RequireString(condition.EntryId, file, $"{field}.entryId"));
+            case "dialogueChoiceRecorded":
+                RejectConditionFields(condition, file, field, allowEntry: true, allowReply: true);
+                return new DialogueChoiceRecordedCondition(
+                    RequireString(condition.EntryId, file, $"{field}.entryId"),
+                    RequireString(condition.ReplyId, file, $"{field}.replyId"));
+            case "discoveryRead":
+                RejectConditionFields(condition, file, field, allowDiscovery: true);
+                return new DiscoveryReadCondition(
+                    RequireString(condition.DiscoveryId, file, $"{field}.discoveryId"));
+            case "capabilityAvailable":
+                RejectConditionFields(condition, file, field, allowCapability: true);
+                return new CapabilityAvailableCondition(
+                    RequireString(condition.CapabilityId, file, $"{field}.capabilityId"));
+            case "programOwned":
+                RejectConditionFields(condition, file, field, allowProgram: true);
+                return new ProgramOwnedCondition(
+                    RequireString(condition.ProgramId, file, $"{field}.programId"));
+            default:
+                throw Invalid(file, $"Unknown condition type '{type}' at '{field}'.");
+        }
+    }
+
+    private static void RejectConditionFields(
+        ConditionDocument condition,
+        string file,
+        string field,
+        bool allowConditions = false,
+        bool allowCondition = false,
+        bool allowMilestone = false,
+        bool allowEntry = false,
+        bool allowReply = false,
+        bool allowDiscovery = false,
+        bool allowCapability = false,
+        bool allowProgram = false)
+    {
+        if (!allowConditions && condition.Conditions is not null)
+            throw Invalid(file, $"Unexpected 'conditions' at '{field}'.");
+        if (!allowCondition && condition.Condition is not null)
+            throw Invalid(file, $"Unexpected 'condition' at '{field}'.");
+        if (!allowMilestone && condition.MilestoneId is not null)
+            throw Invalid(file, $"Unexpected 'milestoneId' at '{field}'.");
+        if (!allowEntry && condition.EntryId is not null)
+            throw Invalid(file, $"Unexpected 'entryId' at '{field}'.");
+        if (!allowReply && condition.ReplyId is not null)
+            throw Invalid(file, $"Unexpected 'replyId' at '{field}'.");
+        if (!allowDiscovery && condition.DiscoveryId is not null)
+            throw Invalid(file, $"Unexpected 'discoveryId' at '{field}'.");
+        if (!allowCapability && condition.CapabilityId is not null)
+            throw Invalid(file, $"Unexpected 'capabilityId' at '{field}'.");
+        if (!allowProgram && condition.ProgramId is not null)
+            throw Invalid(file, $"Unexpected 'programId' at '{field}'.");
     }
 
     private static ImmutableArray<UnlockDefinition> MapUnlocks(NarrativeContentDocument document, string file)
     {
         var unlocks = RequireCollection(document.Unlocks, file, "unlocks");
         return unlocks
-            .Select(unlock => new UnlockDefinition(
-                RequireString(unlock?.Id, file, "unlocks[].id"),
-                RequireString(unlock?.Name, file, "unlocks[].name"),
-                RequireString(unlock?.Description, file, "unlocks[].description")))
+            .Select(unlock =>
+            {
+                if (unlock is null)
+                    throw Invalid(file, "unlocks cannot contain null entries.");
+                return new UnlockDefinition(
+                    RequireString(unlock.Id, file, "unlocks[].id"),
+                    RequireString(unlock.Name, file, "unlocks[].name"),
+                    RequireString(unlock.Description, file, "unlocks[].description"),
+                    unlock.InitiallyAvailable);
+            })
             .ToImmutableArray();
     }
 
@@ -247,8 +374,9 @@ public sealed class ContentLoader
             .Select(facility => new FacilityDefinition(
                 RequireString(facility?.Id, file, "facilities[].id"),
                 RequireString(facility?.Name, file, "facilities[].name"),
-                facility?.ExperienceMultiplier ?? 0d,
-                facility?.CostMultiplier ?? 0m))
+                facility!.Kind,
+                facility.ExperienceMultiplier,
+                facility.CostMultiplier))
             .ToImmutableArray();
     }
 
@@ -259,9 +387,10 @@ public sealed class ContentLoader
             .Select(course => new CourseDefinition(
                 RequireString(course?.Id, file, "courses[].id"),
                 RequireString(course?.Name, file, "courses[].name"),
-                course?.CostPerSecond ?? 0m,
-                MapSkillRates(course?.ExperiencePerSecond, file, "courses[].experiencePerSecond"),
-                RequireCollection(course?.AllowedFacilityIds, file, "courses[].allowedFacilityIds").ToImmutableArray()))
+                course!.Kind,
+                course.CostPerSecond,
+                MapSkillRates(course.ExperiencePerSecond, file, "courses[].experiencePerSecond"),
+                RequireCollection(course.AllowedFacilityIds, file, "courses[].allowedFacilityIds").ToImmutableArray()))
             .ToImmutableArray();
     }
 
@@ -273,27 +402,39 @@ public sealed class ContentLoader
             {
                 if (company is null)
                     throw Invalid(file, "companies cannot contain null entries.");
-                var ranks = RequireCollection(company.Ranks, file, "companies[].ranks")
-                    .Select(rank =>
+                var careers = RequireCollection(company.Careers, file, "companies[].careers")
+                    .Select(career =>
                     {
-                        if (rank is null)
-                            throw Invalid(file, "companies[].ranks cannot contain null entries.");
-                        if (rank.Requirements is null)
-                            throw Invalid(file, "companies[].ranks[].requirements is required.");
-                        return new CompanyRankDefinition(
-                            RequireString(rank.Id, file, "companies[].ranks[].id"),
-                            RequireString(rank.Name, file, "companies[].ranks[].name"),
-                            rank.SalaryPerSecond,
-                            rank.ReputationPerSecond,
-                            MapSkillRates(rank.ExperiencePerSecond, file, "companies[].ranks[].experiencePerSecond"),
-                            MapRequirements(rank.Requirements, file));
+                        if (career is null)
+                            throw Invalid(file, "companies[].careers cannot contain null entries.");
+                        var ranks = RequireCollection(career.Ranks, file, "companies[].careers[].ranks")
+                            .Select(rank =>
+                            {
+                                if (rank is null)
+                                    throw Invalid(file, "companies[].careers[].ranks cannot contain null entries.");
+                                return new CompanyRankDefinition(
+                                    RequireString(rank.Id, file, "companies[].careers[].ranks[].id"),
+                                    RequireString(rank.Name, file, "companies[].careers[].ranks[].name"),
+                                    rank.SalaryPerSecond,
+                                    rank.ReputationPerSecond,
+                                    MapSkillRates(rank.ExperiencePerSecond, file, "companies[].careers[].ranks[].experiencePerSecond"),
+                                    MapSkillRates(rank.ReputationWeights, file, "companies[].careers[].ranks[].reputationWeights"),
+                                    rank.ReputationSkillFloor,
+                                    rank.RequiredCompanyReputation,
+                                    MapSkillLevels(rank.RequiredSkills, file, "companies[].careers[].ranks[].requiredSkills"));
+                            })
+                            .ToImmutableArray();
+                        return new CompanyCareerDefinition(
+                            RequireString(career.Id, file, "companies[].careers[].id"),
+                            RequireString(career.Name, file, "companies[].careers[].name"),
+                            ranks);
                     })
                     .ToImmutableArray();
                 return new CompanyDefinition(
                     RequireString(company.Id, file, "companies[].id"),
                     RequireString(company.Name, file, "companies[].name"),
-                    RequireString(company.Description, file, "companies[].description"),
-                    ranks);
+                    company.Description ?? string.Empty,
+                    careers);
             })
             .ToImmutableArray();
     }
@@ -315,12 +456,12 @@ public sealed class ContentLoader
                 return new CrimeDefinition(
                     RequireString(crime.Id, file, "crimes[].id"),
                     RequireString(crime.Name, file, "crimes[].name"),
-                    RequireString(crime.Description, file, "crimes[].description"),
+                    crime.Description ?? string.Empty,
                     TimeSpan.FromSeconds(crime.DurationSeconds),
-                    crime.SuccessChance,
-                    crime.MoneyReward,
-                    MapSkillRates(crime.SuccessExperience, file, "crimes[].successExperience"),
-                    MapSkillRates(crime.FailureExperience, file, "crimes[].failureExperience"));
+                    crime.Money,
+                    crime.Difficulty,
+                    MapSkillRates(crime.Experience, file, "crimes[].experience"),
+                    MapSkillRates(crime.SuccessWeights, file, "crimes[].successWeights"));
             })
             .ToImmutableArray();
     }
@@ -339,12 +480,26 @@ public sealed class ContentLoader
     {
         if (requirements.Skills is null)
             throw Invalid(file, "'requirements.skills' is required.");
+        if (requirements.BackdooredServers is null)
+            throw Invalid(file, "'requirements.backdooredServers' is required.");
+        if (requirements.CompanyReputation is null)
+            throw Invalid(file, "'requirements.companyReputation' is required.");
         return new Requirements(
-            requirements.Skills.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
+            MapSkillLevels(requirements.Skills, file, "requirements.skills"),
             requirements.Money,
             requirements.InstalledAugmentations,
-            requirements.CompanyId,
-            requirements.CompanyReputation);
+            requirements.BackdooredServers.ToImmutableArray(),
+            requirements.CompanyReputation.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static ImmutableDictionary<string, int> MapSkillLevels(
+        Dictionary<string, int>? levels,
+        string file,
+        string field)
+    {
+        if (levels is null)
+            throw Invalid(file, $"'{field}' is required.");
+        return levels.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
     }
 
     private static ImmutableArray<FactionDefinition> MapFactions(FactionContentDocument document, string file)
@@ -479,7 +634,14 @@ public sealed class ContentLoader
         {
             "openPort" when effect.Port is null =>
                 throw Invalid(file, "Program effect 'openPort' requires 'port'."),
+            "openPort" when effect.UnlockId is not null =>
+                throw Invalid(file, "Program effect 'openPort' has an unexpected 'unlockId'."),
             "openPort" => new OpenServerPortEffect(effect.Port!.Value),
+            "grantUnlock" when effect.UnlockId is null =>
+                throw Invalid(file, "Program effect 'grantUnlock' requires 'unlockId'."),
+            "grantUnlock" when effect.Port is not null =>
+                throw Invalid(file, "Program effect 'grantUnlock' has an unexpected 'port'."),
+            "grantUnlock" => new GrantUnlockEffect(effect.UnlockId!),
             _ => throw Invalid(file, $"Unknown program effect kind '{effect.Kind}'.")
         };
     }
@@ -488,6 +650,7 @@ public sealed class ContentLoader
     {
         HackChanceSkillFactor = balance.HackChanceSkillFactor,
         HackingChanceMultiplier = balance.HackingChanceMultiplier,
+        HackingIntelligenceBonus = balance.HackingIntelligenceBonus,
         HackBalanceFactor = balance.HackBalanceFactor,
         HackingMoneyMultiplier = balance.HackingMoneyMultiplier,
         HackSecurityIncrease = balance.HackSecurityIncrease,
@@ -495,6 +658,13 @@ public sealed class ContentLoader
         HackDifficultyFactor = balance.HackDifficultyFactor,
         HackDifficultyBase = balance.HackDifficultyBase,
         HackSkillBase = balance.HackSkillBase,
+        HackingSpeedMultiplier = balance.HackingSpeedMultiplier,
+        HackingSkillMultiplier = balance.HackingSkillMultiplier,
+        StrengthSkillMultiplier = balance.StrengthSkillMultiplier,
+        DefenseSkillMultiplier = balance.DefenseSkillMultiplier,
+        DexteritySkillMultiplier = balance.DexteritySkillMultiplier,
+        AgilitySkillMultiplier = balance.AgilitySkillMultiplier,
+        CharismaSkillMultiplier = balance.CharismaSkillMultiplier,
         SkillLogarithmMultiplier = balance.SkillLogarithmMultiplier,
         SkillExperienceOffset = balance.SkillExperienceOffset,
         SkillLevelOffset = balance.SkillLevelOffset,
@@ -503,10 +673,20 @@ public sealed class ContentLoader
         HackingExperienceDifficultyFactor = balance.HackingExperienceDifficultyFactor,
         HackingExperienceMultiplier = balance.HackingExperienceMultiplier,
         UnfocusedRewardFactor = balance.UnfocusedRewardFactor,
+        CrimeExperienceMultiplier = balance.CrimeExperienceMultiplier,
+        CrimeFailureExperienceFactor = balance.CrimeFailureExperienceFactor,
+        CrimeSkillDivisor = balance.CrimeSkillDivisor,
+        CrimeMoneyMultiplier = balance.CrimeMoneyMultiplier,
         ClassCostMultiplier = balance.ClassCostMultiplier,
         ClassExperienceMultiplier = balance.ClassExperienceMultiplier,
+        JobSalaryMultiplier = balance.JobSalaryMultiplier,
+        JobExperienceMultiplier = balance.JobExperienceMultiplier,
+        JobReputationMultiplier = balance.JobReputationMultiplier,
+        JobReputationSkillDivisor = balance.JobReputationSkillDivisor,
         FactionWorkReputationPerSecond = balance.FactionWorkReputationPerSecond,
         FactionReputationSkillDivisor = balance.FactionReputationSkillDivisor,
+        FactionFieldWorkFactor = balance.FactionFieldWorkFactor,
+        FactionSecurityWorkFactor = balance.FactionSecurityWorkFactor,
         FactionWorkExperiencePerSecond = balance.FactionWorkExperiencePerSecond,
         FactionReputationMultiplier = balance.FactionReputationMultiplier,
         FavorReputationBonusPerPoint = balance.FavorReputationBonusPerPoint,
@@ -544,7 +724,8 @@ public sealed class ContentLoader
         CloudServerBaseCost = balance.CloudServerBaseCost,
         CloudServerCostGrowth = balance.CloudServerCostGrowth,
         CloudServerRamUpgradeBaseCost = balance.CloudServerRamUpgradeBaseCost,
-        CloudServerRamUpgradeCostGrowth = balance.CloudServerRamUpgradeCostGrowth
+        CloudServerRamUpgradeCostGrowth = balance.CloudServerRamUpgradeCostGrowth,
+        StartingMoney = balance.StartingMoney
     };
 
     private static ImmutableArray<ServerDefinition> MapServers(ServerDocument[]? servers, string file)

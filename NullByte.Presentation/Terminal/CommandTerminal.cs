@@ -17,20 +17,39 @@ public sealed class CommandTerminal : ITerminal, IDisposable
 
     public CommandTerminal(
         IGame game,
-        ScriptHost scriptRunner,
+        ScriptHost scriptHost,
         ISaveGameService? saveService = null,
         Action? exitApplication = null,
-        IInterfaceSelection? interfaceSelection = null)
+        IInterfaceSelection? interfaceSelection = null,
+        INewGameService? newGames = null)
+        : this(
+            game,
+            new ScriptRunner(scriptHost ?? throw new ArgumentNullException(nameof(scriptHost))),
+            saveService,
+            exitApplication,
+            interfaceSelection,
+            newGames)
+    {
+    }
+
+    public CommandTerminal(
+        IGame game,
+        ScriptRunner scriptRunner,
+        ISaveGameService? saveService = null,
+        Action? exitApplication = null,
+        IInterfaceSelection? interfaceSelection = null,
+        INewGameService? newGames = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scriptRunner);
-        this.scriptRunner = new ScriptRunner(scriptRunner);
+        this.scriptRunner = scriptRunner;
         Catalog = TerminalCommandCatalog.Create(
             game,
             this.scriptRunner,
             saveService,
             exitApplication,
-            interfaceSelection);
+            interfaceSelection,
+            newGames);
         dispatcher = new TerminalCommandDispatcher(Catalog);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)

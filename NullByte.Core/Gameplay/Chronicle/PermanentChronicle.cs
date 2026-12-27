@@ -9,10 +9,12 @@ internal sealed record PermanentChronicle(
     ImmutableArray<PermanentNarrativeEntry> Entries,
     ImmutableArray<string> Discoveries,
     ImmutableArray<string> CompletedDialogueEntries,
-    ImmutableArray<DialogueChoiceState> DialogueChoices);
+    ImmutableArray<DialoguePathState> DialoguePaths);
 
 internal sealed record PermanentNarrativeEntry(
     long Id,
     string DefinitionId,
     string Text,
     bool Seen);
+
+internal sealed record DialoguePathState(string EntryId, ImmutableArray<string> ReplyIds);

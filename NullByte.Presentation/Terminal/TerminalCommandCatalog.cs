@@ -68,12 +68,13 @@ public sealed class TerminalCommandCatalog
         ScriptRunner scripts,
         ISaveGameService? saveService = null,
         Action? exitApplication = null,
-        IInterfaceSelection? interfaceSelection = null)
+        IInterfaceSelection? interfaceSelection = null,
+        INewGameService? newGames = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
 
-        var system = new SystemCommands(game, scripts, exitApplication);
+        var system = new SystemCommands(game, scripts, exitApplication, newGames);
         var network = new NetworkCommands(game);
         var hacking = new HackingCommands(game);
         var programs = new ProgramCommands(game);
@@ -99,14 +100,14 @@ public sealed class TerminalCommandCatalog
         descriptors.AddRange(activities.CreateDescriptors(components));
         descriptors.AddRange(files.CreateDescriptors(components));
         descriptors.AddRange(script.CreateDescriptors(components));
-        descriptors.AddRange(narrative.CreateDescriptors(components));
+        descriptors.AddRange(narrative.CreateDescriptors());
         descriptors.AddRange(factions.CreateDescriptors(components));
         descriptors.AddRange(augmentations.CreateDescriptors(components));
         descriptors.AddRange(hardware.CreateDescriptors(components));
         descriptors.AddRange(botnet.CreateDescriptors());
         descriptors.AddRange(cloud.CreateDescriptors(components));
         descriptors.AddRange(interfaces.CreateDescriptors(components));
-        descriptors.AddRange(SaveCommands.CreateDescriptors(game as IGameSession, saveService, scripts, components));
+        descriptors.AddRange(SaveCommands.CreateDescriptors(game, game as IGameSession, saveService, scripts, components));
         descriptors.AddRange(simulation.CreateDescriptors());
         catalog = new TerminalCommandCatalog(descriptors);
         return catalog;

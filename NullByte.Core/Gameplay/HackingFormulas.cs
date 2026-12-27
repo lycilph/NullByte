@@ -50,7 +50,10 @@ internal static class HackingFormulas
         var difficulty = (100 - security) / 100;
         var effectiveSkill = Math.Max(1, balance.HackChanceSkillFactor * hackingLevel);
         var skillChance = (effectiveSkill - requiredHackingLevel) / effectiveSkill;
-        return Math.Clamp(skillChance * difficulty * balance.HackingChanceMultiplier * chanceMultiplier, 0, 1);
+        return Math.Clamp(
+            skillChance * difficulty * balance.HackingChanceMultiplier * balance.HackingIntelligenceBonus * chanceMultiplier,
+            0,
+            1);
     }
 
     public static double CalculateHackPercent(
@@ -105,7 +108,8 @@ internal static class HackingFormulas
         var difficulty = server.RequiredHackingLevel * server.Security;
         var factor = (balance.HackDifficultyFactor * difficulty + balance.HackDifficultyBase)
             / (hackingLevel + balance.HackSkillBase);
-        var seconds = balance.HackTimeMultiplier * factor / speedMultiplier;
+        var seconds = balance.HackTimeMultiplier * factor
+            / (balance.HackingSpeedMultiplier * balance.HackingIntelligenceBonus * speedMultiplier);
         if (!double.IsFinite(seconds) || seconds <= 0)
             throw new InvalidOperationException("The calculated hack duration must be finite and positive.");
         return TimeSpan.FromSeconds(seconds);
@@ -154,7 +158,11 @@ internal static class HackingFormulas
             balance.BackdoorDurationMultiplier);
     }
 
-    public static decimal CalculateGrowAmount(ServerState server, int threads, BalanceConfig balance)
+    public static decimal CalculateGrowAmount(
+        ServerState server,
+        int threads,
+        BalanceConfig balance,
+        double growMultiplier = 1d)
     {
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(balance);
@@ -162,6 +170,8 @@ internal static class HackingFormulas
             throw new ArgumentOutOfRangeException(nameof(threads));
         if (threads > 1024)
             throw new ArgumentOutOfRangeException(nameof(threads));
+        if (!double.IsFinite(growMultiplier) || growMultiplier < 0d)
+            throw new ArgumentOutOfRangeException(nameof(growMultiplier), "Grow multiplier must be finite and non-negative.");
         if (server.Money >= server.MaximumMoney || server.GrowthParameter <= 0d)
             return 0m;
 
@@ -170,7 +180,7 @@ internal static class HackingFormulas
             Math.Log(1d + balance.ServerBaseGrowthIncrement / security),
             Math.Log(balance.ServerMaximumGrowthRate));
         var growthLog = adjustedLog * (server.GrowthParameter / 100d)
-            * balance.ServerGrowthMultiplier * threads;
+            * balance.ServerGrowthMultiplier * growMultiplier * threads;
         var factor = Math.Exp(growthLog);
         var target = Math.Min(((double)server.Money + threads) * factor, (double)server.MaximumMoney);
         var added = Math.Max(0d, target - (double)server.Money);

@@ -8,4 +8,7 @@ public sealed record CompanyRankDefinition(
     decimal SalaryPerSecond,
     double ReputationPerSecond,
     ImmutableDictionary<string, double> ExperiencePerSecond,
-    Requirements Requirements);
+    ImmutableDictionary<string, double> ReputationWeights,
+    double ReputationSkillFloor,
+    double RequiredCompanyReputation,
+    ImmutableDictionary<string, int> RequiredSkills);

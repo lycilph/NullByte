@@ -38,7 +38,7 @@ public sealed class TerminalCompletionTests
         Assert.Empty(await CandidatesAsync(host, "connect"));
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
         Assert.Equal(
-            ["campus-wifi", "kiosk-04", "n00dles"],
+            ["campus-wifi", "kiosk-04", "mill-office", "n00dles"],
             await CandidatesAsync(host, "connect"));
 
         await host.Game.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
@@ -156,7 +156,7 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Equal(["algorithms", "computer-science", "management"], await CandidatesAsync(host, "study"));
+        Assert.Equal(["algorithms", "computer-science", "leadership", "management"], await CandidatesAsync(host, "study"));
         Assert.Equal(
             ["rothman-university", "summit-university"],
             await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["algorithms"]));
@@ -195,17 +195,17 @@ public sealed class TerminalCompletionTests
 
         Assert.Equal(["apply", "work"], await CandidatesAsync(host, "company"));
         Assert.Equal(
-            ["omnitech"],
+            ["ironclad-systems", "meridian-dynamics", "pixelworks"],
             await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["apply"]));
-        Assert.Empty(await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["work"]));
-        Assert.True((await host.Game.SendAsync(
-            new NullByte.Core.Gameplay.Companies.ApplyForCompanyCommand("omnitech"),
-            Actor.Terminal,
-            TestCancellation)).IsSuccess);
         Assert.Equal(
-            ["omnitech"],
+            ["ironclad-systems", "meridian-dynamics", "pixelworks"],
             await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["work"]));
-        Assert.Equal(["mug"], await CandidatesAsync(host, "crime"));
+        Assert.Equal(
+            ["security", "software"],
+            await CandidatesAsync(host, "company", argumentIndex: 2, preceding: ["apply", "pixelworks"]));
+        Assert.Equal(
+            ["deal-drugs", "grand-theft-auto", "larceny", "mug", "rob-store", "shoplift"],
+            await CandidatesAsync(host, "crime"));
     }
 
     [Fact]
@@ -229,12 +229,12 @@ public sealed class TerminalCompletionTests
         Assert.Equal(["home"], await CandidatesAsync(host, "analyze"));
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
         Assert.Equal(
-            ["campus-wifi", "home", "kiosk-04", "n00dles"],
+            ["campus-wifi", "home", "kiosk-04", "mill-office", "n00dles"],
             await CandidatesAsync(host, "analyze"));
         await host.Game.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
         Assert.Equal(
-            ["campus-wifi", "foodnstuff", "home", "kiosk-04", "n00dles"],
+            ["campus-wifi", "foodnstuff", "home", "kiosk-04", "mill-office", "n00dles"],
             await CandidatesAsync(host, "analyze"));
     }
 
@@ -245,7 +245,7 @@ public sealed class TerminalCompletionTests
 
         Assert.Equal(["buy"], await CandidatesAsync(host, "programs"));
         Assert.Equal(
-            ["brutessh"],
+            ["brutessh", "ftpcrack", "httpworm", "network-map", "nuke", "relaysmtp", "sqlinject"],
             await CandidatesAsync(host, "programs", argumentIndex: 1, preceding: ["buy"]));
         Assert.Empty(await CandidatesAsync(host, "openport"));
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);

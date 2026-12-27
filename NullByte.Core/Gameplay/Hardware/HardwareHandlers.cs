@@ -12,7 +12,7 @@ internal static class HardwareHandlers
     public static CommandResult<HardwarePurchaseResult> Handle(
         PurchaseHardwareCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(command.HardwareId))
         {
@@ -104,7 +104,7 @@ internal static class HardwareHandlers
             new HardwarePurchaseResult(definition.Id, definition.Price, definition.OwnershipScope));
     }
 
-    public static HardwareCatalogQueryResult Handle(GetHardwareCatalogQuery query, IGameQueryContext context)
+    public static HardwareCatalogQueryResult Handle(GetHardwareCatalogQuery query, IGameContext context)
     {
         var offers = context.Content.Hardware
             .Select(definition => new HardwareOfferQueryResult(

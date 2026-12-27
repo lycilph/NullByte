@@ -17,16 +17,10 @@ internal static class TestGame
     public static GameEngine CreateEngine(GameSetup? setup = null) =>
         new(Options, setup ?? TestSetup.Starter);
 
-    public static GameSetup WithRemoteConnect(GameSetup? setup = null)
-    {
-        var resolved = setup ?? TestSetup.Starter;
-        if (resolved.InitialUnlocks.Any(id => string.Equals(id, UnlockIds.RemoteConnect, StringComparison.Ordinal)))
-            return resolved;
-        return resolved with { InitialUnlocks = [.. resolved.InitialUnlocks, UnlockIds.RemoteConnect] };
-    }
+    public static GameSetup ResolveSetup(GameSetup? setup = null) => setup ?? TestSetup.Starter;
 
     public static GameEngine CreateUnlockedEngine(GameSetup? setup = null) =>
-        CreateEngine(WithRemoteConnect(setup));
+        CreateEngine(ResolveSetup(setup));
 
     public static GameEngine CreateRestoredEngine(GameSnapshot snapshot, GameSetup? setup = null) =>
         new(Options, setup ?? TestSetup.Starter, snapshot);

@@ -65,7 +65,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ISaveGameService? saveService = null,
         IInterfaceSelection? interfaceSelection = null,
         ISettingsService? settings = null,
-        string? startupNotice = null)
+        string? startupNotice = null,
+        INewGameService? newGames = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -108,7 +109,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 interfaceSelection,
                 saveService,
                 dispatcher,
-                settings);
+                settings,
+                newGames);
             subscriptions.Add(Enhanced);
         }
     }

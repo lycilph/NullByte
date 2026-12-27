@@ -1,4 +1,5 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Views;
@@ -23,7 +24,7 @@ public sealed class CloudCommands
         new(
             "cloud",
             "  cloud [buy <hostname> <ramGb> | upgrade <hostname> | rename <hostname> <newHostname>] Manage cloud servers",
-            static () => true,
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.CloudInspect),
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(components.CloudSubcommands),

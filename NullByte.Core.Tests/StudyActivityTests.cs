@@ -254,11 +254,11 @@ public sealed class StudyActivityTests
         {
             Facilities =
             [
-                new FacilityDefinition("free-university", "Free University", 2d, 1m)
+                new FacilityDefinition("free-university", "Free University", FacilityKind.University, 2d, 1m)
             ],
             Courses =
             [
-                new CourseDefinition("free-course", "Free Course", 0m, TestContent.HackingRates(1d))
+                new CourseDefinition("free-course", "Free Course", FacilityKind.University, 0m, TestContent.HackingRates(1d))
             ]
         };
         var engine = CreateStudyEngine(setup: TestSetup.Starter with { Content = content });
@@ -534,7 +534,7 @@ public sealed class StudyActivityTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(12, snapshot.Version);
+        Assert.Equal(14, snapshot.Version);
         var savedActivity = Assert.IsType<SnapshotActivity>(snapshot.Activity);
         Assert.Equal(new ActivityTarget.Study("algorithms", "rothman-university"), savedActivity.Target);
         Assert.Equal(ActivityMode.Background, savedActivity.Mode);
@@ -654,8 +654,8 @@ public sealed class StudyActivityTests
             {
                 Facilities =
                 [
-                    new FacilityDefinition("school", "A", 1d, 1m),
-                    new FacilityDefinition("SCHOOL", "B", 1d, 1m)
+                    new FacilityDefinition("school", "A", FacilityKind.University, 1d, 1m),
+                    new FacilityDefinition("SCHOOL", "B", FacilityKind.University, 1d, 1m)
                 ]
             }
         }));
@@ -664,8 +664,8 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                Facilities = [new FacilityDefinition("school", "School", 1d, 1m)],
-                Courses = [new CourseDefinition("course", "Course", 0m, TestContent.HackingRates(1d), ["missing"])]
+                Facilities = [new FacilityDefinition("school", "School", FacilityKind.University, 1d, 1m)],
+                Courses = [new CourseDefinition("course", "Course", FacilityKind.University, 0m, TestContent.HackingRates(1d), ["missing"])]
             }
         }));
 
@@ -673,7 +673,7 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                Facilities = [new FacilityDefinition("school", "School", 0d, 1m)]
+                Facilities = [new FacilityDefinition("school", "School", FacilityKind.University, 0d, 1m)]
             }
         }));
 
@@ -681,7 +681,7 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                Facilities = [new FacilityDefinition("school", "School", 1d, 0m)]
+                Facilities = [new FacilityDefinition("school", "School", FacilityKind.University, 1d, 0m)]
             }
         }));
 
@@ -689,8 +689,8 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                Facilities = [new FacilityDefinition("school", "School", 1d, 1m)],
-                Courses = [new CourseDefinition("course", "Course", -1m, TestContent.HackingRates(1d))]
+                Facilities = [new FacilityDefinition("school", "School", FacilityKind.University, 1d, 1m)],
+                Courses = [new CourseDefinition("course", "Course", FacilityKind.University, -1m, TestContent.HackingRates(1d))]
             }
         }));
 
@@ -698,9 +698,10 @@ public sealed class StudyActivityTests
         {
             Content = new GameContent
             {
-                Facilities = [new FacilityDefinition("school", "School", 1d, 1m)],
-                Courses = [new CourseDefinition("course", "Course", 0m, TestContent.HackingRates(double.NaN))]
+                Facilities = [new FacilityDefinition("school", "School", FacilityKind.University, 1d, 1m)],
+                Courses = [new CourseDefinition("course", "Course", FacilityKind.University, 0m, TestContent.HackingRates(double.NaN))]
             }
         }));
     }
 }
+

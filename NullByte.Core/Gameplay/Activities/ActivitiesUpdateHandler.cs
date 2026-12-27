@@ -4,5 +4,5 @@ namespace NullByte.Core.Gameplay.Activities;
 
 internal sealed class ActivitiesUpdateHandler : IGameUpdateHandler
 {
-    public void Handle(IGameUpdateContext context) => ActivityHandlers.Advance(context);
+    public void Handle(IGameContext context) => ActivityHandlers.Advance(context);
 }

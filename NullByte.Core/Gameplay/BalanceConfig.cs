@@ -1,10 +1,11 @@
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Balance values for the implemented hacking, skill and timing rules.</summary>
+/// <summary>Balance values for the implemented hacking, skill, activity and timing rules.</summary>
 public sealed record BalanceConfig
 {
     public required double HackChanceSkillFactor { get; init; }
     public required double HackingChanceMultiplier { get; init; }
+    public required double HackingIntelligenceBonus { get; init; }
     public required double HackBalanceFactor { get; init; }
     public required double HackingMoneyMultiplier { get; init; }
     public required double HackSecurityIncrease { get; init; }
@@ -12,6 +13,13 @@ public sealed record BalanceConfig
     public required double HackDifficultyFactor { get; init; }
     public required double HackDifficultyBase { get; init; }
     public required double HackSkillBase { get; init; }
+    public required double HackingSpeedMultiplier { get; init; }
+    public required double HackingSkillMultiplier { get; init; }
+    public required double StrengthSkillMultiplier { get; init; }
+    public required double DefenseSkillMultiplier { get; init; }
+    public required double DexteritySkillMultiplier { get; init; }
+    public required double AgilitySkillMultiplier { get; init; }
+    public required double CharismaSkillMultiplier { get; init; }
     public required double SkillLogarithmMultiplier { get; init; }
     public required double SkillExperienceOffset { get; init; }
     public required double SkillLevelOffset { get; init; }
@@ -20,10 +28,20 @@ public sealed record BalanceConfig
     public required double HackingExperienceDifficultyFactor { get; init; }
     public required double HackingExperienceMultiplier { get; init; }
     public required double UnfocusedRewardFactor { get; init; }
+    public required double CrimeExperienceMultiplier { get; init; }
+    public required double CrimeFailureExperienceFactor { get; init; }
+    public required double CrimeSkillDivisor { get; init; }
+    public required double CrimeMoneyMultiplier { get; init; }
     public required decimal ClassCostMultiplier { get; init; }
     public required double ClassExperienceMultiplier { get; init; }
+    public required double JobSalaryMultiplier { get; init; }
+    public required double JobExperienceMultiplier { get; init; }
+    public required double JobReputationMultiplier { get; init; }
+    public required double JobReputationSkillDivisor { get; init; }
     public required double FactionWorkReputationPerSecond { get; init; }
     public required double FactionReputationSkillDivisor { get; init; }
+    public required double FactionFieldWorkFactor { get; init; }
+    public required double FactionSecurityWorkFactor { get; init; }
     public required double FactionWorkExperiencePerSecond { get; init; }
     public required double FactionReputationMultiplier { get; init; }
     public required double FavorReputationBonusPerPoint { get; init; }
@@ -62,11 +80,13 @@ public sealed record BalanceConfig
     public required double CloudServerCostGrowth { get; init; }
     public required double CloudServerRamUpgradeBaseCost { get; init; }
     public required double CloudServerRamUpgradeCostGrowth { get; init; }
+    public required decimal StartingMoney { get; init; }
 
     public void Validate()
     {
         ValidateFinite(nameof(HackChanceSkillFactor), HackChanceSkillFactor);
         ValidateFinite(nameof(HackingChanceMultiplier), HackingChanceMultiplier);
+        ValidatePositive(nameof(HackingIntelligenceBonus), HackingIntelligenceBonus);
         ValidatePositive(nameof(HackBalanceFactor), HackBalanceFactor);
         ValidateFinite(nameof(HackingMoneyMultiplier), HackingMoneyMultiplier);
         ValidateFinite(nameof(HackSecurityIncrease), HackSecurityIncrease);
@@ -74,6 +94,13 @@ public sealed record BalanceConfig
         ValidateFinite(nameof(HackDifficultyFactor), HackDifficultyFactor);
         ValidateFinite(nameof(HackDifficultyBase), HackDifficultyBase);
         ValidateFinite(nameof(HackSkillBase), HackSkillBase);
+        ValidatePositive(nameof(HackingSpeedMultiplier), HackingSpeedMultiplier);
+        ValidatePositive(nameof(HackingSkillMultiplier), HackingSkillMultiplier);
+        ValidatePositive(nameof(StrengthSkillMultiplier), StrengthSkillMultiplier);
+        ValidatePositive(nameof(DefenseSkillMultiplier), DefenseSkillMultiplier);
+        ValidatePositive(nameof(DexteritySkillMultiplier), DexteritySkillMultiplier);
+        ValidatePositive(nameof(AgilitySkillMultiplier), AgilitySkillMultiplier);
+        ValidatePositive(nameof(CharismaSkillMultiplier), CharismaSkillMultiplier);
         ValidatePositive(nameof(SkillLogarithmMultiplier), SkillLogarithmMultiplier);
         ValidateFinite(nameof(SkillExperienceOffset), SkillExperienceOffset);
         ValidateFinite(nameof(SkillLevelOffset), SkillLevelOffset);
@@ -84,11 +111,21 @@ public sealed record BalanceConfig
         ValidateFinite(nameof(UnfocusedRewardFactor), UnfocusedRewardFactor);
         if (UnfocusedRewardFactor > 1d)
             throw new ArgumentOutOfRangeException(nameof(UnfocusedRewardFactor), "Unfocused reward factor cannot exceed one.");
+        ValidateFinite(nameof(CrimeExperienceMultiplier), CrimeExperienceMultiplier);
+        ValidateFinite(nameof(CrimeFailureExperienceFactor), CrimeFailureExperienceFactor);
+        ValidatePositive(nameof(CrimeSkillDivisor), CrimeSkillDivisor);
+        ValidateFinite(nameof(CrimeMoneyMultiplier), CrimeMoneyMultiplier);
         if (ClassCostMultiplier < 0m)
             throw new ArgumentOutOfRangeException(nameof(ClassCostMultiplier), "Class cost multiplier must be non-negative.");
         ValidateNonNegative(nameof(ClassExperienceMultiplier), ClassExperienceMultiplier);
+        ValidateFinite(nameof(JobSalaryMultiplier), JobSalaryMultiplier);
+        ValidateFinite(nameof(JobExperienceMultiplier), JobExperienceMultiplier);
+        ValidateFinite(nameof(JobReputationMultiplier), JobReputationMultiplier);
+        ValidatePositive(nameof(JobReputationSkillDivisor), JobReputationSkillDivisor);
         ValidateNonNegative(nameof(FactionWorkReputationPerSecond), FactionWorkReputationPerSecond);
         ValidatePositive(nameof(FactionReputationSkillDivisor), FactionReputationSkillDivisor);
+        ValidateFinite(nameof(FactionFieldWorkFactor), FactionFieldWorkFactor);
+        ValidateFinite(nameof(FactionSecurityWorkFactor), FactionSecurityWorkFactor);
         ValidateNonNegative(nameof(FactionWorkExperiencePerSecond), FactionWorkExperiencePerSecond);
         ValidateNonNegative(nameof(FactionReputationMultiplier), FactionReputationMultiplier);
         ValidateNonNegative(nameof(FavorReputationBonusPerPoint), FavorReputationBonusPerPoint);
@@ -121,15 +158,20 @@ public sealed record BalanceConfig
         ValidateAtLeastOne(nameof(BotnetRamCostGrowth), BotnetRamCostGrowth);
         ValidateNonNegative(nameof(BotnetCoreBaseCost), BotnetCoreBaseCost);
         ValidateAtLeastOne(nameof(BotnetCoreCostGrowth), BotnetCoreCostGrowth);
-        ValidateAtLeastOne(nameof(BotnetMaxLevel), BotnetMaxLevel);
-        ValidateAtLeastOne(nameof(BotnetMaxRam), BotnetMaxRam);
-        ValidateAtLeastOne(nameof(BotnetMaxCores), BotnetMaxCores);
+        if (BotnetMaxLevel < 1)
+            throw new ArgumentOutOfRangeException(nameof(BotnetMaxLevel), "BotnetMaxLevel must be at least one.");
+        if (BotnetMaxRam < 1)
+            throw new ArgumentOutOfRangeException(nameof(BotnetMaxRam), "BotnetMaxRam must be at least one.");
+        if (BotnetMaxCores < 1)
+            throw new ArgumentOutOfRangeException(nameof(BotnetMaxCores), "BotnetMaxCores must be at least one.");
         if (CloudServerMaxCount < 0)
             throw new ArgumentOutOfRangeException(nameof(CloudServerMaxCount), "CloudServerMaxCount must be non-negative.");
         ValidateNonNegative(nameof(CloudServerBaseCost), CloudServerBaseCost);
         ValidateAtLeastOne(nameof(CloudServerCostGrowth), CloudServerCostGrowth);
         ValidateNonNegative(nameof(CloudServerRamUpgradeBaseCost), CloudServerRamUpgradeBaseCost);
         ValidateAtLeastOne(nameof(CloudServerRamUpgradeCostGrowth), CloudServerRamUpgradeCostGrowth);
+        if (StartingMoney < 0m)
+            throw new ArgumentOutOfRangeException(nameof(StartingMoney), "Starting money must be non-negative.");
     }
 
     private static void ValidateFinite(string name, double value)

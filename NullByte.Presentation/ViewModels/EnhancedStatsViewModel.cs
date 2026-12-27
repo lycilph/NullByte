@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Infrastructure;
@@ -33,6 +34,9 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
 
     [ObservableProperty]
     public partial string HackingDisplay { get; set; } = "Level 1 · 0.0 XP";
+
+    [ObservableProperty]
+    public partial string SkillsDisplay { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(QuickSaveCommand))]
@@ -102,5 +106,12 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
         HackingDisplay = string.Create(
             CultureInfo.InvariantCulture,
             $"Level {view.Player.HackingLevel} · {view.Player.HackingExperience:0.0} XP");
+        SkillsDisplay = view.Player.Skills.IsDefaultOrEmpty
+            ? string.Empty
+            : string.Join(
+                Environment.NewLine,
+                view.Player.Skills.Select(skill => string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{SkillIds.GetDisplayName(skill.Id)}: level {skill.Level} · {skill.Experience:0.0} XP")));
     }
 }

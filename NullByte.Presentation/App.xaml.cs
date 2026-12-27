@@ -1,4 +1,3 @@
-using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Content;
 using NullByte.Presentation.Infrastructure;
@@ -18,7 +17,6 @@ namespace NullByte.Presentation;
 public partial class App : Application
 {
     private GameSession? session;
-    private EventRuleService? rules;
     private CommandTerminal? terminal;
     private MainWindowViewModel? viewModel;
     private InterfaceSelectionService? interfaceSelection;
@@ -53,7 +51,6 @@ public partial class App : Application
         autosave?.Dispose();
         interfaceSelection?.Dispose();
         terminal?.Dispose();
-        rules?.Dispose();
         session?.Dispose();
         base.OnExit(e);
     }
@@ -91,8 +88,13 @@ public partial class App : Application
         }
 
         session = new GameSession(restore.Game);
-        rules = new EventRuleService(session);
         var scripts = new ScriptHost(session);
+        var scriptRunner = new ScriptRunner(scripts);
+        var newGames = new NewGameService(
+            session,
+            scriptRunner,
+            saves,
+            mode => new GameRuntime(setup with { Mode = mode }, GameLoopOptions.Default));
         interfaceSelection = new InterfaceSelectionService(
             session,
             loadedSettings,
@@ -105,10 +107,11 @@ public partial class App : Application
             automaticWritesBlocked: restore.AutomaticWritesBlocked);
         terminal = new CommandTerminal(
             session,
-            scripts,
+            scriptRunner,
             saves,
             () => Dispatcher.BeginInvoke(new Action(() => MainWindow?.Close())),
-            interfaceSelection);
+            interfaceSelection,
+            newGames);
         var startupNotice = restore.Error is null
             ? null
             : $"Autosave could not be loaded: {restore.Error.Message} " +
@@ -120,7 +123,8 @@ public partial class App : Application
             saves,
             interfaceSelection,
             loadedSettings,
-            startupNotice);
+            startupNotice,
+            newGames);
         autosave.Start();
     }
 

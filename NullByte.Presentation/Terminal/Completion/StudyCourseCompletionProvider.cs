@@ -1,9 +1,17 @@
+using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Activities;
 
 namespace NullByte.Presentation.Terminal;
 
 public sealed class StudyCourseCompletionProvider : ITerminalCompletionProvider
 {
+    private readonly FacilityKind kind;
+
+    public StudyCourseCompletionProvider(FacilityKind kind = FacilityKind.University)
+    {
+        this.kind = kind;
+    }
+
     public async Task<IReadOnlyList<string>> GetCandidatesAsync(
         TerminalCompletionContext context,
         TerminalCompletionRequest request,
@@ -19,7 +27,10 @@ public sealed class StudyCourseCompletionProvider : ITerminalCompletionProvider
                 .ConfigureAwait(false);
             return catalog.Courses.IsDefaultOrEmpty
                 ? []
-                : catalog.Courses.Select(course => course.Id).ToArray();
+                : catalog.Courses
+                    .Where(course => course.Kind == kind)
+                    .Select(course => course.Id)
+                    .ToArray();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

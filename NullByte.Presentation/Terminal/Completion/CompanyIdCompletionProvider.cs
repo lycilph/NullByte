@@ -20,14 +20,6 @@ public sealed class CompanyIdCompletionProvider : ITerminalCompletionProvider
             if (catalog.Companies.IsDefaultOrEmpty)
                 return [];
 
-            var subcommand = request.PrecedingArguments.Count > 0 ? request.PrecedingArguments[0] : string.Empty;
-            if (string.Equals(subcommand, "work", StringComparison.OrdinalIgnoreCase))
-            {
-                return catalog.Companies
-                    .Where(company => company.IsEmployed)
-                    .Select(company => company.Id)
-                    .ToArray();
-            }
             return catalog.Companies.Select(company => company.Id).ToArray();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
