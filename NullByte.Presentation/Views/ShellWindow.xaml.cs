@@ -1,3 +1,4 @@
+using MahApps.Metro.Controls;
 using NullByte.Presentation.ViewModels;
 using System.ComponentModel;
 using System.Windows;
@@ -5,7 +6,7 @@ using System.Windows.Input;
 
 namespace NullByte.Presentation;
 
-public partial class ShellWindow : Window
+public partial class ShellWindow : MetroWindow
 {
     private static readonly Uri ClassicThemeUri = new("/NullByte;component/Resources/ClassicTheme.xaml", UriKind.Relative);
     private static readonly Uri EnhancedThemeUri = new("/NullByte;component/Resources/EnhancedTheme.xaml", UriKind.Relative);
@@ -21,7 +22,7 @@ public partial class ShellWindow : Window
         Loaded += OnLoaded;
         Activated += OnActivated;
         PreviewKeyDown += OnStartupPreviewKeyDown;
-        PreviewMouseDown += OnStartupPreviewMouseDown;
+        StartupOverlay.PreviewMouseDown += OnStartupPreviewMouseDown;
         DebugPanel.Dismissed += OnDebugPanelDismissed;
     }
 
@@ -81,6 +82,9 @@ public partial class ShellWindow : Window
         else
             Resources.MergedDictionaries[Resources.MergedDictionaries.IndexOf(activeTheme)] = next;
         activeTheme = next;
+
+        if (WindowButtonCommands is not null)
+            WindowButtonCommands.Foreground = OverrideDefaultWindowCommandsBrush;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e) => FocusActiveShellWhenOverlayHidden();

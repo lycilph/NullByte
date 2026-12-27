@@ -1,3 +1,5 @@
+using ControlzEx.Theming;
+using MahApps.Metro.Theming;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Content;
 using NullByte.Presentation.Infrastructure;
@@ -33,6 +35,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
+        ThemeManager.Current.RegisterLibraryThemeProvider(MahAppsLibraryThemeProvider.DefaultInstance);
+        ThemeManager.Current.ChangeTheme(this, "Dark.Green");
         settings = new SettingsService();
         initialInterfacePreference = settings.Load().Interface;
         uiDispatcher = new UIDispatcher(Dispatcher);
