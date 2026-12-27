@@ -15,4 +15,8 @@
     <SolidColorBrush x:Key="TerminalCompletionHighlightBrush" Color="#1F6FEB" />
     <SolidColorBrush x:Key="TerminalCompletionHoverBrush" Color="#30363D" />
     <SolidColorBrush x:Key="OverlayScrimBrush" Color="#A60B1016" />
+    <SolidColorBrush x:Key="MahApps.Brushes.WindowButtonCommands.Background.MouseOver" Color="#21262D" />
+    <SolidColorBrush x:Key="MahApps.Brushes.AccentBase" Color="#79C0FF" />
+    <SolidColorBrush x:Key="MahApps.Brushes.IdealForeground" Color="#07110B" />
+    <SolidColorBrush x:Key="MahApps.Brushes.IdealForegroundDisabled" Color="#8B949E" />
 </ResourceDictionary>

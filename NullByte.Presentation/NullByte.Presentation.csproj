@@ -6,11 +6,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Resources/nullbyte.ico</ApplicationIcon>
     <AssemblyName>NullByte</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="MahApps.Metro" Version="2.4.11" />
     <PackageReference Include="MahApps.Metro.IconPacks.Lucide" Version="6.2.1" />
     <PackageReference Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
@@ -18,6 +20,12 @@
   <ItemGroup>
     <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
     <ProjectReference Include="../NullByte.Scripting/NullByte.Scripting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources/nullbyte.ico" />
+    <Resource Include="Resources/nullbyte.classic.ico" />
+    <Resource Include="Resources/nullbyte.enhanced.ico" />
   </ItemGroup>
 
   <ItemGroup>
