@@ -12,10 +12,6 @@ public sealed class InterfaceSelectionServiceTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
-    private static HardwareView UnlockedHardware => new(
-        ["kestrel-ix"],
-        [PresentationUnlockIds.EnhancedInterface]);
-
     [Fact]
     public void Constructor_StoredEnhancedWithUnlock_StartsEnhanced()
     {
@@ -23,7 +19,7 @@ public sealed class InterfaceSelectionServiceTests
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
         settings.Save(new PresentationSettings { Interface = InterfaceKinds.Enhanced });
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
 
         using var selection = new InterfaceSelectionService(
             game,
@@ -99,7 +95,7 @@ public sealed class InterfaceSelectionServiceTests
         var changes = new List<InterfaceKind>();
         selection.Changed += () => changes.Add(selection.EffectiveInterface);
 
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         Assert.True(selection.IsEnhancedUnlocked);
         Assert.Equal(InterfaceKind.Classic, selection.EffectiveInterface);
         Assert.Single(changes);
@@ -124,7 +120,7 @@ public sealed class InterfaceSelectionServiceTests
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
         settings.Save(new PresentationSettings { Interface = InterfaceKinds.Enhanced });
         var first = new FakeGame();
-        first.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        first.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         using var session = new GameSession(first);
         using var selection = new InterfaceSelectionService(
             session,
@@ -145,7 +141,7 @@ public sealed class InterfaceSelectionServiceTests
         Assert.Equal([InterfaceKind.Classic], changes);
 
         var unlocked = new FakeGame();
-        unlocked.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        unlocked.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         session.Replace(unlocked);
 
         Assert.True(selection.IsEnhancedUnlocked);
@@ -161,7 +157,7 @@ public sealed class InterfaceSelectionServiceTests
         File.WriteAllText(path, "not json");
         var settings = new SettingsService(path);
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
 
         using var selection = new InterfaceSelectionService(
             game,
@@ -180,7 +176,7 @@ public sealed class InterfaceSelectionServiceTests
     {
         var settings = new BlockingSettingsService();
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         var dispatcher = new QueuedDispatcher();
         using var selection = new InterfaceSelectionService(
             game,
@@ -208,7 +204,7 @@ public sealed class InterfaceSelectionServiceTests
     {
         var settings = new BlockingSettingsService();
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         using var selection = new InterfaceSelectionService(
             game,
             settings,
@@ -217,7 +213,7 @@ public sealed class InterfaceSelectionServiceTests
 
         game.Publish(FakeGame.CreateView());
         await settings.FirstSaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
 
         var select = selection.SelectAsync(InterfaceKind.Enhanced, TestCancellation);
         settings.ReleaseFirstSave.TrySetResult(null);
@@ -236,7 +232,7 @@ public sealed class InterfaceSelectionServiceTests
         var settings = new BlockingSettingsService();
         settings.ReleaseFirstSave.TrySetResult(null);
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         var dispatcher = new QueuedDispatcher();
         using var selection = new InterfaceSelectionService(game, settings, dispatcher);
         var changes = 0;
@@ -256,7 +252,7 @@ public sealed class InterfaceSelectionServiceTests
     {
         var settings = new BlockingSettingsService { ThrowOnSave = true };
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         using var selection = new InterfaceSelectionService(
             game,
             settings,

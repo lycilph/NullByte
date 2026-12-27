@@ -1,4 +1,6 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Views;
 using NullByte.Presentation.Content;
 using System.Collections.Immutable;
 
@@ -34,4 +36,7 @@ internal static class TestSetup
     public static GameSetup Starter => StarterSetup.Value;
 
     public static GameSetup CheckedIn => new ContentLoader().LoadDefault();
+
+    public static HardwareView UnlockedHardware =>
+        new(["kestrel-ix"], [PresentationUnlockIds.EnhancedInterface]);
 }

@@ -13,8 +13,6 @@ internal sealed class FactionState : IFactionStateView
     private readonly Dictionary<string, double> reputation = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> favor = new(StringComparer.OrdinalIgnoreCase);
 
-    public IReadOnlyCollection<string> Invited => invited.ToArray();
-
     public IReadOnlyCollection<string> Joined => joined.ToArray();
 
     public bool IsInvited(string factionId) => invited.Contains(factionId);
@@ -61,7 +59,7 @@ internal sealed class FactionState : IFactionStateView
         return eligible;
     }
 
-    public bool Invite(string factionId)
+    private bool Invite(string factionId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(factionId);
         return !joined.Contains(factionId) && invited.Add(factionId);

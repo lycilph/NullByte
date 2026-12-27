@@ -19,9 +19,6 @@ public sealed class HackingGameplayTests
         return engine;
     }
 
-    private static int StepsFor(TimeSpan duration) =>
-        (int)Math.Ceiling(duration.Ticks / (double)TestGame.Options.FixedStep.Ticks);
-
     [Fact]
     public void HackCommand_InvalidThreads_IsRejected()
     {
@@ -94,7 +91,7 @@ public sealed class HackingGameplayTests
         Assert.Equal(TimeSpan.Zero, operation.Elapsed);
         Assert.Equal(0d, operation.Progress);
 
-        var halfSteps = StepsFor(result.Value.Duration) / 2;
+        var halfSteps = TestGame.StepsFor(result.Value.Duration) / 2;
         TestGame.RunSteps(engine, halfSteps);
         var halfway = engine.Commit();
         var inProgress = Assert.Single(halfway.View.Operations.Active);
@@ -110,7 +107,7 @@ public sealed class HackingGameplayTests
         Assert.True(started.IsSuccess);
         engine.Commit();
 
-        TestGame.RunSteps(engine, StepsFor(started.Value!.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Value!.Duration));
         var publication = engine.Commit();
 
         Assert.Empty(publication.View.Operations.Active);
@@ -134,7 +131,7 @@ public sealed class HackingGameplayTests
         Assert.True(started.IsSuccess);
         engine.Commit();
 
-        TestGame.RunSteps(engine, StepsFor(started.Value!.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Value!.Duration));
         var publication = engine.Commit();
 
         Assert.Empty(publication.View.Operations.Active);
@@ -157,7 +154,7 @@ public sealed class HackingGameplayTests
         Assert.True(started.IsSuccess);
         engine.Commit();
 
-        TestGame.RunSteps(engine, StepsFor(started.Value!.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Value!.Duration));
         var publication = engine.Commit();
 
         var completed = Assert.IsType<HackCompleted>(publication.Events[0]);
@@ -190,7 +187,7 @@ public sealed class HackingGameplayTests
         Assert.Equal(started.Value.OperationId, canceledEvent.OperationId);
         Assert.Equal("hack", canceledEvent.Type);
 
-        TestGame.RunSteps(engine, StepsFor(started.Value.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Value.Duration));
         var afterDuration = engine.Commit();
         Assert.Empty(afterDuration.Events);
         Assert.Equal(0m, afterDuration.View.Player.Money);
@@ -225,7 +222,7 @@ public sealed class HackingGameplayTests
             var engine = CreateAtN00dles(TestSetup.Starter with { RandomSeed = 7 });
             var started = engine.ExecuteCommand(new HackCommand(), Actor.Terminal);
             engine.Commit();
-            TestGame.RunSteps(engine, StepsFor(started.Value!.Duration));
+            TestGame.RunSteps(engine, TestGame.StepsFor(started.Value!.Duration));
             return engine.Commit();
         }
 

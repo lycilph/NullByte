@@ -4,7 +4,6 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Skills;
-using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using System.Collections.Immutable;
 using System.Globalization;
@@ -340,7 +339,6 @@ public sealed class ActivityCommands
             return [new($"No {commandName} courses are available.", TerminalEntryKind.System)];
 
         var facilityNames = catalog.Facilities
-            .Where(facility => facility is not null)
             .ToDictionary(facility => facility.Id, facility => facility.Name, StringComparer.OrdinalIgnoreCase);
         var lines = new List<TerminalEntry>
         {
@@ -417,10 +415,10 @@ public sealed class ActivityCommands
                     $"{crime.Name} ({crime.Id}): {crime.Duration.TotalSeconds:0.##}s, {crime.SuccessChance * 100d:0.#}% success, ${crime.MoneyReward:N2}"),
                 TerminalEntryKind.Output));
             lines.Add(new(
-                $"  Success: {FormatExperienceValues(crime.SuccessExperience)}",
+                $"  Success: {ActivityDisplay.FormatExperience(crime.SuccessExperience)}",
                 TerminalEntryKind.Output));
             lines.Add(new(
-                $"  Failure: {FormatExperienceValues(crime.FailureExperience)}",
+                $"  Failure: {ActivityDisplay.FormatExperience(crime.FailureExperience)}",
                 TerminalEntryKind.Output));
         }
 

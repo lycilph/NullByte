@@ -82,16 +82,10 @@ public sealed class NetworkCommands
         var outcome = await operationWaiter
             .WaitAsync(Actor.Terminal, new AnalyzeCommand(hostname), cancellationToken)
             .ConfigureAwait(false);
-        return outcome switch
-        {
-            OperationWaitOutcome<AnalyzeStartResult>.Rejected rejected =>
-                [TerminalFormat.Error(rejected.Message ?? "Analysis failed to start.")],
-            OperationWaitOutcome<AnalyzeStartResult>.Completed completed =>
-                FormatAnalysis(((AnalyzeCompleted)completed.Event).Result),
-            OperationWaitOutcome<AnalyzeStartResult>.Canceled canceled =>
-                [TerminalFormat.OperationCanceled(canceled.Event)],
-            _ => []
-        };
+        return TerminalFormat.OperationOutcome(
+            outcome,
+            "Analysis failed to start.",
+            gameEvent => FormatAnalysis(((AnalyzeCompleted)gameEvent).Result));
     }
 
     private static IReadOnlyList<TerminalEntry> FormatAnalysis(AnalyzeResult result)

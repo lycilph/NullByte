@@ -1,4 +1,4 @@
-using NullByte.Core.Content;
+﻿using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
@@ -23,20 +23,20 @@ public sealed class PersistenceTests
     {
         var setup = TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 });
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new EarnMoneyCommand(123.45m), Actor.Terminal);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("hello.txt", "hello world"), Actor.Terminal);
-        ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
-        ExecuteSuccess(engine, new ChangeDirectoryCommand("notes"), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(123.45m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("hello.txt", "hello world"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ChangeDirectoryCommand("notes"), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
                 EventRules.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
                 EventRules.HardwarePurchasedId,
@@ -45,10 +45,10 @@ public sealed class PersistenceTests
                     250_000m,
                     NullByte.Core.Gameplay.Hardware.HardwareOwnershipScope.Permanent)),
             Actor.System);
-        ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
         TestGame.RunSteps(engine, 2);
-        ExecuteSuccess(engine, new SetSimulationSpeedCommand(2), Actor.Terminal);
-        ExecuteSuccess(engine, new SetPausedCommand(true), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new SetSimulationSpeedCommand(2), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new SetPausedCommand(true), Actor.Terminal);
         engine.Commit();
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
@@ -100,8 +100,8 @@ public sealed class PersistenceTests
         Assert.Contains(UnlockIds.HardwareCommand, snapshot.Chronicle.RunUnlocks);
 
         var moneyAtCapture = snapshot.Player.Money;
-        ExecuteSuccess(engine, new EarnMoneyCommand(100m), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("b.txt", "beta"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(100m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("b.txt", "beta"), Actor.Terminal);
 
         Assert.Equal(moneyAtCapture, snapshot.Player.Money);
         Assert.DoesNotContain(snapshot.Files, file => file.Path == "notes/b.txt");
@@ -112,22 +112,22 @@ public sealed class PersistenceTests
     {
         var setup = TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 });
         var original = TestGame.CreateEngine(setup);
-        ExecuteSuccess(original, new EarnMoneyCommand(123.45m), Actor.Terminal);
-        ExecuteSuccess(original, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(original, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(original, new MakeDirectoryCommand("notes"), Actor.Terminal);
-        ExecuteSuccess(original, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
-        ExecuteSuccess(original, new ChangeDirectoryCommand("notes"), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(original, new EarnMoneyCommand(123.45m), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new MakeDirectoryCommand("notes"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new ChangeDirectoryCommand("notes"), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             original,
             new ApplyRuleCommand(
                 EventRules.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
-        ExecuteSuccess(original, new MarkNarrativeSeenCommand(1), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new MarkNarrativeSeenCommand(1), Actor.Terminal);
         TestGame.RunSteps(original, 2);
-        ExecuteSuccess(original, new SetSimulationSpeedCommand(2), Actor.Terminal);
-        ExecuteSuccess(original, new SetPausedCommand(true), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new SetSimulationSpeedCommand(2), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new SetPausedCommand(true), Actor.Terminal);
         original.Commit();
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
@@ -170,7 +170,7 @@ public sealed class PersistenceTests
         Assert.Contains(UnlockIds.HardwareCommand, restoredSnapshot.Chronicle.PermanentUnlocks);
         Assert.Contains(UnlockIds.HardwareCommand, restoredSnapshot.Chronicle.RunUnlocks);
 
-        ExecuteSuccess(restored, new HomeCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(restored, new HomeCommand(), Actor.Terminal);
         var reconnected = restored.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Terminal);
         Assert.True(reconnected.IsSuccess);
         Assert.Equal("n00dles", reconnected.Value);
@@ -195,9 +195,9 @@ public sealed class PersistenceTests
             Balance = TestBalance.Default with { HackTimeMultiplier = 0.0001 }
         });
         var original = TestGame.CreateEngine(setup);
-        ExecuteSuccess(original, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(original, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(original, new HackCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new HackCommand(), Actor.Terminal);
         TestGame.RunSteps(original, 1);
         Assert.Contains(original.Commit().Events, gameEvent => gameEvent is HackCompleted);
 
@@ -205,11 +205,11 @@ public sealed class PersistenceTests
         Assert.NotEqual(setup.RandomSeed, snapshot.RandomState);
         var restored = TestGame.CreateRestoredEngine(snapshot, setup);
 
-        ExecuteSuccess(original, new HackCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new HackCommand(), Actor.Terminal);
         TestGame.RunSteps(original, 1);
         var expected = Assert.Single(original.Commit().Events.OfType<HackCompleted>());
 
-        ExecuteSuccess(restored, new HackCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(restored, new HackCommand(), Actor.Terminal);
         TestGame.RunSteps(restored, 1);
         var actual = Assert.Single(restored.Commit().Events.OfType<HackCompleted>());
 
@@ -398,12 +398,12 @@ public sealed class PersistenceTests
     private static GameSnapshot CreateStatefulSnapshot()
     {
         var engine = TestGame.CreateEngine(TestGame.ResolveSetup(TestSetup.Starter with { RandomSeed = 42 }));
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
-        ExecuteSuccess(engine, new ChangeDirectoryCommand("notes"), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("notes/a.txt", "alpha"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ChangeDirectoryCommand("notes"), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
                 EventRules.ReadHardwareAdvertId,
@@ -411,13 +411,6 @@ public sealed class PersistenceTests
             Actor.System);
         engine.Commit();
         return engine.ExecuteQuery(new GetSaveSnapshotQuery());
-    }
-
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
     }
 
     private sealed class FakeGame : IGame, IDisposable

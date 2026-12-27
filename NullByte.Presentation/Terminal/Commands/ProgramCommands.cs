@@ -25,10 +25,7 @@ public sealed class ProgramCommands
             ProgramsAsync,
             [
                 new TerminalArgumentCompletion(components.ProgramSubcommands),
-                new TerminalArgumentCompletion(
-                    components.ProgramIds,
-                    static preceding => preceding.Count > 0 &&
-                        string.Equals(preceding[0], "buy", StringComparison.OrdinalIgnoreCase))
+                TerminalArgumentCompletion.WhenFirstArgumentIs(components.ProgramIds, "buy")
             ]),
         new(
             "openport",

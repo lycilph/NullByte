@@ -289,8 +289,7 @@ internal static class ActivityHandlers
             activity.Mode,
             context.Balance,
             modifiers)
-            .ToDictionary(pair => pair.Key, pair => pair.Value * seconds, StringComparer.Ordinal)
-            .ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            .ToImmutableDictionary(pair => pair.Key, pair => pair.Value * seconds, StringComparer.Ordinal);
 
         context.Player.Money -= cost;
         activity.AdvanceElapsed(context.FixedStep);
@@ -367,8 +366,10 @@ internal static class ActivityHandlers
             modifiers,
             context.GetSkillLevel) * rewardFactor * seconds;
         var gains = ActivityFormulas.CalculateJobExperiencePerSecond(rank, context.Balance, modifiers)
-            .ToDictionary(pair => pair.Key, pair => pair.Value * rewardFactor * seconds, StringComparer.Ordinal)
-            .ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            .ToImmutableDictionary(
+                pair => pair.Key,
+                pair => pair.Value * rewardFactor * seconds,
+                StringComparer.Ordinal);
 
         context.Player.Money += salary;
         context.Companies.AddReputation(company.Id, reputation);

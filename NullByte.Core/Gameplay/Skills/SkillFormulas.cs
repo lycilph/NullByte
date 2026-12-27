@@ -108,7 +108,7 @@ internal static class SkillFormulas
         _ => throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.")
     };
 
-    private static void ValidateKnownSkill(string skillId)
+    internal static void ValidateKnownSkill(string skillId)
     {
         if (!SkillIds.IsKnown(skillId))
             throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.");

@@ -21,19 +21,12 @@ public sealed class CloudServerTests
 {
     private static readonly ServerId HomeId = TestSetup.HomeId;
 
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
-    }
-
     private static GameEngine CreateFundedEngine(decimal money, GameSetup? setup = null)
     {
         var engine = TestGame.CreateEngine(setup ?? TestSetup.Starter);
         if (money > 0m)
         {
-            ExecuteSuccess(engine, new EarnMoneyCommand(money), Actor.Terminal);
+            TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(money), Actor.Terminal);
             engine.Commit();
         }
 
@@ -46,7 +39,7 @@ public sealed class CloudServerTests
         int ramGb = 8,
         decimal? expectedCost = null)
     {
-        var result = ExecuteSuccess(
+        var result = TestGame.ExecuteSuccess(
             engine,
             new PurchaseCloudServerCommand(hostname, ramGb),
             Actor.Terminal);
@@ -116,7 +109,7 @@ public sealed class CloudServerTests
         var engine = CreateFundedEngine(expectedCost);
         var moneyBefore = engine.ExecuteQuery(new GetMoneyQuery());
 
-        var result = ExecuteSuccess(
+        var result = TestGame.ExecuteSuccess(
             engine,
             new PurchaseCloudServerCommand("  my-cloud  ", ramGb),
             Actor.Terminal);
@@ -271,14 +264,14 @@ public sealed class CloudServerTests
     {
         var engine = CreateFundedEngine(2_000_000m, TestGame.ResolveSetup(TestSetup.Starter));
         var serverId = Purchase(engine, "my-cloud", 8, 100_000m);
-        ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("note.txt", "keep"), Actor.Terminal);
-        ExecuteSuccess(engine, new MakeDirectoryCommand("dir"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("note.txt", "keep"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new MakeDirectoryCommand("dir"), Actor.Terminal);
         engine.Commit();
         var moneyBefore = engine.ExecuteQuery(new GetMoneyQuery());
         var profileBefore = engine.ExecuteQuery(new GetPlayerProfileQuery());
 
-        var result = ExecuteSuccess(engine, new UpgradeCloudServerCommand(serverId), Actor.Terminal);
+        var result = TestGame.ExecuteSuccess(engine, new UpgradeCloudServerCommand(serverId), Actor.Terminal);
         var publication = engine.Commit();
 
         Assert.Equal(serverId, result.ServerId);
@@ -365,12 +358,12 @@ public sealed class CloudServerTests
     {
         var engine = CreateFundedEngine(2_000_000m, TestGame.ResolveSetup(TestSetup.Starter));
         var serverId = Purchase(engine, "my-cloud", 8, 100_000m);
-        ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("inside.txt", "data"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("inside.txt", "data"), Actor.Terminal);
         engine.Commit();
         var discoveredBefore = engine.ExecuteQuery(new GetPlayerProfileQuery()).DiscoveredServers.ToArray();
 
-        var renamed = ExecuteSuccess(
+        var renamed = TestGame.ExecuteSuccess(
             engine,
             new RenameCloudServerCommand(serverId, "  renamed-cloud  "),
             Actor.Terminal);
@@ -401,7 +394,7 @@ public sealed class CloudServerTests
         Assert.Equal(serverId, cloud.ServerId);
         Assert.Equal("renamed-cloud", cloud.Hostname);
 
-        var caseOnly = ExecuteSuccess(
+        var caseOnly = TestGame.ExecuteSuccess(
             engine,
             new RenameCloudServerCommand(serverId, "RENAMED-CLOUD"),
             Actor.Terminal);
@@ -441,12 +434,12 @@ public sealed class CloudServerTests
     {
         var engine = CreateFundedEngine(2_000_000m);
         var serverId = Purchase(engine, "my-cloud", 8, 100_000m);
-        var analyze = ExecuteSuccess(engine, new AnalyzeCommand("my-cloud"), Actor.Terminal);
+        var analyze = TestGame.ExecuteSuccess(engine, new AnalyzeCommand("my-cloud"), Actor.Terminal);
         engine.Commit();
         var operationBefore = Assert.Single(engine.Current.Operations.Active);
         Assert.Equal("my-cloud", operationBefore.TargetHostname);
 
-        ExecuteSuccess(engine, new RenameCloudServerCommand(serverId, "renamed"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new RenameCloudServerCommand(serverId, "renamed"), Actor.Terminal);
         var renamedPublication = engine.Commit();
         Assert.Equal("renamed", Assert.Single(renamedPublication.View.Operations.Active).TargetHostname);
 
@@ -497,11 +490,11 @@ public sealed class CloudServerTests
         var engine = CreateFundedEngine(3_000_000m, setup);
         var firstId = Purchase(engine, "first-cloud", 8, 100_000m);
         var secondId = Purchase(engine, "second-cloud", 16, 250_000m);
-        ExecuteSuccess(engine, new UpgradeCloudServerCommand(firstId), Actor.Terminal);
-        ExecuteSuccess(engine, new RenameCloudServerCommand(secondId, "renamed-cloud"), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("first-cloud"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("cloud.txt", "cloud data"), Actor.Terminal);
-        ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new UpgradeCloudServerCommand(firstId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new RenameCloudServerCommand(secondId, "renamed-cloud"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("first-cloud"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("cloud.txt", "cloud data"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new MakeDirectoryCommand("notes"), Actor.Terminal);
         engine.Commit();
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
@@ -669,20 +662,20 @@ public sealed class CloudServerTests
         });
         var engine = CreateFundedEngine(5_000_000m, setup);
         Purchase(engine, "my-cloud", 8, 100_000m);
-        ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("cloud.txt", "cloud data"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("my-cloud"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("cloud.txt", "cloud data"), Actor.Terminal);
         engine.Commit();
-        ExecuteSuccess(engine, new HomeCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("home.txt", "home data"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new HomeCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("home.txt", "home data"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
         engine.Commit();
 
-        ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
         var publication = engine.Commit();
 
         var cloud = engine.ExecuteQuery(new GetCloudServersQuery());

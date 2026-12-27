@@ -4,23 +4,11 @@ using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
-using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
 
 public sealed class RunResetTests
 {
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
-    }
-
-    private static ImmutableDictionary<AugmentationModifier, double> Effects(
-        params (AugmentationModifier Modifier, double Factor)[] effects) =>
-        effects.ToImmutableDictionary(effect => effect.Modifier, effect => effect.Factor);
-
     [Fact]
     public void GameState_Construction_DoesNotInviteFactions()
     {
@@ -71,15 +59,15 @@ public sealed class RunResetTests
                     0m,
                     0d,
                     [],
-                    Effects((AugmentationModifier.HackingSkill, 1.1d)))
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d)))
             ]
         };
         var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
-        ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand("boost"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand("boost"), Actor.Terminal);
         engine.Commit();
 
-        ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
         var publication = engine.Commit();
 
         Assert.Collection(

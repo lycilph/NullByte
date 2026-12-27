@@ -2,7 +2,6 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Core.Views;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -27,10 +26,7 @@ public sealed class FactionCommands
             [
                 new TerminalArgumentCompletion(components.FactionSubcommands),
                 new TerminalArgumentCompletion(components.FactionIds),
-                new TerminalArgumentCompletion(
-                    components.FactionWorkKinds,
-                    static preceding => preceding.Count > 0 &&
-                        string.Equals(preceding[0], "work", StringComparison.OrdinalIgnoreCase))
+                TerminalArgumentCompletion.WhenFirstArgumentIs(components.FactionWorkKinds, "work")
             ])
     ];
 
@@ -82,13 +78,13 @@ public sealed class FactionCommands
         if (faction is null)
             return [TerminalFormat.Error($"Unknown faction: '{arguments[2]}'.")];
 
-        var status = faction.IsJoined
-            ? "Member"
-            : faction.IsInvited
-                ? "Invitation received"
-                : faction.IsBlockedByEnemy
-                    ? "Closed: you have joined an enemy"
-                    : "No invitation";
+        var status = faction switch
+        {
+            { IsJoined: true } => "Member",
+            { IsInvited: true } => "Invitation received",
+            { IsBlockedByEnemy: true } => "Closed: you have joined an enemy",
+            _ => "No invitation"
+        };
         var enemies = faction.Enemies.IsDefaultOrEmpty
             ? "none"
             : string.Join(", ", faction.Enemies.Select(enemyId =>

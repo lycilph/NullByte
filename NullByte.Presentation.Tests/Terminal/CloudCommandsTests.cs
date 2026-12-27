@@ -16,22 +16,6 @@ public sealed class CloudCommandsTests
         Assert.True(result.IsSuccess, result.Message);
     }
 
-    private static async Task<IReadOnlyList<string>> CandidatesAsync(
-        TerminalTestHost host,
-        string command,
-        int argumentIndex,
-        params string[] preceding)
-    {
-        var descriptor = host.Catalog.FindAvailable(command);
-        Assert.NotNull(descriptor);
-        return await descriptor.GetArgumentCandidatesAsync(
-            host.Context,
-            preceding,
-            argumentIndex,
-            string.Empty,
-            TestCancellation);
-    }
-
     [Fact]
     public async Task ExecuteAsync_List_ShowsCountTierCostsAndEmptyOwnedListWithoutUnlockGate()
     {
@@ -179,13 +163,13 @@ public sealed class CloudCommandsTests
         await host.Terminal.ExecuteAsync("cloud buy zeta 8", TestCancellation);
         await host.Terminal.ExecuteAsync("cloud buy alpha 8", TestCancellation);
 
-        Assert.Equal(["buy", "rename", "upgrade"], await CandidatesAsync(host, "cloud", 0));
-        Assert.Empty(await CandidatesAsync(host, "cloud", 1, "buy"));
+        Assert.Equal(["buy", "rename", "upgrade"], await host.CandidatesAsync("cloud"));
+        Assert.Empty(await host.CandidatesAsync("cloud", 1, "", "buy"));
         Assert.Equal(
             ["128", "16", "256", "32", "64", "8"],
-            await CandidatesAsync(host, "cloud", 2, "buy", "my-cloud"));
-        Assert.Equal(["alpha", "zeta"], await CandidatesAsync(host, "cloud", 1, "upgrade"));
-        Assert.Equal(["alpha", "zeta"], await CandidatesAsync(host, "cloud", 1, "rename"));
-        Assert.Empty(await CandidatesAsync(host, "cloud", 2, "rename", "alpha"));
+            await host.CandidatesAsync("cloud", 2, "", "buy", "my-cloud"));
+        Assert.Equal(["alpha", "zeta"], await host.CandidatesAsync("cloud", 1, "", "upgrade"));
+        Assert.Equal(["alpha", "zeta"], await host.CandidatesAsync("cloud", 1, "", "rename"));
+        Assert.Empty(await host.CandidatesAsync("cloud", 2, "", "rename", "alpha"));
     }
 }

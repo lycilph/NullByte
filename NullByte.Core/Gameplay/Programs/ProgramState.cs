@@ -40,7 +40,7 @@ internal sealed class ProgramState : IProgramStateView
                     open.Port == port));
     }
 
-    public bool Add(string programId) => owned.Add(programId);
+    public void Add(string programId) => owned.Add(programId);
 
     internal static void ValidateSnapshot(SnapshotPrograms? programs, SnapshotValidationContext context)
     {

@@ -1,4 +1,4 @@
-namespace NullByte.Core.Gameplay;
+﻿namespace NullByte.Core.Gameplay;
 
 /// <summary>Balance values for the implemented hacking, skill, activity and timing rules.</summary>
 public sealed record BalanceConfig
@@ -84,16 +84,16 @@ public sealed record BalanceConfig
 
     public void Validate()
     {
-        ValidateFinite(nameof(HackChanceSkillFactor), HackChanceSkillFactor);
-        ValidateFinite(nameof(HackingChanceMultiplier), HackingChanceMultiplier);
+        ValidateNonNegative(nameof(HackChanceSkillFactor), HackChanceSkillFactor);
+        ValidateNonNegative(nameof(HackingChanceMultiplier), HackingChanceMultiplier);
         ValidatePositive(nameof(HackingIntelligenceBonus), HackingIntelligenceBonus);
         ValidatePositive(nameof(HackBalanceFactor), HackBalanceFactor);
-        ValidateFinite(nameof(HackingMoneyMultiplier), HackingMoneyMultiplier);
-        ValidateFinite(nameof(HackSecurityIncrease), HackSecurityIncrease);
+        ValidateNonNegative(nameof(HackingMoneyMultiplier), HackingMoneyMultiplier);
+        ValidateNonNegative(nameof(HackSecurityIncrease), HackSecurityIncrease);
         ValidatePositive(nameof(HackTimeMultiplier), HackTimeMultiplier);
-        ValidateFinite(nameof(HackDifficultyFactor), HackDifficultyFactor);
-        ValidateFinite(nameof(HackDifficultyBase), HackDifficultyBase);
-        ValidateFinite(nameof(HackSkillBase), HackSkillBase);
+        ValidateNonNegative(nameof(HackDifficultyFactor), HackDifficultyFactor);
+        ValidateNonNegative(nameof(HackDifficultyBase), HackDifficultyBase);
+        ValidateNonNegative(nameof(HackSkillBase), HackSkillBase);
         ValidatePositive(nameof(HackingSpeedMultiplier), HackingSpeedMultiplier);
         ValidatePositive(nameof(HackingSkillMultiplier), HackingSkillMultiplier);
         ValidatePositive(nameof(StrengthSkillMultiplier), StrengthSkillMultiplier);
@@ -102,30 +102,30 @@ public sealed record BalanceConfig
         ValidatePositive(nameof(AgilitySkillMultiplier), AgilitySkillMultiplier);
         ValidatePositive(nameof(CharismaSkillMultiplier), CharismaSkillMultiplier);
         ValidatePositive(nameof(SkillLogarithmMultiplier), SkillLogarithmMultiplier);
-        ValidateFinite(nameof(SkillExperienceOffset), SkillExperienceOffset);
-        ValidateFinite(nameof(SkillLevelOffset), SkillLevelOffset);
-        ValidateFinite(nameof(BaseHackingExperience), BaseHackingExperience);
-        ValidateFinite(nameof(FailedHackExperienceFactor), FailedHackExperienceFactor);
-        ValidateFinite(nameof(HackingExperienceDifficultyFactor), HackingExperienceDifficultyFactor);
-        ValidateFinite(nameof(HackingExperienceMultiplier), HackingExperienceMultiplier);
-        ValidateFinite(nameof(UnfocusedRewardFactor), UnfocusedRewardFactor);
+        ValidateNonNegative(nameof(SkillExperienceOffset), SkillExperienceOffset);
+        ValidateNonNegative(nameof(SkillLevelOffset), SkillLevelOffset);
+        ValidateNonNegative(nameof(BaseHackingExperience), BaseHackingExperience);
+        ValidateNonNegative(nameof(FailedHackExperienceFactor), FailedHackExperienceFactor);
+        ValidateNonNegative(nameof(HackingExperienceDifficultyFactor), HackingExperienceDifficultyFactor);
+        ValidateNonNegative(nameof(HackingExperienceMultiplier), HackingExperienceMultiplier);
+        ValidateNonNegative(nameof(UnfocusedRewardFactor), UnfocusedRewardFactor);
         if (UnfocusedRewardFactor > 1d)
             throw new ArgumentOutOfRangeException(nameof(UnfocusedRewardFactor), "Unfocused reward factor cannot exceed one.");
-        ValidateFinite(nameof(CrimeExperienceMultiplier), CrimeExperienceMultiplier);
-        ValidateFinite(nameof(CrimeFailureExperienceFactor), CrimeFailureExperienceFactor);
+        ValidateNonNegative(nameof(CrimeExperienceMultiplier), CrimeExperienceMultiplier);
+        ValidateNonNegative(nameof(CrimeFailureExperienceFactor), CrimeFailureExperienceFactor);
         ValidatePositive(nameof(CrimeSkillDivisor), CrimeSkillDivisor);
-        ValidateFinite(nameof(CrimeMoneyMultiplier), CrimeMoneyMultiplier);
+        ValidateNonNegative(nameof(CrimeMoneyMultiplier), CrimeMoneyMultiplier);
         if (ClassCostMultiplier < 0m)
             throw new ArgumentOutOfRangeException(nameof(ClassCostMultiplier), "Class cost multiplier must be non-negative.");
         ValidateNonNegative(nameof(ClassExperienceMultiplier), ClassExperienceMultiplier);
-        ValidateFinite(nameof(JobSalaryMultiplier), JobSalaryMultiplier);
-        ValidateFinite(nameof(JobExperienceMultiplier), JobExperienceMultiplier);
-        ValidateFinite(nameof(JobReputationMultiplier), JobReputationMultiplier);
+        ValidateNonNegative(nameof(JobSalaryMultiplier), JobSalaryMultiplier);
+        ValidateNonNegative(nameof(JobExperienceMultiplier), JobExperienceMultiplier);
+        ValidateNonNegative(nameof(JobReputationMultiplier), JobReputationMultiplier);
         ValidatePositive(nameof(JobReputationSkillDivisor), JobReputationSkillDivisor);
         ValidateNonNegative(nameof(FactionWorkReputationPerSecond), FactionWorkReputationPerSecond);
         ValidatePositive(nameof(FactionReputationSkillDivisor), FactionReputationSkillDivisor);
-        ValidateFinite(nameof(FactionFieldWorkFactor), FactionFieldWorkFactor);
-        ValidateFinite(nameof(FactionSecurityWorkFactor), FactionSecurityWorkFactor);
+        ValidateNonNegative(nameof(FactionFieldWorkFactor), FactionFieldWorkFactor);
+        ValidateNonNegative(nameof(FactionSecurityWorkFactor), FactionSecurityWorkFactor);
         ValidateNonNegative(nameof(FactionWorkExperiencePerSecond), FactionWorkExperiencePerSecond);
         ValidateNonNegative(nameof(FactionReputationMultiplier), FactionReputationMultiplier);
         ValidateNonNegative(nameof(FavorReputationBonusPerPoint), FavorReputationBonusPerPoint);
@@ -174,13 +174,11 @@ public sealed record BalanceConfig
             throw new ArgumentOutOfRangeException(nameof(StartingMoney), "Starting money must be non-negative.");
     }
 
-    private static void ValidateFinite(string name, double value)
+    private static void ValidateNonNegative(string name, double value)
     {
         if (!double.IsFinite(value) || value < 0d)
             throw new ArgumentOutOfRangeException(name, $"{name} must be finite and non-negative.");
     }
-
-    private static void ValidateNonNegative(string name, double value) => ValidateFinite(name, value);
 
     private static void ValidatePositive(string name, double value)
     {

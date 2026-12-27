@@ -53,19 +53,21 @@ public sealed class InterfaceCommands
     }
 
     private bool IsInterfaceAvailable() =>
-        game.Current.Hardware?.PresentationUnlockIds.Any(id =>
-            string.Equals(id, PresentationUnlockIds.EnhancedInterface, StringComparison.Ordinal)) == true;
+        game.Current.Hardware?.PresentationUnlockIds.Contains(
+            PresentationUnlockIds.EnhancedInterface,
+            StringComparer.Ordinal) == true;
 
     private IReadOnlyList<TerminalEntry> ListInterfaces()
     {
         var lines = new List<TerminalEntry> { new("Interfaces:", TerminalEntryKind.System) };
         foreach (var option in selection!.GetOptions())
         {
-            var status = !option.IsAvailable
-                ? "locked (requires Kestrel-IX)"
-                : option.IsCurrent
-                    ? "current"
-                    : "available";
+            var status = option switch
+            {
+                { IsAvailable: false } => "locked (requires Kestrel-IX)",
+                { IsCurrent: true } => "current",
+                _ => "available"
+            };
             lines.Add(new TerminalEntry(
                 $"  {InterfaceKinds.ToPreference(option.Kind)} — {option.Name} ({status})",
                 TerminalEntryKind.Output));

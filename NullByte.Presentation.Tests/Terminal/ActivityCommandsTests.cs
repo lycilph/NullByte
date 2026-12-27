@@ -12,19 +12,12 @@ namespace NullByte.Presentation.Tests.Terminal;
 
 public sealed class ActivityCommandsTests
 {
-    private static readonly GameLoopOptions StepOptions = new()
-    {
-        FixedStep = TimeSpan.FromMilliseconds(50),
-        MaxStepsPerIteration = 32,
-        MaxBatchSize = 32
-    };
-
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task ExecuteAsync_StudyWithoutArguments_ListsStarterCatalogAndOffers()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
         var entries = await host.Terminal.ExecuteAsync("study", TestCancellation);
 
@@ -49,7 +42,7 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_StudyWithInvalidArguments_ReturnsUsageAndLookupErrors()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
         var tooMany = await host.Terminal.ExecuteAsync("study one two three", TestCancellation);
         var unknownCourse = await host.Terminal.ExecuteAsync("study missing", TestCancellation);
@@ -76,7 +69,7 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_StudyStartActivityAndStop_UpdatesViewAndReportsStatus()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
         Assert.True((await host.Game.SendAsync(
             new EarnMoneyCommand(100m, "test"),
             NullByte.Core.Contracts.Actor.System,
@@ -108,7 +101,7 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_StudyMatchesDisplayNamesAndStartsFocused()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
         var entries = await host.Terminal.ExecuteAsync(
             "study \"Computer Science\" \"Rothman University\"",
@@ -122,7 +115,7 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_Company_ListApplyWorkActivityAndStop()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
         var list = await host.Terminal.ExecuteAsync("company", TestCancellation);
         var usage = await host.Terminal.ExecuteAsync("company unknown", TestCancellation);
@@ -162,7 +155,7 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_Crime_ListStartActivityAndStop()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
         var list = await host.Terminal.ExecuteAsync("crime", TestCancellation);
         var usage = await host.Terminal.ExecuteAsync("crime mug extra", TestCancellation);
@@ -192,7 +185,7 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_Focus_ReturnsBackgroundActivityToFocusedMode()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
         await host.Terminal.ExecuteAsync("study computer-science", TestCancellation);
         var background = await host.Game.SendAsync(
             new SetActivityModeCommand(ActivityMode.Background),
@@ -216,7 +209,7 @@ public sealed class ActivityCommandsTests
     [Fact]
     public async Task ExecuteAsync_StudyUntilInsufficientFunds_EmitsStopNotification()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
         Assert.True((await host.Game.SendAsync(
             new EarnMoneyCommand(40m, "test"),
             NullByte.Core.Contracts.Actor.System,
@@ -245,7 +238,7 @@ public sealed class ActivityCommandsTests
     {
         var threshold = HackingFormulas.CalculateExperienceForLevel(2, TestSetup.Starter.Balance);
         var setup = TestSetup.Starter with { StartingHackingExperience = threshold - 0.001d };
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions, setup: setup);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions, setup: setup);
         var notification = new TaskCompletionSource<TerminalEntry>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = host.Terminal.Notifications.Subscribe(entry =>

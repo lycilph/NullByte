@@ -142,10 +142,10 @@ internal sealed class ChronicleState : IChronicleStateView
             throw new ArgumentException("Save snapshot is missing chronicle collections.");
         }
 
-        ValidateRuleIds(chronicle.PermanentCompletedRules, "permanent");
-        ValidateRuleIds(chronicle.RunCompletedRules, "run");
-        ValidateUnlockIds(chronicle.PermanentUnlocks, "permanent");
-        ValidateUnlockIds(chronicle.RunUnlocks, "run");
+        ValidateUniqueIds(chronicle.PermanentCompletedRules, "permanent", "completed rule");
+        ValidateUniqueIds(chronicle.RunCompletedRules, "run", "completed rule");
+        ValidateUniqueIds(chronicle.PermanentUnlocks, "permanent", "unlock");
+        ValidateUniqueIds(chronicle.RunUnlocks, "run", "unlock");
 
         var entryIds = new HashSet<long>();
         long highestEntryId = 0;
@@ -327,27 +327,15 @@ internal sealed class ChronicleState : IChronicleStateView
         return true;
     }
 
-    private static void ValidateRuleIds(ImmutableArray<string> ruleIds, string lifetimeName)
+    private static void ValidateUniqueIds(ImmutableArray<string> ids, string lifetimeName, string kind)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var ruleId in ruleIds)
+        foreach (var id in ids)
         {
-            if (string.IsNullOrWhiteSpace(ruleId))
-                throw new ArgumentException($"Save snapshot contains an empty {lifetimeName} completed rule ID.");
-            if (!seen.Add(ruleId))
-                throw new ArgumentException($"Save snapshot contains duplicate {lifetimeName} completed rule '{ruleId}'.");
-        }
-    }
-
-    private static void ValidateUnlockIds(ImmutableArray<string> unlockIds, string lifetimeName)
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var unlockId in unlockIds)
-        {
-            if (string.IsNullOrWhiteSpace(unlockId))
-                throw new ArgumentException($"Save snapshot contains an empty {lifetimeName} unlock ID.");
-            if (!seen.Add(unlockId))
-                throw new ArgumentException($"Save snapshot contains duplicate {lifetimeName} unlock '{unlockId}'.");
+            if (string.IsNullOrWhiteSpace(id))
+                throw new ArgumentException($"Save snapshot contains an empty {lifetimeName} {kind} ID.");
+            if (!seen.Add(id))
+                throw new ArgumentException($"Save snapshot contains duplicate {lifetimeName} {kind} '{id}'.");
         }
     }
 

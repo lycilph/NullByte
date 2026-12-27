@@ -133,11 +133,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
             if (matches.Length == 1)
             {
-                var replacement = FormatCandidate(matches[0]);
-                var updated = token.Length == 0
-                    ? originalInput + replacement
-                    : originalInput[..analysis.FinalTokenStart] + replacement;
-                ApplyCompletionInput(updated);
+                ApplyCompletionInput(ReplaceFinalToken(originalInput, analysis, FormatCandidate(matches[0])));
                 return true;
             }
 
@@ -149,10 +145,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
             var commonPrefix = LongestCommonPrefix(matches);
             if (commonPrefix.Length > token.Length)
-            {
-                var updated = originalInput[..analysis.FinalTokenStart] + commonPrefix;
-                ApplyCompletionInput(updated);
-            }
+                ApplyCompletionInput(ReplaceFinalToken(originalInput, analysis, commonPrefix));
 
             OpenCompletionPopup(matches);
             return true;
@@ -214,10 +207,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
             return;
 
         var analysis = TerminalCommandParser.AnalyzeCompletion(Input);
-        var replacement = FormatCandidate(candidate);
-        var updated = analysis.FinalToken.Length == 0
-            ? Input + replacement
-            : Input[..analysis.FinalTokenStart] + replacement;
+        var updated = ReplaceFinalToken(Input, analysis, FormatCandidate(candidate));
         InvalidatePendingCompletion();
         CloseCompletionCore();
         Input = updated;
@@ -311,6 +301,14 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     private static string FormatCandidate(string candidate) =>
         candidate.EndsWith('/') ? candidate : candidate + " ";
+
+    private static string ReplaceFinalToken(
+        string input,
+        TerminalCompletionTokenAnalysis analysis,
+        string replacement) =>
+        analysis.FinalToken.Length == 0
+            ? input + replacement
+            : input[..analysis.FinalTokenStart] + replacement;
 
     private static string LongestCommonPrefix(IReadOnlyList<string> candidates)
     {

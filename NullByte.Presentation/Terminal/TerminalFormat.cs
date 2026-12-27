@@ -86,4 +86,20 @@ public static class TerminalFormat
             $"{type} on {canceled.TargetHostname} canceled.",
             TerminalEntryKind.System);
     }
+
+    public static IReadOnlyList<TerminalEntry> OperationOutcome<TStarted>(
+        OperationWaitOutcome<TStarted> outcome,
+        string fallbackMessage,
+        Func<GameEvent, IReadOnlyList<TerminalEntry>> formatCompletion)
+        where TStarted : IOperationStart =>
+        outcome switch
+        {
+            OperationWaitOutcome<TStarted>.Rejected rejected =>
+                [Error(rejected.Message ?? fallbackMessage)],
+            OperationWaitOutcome<TStarted>.Completed completed =>
+                formatCompletion(completed.Event),
+            OperationWaitOutcome<TStarted>.Canceled canceled =>
+                [OperationCanceled(canceled.Event)],
+            _ => []
+        };
 }

@@ -98,24 +98,25 @@ internal static class ProgramHandlers
         if (!Enum.IsDefined(command.Port))
             return CommandResult<OpenServerPortResult>.Rejected("invalid-port", "That server port is invalid.");
 
+        var portName = command.Port.ToString().ToLowerInvariant();
         var target = context.Network.Get(context.Player.CurrentServerId);
         if (!target.SupportedPorts.Contains(command.Port))
         {
             return CommandResult<OpenServerPortResult>.Rejected(
                 "port-not-supported",
-                $"Server '{target.Hostname}' does not expose a {command.Port.ToString().ToLowerInvariant()} port.");
+                $"Server '{target.Hostname}' does not expose a {portName} port.");
         }
         if (target.HasPortOpen(command.Port))
         {
             return CommandResult<OpenServerPortResult>.Rejected(
                 "port-already-open",
-                $"The {command.Port.ToString().ToLowerInvariant()} port on {target.Hostname} is already open.");
+                $"The {portName} port on {target.Hostname} is already open.");
         }
         if (!context.Programs.OwnsOpenerFor(context.Content, command.Port))
         {
             return CommandResult<OpenServerPortResult>.Rejected(
                 "program-required",
-                $"You need an owned program that opens the {command.Port.ToString().ToLowerInvariant()} port.");
+                $"You need an owned program that opens the {portName} port.");
         }
 
         target.OpenPort(command.Port);

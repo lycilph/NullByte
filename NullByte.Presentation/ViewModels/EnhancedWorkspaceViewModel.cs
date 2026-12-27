@@ -5,7 +5,6 @@ using NullByte.Presentation.Activities;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Projection;
 using System.ComponentModel;
-using System.Globalization;
 
 namespace NullByte.Presentation.ViewModels;
 
@@ -37,7 +36,7 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
             game,
             dispatcher,
             _ => game.Clock.Elapsed,
-            elapsed => ElapsedTimeDisplay = FormatElapsed(elapsed));
+            elapsed => ElapsedTimeDisplay = ActivityDisplay.Elapsed(elapsed));
     }
 
     public TerminalViewModel Terminal { get; }
@@ -144,9 +143,4 @@ public sealed partial class EnhancedWorkspaceViewModel : ObservableObject, IDisp
         ShowBotnetTabCommand.NotifyCanExecuteChanged();
         ShowCloudTabCommand.NotifyCanExecuteChanged();
     }
-
-    private static string FormatElapsed(TimeSpan elapsed) =>
-        elapsed.TotalHours >= 1
-            ? elapsed.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
-            : elapsed.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
 }

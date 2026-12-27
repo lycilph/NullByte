@@ -21,7 +21,7 @@ public sealed partial class DebugViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         this.game = game;
-        projection = ViewProjection.Bind(game, dispatcher, static view => view, Apply);
+        projection = ViewProjection.Bind(game, dispatcher, static view => view.Player, Apply);
     }
 
     [ObservableProperty]
@@ -142,12 +142,12 @@ public sealed partial class DebugViewModel : ObservableObject, IDisposable
 
     public void Dispose() => projection.Dispose();
 
-    private void Apply(GameView view)
+    private void Apply(PlayerView player)
     {
-        PlayerMoneyDisplay = FormatMoney(view.Player.Money);
+        PlayerMoneyDisplay = FormatMoney(player.Money);
         PlayerHackingDisplay = FormatHackingLevel(
-            view.Player.HackingLevel,
-            view.Player.HackingExperience);
+            player.HackingLevel,
+            player.HackingExperience);
     }
 
     private static string FormatMoney(decimal amount) =>

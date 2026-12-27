@@ -1,38 +1,16 @@
 using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Skills;
 
 namespace NullByte.Core.Gameplay;
 
 /// <summary>Pure formulas for hacking skill levels, chance, amounts, durations and experience.</summary>
 internal static class HackingFormulas
 {
-    public static int CalculateLevel(double experience, BalanceConfig balance, double skillMultiplier = 1d)
-    {
-        ArgumentNullException.ThrowIfNull(balance);
-        if (!double.IsFinite(experience) || experience < 0)
-            throw new ArgumentOutOfRangeException(nameof(experience), "Experience must be finite and non-negative.");
-        if (!double.IsFinite(skillMultiplier) || skillMultiplier <= 0d)
-            throw new ArgumentOutOfRangeException(nameof(skillMultiplier), "Skill multiplier must be finite and positive.");
+    public static int CalculateLevel(double experience, BalanceConfig balance, double skillMultiplier = 1d) =>
+        SkillFormulas.CalculateLevel(experience, balance, skillMultiplier);
 
-        var baseSkill = balance.SkillLogarithmMultiplier * Math.Log(experience + balance.SkillExperienceOffset)
-            - balance.SkillLevelOffset;
-        return Math.Max(1, (int)Math.Floor(baseSkill * skillMultiplier));
-    }
-
-    public static double CalculateExperienceForLevel(int level, BalanceConfig balance, double skillMultiplier = 1d)
-    {
-        ArgumentNullException.ThrowIfNull(balance);
-        ArgumentOutOfRangeException.ThrowIfLessThan(level, 1);
-        if (!double.IsFinite(balance.SkillLogarithmMultiplier) || balance.SkillLogarithmMultiplier <= 0)
-            throw new InvalidOperationException("The skill logarithm multiplier must be finite and positive.");
-        if (!double.IsFinite(skillMultiplier) || skillMultiplier <= 0d)
-            throw new ArgumentOutOfRangeException(nameof(skillMultiplier), "Skill multiplier must be finite and positive.");
-
-        var experience = Math.Max(0, Math.Exp((level / skillMultiplier + balance.SkillLevelOffset) / balance.SkillLogarithmMultiplier)
-            - balance.SkillExperienceOffset);
-        while (CalculateLevel(experience, balance, skillMultiplier) < level)
-            experience = Math.BitIncrement(experience);
-        return experience;
-    }
+    public static double CalculateExperienceForLevel(int level, BalanceConfig balance, double skillMultiplier = 1d) =>
+        SkillFormulas.CalculateExperienceForLevel(level, balance, skillMultiplier);
 
     public static double CalculateHackChance(
         int hackingLevel,

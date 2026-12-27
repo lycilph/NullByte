@@ -153,9 +153,7 @@ public sealed class MainWindowViewModelTests
     {
         using var directory = new TemporaryDirectory();
         var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(hardware: new HardwareView(
-            ["kestrel-ix"],
-            [PresentationUnlockIds.EnhancedInterface])));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
         var terminal = new FakeTerminal
         {
             ExecuteHandler = (_, _) => Task.FromResult<IReadOnlyList<TerminalEntry>>(

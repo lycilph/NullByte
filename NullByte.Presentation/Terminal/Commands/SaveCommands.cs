@@ -74,12 +74,8 @@ public sealed class SaveCommands
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
     {
-        if (arguments.Count > 2)
-            return [TerminalFormat.Error("Usage: save [slot]")];
-
-        var slot = arguments.Count == 2 ? arguments[1] : SaveGameService.DefaultSlot;
-        if (!SaveGameService.IsValidSlotName(slot))
-            return [InvalidSlot(slot)];
+        if (TryResolveSlot(arguments, "Usage: save [slot]", out var slot) is { } slotError)
+            return [slotError];
         if (SaveGameService.IsReservedSlotName(slot))
         {
             return
@@ -108,12 +104,8 @@ public sealed class SaveCommands
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
     {
-        if (arguments.Count > 2)
-            return [TerminalFormat.Error("Usage: load [slot]")];
-
-        var slot = arguments.Count == 2 ? arguments[1] : SaveGameService.DefaultSlot;
-        if (!SaveGameService.IsValidSlotName(slot))
-            return [InvalidSlot(slot)];
+        if (TryResolveSlot(arguments, "Usage: load [slot]", out var slot) is { } slotError)
+            return [slotError];
 
         try
         {
@@ -143,7 +135,20 @@ public sealed class SaveCommands
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error("Persistence is not configured.")]);
 
-    private static TerminalEntry InvalidSlot(string slot) =>
-        TerminalFormat.Error(
-            $"Invalid save slot '{slot}'. Use 1-{SaveGameService.MaxSlotLength} letters, digits, '-' or '_'.");
+    private static TerminalEntry? TryResolveSlot(
+        IReadOnlyList<string> arguments,
+        string usage,
+        out string slot)
+    {
+        slot = arguments.Count == 2 ? arguments[1] : SaveGameService.DefaultSlot;
+        if (arguments.Count > 2)
+            return TerminalFormat.Error(usage);
+        if (!SaveGameService.IsValidSlotName(slot))
+        {
+            return TerminalFormat.Error(
+                $"Invalid save slot '{slot}'. Use 1-{SaveGameService.MaxSlotLength} letters, digits, '-' or '_'.");
+        }
+
+        return null;
+    }
 }

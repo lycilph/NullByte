@@ -32,8 +32,7 @@ public partial class DebugPanel : UserControl
     {
         if (viewModel?.IsPanelVisible != true || !IsLoaded)
             return;
-        AmountBox.Focus();
-        AmountBox.SelectAll();
+        FocusAmountBox();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -58,7 +57,7 @@ public partial class DebugPanel : UserControl
 
     private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (e.NewValue is true && viewModel?.IsPanelVisible != true && Visibility == Visibility.Visible)
+        if (e.NewValue is true && viewModel?.IsPanelVisible != true)
             SetInitialPanelState();
     }
 
@@ -132,9 +131,14 @@ public partial class DebugPanel : UserControl
         {
             if (viewModel?.IsPanelVisible != true)
                 return;
-            AmountBox.Focus();
-            AmountBox.SelectAll();
+            FocusAmountBox();
         });
+    }
+
+    private void FocusAmountBox()
+    {
+        AmountBox.Focus();
+        AmountBox.SelectAll();
     }
 
     private void CollapseDrawer()

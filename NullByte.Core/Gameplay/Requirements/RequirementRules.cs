@@ -9,7 +9,6 @@ namespace NullByte.Core.Gameplay.Requirements;
 
 internal readonly record struct RequirementState(
     GameContent Content,
-    BalanceConfig Balance,
     decimal Money,
     int InstalledAugmentations,
     Func<string, int> GetSkillLevel,
@@ -20,7 +19,6 @@ internal static class RequirementRules
 {
     public static RequirementState From(GameState state) => new(
         state.Content,
-        state.Balance,
         state.Player.Money,
         state.Augmentations.InstalledCount,
         state.GetSkillLevel,
@@ -29,7 +27,6 @@ internal static class RequirementRules
 
     public static RequirementState From(IGameContext context) => new(
         context.Content,
-        context.Balance,
         context.Player.Money,
         context.Augmentations.InstalledCount,
         context.GetSkillLevel,
@@ -95,11 +92,15 @@ internal static class RequirementRules
         ArgumentNullException.ThrowIfNull(requirements);
 
         var items = new List<string>();
-        foreach (var skillId in requirements.Skills.Keys.OrderBy(SkillName, StringComparer.OrdinalIgnoreCase))
+        foreach (var skillId in requirements.Skills.Keys.OrderBy(SkillIds.GetDisplayName, StringComparer.OrdinalIgnoreCase))
         {
             var level = requirements.Skills[skillId];
             if (level > 0)
-                items.Add(string.Create(CultureInfo.InvariantCulture, $"{SkillName(skillId)} level {level}"));
+            {
+                items.Add(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{SkillIds.GetDisplayName(skillId)} level {level}"));
+            }
         }
         if (requirements.Money > 0m)
             items.Add(string.Create(CultureInfo.InvariantCulture, $"${requirements.Money:N0}"));
@@ -137,11 +138,11 @@ internal static class RequirementRules
         ArgumentNullException.ThrowIfNull(rank);
 
         var items = new List<string>();
-        foreach (var skillId in rank.RequiredSkills.Keys.OrderBy(SkillName, StringComparer.OrdinalIgnoreCase))
+        foreach (var skillId in rank.RequiredSkills.Keys.OrderBy(SkillIds.GetDisplayName, StringComparer.OrdinalIgnoreCase))
         {
             var level = rank.RequiredSkills[skillId];
             if (level > 0)
-                items.Add(string.Create(CultureInfo.InvariantCulture, $"{SkillName(skillId)} level {level}"));
+                items.Add(string.Create(CultureInfo.InvariantCulture, $"{SkillIds.GetDisplayName(skillId)} level {level}"));
         }
         if (rank.RequiredCompanyReputation > 0d)
         {
@@ -151,7 +152,4 @@ internal static class RequirementRules
         }
         return items.Count == 0 ? "No additional requirements" : string.Join(", ", items);
     }
-
-    private static string SkillName(string skillId) =>
-        SkillIds.GetDisplayName(skillId);
 }

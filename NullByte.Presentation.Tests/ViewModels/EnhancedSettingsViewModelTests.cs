@@ -12,10 +12,6 @@ namespace NullByte.Presentation.Tests.ViewModels;
 
 public sealed class EnhancedSettingsViewModelTests
 {
-    private static HardwareView UnlockedHardware => new(
-        ["kestrel-ix"],
-        [PresentationUnlockIds.EnhancedInterface]);
-
     [Fact]
     public async Task Selector_DisabledWithKestrelHintWhileLockedAndSwitchesWhenUnlocked()
     {
@@ -35,7 +31,7 @@ public sealed class EnhancedSettingsViewModelTests
         Assert.False(viewModel.CanSelectEnhanced);
         Assert.False(viewModel.SelectEnhancedCommand.CanExecute(null));
 
-        game.Publish(FakeGame.CreateView(hardware: UnlockedHardware));
+        game.Publish(FakeGame.CreateView(hardware: TestSetup.UnlockedHardware));
 
         Assert.True(viewModel.IsEnhancedUnlocked);
         Assert.Equal(string.Empty, viewModel.EnhancedLockHint);

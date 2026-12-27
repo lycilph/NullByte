@@ -24,10 +24,7 @@ public sealed class HardwareCommands
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(components.HardwareSubcommands),
-                new TerminalArgumentCompletion(
-                    components.HardwareIds,
-                    static preceding => preceding.Count > 0 &&
-                        string.Equals(preceding[0], "buy", StringComparison.OrdinalIgnoreCase))
+                TerminalArgumentCompletion.WhenFirstArgumentIs(components.HardwareIds, "buy")
             ])
     ];
 
@@ -106,8 +103,7 @@ public sealed class HardwareCommands
     }
 
     private bool IsHardwareAvailable() =>
-        game.Current.Unlocks.Unlocked.Any(id =>
-            string.Equals(id, UnlockIds.HardwareCommand, StringComparison.Ordinal));
+        game.Current.Unlocks.Unlocked.Contains(UnlockIds.HardwareCommand, StringComparer.Ordinal);
 
     private static string ScopeText(HardwareOwnershipScope scope) => scope switch
     {

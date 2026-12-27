@@ -50,31 +50,23 @@ internal sealed class PlayerState : IPlayerStateView
 
     public double GetExperience(string skillId)
     {
-        ValidateKnownSkill(skillId);
+        SkillFormulas.ValidateKnownSkill(skillId);
         return skills[skillId];
     }
 
     public void AddExperience(string skillId, double amount)
     {
-        ValidateKnownSkill(skillId);
-        if (!double.IsFinite(amount) || amount < 0d)
-            throw new ArgumentOutOfRangeException(nameof(amount), "Skill experience must be finite and non-negative.");
+        SkillFormulas.ValidateKnownSkill(skillId);
+        ValidateExperienceAmount(amount);
         skills[skillId] += amount;
     }
 
     public void SetExperience(string skillId, double amount)
     {
-        ValidateKnownSkill(skillId);
-        if (!double.IsFinite(amount) || amount < 0d)
-            throw new ArgumentOutOfRangeException(nameof(amount), "Skill experience must be finite and non-negative.");
+        SkillFormulas.ValidateKnownSkill(skillId);
+        ValidateExperienceAmount(amount);
         skills[skillId] = amount;
     }
-
-    public int GetLevel(string skillId, BalanceConfig balance, double skillMultiplier = 1d) =>
-        SkillFormulas.CalculateLevel(GetExperience(skillId), balance, skillMultiplier);
-
-    public int GetHackingLevel(BalanceConfig balance, double skillMultiplier = 1d) =>
-        GetLevel(SkillIds.Hacking, balance, skillMultiplier);
 
     public bool HasDiscovered(ServerId serverId) => discoveredServers.Contains(serverId);
 
@@ -169,9 +161,9 @@ internal sealed class PlayerState : IPlayerStateView
             discoveredServers.Add(serverId);
     }
 
-    private static void ValidateKnownSkill(string skillId)
+    private static void ValidateExperienceAmount(double amount)
     {
-        if (!SkillIds.IsKnown(skillId))
-            throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.");
+        if (!double.IsFinite(amount) || amount < 0d)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Skill experience must be finite and non-negative.");
     }
 }

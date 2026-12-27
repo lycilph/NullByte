@@ -3,7 +3,7 @@ using NullByte.Core.Gameplay.Activities;
 
 namespace NullByte.Presentation.Terminal;
 
-public sealed class StudyCourseCompletionProvider : ITerminalCompletionProvider
+public sealed class StudyCourseCompletionProvider : GuardedCompletionProvider
 {
     private readonly FacilityKind kind;
 
@@ -12,33 +12,19 @@ public sealed class StudyCourseCompletionProvider : ITerminalCompletionProvider
         this.kind = kind;
     }
 
-    public async Task<IReadOnlyList<string>> GetCandidatesAsync(
+    protected override async Task<IReadOnlyList<string>> ResolveAsync(
         TerminalCompletionContext context,
         TerminalCompletionRequest request,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(request);
-
-        try
-        {
-            var catalog = await context.Game
-                .QueryAsync(new GetActivityCatalogQuery(), cancellationToken)
-                .ConfigureAwait(false);
-            return catalog.Courses.IsDefaultOrEmpty
-                ? []
-                : catalog.Courses
-                    .Where(course => course.Kind == kind)
-                    .Select(course => course.Id)
-                    .ToArray();
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception)
-        {
-            return [];
-        }
+        var catalog = await context.Game
+            .QueryAsync(new GetActivityCatalogQuery(), cancellationToken)
+            .ConfigureAwait(false);
+        return catalog.Courses.IsDefaultOrEmpty
+            ? []
+            : catalog.Courses
+                .Where(course => course.Kind == kind)
+                .Select(course => course.Id)
+                .ToArray();
     }
 }

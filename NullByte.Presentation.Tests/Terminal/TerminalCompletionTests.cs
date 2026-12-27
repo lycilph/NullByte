@@ -35,15 +35,15 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Empty(await CandidatesAsync(host, "connect"));
+        Assert.Empty(await host.CandidatesAsync("connect"));
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
         Assert.Equal(
             ["campus-wifi", "kiosk-04", "mill-office", "n00dles"],
-            await CandidatesAsync(host, "connect"));
+            await host.CandidatesAsync("connect"));
 
         await host.Game.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
-        var remote = await CandidatesAsync(host, "connect");
+        var remote = await host.CandidatesAsync("connect");
         Assert.Equal(["foodnstuff", "home"], remote);
         Assert.DoesNotContain("n00dles", remote);
     }
@@ -75,7 +75,7 @@ public sealed class TerminalCompletionTests
         await HostSendHackAsync(host, Actor.Terminal);
         await HostSendHackAsync(host, Actor.Script("script-1"));
 
-        var candidates = await CandidatesAsync(host, "cancel");
+        var candidates = await host.CandidatesAsync("cancel");
 
         Assert.Equal(["1", "2"], candidates);
     }
@@ -85,19 +85,19 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Equal(["notes/", "scripts/"], await CandidatesAsync(host, "ls"));
-        Assert.Equal(["notes/", "scripts/"], await CandidatesAsync(host, "cd"));
+        Assert.Equal(["notes/", "scripts/"], await host.CandidatesAsync("ls"));
+        Assert.Equal(["notes/", "scripts/"], await host.CandidatesAsync("cd"));
         foreach (var command in new[] { "cat", "mkdir", "write", "run" })
-            Assert.Equal(["notes/", "readme.txt", "scripts/"], await CandidatesAsync(host, command));
+            Assert.Equal(["notes/", "readme.txt", "scripts/"], await host.CandidatesAsync(command));
 
-        Assert.Equal(["notes/boot.txt"], await CandidatesAsync(host, "cat", token: "notes/"));
-        Assert.Empty(await CandidatesAsync(host, "cd", token: "notes/"));
-        Assert.Equal(["/readme.txt"], await CandidatesAsync(host, "cat", token: "/re"));
+        Assert.Equal(["notes/boot.txt"], await host.CandidatesAsync("cat", token: "notes/"));
+        Assert.Empty(await host.CandidatesAsync("cd", token: "notes/"));
+        Assert.Equal(["/readme.txt"], await host.CandidatesAsync("cat", token: "/re"));
 
         await host.Game.SendAsync(new ChangeDirectoryCommand("notes"), Actor.Terminal, TestCancellation);
-        Assert.Equal(["boot.txt"], await CandidatesAsync(host, "cat"));
-        Assert.Equal(["../notes/", "../readme.txt", "../scripts/"], await CandidatesAsync(host, "cat", token: "../"));
-        Assert.Equal(["./boot.txt"], await CandidatesAsync(host, "cat", token: "./"));
+        Assert.Equal(["boot.txt"], await host.CandidatesAsync("cat"));
+        Assert.Equal(["../notes/", "../readme.txt", "../scripts/"], await host.CandidatesAsync("cat", token: "../"));
+        Assert.Equal(["./boot.txt"], await host.CandidatesAsync("cat", token: "./"));
     }
 
     [Fact]
@@ -107,17 +107,17 @@ public sealed class TerminalCompletionTests
 
         Assert.Equal(
             ["--recursive", "-r", "notes/", "readme.txt", "scripts/"],
-            await CandidatesAsync(host, "rm"));
+            await host.CandidatesAsync("rm"));
         Assert.Equal(
             ["--recursive", "-r"],
-            await CandidatesAsync(host, "rm", token: "-"));
+            await host.CandidatesAsync("rm", token: "-"));
         Assert.Equal(
             ["notes/", "readme.txt", "scripts/"],
-            await CandidatesAsync(host, "rm", argumentIndex: 1, preceding: ["-r"]));
+            await host.CandidatesAsync("rm", argumentIndex: 1, preceding: ["-r"]));
         Assert.Equal(
             ["notes/", "readme.txt", "scripts/"],
-            await CandidatesAsync(host, "rm", argumentIndex: 1, preceding: ["--recursive"]));
-        Assert.Empty(await CandidatesAsync(host, "rm", argumentIndex: 1, preceding: ["notes"]));
+            await host.CandidatesAsync("rm", argumentIndex: 1, preceding: ["--recursive"]));
+        Assert.Empty(await host.CandidatesAsync("rm", argumentIndex: 1, preceding: ["notes"]));
     }
 
     [Fact]
@@ -125,12 +125,12 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Empty(await CandidatesAsync(host, "hack", token: "2"));
-        Assert.Empty(await CandidatesAsync(host, "speed", token: "1"));
-        Assert.Empty(await CandidatesAsync(host, "write", argumentIndex: 1, preceding: ["readme.txt"], token: "text"));
-        Assert.Empty(await CandidatesAsync(host, "ls", argumentIndex: 1, preceding: ["notes"]));
-        Assert.Empty(await CandidatesAsync(host, "connect", argumentIndex: 1, preceding: ["n00dles"]));
-        Assert.Empty(await CandidatesAsync(host, "cancel", argumentIndex: 1, preceding: ["1"]));
+        Assert.Empty(await host.CandidatesAsync("hack", token: "2"));
+        Assert.Empty(await host.CandidatesAsync("speed", token: "1"));
+        Assert.Empty(await host.CandidatesAsync("write", argumentIndex: 1, preceding: ["readme.txt"], token: "text"));
+        Assert.Empty(await host.CandidatesAsync("ls", argumentIndex: 1, preceding: ["notes"]));
+        Assert.Empty(await host.CandidatesAsync("connect", argumentIndex: 1, preceding: ["n00dles"]));
+        Assert.Empty(await host.CandidatesAsync("cancel", argumentIndex: 1, preceding: ["1"]));
     }
 
     [Fact]
@@ -147,8 +147,8 @@ public sealed class TerminalCompletionTests
             snapshot => throw new InvalidOperationException("Slot listing must not load saves."));
         using var host = TerminalTestHost.Create(connectUnlocked: true, useSession: true, saves: saves);
 
-        Assert.Equal(["slot-1", "slot-2"], await CandidatesAsync(host, "save"));
-        Assert.Equal(["autosave", "slot-1", "slot-2"], await CandidatesAsync(host, "load"));
+        Assert.Equal(["slot-1", "slot-2"], await host.CandidatesAsync("save"));
+        Assert.Equal(["autosave", "slot-1", "slot-2"], await host.CandidatesAsync("load"));
     }
 
     [Fact]
@@ -156,19 +156,18 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Equal(["algorithms", "computer-science", "leadership", "management"], await CandidatesAsync(host, "study"));
+        Assert.Equal(["algorithms", "computer-science", "leadership", "management"], await host.CandidatesAsync("study"));
         Assert.Equal(
             ["rothman-university", "summit-university"],
-            await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["algorithms"]));
+            await host.CandidatesAsync("study", argumentIndex: 1, preceding: ["algorithms"]));
         Assert.Equal(
             ["rothman-university"],
-            await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["computer-science"]));
+            await host.CandidatesAsync("study", argumentIndex: 1, preceding: ["computer-science"]));
         Assert.Equal(
             ["rothman-university"],
-            await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["Computer Science"]));
-        Assert.Empty(await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["missing"]));
-        Assert.Empty(await CandidatesAsync(
-            host,
+            await host.CandidatesAsync("study", argumentIndex: 1, preceding: ["Computer Science"]));
+        Assert.Empty(await host.CandidatesAsync("study", argumentIndex: 1, preceding: ["missing"]));
+        Assert.Empty(await host.CandidatesAsync(
             "study",
             argumentIndex: 2,
             preceding: ["algorithms", "rothman-university"]));
@@ -184,8 +183,8 @@ public sealed class TerminalCompletionTests
                 Content = new NullByte.Core.Content.GameContent()
             });
 
-        Assert.Empty(await CandidatesAsync(host, "study"));
-        Assert.Empty(await CandidatesAsync(host, "study", argumentIndex: 1, preceding: ["algorithms"]));
+        Assert.Empty(await host.CandidatesAsync("study"));
+        Assert.Empty(await host.CandidatesAsync("study", argumentIndex: 1, preceding: ["algorithms"]));
     }
 
     [Fact]
@@ -193,19 +192,19 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Equal(["apply", "work"], await CandidatesAsync(host, "company"));
+        Assert.Equal(["apply", "work"], await host.CandidatesAsync("company"));
         Assert.Equal(
             ["ironclad-systems", "meridian-dynamics", "pixelworks"],
-            await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["apply"]));
+            await host.CandidatesAsync("company", argumentIndex: 1, preceding: ["apply"]));
         Assert.Equal(
             ["ironclad-systems", "meridian-dynamics", "pixelworks"],
-            await CandidatesAsync(host, "company", argumentIndex: 1, preceding: ["work"]));
+            await host.CandidatesAsync("company", argumentIndex: 1, preceding: ["work"]));
         Assert.Equal(
             ["security", "software"],
-            await CandidatesAsync(host, "company", argumentIndex: 2, preceding: ["apply", "pixelworks"]));
+            await host.CandidatesAsync("company", argumentIndex: 2, preceding: ["apply", "pixelworks"]));
         Assert.Equal(
             ["deal-drugs", "grand-theft-auto", "larceny", "mug", "rob-store", "shoplift"],
-            await CandidatesAsync(host, "crime"));
+            await host.CandidatesAsync("crime"));
     }
 
     [Fact]
@@ -218,7 +217,7 @@ public sealed class TerminalCompletionTests
             snapshot => throw new InvalidOperationException("Slot listing must not load saves."));
         using var host = TerminalTestHost.Create(connectUnlocked: true, useSession: true, saves: saves);
 
-        Assert.Empty(await CandidatesAsync(host, "save"));
+        Assert.Empty(await host.CandidatesAsync("save"));
     }
 
     [Fact]
@@ -226,16 +225,16 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Equal(["home"], await CandidatesAsync(host, "analyze"));
+        Assert.Equal(["home"], await host.CandidatesAsync("analyze"));
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
         Assert.Equal(
             ["campus-wifi", "home", "kiosk-04", "mill-office", "n00dles"],
-            await CandidatesAsync(host, "analyze"));
+            await host.CandidatesAsync("analyze"));
         await host.Game.SendAsync(new ConnectCommand("n00dles"), Actor.Terminal, TestCancellation);
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
         Assert.Equal(
             ["campus-wifi", "foodnstuff", "home", "kiosk-04", "mill-office", "n00dles"],
-            await CandidatesAsync(host, "analyze"));
+            await host.CandidatesAsync("analyze"));
     }
 
     [Fact]
@@ -243,18 +242,18 @@ public sealed class TerminalCompletionTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
 
-        Assert.Equal(["buy"], await CandidatesAsync(host, "programs"));
+        Assert.Equal(["buy"], await host.CandidatesAsync("programs"));
         Assert.Equal(
             ["brutessh", "ftpcrack", "httpworm", "network-map", "nuke", "relaysmtp", "sqlinject"],
-            await CandidatesAsync(host, "programs", argumentIndex: 1, preceding: ["buy"]));
-        Assert.Empty(await CandidatesAsync(host, "openport"));
+            await host.CandidatesAsync("programs", argumentIndex: 1, preceding: ["buy"]));
+        Assert.Empty(await host.CandidatesAsync("openport"));
         await host.Game.SendAsync(new ScanCommand(), Actor.Terminal, TestCancellation);
         await host.Game.SendAsync(new ConnectCommand("kiosk-04"), Actor.Terminal, TestCancellation);
-        Assert.Equal(["ssh"], await CandidatesAsync(host, "openport"));
+        Assert.Equal(["ssh"], await host.CandidatesAsync("openport"));
         await host.Game.SendAsync(new EarnMoneyCommand(1_000m), Actor.Terminal, TestCancellation);
         await host.Game.SendAsync(new PurchaseProgramCommand("brutessh"), Actor.Terminal, TestCancellation);
         await host.Game.SendAsync(new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal, TestCancellation);
-        Assert.Empty(await CandidatesAsync(host, "openport"));
+        Assert.Empty(await host.CandidatesAsync("openport"));
     }
 
     private static async Task HostSendHackAsync(TerminalTestHost host, Actor actor)
@@ -263,20 +262,4 @@ public sealed class TerminalCompletionTests
         Assert.True(result.IsSuccess, result.Message);
     }
 
-    private static async Task<IReadOnlyList<string>> CandidatesAsync(
-        TerminalTestHost host,
-        string command,
-        int argumentIndex = 0,
-        string token = "",
-        params string[] preceding)
-    {
-        var descriptor = host.Catalog.FindAvailable(command);
-        Assert.NotNull(descriptor);
-        return await descriptor.GetArgumentCandidatesAsync(
-            host.Context,
-            preceding,
-            argumentIndex,
-            token,
-            TestCancellation);
-    }
 }

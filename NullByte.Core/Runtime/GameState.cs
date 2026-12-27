@@ -140,8 +140,6 @@ internal sealed class GameState
     public int GetSkillLevel(string skillId, AugmentationModifiers modifiers) =>
         SkillFormulas.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, modifiers);
 
-    public int GetHackingLevel() => GetSkillLevel(SkillIds.Hacking);
-
     public GameSnapshot CaptureSnapshot(TimeSpan elapsed) => new()
     {
         Version = GameSnapshot.CurrentVersion,

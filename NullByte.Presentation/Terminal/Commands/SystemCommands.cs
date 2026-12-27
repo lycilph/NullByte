@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Presentation.Persistence;
 using System.Globalization;
 
@@ -137,16 +138,11 @@ public sealed class SystemCommands
             new($"Money: ${profile.Money.ToString("N2", CultureInfo.InvariantCulture)}", TerminalEntryKind.Output)
         };
         foreach (var skill in profile.Skills.IsDefaultOrEmpty
-                     ? [new NullByte.Core.Gameplay.Skills.SkillQueryResult(
-                         NullByte.Core.Gameplay.Skills.SkillIds.Hacking,
-                         profile.HackingLevel,
-                         profile.HackingExperience,
-                         0d,
-                         0d)]
+                     ? [new SkillQueryResult(SkillIds.Hacking, profile.HackingLevel, profile.HackingExperience, 0d, 0d)]
                      : profile.Skills)
         {
             entries.Add(new(
-                $"{NullByte.Core.Gameplay.Skills.SkillIds.GetDisplayName(skill.Id)}: level {skill.Level} ({skill.Experience.ToString("0.0", CultureInfo.InvariantCulture)} XP)",
+                $"{SkillIds.GetDisplayName(skill.Id)}: level {skill.Level} ({skill.Experience.ToString("0.0", CultureInfo.InvariantCulture)} XP)",
                 TerminalEntryKind.Output));
         }
         entries.Add(new($"Location: {TerminalFormat.Location(profile.CurrentServer, profile.CurrentDirectory)}", TerminalEntryKind.Output));

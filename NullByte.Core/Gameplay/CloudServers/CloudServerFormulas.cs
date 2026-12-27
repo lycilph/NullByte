@@ -9,7 +9,7 @@ internal static class CloudServerFormulas
 {
     public static ImmutableArray<int> RamTiers { get; } = [8, 16, 32, 64, 128, 256];
 
-    public static bool IsSupportedRam(int ramGb) => RamTiers.Contains(ramGb);
+    public static bool IsSupportedRam(int ramGb) => TryGetTierIndex(ramGb, out _);
 
     public static bool TryGetTierIndex(int ramGb, out int index)
     {
@@ -54,7 +54,7 @@ internal static class CloudServerFormulas
 
         var total = balance.CloudServerBaseCost * Math.Pow(balance.CloudServerCostGrowth, existingCloudServers);
         for (var step = 0; step < tierIndex; step++)
-            total += balance.CloudServerRamUpgradeBaseCost * Math.Pow(balance.CloudServerRamUpgradeCostGrowth, step);
+            total += RamUpgradeCost(step, balance);
         return TryConvertCost(total, out cost);
     }
 
@@ -65,9 +65,12 @@ internal static class CloudServerFormulas
         if (!TryGetTierIndex(ramGb, out var tierIndex) || tierIndex + 1 >= RamTiers.Length)
             return null;
 
-        var total = balance.CloudServerRamUpgradeBaseCost * Math.Pow(balance.CloudServerRamUpgradeCostGrowth, tierIndex);
+        var total = RamUpgradeCost(tierIndex, balance);
         return TryConvertCost(total, out var cost) ? cost : null;
     }
+
+    private static double RamUpgradeCost(int tierIndex, BalanceConfig balance) =>
+        balance.CloudServerRamUpgradeBaseCost * Math.Pow(balance.CloudServerRamUpgradeCostGrowth, tierIndex);
 
     public static ServerDefinition CreateDefinition(ServerId serverId, string hostname, int ramGb)
     {

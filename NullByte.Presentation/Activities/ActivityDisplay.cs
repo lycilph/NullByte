@@ -82,33 +82,27 @@ internal static class ActivityDisplay
         _ => throw new InvalidOperationException("Unknown activity target.")
     };
 
-    public static string FormatExperience(ImmutableDictionary<string, double> experience)
+    public static string FormatExperience(ImmutableDictionary<string, double> experience) =>
+        FormatSkillAmounts(experience, "XP", "0 XP");
+
+    public static string FormatRates(ImmutableDictionary<string, double> rates) =>
+        FormatSkillAmounts(rates, "XP/s", "0 XP/s");
+
+    private static string FormatSkillAmounts(
+        ImmutableDictionary<string, double> values,
+        string unit,
+        string emptyText)
     {
-        if (experience is null || experience.Count == 0)
-            return "0 XP";
+        if (values is null || values.Count == 0)
+            return emptyText;
 
         var ordered = SkillIds.All
-            .Concat(experience.Keys.Where(skillId => !SkillIds.All.Contains(skillId)))
+            .Concat(values.Keys.Where(skillId => !SkillIds.All.Contains(skillId)))
             .Distinct(StringComparer.Ordinal)
-            .Where(experience.ContainsKey)
+            .Where(values.ContainsKey)
             .Select(skillId => string.Create(
                 CultureInfo.InvariantCulture,
-                $"{experience[skillId]:0.##} {SkillIds.GetDisplayName(skillId)} XP"));
-        return string.Join(", ", ordered);
-    }
-
-    public static string FormatRates(ImmutableDictionary<string, double> rates)
-    {
-        if (rates is null || rates.Count == 0)
-            return "0 XP/s";
-
-        var ordered = SkillIds.All
-            .Concat(rates.Keys.Where(skillId => !SkillIds.All.Contains(skillId)))
-            .Distinct(StringComparer.Ordinal)
-            .Where(rates.ContainsKey)
-            .Select(skillId => string.Create(
-                CultureInfo.InvariantCulture,
-                $"{rates[skillId]:0.##} {SkillIds.GetDisplayName(skillId)} XP/s"));
+                $"{values[skillId]:0.##} {SkillIds.GetDisplayName(skillId)} {unit}"));
         return string.Join(", ", ordered);
     }
 

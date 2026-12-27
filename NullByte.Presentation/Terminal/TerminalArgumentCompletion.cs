@@ -14,6 +14,19 @@ public sealed class TerminalArgumentCompletion
         this.isApplicable = isApplicable;
     }
 
+    public static TerminalArgumentCompletion WhenFirstArgumentIs(
+        ITerminalCompletionProvider provider,
+        params string[] firstArguments)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(firstArguments);
+        return new TerminalArgumentCompletion(
+            provider,
+            preceding => preceding.Count > 0 &&
+                firstArguments.Any(expected =>
+                    string.Equals(preceding[0], expected, StringComparison.OrdinalIgnoreCase)));
+    }
+
     public Task<IReadOnlyList<string>> GetCandidatesAsync(
         TerminalCompletionContext context,
         TerminalCompletionRequest request,

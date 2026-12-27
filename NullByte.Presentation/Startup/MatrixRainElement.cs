@@ -46,7 +46,7 @@ public sealed class MatrixRainElement : FrameworkElement
         new FrameworkPropertyMetadata(
             DefaultDensity,
             FrameworkPropertyMetadataOptions.AffectsRender,
-            OnDensityChanged,
+            OnColumnLayoutChanged,
             CoerceDensity));
 
     public static readonly DependencyProperty StreamsPerColumnProperty = DependencyProperty.Register(
@@ -56,7 +56,7 @@ public sealed class MatrixRainElement : FrameworkElement
         new FrameworkPropertyMetadata(
             DefaultStreamsPerColumn,
             FrameworkPropertyMetadataOptions.AffectsRender,
-            OnStreamsPerColumnChanged,
+            OnColumnLayoutChanged,
             CoerceStreamsPerColumn));
 
     private readonly Random random = new();
@@ -236,12 +236,7 @@ public sealed class MatrixRainElement : FrameworkElement
         ((MatrixRainElement)d).RebuildBrushes();
     }
 
-    private static void OnDensityChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        ((MatrixRainElement)d).ReinitializeColumns();
-    }
-
-    private static void OnStreamsPerColumnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnColumnLayoutChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ((MatrixRainElement)d).ReinitializeColumns();
     }

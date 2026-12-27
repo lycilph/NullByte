@@ -83,7 +83,7 @@ internal static class PlayerHandlers
                 .Select(serverId => context.Network.Get(serverId).Hostname)
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .ToImmutableArray(),
-            SkillViews.CreateQueryResults(context.Content, context.Balance, context.Player, context.GetAugmentationModifiers()));
+            SkillViews.CreateQueryResults(context.Balance, context.Player, context.GetAugmentationModifiers()));
 
     public static decimal Handle(GetMoneyQuery query, IGameContext context) => context.Player.Money;
 }

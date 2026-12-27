@@ -47,7 +47,7 @@ internal sealed class HardwareState : IHardwareStateView
             : HardwareAvailability.Available;
     }
 
-    public bool Add(HardwareOwnershipScope scope, string hardwareId) => Owned(scope).Add(hardwareId);
+    public void Add(HardwareOwnershipScope scope, string hardwareId) => Owned(scope).Add(hardwareId);
 
     internal static void ValidateSnapshot(SnapshotHardware? hardware, SnapshotValidationContext context)
     {

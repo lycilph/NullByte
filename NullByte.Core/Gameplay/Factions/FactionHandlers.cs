@@ -11,9 +11,6 @@ internal static class FactionHandlers
 {
     public static CommandResult<string> Handle(JoinFactionCommand command, Actor actor, IGameContext context)
     {
-        if (string.IsNullOrWhiteSpace(command.FactionId))
-            return CommandResult<string>.Rejected("faction-not-found", "That faction does not exist.");
-
         var faction = context.Content.FindFaction(command.FactionId);
         if (faction is null)
             return CommandResult<string>.Rejected("faction-not-found", "That faction does not exist.");
@@ -45,8 +42,6 @@ internal static class FactionHandlers
         if (ActivityOperations.ValidateStart<FactionWorkStartResult>(context, command.Mode) is { } rejection)
             return rejection;
 
-        if (string.IsNullOrWhiteSpace(command.FactionId))
-            return CommandResult<FactionWorkStartResult>.Rejected("faction-not-found", "That faction does not exist.");
         var faction = context.Content.FindFaction(command.FactionId);
         if (faction is null)
             return CommandResult<FactionWorkStartResult>.Rejected("faction-not-found", "That faction does not exist.");

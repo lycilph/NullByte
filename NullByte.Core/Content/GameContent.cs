@@ -63,11 +63,7 @@ public sealed record GameContent
             entry is not null && string.Equals(entry.Id, id, StringComparison.Ordinal));
 
     public DiscoveryDefinition? FindDiscovery(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Discoveries.FirstOrDefault(discovery =>
-                discovery is not null &&
-                string.Equals(discovery.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Discoveries, id, discovery => discovery.Id);
 
     public DiscoveryDefinition? FindDiscoveryForFile(string hostname, string path)
     {
@@ -82,66 +78,45 @@ public sealed record GameContent
     }
 
     public DialogueEntryDefinition? FindDialogueEntry(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Dialogues.FirstOrDefault(entry =>
-                entry is not null &&
-                string.Equals(entry.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Dialogues, id, entry => entry.Id);
 
     public UnlockDefinition? FindUnlock(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Unlocks.FirstOrDefault(unlock =>
-                unlock is not null &&
-                string.Equals(unlock.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Unlocks, id, unlock => unlock.Id);
 
     public FacilityDefinition? FindFacility(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Facilities.FirstOrDefault(facility =>
-                string.Equals(facility.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Facilities, id, facility => facility.Id);
 
     public CourseDefinition? FindCourse(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Courses.FirstOrDefault(course =>
-                string.Equals(course.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Courses, id, course => course.Id);
 
     public CompanyDefinition? FindCompany(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Companies.FirstOrDefault(company =>
-                string.Equals(company.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Companies, id, company => company.Id);
 
     public CrimeDefinition? FindCrime(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Crimes.FirstOrDefault(crime =>
-                string.Equals(crime.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Crimes, id, crime => crime.Id);
 
     public FactionDefinition? FindFaction(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Factions.FirstOrDefault(faction =>
-                string.Equals(faction.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Factions, id, faction => faction.Id);
 
     public AugmentationDefinition? FindAugmentation(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Augmentations.FirstOrDefault(augmentation =>
-                string.Equals(augmentation.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Augmentations, id, augmentation => augmentation.Id);
 
     public HardwareDefinition? FindHardware(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Hardware.FirstOrDefault(hardware =>
-                string.Equals(hardware.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Hardware, id, hardware => hardware.Id);
 
     public ProgramDefinition? FindProgram(string id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Programs.FirstOrDefault(program =>
-                string.Equals(program.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+        FindTrimmed(Programs, id, program => program.Id);
+
+    private static T? FindTrimmed<T>(ImmutableArray<T> items, string? id, Func<T, string> idSelector)
+        where T : class
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return null;
+        var trimmed = id.Trim();
+        return items.FirstOrDefault(item =>
+            item is not null &&
+            string.Equals(idSelector(item), trimmed, StringComparison.OrdinalIgnoreCase));
+    }
 
     public void Validate() => Validate(null);
 

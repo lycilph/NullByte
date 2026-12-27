@@ -2,33 +2,19 @@ using NullByte.Core.Gameplay.Activities;
 
 namespace NullByte.Presentation.Terminal;
 
-public sealed class CompanyIdCompletionProvider : ITerminalCompletionProvider
+public sealed class CompanyIdCompletionProvider : GuardedCompletionProvider
 {
-    public async Task<IReadOnlyList<string>> GetCandidatesAsync(
+    protected override async Task<IReadOnlyList<string>> ResolveAsync(
         TerminalCompletionContext context,
         TerminalCompletionRequest request,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(request);
-
-        try
-        {
-            var catalog = await context.Game
-                .QueryAsync(new GetActivityCatalogQuery(), cancellationToken)
-                .ConfigureAwait(false);
-            if (catalog.Companies.IsDefaultOrEmpty)
-                return [];
-
-            return catalog.Companies.Select(company => company.Id).ToArray();
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception)
-        {
+        var catalog = await context.Game
+            .QueryAsync(new GetActivityCatalogQuery(), cancellationToken)
+            .ConfigureAwait(false);
+        if (catalog.Companies.IsDefaultOrEmpty)
             return [];
-        }
+
+        return catalog.Companies.Select(company => company.Id).ToArray();
     }
 }

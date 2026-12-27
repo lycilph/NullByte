@@ -12,20 +12,13 @@ namespace NullByte.Presentation.Tests.Terminal;
 
 public sealed class HardwareAndInterfaceCommandsTests
 {
-    private static readonly GameLoopOptions StepOptions = new()
-    {
-        FixedStep = TimeSpan.FromMilliseconds(50),
-        MaxStepsPerIteration = 32,
-        MaxBatchSize = 32
-    };
-
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task ExecuteAsync_Hardware_IsUnlockedByReadingAdvertThenListsBuysAndRejects()
     {
         using var host = TerminalTestHost.Create(
-            loopOptions: StepOptions,
+            loopOptions: TerminalTestHost.StepOptions,
             mode: NullByte.Core.Gameplay.GameMode.Tutorial,
             initialUnlocks: TestSetup.Starter.Content.Unlocks
                 .Select(unlock => unlock.Id)
@@ -78,10 +71,10 @@ public sealed class HardwareAndInterfaceCommandsTests
 
         await host.Game.SendAsync(new EarnMoneyCommand(250_000m), Actor.Terminal, TestCancellation);
 
-        Assert.Equal(["buy"], await CandidatesAsync(host, "hardware"));
+        Assert.Equal(["buy"], await host.CandidatesAsync("hardware"));
         Assert.Equal(
             [GameContent.KestrelIxHardwareId],
-            await CandidatesAsync(host, "hardware", 1, "", "buy"));
+            await host.CandidatesAsync("hardware", 1, "", "buy"));
 
         var bought = await host.Terminal.ExecuteAsync("hardware buy Kestrel-IX", TestCancellation);
         Assert.Equal("Bought Kestrel-IX for $250,000.", Assert.Single(bought).Text);
@@ -116,7 +109,7 @@ public sealed class HardwareAndInterfaceCommandsTests
         var settingsPath = Path.Combine(directory.Path, "settings.json");
         var settings = new SettingsService(settingsPath);
         using var host = TerminalTestHost.Create(
-            loopOptions: StepOptions,
+            loopOptions: TerminalTestHost.StepOptions,
             useSession: true,
             settings: settings,
             setup: TestSetup.Starter with
@@ -157,7 +150,7 @@ public sealed class HardwareAndInterfaceCommandsTests
             var listed = await host.Terminal.ExecuteAsync("interface", TestCancellation);
             Assert.Contains(listed, entry => entry.Text.Contains("classic — Classic (current)", StringComparison.Ordinal));
             Assert.Contains(listed, entry => entry.Text.Contains("enhanced — Enhanced (available)", StringComparison.Ordinal));
-            Assert.Equal(["classic", "enhanced"], await CandidatesAsync(host, "interface"));
+            Assert.Equal(["classic", "enhanced"], await host.CandidatesAsync("interface"));
 
             var switched = await host.Terminal.ExecuteAsync("interface ENHANCED", TestCancellation);
             var switchedEntry = Assert.Single(switched);
@@ -182,20 +175,4 @@ public sealed class HardwareAndInterfaceCommandsTests
         }
     }
 
-    private static async Task<IReadOnlyList<string>> CandidatesAsync(
-        TerminalTestHost host,
-        string command,
-        int argumentIndex = 0,
-        string token = "",
-        params string[] preceding)
-    {
-        var descriptor = host.Catalog.FindAvailable(command);
-        Assert.NotNull(descriptor);
-        return await descriptor.GetArgumentCandidatesAsync(
-            host.Context,
-            preceding,
-            argumentIndex,
-            token,
-            TestCancellation);
-    }
 }

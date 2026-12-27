@@ -27,12 +27,13 @@ public static class InterfaceKinds
 
     public static bool TryParse(string? value, out InterfaceKind kind)
     {
-        if (string.Equals(value?.Trim(), Classic, StringComparison.OrdinalIgnoreCase))
+        var normalized = value?.Trim();
+        if (string.Equals(normalized, Classic, StringComparison.OrdinalIgnoreCase))
         {
             kind = InterfaceKind.Classic;
             return true;
         }
-        if (string.Equals(value?.Trim(), Enhanced, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(normalized, Enhanced, StringComparison.OrdinalIgnoreCase))
         {
             kind = InterfaceKind.Enhanced;
             return true;

@@ -22,17 +22,6 @@ public sealed class FactionAugmentationTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
-    }
-
-    private static ImmutableDictionary<AugmentationModifier, double> Effects(
-        params (AugmentationModifier Modifier, double Factor)[] effects) =>
-        effects.ToImmutableDictionary(effect => effect.Modifier, effect => effect.Factor);
-
     private static GameContent FactionContentWith(params FactionDefinition[] factions) =>
         new() { Factions = [.. factions] };
 
@@ -48,11 +37,11 @@ public sealed class FactionAugmentationTests
             }
         };
         var engine = TestGame.CreateEngine(resolved);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.System);
-        ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.System);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.System);
+        TestGame.ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.System);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.System);
+        TestGame.ExecuteSuccess(engine, new StopActivityCommand(), Actor.System);
         engine.Commit();
         return engine;
     }
@@ -146,7 +135,7 @@ public sealed class FactionAugmentationTests
             new FactionDefinition("alpha", "Alpha", "Alpha faction.", TestContent.Requirements(), ["beta"], [FactionWorkKind.Hacking]),
             new FactionDefinition("beta", "Beta", "Beta faction.", TestContent.Requirements(), ["alpha"], [FactionWorkKind.Hacking]));
         var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
-        ExecuteSuccess(engine, new JoinFactionCommand("alpha"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand("alpha"), Actor.Terminal);
         engine.Commit();
 
         var beta = engine.ExecuteCommand(new JoinFactionCommand("beta"), Actor.Terminal);
@@ -167,7 +156,7 @@ public sealed class FactionAugmentationTests
     public void StartFactionWorkCommand_JoinedFaction_StartsHackingActivityAndEmitsEvent()
     {
         var engine = TestGame.CreateEngine();
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
@@ -200,7 +189,7 @@ public sealed class FactionAugmentationTests
         var engine = TestGame.CreateEngine();
 
         var nonMember = engine.ExecuteCommand(new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
         engine.Commit();
         var fieldWork = engine.ExecuteCommand(
             new StartFactionWorkCommand(GameContent.TestLabFactionId, FactionWorkKind.Field),
@@ -229,8 +218,8 @@ public sealed class FactionAugmentationTests
     public void Advance_FactionWork_EarnsReputationAndExperience()
     {
         var engine = TestGame.CreateEngine();
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
         engine.Commit();
 
         TestGame.RunSteps(engine, 1);
@@ -252,8 +241,8 @@ public sealed class FactionAugmentationTests
     public void Advance_BackgroundFactionWork_AppliesRewardFactor()
     {
         var engine = TestGame.CreateEngine();
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new StartFactionWorkCommand(GameContent.TestLabFactionId, FactionWorkKind.Hacking, ActivityMode.Background),
             Actor.Terminal);
@@ -307,7 +296,7 @@ public sealed class FactionAugmentationTests
     public void PurchaseAugmentationCommand_Eligible_ChargesMoneyQueuesAndEmitsEvent()
     {
         var engine = CreateEngineWithTestLabReputation();
-        ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
@@ -335,7 +324,7 @@ public sealed class FactionAugmentationTests
     public void PurchaseAugmentationCommand_Rejections_DoNotMutate()
     {
         var engine = CreateEngineWithTestLabReputation();
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_500m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_500m, "test"), Actor.Terminal);
         engine.Commit();
 
         var unknown = engine.ExecuteCommand(new PurchaseAugmentationCommand("missing"), Actor.Terminal);
@@ -373,15 +362,15 @@ public sealed class FactionAugmentationTests
             [
                 new AugmentationDefinition(
                     "first", "First", "First augmentation.", ["lab"], 100m, 0d, [],
-                    Effects((AugmentationModifier.HackingSkill, 1.1d))),
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d))),
                 new AugmentationDefinition(
                     "second", "Second", "Second augmentation.", ["lab"], 200m, 0d, ["first"],
-                    Effects((AugmentationModifier.HackingSkill, 1.1d)))
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d)))
             ]
         };
         var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
         engine.Commit();
 
         var blocked = engine.ExecuteCommand(new PurchaseAugmentationCommand("second"), Actor.Terminal);
@@ -400,7 +389,7 @@ public sealed class FactionAugmentationTests
     public void PurchaseAugmentationCommand_InsufficientFunds_IsRejectedWithoutMutation()
     {
         var engine = CreateEngineWithTestLabReputation();
-        ExecuteSuccess(engine, new EarnMoneyCommand(999m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(999m, "test"), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
@@ -426,7 +415,7 @@ public sealed class FactionAugmentationTests
             [
                 new AugmentationDefinition(
                     "flux", "Flux", "Repeatable augmentation.", [], 100m, 10d, [],
-                    Effects((AugmentationModifier.HackingSkill, 1.1d)),
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d)),
                     Repeatable: true)
             ]
         };
@@ -440,12 +429,12 @@ public sealed class FactionAugmentationTests
             }
         };
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new EarnMoneyCommand(10_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
-        ExecuteSuccess(engine, new StartFactionWorkCommand("lab"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(10_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartFactionWorkCommand("lab"), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
         engine.Commit();
 
         var first = engine.ExecuteCommand(new PurchaseAugmentationCommand("flux"), Actor.Terminal);
@@ -473,10 +462,10 @@ public sealed class FactionAugmentationTests
             [
                 new AugmentationDefinition(
                     "first", "First", "First.", ["lab"], 0m, 0d, [],
-                    Effects((AugmentationModifier.HackingSkill, 1.1d))),
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d))),
                 new AugmentationDefinition(
                     "repeatable", "Repeatable", "Repeatable.", [], 0m, 0d, [],
-                    Effects(
+                    TestContent.Effects(
                         (AugmentationModifier.HackingSkill, 1.2d),
                         (AugmentationModifier.HackingExperience, 1.5d)),
                     Repeatable: true)
@@ -550,30 +539,30 @@ public sealed class FactionAugmentationTests
             }
         };
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new StartFactionWorkCommand(GameContent.TestLabFactionId, FactionWorkKind.Hacking, ActivityMode.Focused),
             Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("keep.txt", "keep"), Actor.Terminal);
-        ExecuteSuccess(engine, new MakeDirectoryCommand("notes2"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("notes2/a.txt", "alpha"), Actor.Terminal);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(engine, new WriteFileCommand("drop.txt", "drop"), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("keep.txt", "keep"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new MakeDirectoryCommand("notes2"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("notes2/a.txt", "alpha"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new WriteFileCommand("drop.txt", "drop"), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
                 EventRules.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
-        ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
-        ExecuteSuccess(engine, new SetSimulationSpeedCommand(2), Actor.Terminal);
-        ExecuteSuccess(engine, new SetPausedCommand(true), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new SetSimulationSpeedCommand(2), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new SetPausedCommand(true), Actor.Terminal);
         engine.Commit();
 
         var before = engine.ExecuteQuery(new GetFactionsQuery());
@@ -650,7 +639,7 @@ public sealed class FactionAugmentationTests
             [
                 new AugmentationDefinition(
                     "boost", "Boost", "Boost augmentation.", ["lab"], 0m, 0d, [],
-                    Effects(
+                    TestContent.Effects(
                         (AugmentationModifier.HackingSkill, 2d),
                         (AugmentationModifier.HackingExperience, 2d),
                         (AugmentationModifier.HackingSpeed, 2d)),
@@ -672,12 +661,12 @@ public sealed class FactionAugmentationTests
             StartingHackingExperience = startingExperience
         };
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand("boost"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand("boost"), Actor.Terminal);
         engine.Commit();
 
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         var baselineHack = engine.ExecuteCommand(new HackCommand(), Actor.Terminal);
         Assert.True(baselineHack.IsSuccess);
         engine.Commit();
@@ -692,8 +681,8 @@ public sealed class FactionAugmentationTests
         var study = engine.ExecuteQuery(new GetActivityCatalogQuery());
         Assert.Equal(2d, Assert.Single(Assert.Single(study.Courses).Offers).ExperiencePerSecond.GetValueOrDefault("hacking"), 6);
 
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         var boostedHack = engine.ExecuteCommand(new HackCommand(), Actor.Terminal);
         Assert.True(boostedHack.IsSuccess);
         Assert.True(boostedHack.Value!.Duration < baselineHack.Value!.Duration);
@@ -764,17 +753,17 @@ public sealed class FactionAugmentationTests
             }
         };
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartFactionWorkCommand(GameContent.TestLabFactionId), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
-        var hack = ExecuteSuccess(engine, new HackCommand(), Actor.Terminal);
-        var scriptHack = ExecuteSuccess(engine, new HackCommand(), Actor.Script("worker"));
+        TestGame.ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        var hack = TestGame.ExecuteSuccess(engine, new HackCommand(), Actor.Terminal);
+        var scriptHack = TestGame.ExecuteSuccess(engine, new HackCommand(), Actor.Script("worker"));
         engine.Commit();
 
         var result = engine.ExecuteCommand(new InstallAugmentationsCommand(), Actor.Terminal);
@@ -869,7 +858,7 @@ public sealed class FactionAugmentationTests
                 ],
                 Augmentations =
                 [
-                    new AugmentationDefinition("aug", "Aug", "Aug.", ["missing"], 1m, 0d, [], Effects((AugmentationModifier.HackingSkill, 1.1d)))
+                    new AugmentationDefinition("aug", "Aug", "Aug.", ["missing"], 1m, 0d, [], TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d)))
                 ]
             }
         }));
@@ -883,7 +872,7 @@ public sealed class FactionAugmentationTests
                 ],
                 Augmentations =
                 [
-                    new AugmentationDefinition("aug", "Aug", "Aug.", ["lab"], 1m, 0d, [], Effects((AugmentationModifier.HackingSkill, 0d)))
+                    new AugmentationDefinition("aug", "Aug", "Aug.", ["lab"], 1m, 0d, [], TestContent.Effects((AugmentationModifier.HackingSkill, 0d)))
                 ]
             }
         }));
@@ -897,7 +886,7 @@ public sealed class FactionAugmentationTests
                 ],
                 Augmentations =
                 [
-                    new AugmentationDefinition("aug", "Aug", "Aug.", [], 1m, 0d, [], Effects((AugmentationModifier.HackingSkill, 1.1d)))
+                    new AugmentationDefinition("aug", "Aug", "Aug.", [], 1m, 0d, [], TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d)))
                 ]
             }
         }));

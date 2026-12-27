@@ -2,32 +2,18 @@ using NullByte.Core.Gameplay.Hardware;
 
 namespace NullByte.Presentation.Terminal;
 
-public sealed class HardwareIdCompletionProvider : ITerminalCompletionProvider
+public sealed class HardwareIdCompletionProvider : GuardedCompletionProvider
 {
-    public async Task<IReadOnlyList<string>> GetCandidatesAsync(
+    protected override async Task<IReadOnlyList<string>> ResolveAsync(
         TerminalCompletionContext context,
         TerminalCompletionRequest request,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(request);
-
-        try
-        {
-            var catalog = await context.Game
-                .QueryAsync(new GetHardwareCatalogQuery(), cancellationToken)
-                .ConfigureAwait(false);
-            return catalog.Offers.IsDefaultOrEmpty
-                ? []
-                : catalog.Offers.Select(offer => offer.Id).ToArray();
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception)
-        {
-            return [];
-        }
+        var catalog = await context.Game
+            .QueryAsync(new GetHardwareCatalogQuery(), cancellationToken)
+            .ConfigureAwait(false);
+        return catalog.Offers.IsDefaultOrEmpty
+            ? []
+            : catalog.Offers.Select(offer => offer.Id).ToArray();
     }
 }
