@@ -19,110 +19,110 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
-        <StackPanel Margin="0,0,0,24">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="OVERVIEW"
-                           Style="{StaticResource TitleTextStyle}"
-                           VerticalAlignment="Center" />
-                <Button Grid.Column="1"
-                        Command="{Binding QuickSaveCommand}"
-                        ToolTip="Quick save to the default slot"
-                        Style="{StaticResource NavigationButtonStyle}"
-                        Padding="4"
-                        Margin="0"
-                        VerticalAlignment="Center">
-                    <iconPacks:PackIconLucide Kind="Save"
-                                              Width="17"
-                                              Height="17"
-                                              Foreground="{DynamicResource AccentBrush}" />
-                </Button>
-            </Grid>
-            <TextBlock Text="{Binding QuickSaveStatus}"
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Margin="0,4,0,0">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding QuickSaveStatus}" Value="">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-        </StackPanel>
+            <StackPanel Margin="0,0,0,24">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="OVERVIEW"
+                               Style="{StaticResource TitleTextStyle}"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Command="{Binding QuickSaveCommand}"
+                            ToolTip="Quick save to the default slot"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="4"
+                            Margin="0"
+                            VerticalAlignment="Center">
+                        <iconPacks:PackIconLucide Kind="Save"
+                                                  Width="17"
+                                                  Height="17"
+                                                  Foreground="{DynamicResource AccentBrush}" />
+                    </Button>
+                </Grid>
+                <TextBlock Text="{Binding QuickSaveStatus}"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Margin="0,4,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding QuickSaveStatus}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
 
-        <StackPanel Margin="0,0,0,20">
-            <TextBlock Text="MONEY"
-                       Style="{StaticResource SecondaryTextStyle}"
-                       Margin="0,0,0,4" />
-            <TextBlock Text="{Binding MoneyDisplay}"
-                       Foreground="{DynamicResource AccentBrush}"
-                       FontSize="26"
-                       FontWeight="SemiBold" />
-        </StackPanel>
+            <StackPanel Margin="0,0,0,20">
+                <TextBlock Text="MONEY"
+                           Style="{StaticResource SecondaryTextStyle}"
+                           Margin="0,0,0,4" />
+                <TextBlock Text="{Binding MoneyDisplay}"
+                           Foreground="{DynamicResource AccentBrush}"
+                           FontSize="26"
+                           FontWeight="SemiBold" />
+            </StackPanel>
 
-        <StackPanel>
-            <TextBlock Text="SERVERS"
-                       Style="{StaticResource SecondaryTextStyle}"
-                       Margin="0,0,0,4" />
-            <TextBlock Text="{Binding ServerCount, StringFormat={}{0:N0}}"
-                       Foreground="{DynamicResource PrimaryTextBrush}"
-                       FontSize="26"
-                       FontWeight="SemiBold" />
-        </StackPanel>
+            <StackPanel>
+                <TextBlock Text="SERVERS"
+                           Style="{StaticResource SecondaryTextStyle}"
+                           Margin="0,0,0,4" />
+                <TextBlock Text="{Binding ServerCount, StringFormat={}{0:N0}}"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           FontSize="26"
+                           FontWeight="SemiBold" />
+            </StackPanel>
 
-        <StackPanel Margin="0,24,0,0"
-                    Visibility="{Binding Activity.HasActivity, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="ACTIVITY"
-                       Style="{StaticResource SecondaryTextStyle}"
-                       Margin="0,0,0,4" />
-            <TextBlock Text="{Binding Activity.ActivityLabel}"
-                       Foreground="{DynamicResource PrimaryTextBrush}"
-                       FontSize="16"
-                       FontWeight="SemiBold"
-                       TextWrapping="Wrap" />
-        </StackPanel>
+            <StackPanel Margin="0,24,0,0"
+                        Visibility="{Binding Activity.HasActivity, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="ACTIVITY"
+                           Style="{StaticResource SecondaryTextStyle}"
+                           Margin="0,0,0,4" />
+                <TextBlock Text="{Binding Activity.ActivityLabel}"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+            </StackPanel>
 
-        <StackPanel Margin="0,24,0,0">
-            <TextBlock Text="SKILLS"
-                       Style="{StaticResource SecondaryTextStyle}"
-                       Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding Skills}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:EnhancedSkillViewModel}">
-                        <StackPanel Margin="0,0,0,12"
-                                    ToolTip="{Binding ProgressDescription}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0"
-                                           Text="{Binding DisplayName}"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"
-                                           FontSize="12"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding LevelDisplay}"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           FontSize="11"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                            <ProgressBar Style="{StaticResource EnhancedProgressBarStyle}"
-                                         Value="{Binding Progress}"
-                                         Margin="0,5,0,0" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
+            <StackPanel Margin="0,24,0,0">
+                <TextBlock Text="SKILLS"
+                           Style="{StaticResource SecondaryTextStyle}"
+                           Margin="0,0,0,8" />
+                <ItemsControl ItemsSource="{Binding Skills}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:EnhancedSkillViewModel}">
+                            <StackPanel Margin="0,0,0,12"
+                                        ToolTip="{Binding ProgressDescription}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding DisplayName}"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding LevelDisplay}"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontSize="11"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <ProgressBar Style="{StaticResource EnhancedProgressBarStyle}"
+                                             Value="{Binding Progress}"
+                                             Margin="0,5,0,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

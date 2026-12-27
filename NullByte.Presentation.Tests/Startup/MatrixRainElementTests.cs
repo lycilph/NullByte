@@ -1,5 +1,5 @@
 using NullByte.Presentation.Startup;
-using System.Runtime.ExceptionServices;
+using NullByte.Presentation.Tests.Infrastructure;
 using System.Windows.Media;
 
 namespace NullByte.Presentation.Tests.Startup;
@@ -21,7 +21,7 @@ public sealed class MatrixRainElementTests
     [Fact]
     public void Defaults_UseGreenRainAtFullDensityWithMultipleStreamsPerColumn()
     {
-        var (color, density, streamsPerColumn) = RunOnStaThread(() =>
+        var (color, density, streamsPerColumn) = StaTestRunner.Run(() =>
         {
             var rain = new MatrixRainElement();
             return (rain.RainColor, rain.Density, rain.StreamsPerColumn);
@@ -39,7 +39,7 @@ public sealed class MatrixRainElementTests
     [InlineData(3, 3)]
     public void StreamsPerColumn_Set_ClampsToAtLeastOne(int assigned, int expected)
     {
-        var actual = RunOnStaThread(() =>
+        var actual = StaTestRunner.Run(() =>
         {
             var rain = new MatrixRainElement { StreamsPerColumn = assigned };
             return rain.StreamsPerColumn;
@@ -55,7 +55,7 @@ public sealed class MatrixRainElementTests
     [InlineData(double.NaN, 1d)]
     public void Density_Set_IsClampedToUnitRange(double assigned, double expected)
     {
-        var actual = RunOnStaThread(() =>
+        var actual = StaTestRunner.Run(() =>
         {
             var rain = new MatrixRainElement { Density = assigned };
             return rain.Density;
@@ -69,7 +69,7 @@ public sealed class MatrixRainElementTests
     {
         var configured = Color.FromRgb(0, 180, 255);
 
-        var actual = RunOnStaThread(() =>
+        var actual = StaTestRunner.Run(() =>
         {
             var rain = new MatrixRainElement { RainColor = configured };
             return rain.RainColor;
@@ -81,7 +81,7 @@ public sealed class MatrixRainElementTests
     [Fact]
     public void WarmUpAsync_Default_CompletesAndMarksElementWarm()
     {
-        var (before, after) = RunOnStaThread(() =>
+        var (before, after) = StaTestRunner.Run(() =>
         {
             var rain = new MatrixRainElement();
             var wasWarm = rain.IsWarm;
@@ -96,7 +96,7 @@ public sealed class MatrixRainElementTests
     [Fact]
     public void WarmUpAsync_AfterColorChange_NeedsWarmingAgain()
     {
-        var (afterFirst, afterColorChange) = RunOnStaThread(() =>
+        var (afterFirst, afterColorChange) = StaTestRunner.Run(() =>
         {
             var rain = new MatrixRainElement();
             rain.WarmUpAsync().GetAwaiter().GetResult();
@@ -107,28 +107,5 @@ public sealed class MatrixRainElementTests
 
         Assert.True(afterFirst);
         Assert.False(afterColorChange);
-    }
-
-    private static T RunOnStaThread<T>(Func<T> action)
-    {
-        T? result = default;
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                result = action();
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (failure is not null)
-            ExceptionDispatchInfo.Capture(failure).Throw();
-        return result!;
     }
 }

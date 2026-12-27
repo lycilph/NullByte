@@ -1,6 +1,6 @@
 using MahApps.Metro.IconPacks;
+using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Views;
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -13,7 +13,7 @@ public sealed class EnhancedShellViewTests
     [Fact]
     public void LeftTabButtonStyle_WhenSelected_ShowsAccentBarAndSelectedStyling()
     {
-        RunOnSta(() =>
+        StaTestRunner.Run(() =>
         {
             var view = new EnhancedShellView();
             var icon = new PackIconLucide
@@ -58,7 +58,7 @@ public sealed class EnhancedShellViewTests
     [Fact]
     public void EnhancedTextBoxStyle_WhenApplied_UsesGreenSelectionBrush()
     {
-        RunOnSta(() =>
+        StaTestRunner.Run(() =>
         {
             var theme = (ResourceDictionary)Application.LoadComponent(
                 new Uri("/NullByte;component/Resources/EnhancedTheme.xaml", UriKind.Relative));
@@ -88,26 +88,4 @@ public sealed class EnhancedShellViewTests
 
     private static void FlushDispatcher() =>
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
-
-    private static void RunOnSta(Action action)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        if (failure is not null)
-            ExceptionDispatchInfo.Capture(failure).Throw();
-    }
 }

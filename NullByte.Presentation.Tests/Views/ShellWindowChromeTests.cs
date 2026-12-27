@@ -1,4 +1,4 @@
-using System.Runtime.ExceptionServices;
+using NullByte.Presentation.Tests.Infrastructure;
 using System.Windows;
 using System.Windows.Media;
 
@@ -15,7 +15,7 @@ public sealed class ShellWindowChromeTests
         string hoverColor,
         string disabledColor)
     {
-        RunOnSta(() =>
+        StaTestRunner.Run(() =>
         {
             var theme = Assert.IsType<ResourceDictionary>(
                 Application.LoadComponent(new Uri(source, UriKind.Relative)));
@@ -35,26 +35,4 @@ public sealed class ShellWindowChromeTests
 
     private static Color GetBrushColor(ResourceDictionary resources, string key) =>
         Assert.IsType<SolidColorBrush>(resources[key]).Color;
-
-    private static void RunOnSta(Action action)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        if (failure is not null)
-            ExceptionDispatchInfo.Capture(failure).Throw();
-    }
 }

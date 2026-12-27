@@ -53,8 +53,7 @@ public sealed class TerminalCommandCatalog
         };
         var renderedLines = new HashSet<string>(StringComparer.Ordinal);
         var orderedCommands = commands
-            .OrderBy(command => command.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(command => command.Name, StringComparer.Ordinal);
+            .OrderBy(command => command.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var command in orderedCommands)
         {
             if (!command.IsAvailable() || !renderedLines.Add(command.HelpLine))
