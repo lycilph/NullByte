@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NullByte — Enhanced Shell Navigation Mockup</title>
+<style>
+    :root {
+        --window: #0D1210;
+        --panel: #151D18;
+        --border: #293B30;
+        --primary: #E3EEE6;
+        --secondary: #91A99A;
+        --accent: #4ADE80;
+        --accent-hover: #6EE7A0;
+        --accent-fg: #07110B;
+        --nav-hover: #223B30;
+        --nav-pressed: #2B493A;
+        --warning: #E3B341;
+        --danger: #F87171;
+        --muted-icon: #7D9788;
+        --selected-top: rgba(74, 222, 128, 0.16);
+        --selected-bottom: rgba(74, 222, 128, 0.02);
+        --mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+        --ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+        margin: 0;
+        min-height: 100%;
+        background: #070B09;
+        color: var(--primary);
+        font-family: var(--ui);
+    }
+
+    body {
+        overflow-x: hidden;
+        background:
+            radial-gradient(900px 480px at 50% -10%, rgba(74, 222, 128, 0.055), transparent 65%),
+            #070B09;
+    }
+
+    [hidden] { display: none !important; }
+
+    .mockup-toolbar {
+        min-height: 54px;
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        background: rgba(10, 16, 13, 0.96);
+        border-bottom: 1px solid #1B2A22;
+        position: relative;
+        z-index: 5;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .toolbar-right { justify-content: flex-end; }
+
+    .brand-mark {
+        font: 700 11px/1 var(--mono);
+        letter-spacing: 0.15em;
+        color: var(--accent);
+        white-space: nowrap;
+    }
+
+    .toolbar-slash {
+        color: #3B5547;
+        font-family: var(--mono);
+        font-size: 11px;
+    }
+
+    .toolbar-title {
+        font-size: 13px;
+        color: var(--primary);
+        white-space: nowrap;
+    }
+
+    .badge {
+        font: 700 9px/1 var(--mono);
+        letter-spacing: 0.11em;
+        color: var(--warning);
+        border: 1px solid rgba(227, 179, 65, 0.38);
+        background: rgba(227, 179, 65, 0.08);
+        padding: 3px 6px;
+        border-radius: 3px;
+        white-space: nowrap;
+    }
+
+    .toolbar-hint {
+        font-size: 11px;
+        color: var(--secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .segmented {
+        display: flex;
+        padding: 2px;
+        gap: 2px;
+        background: #0C1310;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        flex: 0 0 auto;
+    }
+
+    .segmented button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--secondary);
+        font: 600 11px/1.2 var(--mono);
+        padding: 6px 12px;
+        border-radius: 3px;
+        cursor: pointer;
+    }
+
+    .segmented button:hover { color: var(--primary); }
+
+    .segmented button.is-active {
+        color: var(--accent-fg);
+        background: var(--accent);
+    }
+
+    .segmented button:focus-visible {
+        outline: 1px solid var(--primary);
+        outline-offset: 1px;
+    }
+
+    .stage-scroll {
+        padding: 22px 24px 34px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .stage-scale {
+        position: relative;
+        flex: 0 0 auto;
+    }
+
+    .stage {
+        width: 1200px;
+        height: 800px;
+        transform-origin: top left;
+        background: var(--window);
+        overflow: hidden;
+        box-shadow:
+            0 26px 70px rgba(0, 0, 0, 0.58),
+            0 0 0 1px rgba(74, 222, 128, 0.07);
+    }
+
+    /* ---------- App shell ---------- */
+
+    .shell {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: 220px 1fr 260px;
+        background: var(--window);
+        color: var(--primary);
+    }
+
+    .panel {
+        min-width: 0;
+        min-height: 0;
+        background: var(--panel);
+        border: 1px solid var(--border);
+    }
+
+    .icon {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .stage[data-view="proposed"] .current-only { display: none !important; }
+    .stage[data-view="current"] .proposed-only { display: none !important; }
+
+    /* ---------- Left panel ---------- */
+
+    .left {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .brand-title {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+        margin-top: 4px;
+        font-size: 10px;
+        line-height: 1.3;
+        color: var(--secondary);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .nav-tabs {
+        margin: 18px -16px 0;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nav-tabs.bottom {
+        margin: 0 -16px -16px;
+        border-top: 1px solid var(--border);
+        border-bottom: 0;
+    }
+
+    .tab {
+        appearance: none;
+        position: relative;
+        width: 100%;
+        height: 42px;
+        padding: 0 16px 0 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: transparent;
+        border: 0;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.015em;
+        text-align: left;
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease;
+    }
+
+    .tab .icon {
+        color: var(--muted-icon);
+        transition: color 120ms ease;
+    }
+
+    .tab:hover {
+        background: rgba(34, 59, 48, 0.55);
+        color: var(--primary);
+    }
+
+    .tab:hover .icon { color: var(--primary); }
+
+    .tab.is-active {
+        color: #F2F8F4;
+        font-weight: 700;
+        background: linear-gradient(90deg, var(--selected-top) 0%, rgba(74, 222, 128, 0.07) 62%, var(--selected-bottom) 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(74, 222, 128, 0.12),
+            inset 0 -1px 0 rgba(74, 222, 128, 0.12);
+    }
+
+    .tab.is-active::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--accent);
+        box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
+    }
+
+    .tab.is-active .icon { color: var(--accent); }
+
+    .tab:focus-visible {
+        outline: 1px solid var(--primary);
+        outline-offset: -2px;
+    }
+
+    .tab-label {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .left-spacer { flex: 1 1 auto; }
+
+    .session {
+        padding-bottom: 12px;
+    }
+
+    .session-label {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        color: var(--secondary);
+    }
+
+    .session-value {
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary);
+    }
+
+    .clock-glyph {
+        color: var(--secondary);
+        font-family: var(--ui);
+        font-size: 14px;
+        line-height: 1;
+        margin-top: -2px;
+    }
+
+    /* Current left nav preserves the original plain buttons. */
+
+    .current-nav {
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .current-nav.bottom {
+        margin-top: 0;
+    }
+
+    .current-button {
+        appearance: none;
+        background: transparent;
+        border: 0;
+        border-radius: 4px;
+        padding: 6px 4px;
+        margin: 4px 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .current-button:hover { background: var(--nav-hover); }
+    .current-button:active { background: var(--nav-pressed); }
+    .current-button:focus-visible { outline: 1px solid var(--primary); }
+
+    /* ---------- Centre panel ---------- */
+
+    .center-panel {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .workspace-strip {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .sub-tabs {
+        display: flex;
+        align-items: flex-start;
+        min-width: 0;
+    }
+
+    .sub-tab {
+        appearance: none;
+        background: transparent;
+        border: 0;
+        border-radius: 4px 4px 0 0;
+        padding: 6px 10px;
+        margin: 0 2px 0 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--secondary);
+        cursor: pointer;
+    }
+
+    .sub-tab:hover { background: rgba(34, 59, 48, 0.42); }
+
+    .sub-tab.is-active { color: var(--primary); }
+
+    .sub-tab-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .sub-tab::after {
+        content: "";
+        display: block;
+        height: 2px;
+        margin-top: 5px;
+        background: transparent;
+    }
+
+    .sub-tab.is-active::after { background: var(--accent); }
+    .sub-tab:hover:not(.is-active)::after { background: rgba(74, 222, 128, 0.24); }
+
+    .sub-tab:focus-visible {
+        outline: 1px solid var(--primary);
+        outline-offset: -1px;
+    }
+
+    .terminal-led {
+        color: var(--accent);
+        font-size: 10px;
+        line-height: 1;
+    }
+
+    .unseen-dot {
+        width: 8px;
+        height: 8px;
+        margin-left: 1px;
+        border-radius: 50%;
+        background: var(--accent);
+    }
+
+    .session-inline {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-top: 1px;
+        white-space: nowrap;
+    }
+
+    .session-inline-label {
+        font-size: 10px;
+        color: var(--secondary);
+        margin-right: 6px;
+    }
+
+    .session-inline .clock-glyph { font-size: 12px; margin-top: -1px; }
+
+    .session-inline-time {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary);
+    }
+
+    .content-area {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .view {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+    }
+
+    .scroll-view {
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: thin;
+        scrollbar-color: #315040 transparent;
+    }
+
+    .scroll-view::-webkit-scrollbar { width: 8px; }
+    .scroll-view::-webkit-scrollbar-thumb { background: #315040; border-radius: 4px; }
+    .scroll-view::-webkit-scrollbar-track { background: transparent; }
+
+    .page-content {
+        padding: 4px;
+        max-width: 720px;
+    }
+
+    /* ---------- Shared controls ---------- */
+
+    .btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        padding: 5px 14px;
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 1.35;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background 100ms ease, opacity 100ms ease;
+    }
+
+    .btn.accent {
+        background: var(--accent);
+        color: var(--accent-fg);
+        font-weight: 700;
+    }
+
+    .btn.accent:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn.neutral {
+        background: var(--nav-hover);
+        color: var(--primary);
+        border-color: var(--border);
+        font-size: 12px;
+        padding: 4px 10px;
+    }
+
+    .btn.neutral:hover:not(:disabled) { background: var(--nav-pressed); }
+
+    .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    .btn:focus-visible {
+        outline: 1px solid var(--primary);
+        outline-offset: 1px;
+    }
+
+    .heading {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--primary);
+    }
+
+    .title-accent {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--accent);
+    }
+
+    .secondary-text {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--secondary);
+    }
+
+    .card {
+        background: var(--window);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 10px;
+    }
+
+    .field {
+        width: 100%;
+        height: 30px;
+        padding: 0 8px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 13px;
+        outline: none;
+    }
+
+    .field:focus { border-color: var(--accent); }
+
+    .select {
+        height: 30px;
+        min-width: 90px;
+        padding: 0 8px 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 12px;
+    }
+
+    .select .icon { width: 14px; height: 14px; color: var(--secondary); }
+
+    /* ---------- Terminal ---------- */
+
+    .terminal-view {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .terminal-output {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        padding: 8px 10px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-family: var(--mono);
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .term-line {
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .term-line.system { color: var(--accent); }
+    .term-line.input { color: var(--secondary); }
+    .term-line.muted { color: var(--secondary); }
+
+    .inline-code {
+        color: var(--primary);
+        background: rgba(74, 222, 128, 0.08);
+        padding: 0 3px;
+        border-radius: 2px;
+    }
+
+    .terminal-input-row {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .terminal-input {
+        flex: 1 1 auto;
+        min-height: 36px;
+        padding: 0 9px;
+        display: flex;
+        align-items: center;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 2px;
+    }
+
+    .fake-caret {
+        width: 1px;
+        height: 17px;
+        background: var(--primary);
+        animation: caret-blink 1.1s steps(1) infinite;
+    }
+
+    @keyframes caret-blink { 50% { opacity: 0; } }
+
+    .run-button {
+        padding: 6px 16px;
+        background: var(--nav-hover);
+        border-color: var(--border);
+        color: var(--primary);
+        font-size: 12px;
+    }
+
+    .run-button:hover { background: var(--nav-pressed); }
+
+    /* ---------- Journal ---------- */
+
+    .journal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0 0 14px;
+    }
+
+    .journal-kicker {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+    }
+
+    .journal-count {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--secondary);
+    }
+
+    .journal-card {
+        display: flex;
+        gap: 10px;
+        padding: 12px 12px 12px 11px;
+        margin-bottom: 8px;
+        border-radius: 6px;
+    }
+
+    .journal-card .journal-dot {
+        width: 6px;
+        height: 6px;
+        margin-top: 7px;
+        border-radius: 50%;
+        background: #355243;
+        flex: 0 0 auto;
+    }
+
+    .journal-text {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--primary);
+    }
+
+    /* ---------- Botnet ---------- */
+
+    .page-summary {
+        margin: 4px 0 12px;
+        color: var(--secondary);
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .botnet-buy { margin-bottom: 12px; }
+
+    .node-card { margin-bottom: 8px; }
+
+    .node-summary {
+        margin-bottom: 8px;
+        color: var(--primary);
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+
+    /* ---------- Cloud servers ---------- */
+
+    .cloud-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 8px;
+        margin: 10px 0 14px;
+    }
+
+    .summary-card {
+        flex: 0 0 auto;
+        min-width: 130px;
+        padding: 12px;
+        margin-bottom: 8px;
+    }
+
+    .summary-label {
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--secondary);
+    }
+
+    .summary-value {
+        margin-top: 2px;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--primary);
+    }
+
+    .summary-value.accent { color: var(--accent); }
+
+    .purchase-card { margin-bottom: 14px; }
+
+    .purchase-card .heading { margin-bottom: 8px; }
+
+    .form-row {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .form-row .field { flex: 1 1 auto; min-width: 0; }
+
+    .owned-heading { margin-bottom: 8px; }
+
+    .server-card { margin-bottom: 8px; }
+
+    .server-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+    }
+
+    .server-name {
+        color: var(--primary);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .server-ram {
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 12px;
+    }
+
+    .server-card .btn.accent { margin-bottom: 8px; }
+    .server-card .form-row { margin-bottom: 0; }
+
+    /* ---------- Settings ---------- */
+
+    .settings-view .title-accent { margin-bottom: 8px; }
+
+    .settings-intro {
+        margin: 0 0 20px;
+        color: var(--secondary);
+        font-size: 12px;
+        line-height: 1.45;
+    }
+
+    .settings-card {
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+
+    .settings-card .heading { margin-bottom: 4px; }
+
+    .settings-card .secondary-text { margin-bottom: 16px; }
+
+    .radio-row,
+    .check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 13px;
+    }
+
+    .radio-row { margin-bottom: 10px; }
+    .radio-row:last-child { margin-bottom: 0; }
+    .check-row { margin-bottom: 10px; }
+    .check-row:last-child { margin-bottom: 0; }
+
+    .radio-mark,
+    .check-mark {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #587060;
+        background: #0D1210;
+    }
+
+    .radio-mark { border-radius: 50%; }
+
+    .radio-mark.is-checked { border-color: var(--accent); }
+    .radio-mark.is-checked::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+    }
+
+    .check-mark.is-checked {
+        border-color: var(--accent);
+        background: var(--accent);
+    }
+
+    .check-mark.is-checked::after {
+        content: "";
+        width: 8px;
+        height: 4px;
+        border-left: 2px solid var(--accent-fg);
+        border-bottom: 2px solid var(--accent-fg);
+        transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    .settings-button-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .settings-button-row .btn.accent { margin-right: 0; }
+
+    /* ---------- Right stats panel ---------- */
+
+    .stats-panel {
+        padding: 16px;
+        overflow: hidden;
+    }
+
+    .overview-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .quick-save {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--accent);
+        cursor: pointer;
+    }
+
+    .quick-save:hover { background: var(--nav-hover); }
+
+    .quick-save .icon { width: 17px; height: 17px; }
+
+    .stat-block { margin-bottom: 20px; }
+
+    .stat-label {
+        margin-bottom: 4px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--secondary);
+    }
+
+    .stat-money {
+        color: var(--accent);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .stat-count {
+        color: var(--primary);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .hacking-block { margin-top: 24px; }
+    .hacking-block .stat-label { margin-bottom: 6px; }
+
+    .hacking-value {
+        color: var(--primary);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    .progress {
+        height: 5px;
+        margin-top: 8px;
+        border-radius: 3px;
+        background: var(--border);
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        width: 29%;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--accent);
+    }
+
+    .skills {
+        margin-top: 10px;
+        color: var(--secondary);
+        font-size: 11px;
+        line-height: 1.55;
+        white-space: pre-line;
+    }
+
+    @media (max-width: 980px) {
+        .toolbar-hint { display: none; }
+    }
+
+    @media (max-width: 720px) {
+        .toolbar-title, .toolbar-slash { display: none; }
+        .mockup-toolbar { padding: 0 14px; }
+        .stage-scroll { padding-left: 14px; padding-right: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .fake-caret { animation: none; }
+        .tab, .tab .icon, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-workspace" viewBox="0 0 24 24">
+            <rect x="14" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="14" y="4" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="4" width="4" height="6" rx="2"></rect>
+        </symbol>
+        <symbol id="i-botnet" viewBox="0 0 24 24">
+            <path d="M12 8V4H8"></path>
+            <rect width="16" height="12" x="4" y="8" rx="2"></rect>
+            <path d="M2 14h2"></path>
+            <path d="M20 14h2"></path>
+            <path d="M15 13v2"></path>
+            <path d="M9 13v2"></path>
+        </symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </symbol>
+        <symbol id="i-save" viewBox="0 0 24 24">
+            <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path>
+            <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path>
+            <path d="M7 3v4a1 1 0 0 0 1 1h7"></path>
+        </symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"></path>
+        </symbol>
+    </defs>
+</svg>
+
+<header class="mockup-toolbar">
+    <div class="toolbar-left">
+        <span class="brand-mark">NULLBYTE</span>
+        <span class="toolbar-slash">/</span>
+        <span class="toolbar-title">Enhanced shell &mdash; left-panel navigation</span>
+        <span class="badge">MOCKUP</span>
+    </div>
+    <div class="toolbar-right">
+        <span class="toolbar-hint" id="hint"></span>
+        <div class="segmented" role="group" aria-label="Preview layout">
+            <button type="button" data-view="proposed" class="is-active">Proposed</button>
+            <button type="button" data-view="current">Current</button>
+        </div>
+    </div>
+</header>
+
+<div class="stage-scroll" id="stageScroll">
+    <div class="stage-scale" id="stageScale">
+        <div class="stage" id="stage" data-view="proposed">
+
+            <div class="shell">
+
+                <!-- ================= LEFT PANEL ================= -->
+                <aside class="panel left" aria-label="Navigation">
+                    <div class="brand-title">NULLBYTE</div>
+                    <div class="brand-sub proposed-only">Enhanced interface</div>
+                    <div class="brand-sub current-only">Workspace</div>
+
+                    <!-- Proposed: full-bleed vertical tab rail -->
+                    <nav class="nav-tabs proposed-only" aria-label="Enhanced pages">
+                        <button type="button" class="tab" data-proposed-tab="workspace">
+                            <svg class="icon" aria-hidden="true"><use href="#i-workspace"></use></svg>
+                            <span class="tab-label">Workspace</span>
+                        </button>
+                        <button type="button" class="tab" data-proposed-tab="botnet">
+                            <svg class="icon" aria-hidden="true"><use href="#i-botnet"></use></svg>
+                            <span class="tab-label">Botnet</span>
+                        </button>
+                        <button type="button" class="tab" data-proposed-tab="cloud">
+                            <svg class="icon" aria-hidden="true"><use href="#i-cloud"></use></svg>
+                            <span class="tab-label">Cloud servers</span>
+                        </button>
+                    </nav>
+
+                    <!-- Current: plain nav buttons with no selected state -->
+                    <nav class="current-nav current-only" aria-label="Pages">
+                        <button type="button" class="current-button" data-current-tab="workspace">
+                            <svg class="icon" aria-hidden="true"><use href="#i-workspace"></use></svg>
+                            <span>Workspace</span>
+                        </button>
+                    </nav>
+
+                    <div class="left-spacer"></div>
+
+                    <!-- Proposed: session clock lives here so it stays visible on every page -->
+                    <div class="session proposed-only">
+                        <div class="session-label">LOCAL SESSION</div>
+                        <div class="session-value">
+                            <span class="clock-glyph" aria-hidden="true">&#9687;</span>
+                            <span>04:37</span>
+                        </div>
+                    </div>
+
+                    <nav class="nav-tabs bottom proposed-only" aria-label="Settings">
+                        <button type="button" class="tab" data-proposed-tab="settings">
+                            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+                            <span class="tab-label">Settings</span>
+                        </button>
+                    </nav>
+
+                    <nav class="current-nav bottom current-only" aria-label="Settings">
+                        <button type="button" class="current-button" data-current-tab="settings">
+                            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+                            <span>Settings</span>
+                        </button>
+                    </nav>
+                </aside>
+
+                <!-- ================= CENTRE PANEL ================= -->
+                <main class="panel center-panel">
+                    <div class="workspace-strip" id="workspaceStrip">
+                        <div class="sub-tabs" role="tablist" aria-label="Workspace views">
+                            <button type="button" class="sub-tab" data-sub="terminal" role="tab">
+                                <span class="sub-tab-label"><span class="terminal-led" aria-hidden="true">&#9679;</span>TERMINAL</span>
+                            </button>
+                            <button type="button" class="sub-tab" data-sub="journal" role="tab">
+                                <span class="sub-tab-label">JOURNAL<span class="unseen-dot" id="journalDot" aria-label="Unseen entries"></span></span>
+                            </button>
+                            <button type="button" class="sub-tab current-only" data-sub="botnet" role="tab">
+                                <span class="sub-tab-label">BOTNET</span>
+                            </button>
+                            <button type="button" class="sub-tab current-only" data-sub="cloud" role="tab">
+                                <span class="sub-tab-label">CLOUD</span>
+                            </button>
+                        </div>
+                        <div class="session-inline current-only">
+                            <span class="session-inline-label">LOCAL SESSION</span>
+                            <span class="clock-glyph" aria-hidden="true">&#9687;</span>
+                            <span class="session-inline-time">04:37</span>
+                        </div>
+                    </div>
+
+                    <div class="content-area">
+
+                        <!-- Terminal -->
+                        <section class="view terminal-view" id="view-terminal" aria-label="Terminal">
+                            <div class="terminal-output" aria-label="Terminal output">
+                                <div class="term-line system">NB-0001 // ONLINE &mdash; welcome back, operator.</div>
+                                <div class="term-line muted">Type <span class="inline-code">help</span> to list available commands.</div>
+                                <div class="term-line input">&gt; status</div>
+                                <div class="term-line">NB-0001 &middot; Home &middot; $142,650.00 &middot; Hacking 2 (146.0 XP)</div>
+                                <div class="term-line input">&gt; analyze n00dles</div>
+                                <div class="term-line muted">Analyzing n00dles... 2.0s (Ctrl+C to cancel)</div>
+                                <div class="term-line system">n00dles // security 1 &middot; money $2,450 &middot; 1 open port</div>
+                                <div class="term-line input">&gt; connect n00dles</div>
+                                <div class="term-line">Connected to n00dles.</div>
+                            </div>
+                            <div class="terminal-input-row">
+                                <div class="terminal-input" aria-label="Command input mockup">
+                                    <span class="fake-caret" aria-hidden="true"></span>
+                                </div>
+                                <button type="button" class="btn run-button">Run</button>
+                            </div>
+                        </section>
+
+                        <!-- Journal -->
+                        <section class="view scroll-view" id="view-journal" aria-label="Journal">
+                            <div class="page-content">
+                                <div class="journal-head">
+                                    <span class="journal-kicker">JOURNAL &middot; NARRATIVE LOG</span>
+                                    <span class="journal-count">3 entries</span>
+                                </div>
+                                <div class="card journal-card">
+                                    <span class="journal-dot" aria-hidden="true"></span>
+                                    <p class="journal-text">The terminal wakes in a quiet room of borrowed cycles. Home is small, but the network beyond it is very large.</p>
+                                </div>
+                                <div class="card journal-card">
+                                    <span class="journal-dot" aria-hidden="true"></span>
+                                    <p class="journal-text">n00dles answers a scan with a flicker of light. Its filesystem is old, half-forgotten&mdash;and wide open.</p>
+                                </div>
+                                <div class="card journal-card">
+                                    <span class="journal-dot" aria-hidden="true"></span>
+                                    <p class="journal-text">A new process appears in the logs: Kestrel-IX. Someone has been building a way out.</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Botnet -->
+                        <section class="view scroll-view" id="view-botnet" aria-label="Botnet">
+                            <div class="page-content">
+                                <h2 class="heading">BOTNET</h2>
+                                <p class="page-summary">2 nodes &middot; $0.45/s &middot; $12.80 earned</p>
+                                <button type="button" class="btn accent botnet-buy">Buy node ($8,000)</button>
+
+                                <div class="card node-card">
+                                    <div class="node-summary">Node 1 &middot; level 2 &middot; ram 2 &middot; cores 1 &middot; $0.25/s</div>
+                                    <div class="button-row">
+                                        <button type="button" class="btn accent">Level ($4,000)</button>
+                                        <button type="button" class="btn accent">RAM ($3,200)</button>
+                                        <button type="button" class="btn accent" disabled>Cores (max)</button>
+                                    </div>
+                                </div>
+
+                                <div class="card node-card">
+                                    <div class="node-summary">Node 2 &middot; level 1 &middot; ram 1 &middot; cores 1 &middot; $0.20/s</div>
+                                    <div class="button-row">
+                                        <button type="button" class="btn accent">Level ($2,800)</button>
+                                        <button type="button" class="btn accent">RAM ($2,400)</button>
+                                        <button type="button" class="btn accent">Cores ($5,600)</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Cloud servers -->
+                        <section class="view scroll-view" id="view-cloud" aria-label="Cloud servers">
+                            <div class="page-content">
+                                <h2 class="heading">CLOUD SERVERS</h2>
+
+                                <div class="cloud-summary">
+                                    <div class="card summary-card">
+                                        <div class="summary-label">CLOUD SERVERS</div>
+                                        <div class="summary-value">2/4</div>
+                                    </div>
+                                    <div class="card summary-card">
+                                        <div class="summary-label">MONEY</div>
+                                        <div class="summary-value accent">$142,650.00</div>
+                                    </div>
+                                    <div class="card summary-card">
+                                        <div class="summary-label">SELECTED TIER COST</div>
+                                        <div class="summary-value">$12,000</div>
+                                    </div>
+                                </div>
+
+                                <div class="card purchase-card">
+                                    <h3 class="heading">Purchase cloud server</h3>
+                                    <div class="form-row">
+                                        <input class="field" type="text" value="relay-03" aria-label="Hostname">
+                                        <div class="select" aria-label="RAM tier">
+                                            <span>16 GB</span>
+                                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn accent">Buy cloud server</button>
+                                </div>
+
+                                <h3 class="heading owned-heading">Owned cloud servers</h3>
+
+                                <div class="card server-card">
+                                    <div class="server-head">
+                                        <span class="server-name">edge-01</span>
+                                        <span class="server-ram">16 GB</span>
+                                    </div>
+                                    <button type="button" class="btn accent">Upgrade to 32 GB ($24,000)</button>
+                                    <div class="form-row">
+                                        <input class="field" type="text" value="edge-01" aria-label="Rename edge-01">
+                                        <button type="button" class="btn neutral">Rename</button>
+                                    </div>
+                                </div>
+
+                                <div class="card server-card">
+                                    <div class="server-head">
+                                        <span class="server-name">relay-02</span>
+                                        <span class="server-ram">8 GB</span>
+                                    </div>
+                                    <button type="button" class="btn accent">Upgrade to 16 GB ($12,000)</button>
+                                    <div class="form-row">
+                                        <input class="field" type="text" value="relay-02" aria-label="Rename relay-02">
+                                        <button type="button" class="btn neutral">Rename</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Settings -->
+                        <section class="view scroll-view settings-view" id="view-settings" aria-label="Settings">
+                            <div class="page-content">
+                                <h1 class="title-accent">Settings</h1>
+                                <p class="settings-intro">Configure NullByte's presentation. Interface changes are free and never affect gameplay.</p>
+
+                                <div class="card settings-card">
+                                    <h2 class="heading">Interface</h2>
+                                    <p class="secondary-text">Choose the interface used by this session. The classic interface is always available.</p>
+                                    <div class="radio-row">
+                                        <span class="radio-mark is-checked" aria-hidden="true"></span>
+                                        <span>Classic</span>
+                                    </div>
+                                    <div class="radio-row">
+                                        <span class="radio-mark" aria-hidden="true"></span>
+                                        <span>Enhanced</span>
+                                    </div>
+                                </div>
+
+                                <div class="card settings-card">
+                                    <h2 class="heading">New game</h2>
+                                    <p class="secondary-text">Current mode: Tutorial</p>
+                                    <p class="secondary-text">A new game carries nothing over: no permanent augmentations, programs, hardware, discoveries or home files. Manual save slots are untouched.</p>
+                                    <div class="settings-button-row">
+                                        <button type="button" class="btn accent">New Tutorial game</button>
+                                        <button type="button" class="btn accent">New Freeplay game</button>
+                                    </div>
+                                </div>
+
+                                <div class="card settings-card">
+                                    <h2 class="heading">Autosave &amp; startup</h2>
+                                    <p class="secondary-text">Autosave writes to the reserved autosave slot. The combined close/start option saves the autosave when closing and restores it on the next launch.</p>
+                                    <div class="check-row">
+                                        <span class="check-mark is-checked" aria-hidden="true"></span>
+                                        <span>Autosave every 5 minutes</span>
+                                    </div>
+                                    <div class="check-row">
+                                        <span class="check-mark" aria-hidden="true"></span>
+                                        <span>Save on close and load on start</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                    </div>
+                </main>
+
+                <!-- ================= RIGHT STATS PANEL ================= -->
+                <aside class="panel stats-panel" aria-label="Overview">
+                    <div class="overview-head">
+                        <h1 class="title-accent">OVERVIEW</h1>
+                        <button type="button" class="quick-save" title="Quick save to the default slot" aria-label="Quick save">
+                            <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+                        </button>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">MONEY</div>
+                        <div class="stat-money">$142,650.00</div>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">SERVERS</div>
+                        <div class="stat-count">13</div>
+                    </div>
+
+                    <div class="stat-block hacking-block">
+                        <div class="stat-label">HACKING</div>
+                        <div class="hacking-value">Level 2 &middot; 146.0 XP</div>
+                        <div class="progress" role="progressbar" aria-valuenow="29" aria-valuemin="0" aria-valuemax="100" aria-label="Hacking progress">
+                            <div class="progress-fill"></div>
+                        </div>
+                        <div class="skills">Hacking: level 2 &middot; 146.0 XP
+Strength: level 1 &middot; 12.0 XP
+Defense: level 1 &middot; 8.0 XP
+Dexterity: level 1 &middot; 14.0 XP
+Agility: level 1 &middot; 6.0 XP
+Charisma: level 1 &middot; 4.0 XP</div>
+                    </div>
+                </aside>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const STAGE_W = 1200;
+        const STAGE_H = 800;
+
+        const stage = document.getElementById('stage');
+        const stageScale = document.getElementById('stageScale');
+        const stageScroll = document.getElementById('stageScroll');
+        const hint = document.getElementById('hint');
+        const workspaceStrip = document.getElementById('workspaceStrip');
+        const journalDot = document.getElementById('journalDot');
+        const subTabs = Array.from(document.querySelectorAll('.sub-tab'));
+        const views = {
+            terminal: document.getElementById('view-terminal'),
+            journal: document.getElementById('view-journal'),
+            botnet: document.getElementById('view-botnet'),
+            cloud: document.getElementById('view-cloud'),
+            settings: document.getElementById('view-settings')
+        };
+
+        const state = {
+            view: 'proposed',
+            proposed: { page: 'workspace', subtab: 'terminal' },
+            current: { page: 'workspace', subtab: 'terminal' },
+            journalSeen: false
+        };
+
+        function fitStage() {
+            const toolbar = document.querySelector('.mockup-toolbar');
+            const toolbarHeight = toolbar ? toolbar.offsetHeight : 54;
+            const availableWidth = Math.max(320, window.innerWidth - 48);
+            const availableHeight = Math.max(300, window.innerHeight - toolbarHeight - 56);
+            const scale = Math.min(1, availableWidth / STAGE_W, availableHeight / STAGE_H);
+            stage.style.transform = 'scale(' + scale + ')';
+            stageScale.style.width = Math.round(STAGE_W * scale) + 'px';
+            stageScale.style.height = Math.round(STAGE_H * scale) + 'px';
+        }
+
+        function render() {
+            const proposed = state.view === 'proposed';
+            const activePage = proposed ? state.proposed.page : state.current.page;
+            const activeSubtab = proposed ? state.proposed.subtab : state.current.subtab;
+
+            stage.dataset.view = state.view;
+
+            document.querySelectorAll('[data-proposed-tab]').forEach(button => {
+                const active = proposed && state.proposed.page === button.dataset.proposedTab;
+                button.classList.toggle('is-active', active);
+                if (active) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            });
+
+            document.querySelectorAll('[data-current-tab]').forEach(button => {
+                if (button.dataset.currentTab === 'workspace') button.classList.toggle('is-current-workspace', !proposed && activePage === 'workspace');
+            });
+
+            const stripVisible = proposed
+                ? state.proposed.page === 'workspace'
+                : state.current.page === 'workspace';
+            workspaceStrip.hidden = !stripVisible;
+
+            let content;
+            if (proposed) {
+                content = state.proposed.page === 'workspace' ? state.proposed.subtab : state.proposed.page;
+            } else {
+                content = state.current.page === 'workspace' ? state.current.subtab : 'settings';
+            }
+
+            if (content === 'journal') state.journalSeen = true;
+
+            subTabs.forEach(button => {
+                let active = false;
+                if (proposed) {
+                    active = state.proposed.page === 'workspace' && state.proposed.subtab === button.dataset.sub;
+                } else {
+                    active = state.current.page === 'workspace' && state.current.subtab === button.dataset.sub;
+                }
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+
+            journalDot.hidden = state.journalSeen;
+
+            Object.entries(views).forEach(([name, element]) => {
+                element.hidden = name !== content;
+            });
+
+            document.querySelectorAll('[data-view]').forEach(button => {
+                button.classList.toggle('is-active', button.dataset.view === state.view);
+            });
+
+            hint.textContent = proposed
+                ? 'Click the left tabs or switch Terminal / Journal.'
+                : 'Current layout: Botnet and Cloud are workspace tabs; the left nav has no selected state.';
+        }
+
+        document.querySelectorAll('[data-proposed-tab]').forEach(button => {
+            button.addEventListener('click', () => {
+                state.proposed.page = button.dataset.proposedTab;
+                render();
+            });
+        });
+
+        document.querySelectorAll('[data-current-tab]').forEach(button => {
+            button.addEventListener('click', () => {
+                state.current.page = button.dataset.currentTab;
+                render();
+            });
+        });
+
+        subTabs.forEach(button => {
+            button.addEventListener('click', () => {
+                const subtab = button.dataset.sub;
+                if (state.view === 'proposed') {
+                    if (subtab === 'botnet' || subtab === 'cloud') return;
+                    state.proposed.page = 'workspace';
+                    state.proposed.subtab = subtab;
+                } else {
+                    state.current.page = 'workspace';
+                    state.current.subtab = subtab;
+                }
+                render();
+            });
+        });
+
+        function switchView(nextView) {
+            if (nextView === state.view) return;
+
+            if (nextView === 'current') {
+                const page = state.proposed.page;
+                if (page === 'botnet' || page === 'cloud') {
+                    state.current.page = 'workspace';
+                    state.current.subtab = page;
+                } else if (page === 'settings') {
+                    state.current.page = 'settings';
+                } else {
+                    state.current.page = 'workspace';
+                    state.current.subtab = state.proposed.subtab;
+                }
+            } else {
+                if (state.current.page === 'settings') {
+                    state.proposed.page = 'settings';
+                } else if (state.current.subtab === 'botnet' || state.current.subtab === 'cloud') {
+                    state.proposed.page = state.current.subtab;
+                } else {
+                    state.proposed.page = 'workspace';
+                    state.proposed.subtab = state.current.subtab;
+                }
+            }
+
+            state.view = nextView;
+            render();
+        }
+
+        document.querySelectorAll('[data-view]').forEach(button => {
+            button.addEventListener('click', () => switchView(button.dataset.view));
+        });
+
+        window.addEventListener('resize', fitStage);
+        fitStage();
+        render();
+    })();
+</script>
+</body>
+</html>

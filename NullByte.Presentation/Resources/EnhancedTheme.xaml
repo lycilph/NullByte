@@ -10,6 +10,12 @@
     <SolidColorBrush x:Key="AccentForegroundBrush" Color="#07110B" />
     <SolidColorBrush x:Key="NavigationHoverBrush" Color="#223B30" />
     <SolidColorBrush x:Key="NavigationPressedBrush" Color="#2B493A" />
+    <LinearGradientBrush x:Key="NavigationSelectedBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#1E3B2A" Offset="0" />
+        <GradientStop Color="#192B20" Offset="0.62" />
+        <GradientStop Color="#16211A" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="NavigationSelectedTextBrush" Color="#F2F8F4" />
     <SolidColorBrush x:Key="WarningBrush" Color="#E3B341" />
     <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
     <SolidColorBrush x:Key="TerminalOutputBackgroundBrush" Color="#151D18" />
