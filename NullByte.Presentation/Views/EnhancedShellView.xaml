@@ -29,37 +29,97 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0">
                     <TextBlock Text="NULLBYTE" Style="{StaticResource HeadingTextStyle}" />
-                    <TextBlock Text="Workspace" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,20" />
-                    <Button Command="{Binding ShowWorkspaceCommand}" Style="{StaticResource NavigationButtonStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="Binary"
-                                                      Width="16"
-                                                      Height="16"
-                                                      Margin="0,0,8,0"
-                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                            <TextBlock Text="Workspace" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                    <TextBlock Text="ENHANCED INTERFACE"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               FontSize="10"
+                               Margin="0,4,0,0" />
                 </StackPanel>
 
-                <Button Grid.Row="2"
-                        Command="{Binding ShowSettingsCommand}"
-                        Style="{StaticResource NavigationButtonStyle}">
-                    <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="Settings"
-                                                  Width="16"
-                                                  Height="16"
-                                                  Margin="0,0,8,0"
-                                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        <TextBlock Text="Settings" VerticalAlignment="Center" />
+                <Border Grid.Row="1"
+                        Margin="-16,18,-16,0"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="0,1,0,1">
+                    <StackPanel>
+                        <views:NavigationTabButton Command="{Binding ShowWorkspaceCommand}"
+                                                   IsSelected="{Binding IsWorkspacePage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Binary"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Workspace" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </views:NavigationTabButton>
+                        <views:NavigationTabButton Command="{Binding ShowBotnetCommand}"
+                                                   IsSelected="{Binding IsBotnetPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Bot"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Botnet" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </views:NavigationTabButton>
+                        <views:NavigationTabButton Command="{Binding ShowCloudServersCommand}"
+                                                   IsSelected="{Binding IsCloudServersPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Cloud"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </views:NavigationTabButton>
                     </StackPanel>
-                </Button>
+                </Border>
+
+                <StackPanel Grid.Row="3" Margin="0,0,0,12">
+                    <TextBlock Text="LOCAL SESSION"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontSize="9"
+                               FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                        <TextBlock Text="&#x25F7;"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"
+                                   Margin="0,-2,6,0" />
+                        <TextBlock Text="{Binding ElapsedTimeDisplay}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Grid.Row="4"
+                        Margin="-16,0,-16,-16"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="0,1,0,0">
+                    <views:NavigationTabButton Command="{Binding ShowSettingsCommand}"
+                                               IsSelected="{Binding IsSettingsPage}"
+                                               Style="{StaticResource LeftTabButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconLucide Kind="Settings"
+                                                      Style="{StaticResource LeftTabIconStyle}"
+                                                      Margin="0,0,10,0"
+                                                      VerticalAlignment="Center" />
+                            <TextBlock Text="Settings" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </views:NavigationTabButton>
+                </Border>
             </Grid>
         </Border>
 
@@ -68,6 +128,12 @@
                 <Grid Visibility="{Binding IsWorkspacePage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:EnhancedWorkspaceView x:Name="WorkspaceView"
                                                  DataContext="{Binding Workspace}" />
+                </Grid>
+                <Grid Visibility="{Binding IsBotnetPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedBotnetView DataContext="{Binding Botnet}" />
+                </Grid>
+                <Grid Visibility="{Binding IsCloudServersPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedCloudServersView DataContext="{Binding Cloud}" />
                 </Grid>
                 <Grid Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:EnhancedSettingsView DataContext="{Binding Settings}" />

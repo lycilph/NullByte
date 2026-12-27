@@ -205,6 +205,9 @@ public sealed class MainWindowViewModelTests
         Assert.Equal("draft", viewModel.Terminal!.Input);
         Assert.Equal(lines, viewModel.Terminal.Lines);
         Assert.Equal(history, terminal.History.Entries);
+        var enhancedShell = viewModel.Enhanced!;
+        enhancedShell.ShowSettingsCommand.Execute(null);
+        Assert.True(enhancedShell.IsSettingsPage);
 
         var classic = await selection.SelectAsync(
             InterfaceKind.Classic,
@@ -214,6 +217,8 @@ public sealed class MainWindowViewModelTests
         Assert.Equal(InterfaceKind.Classic, viewModel.ActiveInterface);
         Assert.True(viewModel.IsClassicShell);
         Assert.Same(terminalViewModel, viewModel.Terminal);
+        Assert.Same(enhancedShell, viewModel.Enhanced);
+        Assert.True(viewModel.Enhanced!.IsSettingsPage);
         Assert.Equal("draft", viewModel.Terminal!.Input);
         Assert.Equal(lines, viewModel.Terminal.Lines);
     }

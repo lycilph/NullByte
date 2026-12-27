@@ -30,12 +30,9 @@ public sealed class EnhancedWorkspaceViewModelTests
     }
 
     [Fact]
-    public void Constructor_DefaultsToTerminalTabAndTracksElapsedTime()
+    public void Constructor_DefaultsToTerminalTab()
     {
-        var game = new FakeGame
-        {
-            Clock = new GameClock(TimeSpan.FromSeconds(65), 1d, false)
-        };
+        var game = new FakeGame();
 
         var (workspace, terminal, activity) = Create(game);
         using var _ = workspace;
@@ -44,15 +41,11 @@ public sealed class EnhancedWorkspaceViewModelTests
 
         Assert.True(workspace.IsTerminalTabActive);
         Assert.False(workspace.IsJournalTabActive);
-        Assert.Equal("01:05", workspace.ElapsedTimeDisplay);
+        Assert.True(workspace.CanSwitchTabs);
         Assert.Same(terminal, workspace.Terminal);
         Assert.Same(activity, workspace.Activity);
-
-        game.Publish(
-            FakeGame.CreateView(),
-            new GameClock(TimeSpan.FromHours(1) + TimeSpan.FromSeconds(2), 1d, false));
-
-        Assert.Equal("01:00:02", workspace.ElapsedTimeDisplay);
+        Assert.NotNull(workspace.Journal);
+        Assert.NotNull(workspace.Operation);
     }
 
     [Fact]
@@ -108,51 +101,21 @@ public sealed class EnhancedWorkspaceViewModelTests
     }
 
     [Fact]
-    public async Task CloudTab_IsAlwaysAvailableAndBlockedActivityReturnsToTerminal()
-    {
-        var game = new FakeGame();
-        var (workspace, terminal, activity) = Create(game);
-        using var _ = workspace;
-        using var _terminal = terminal;
-        using var _activity = activity;
-
-        workspace.ShowCloudTabCommand.Execute(null);
-        Assert.True(workspace.IsCloudTabActive);
-        Assert.False(workspace.IsTerminalTabActive);
-        Assert.False(workspace.IsJournalTabActive);
-        Assert.False(workspace.IsBotnetTabActive);
-        Assert.NotNull(workspace.Cloud);
-
-        await workspace.ShowJournalTabCommand.ExecuteAsync(null);
-        Assert.False(workspace.IsCloudTabActive);
-        Assert.True(workspace.IsJournalTabActive);
-
-        workspace.ShowCloudTabCommand.Execute(null);
-        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
-            new ActivityTarget.Study("algorithms", "rothman-university"),
-            new ActivityLabelView("Algorithms", "Rothman University"),
-            ActivityMode.Focused)));
-
-        Assert.True(workspace.IsTerminalTabActive);
-        Assert.False(workspace.IsCloudTabActive);
-        Assert.False(workspace.ShowCloudTabCommand.CanExecute(null));
-        Assert.False(workspace.CanSwitchTabs);
-    }
-
-    [Fact]
-    public void Dispose_StopsApplyingSessionUpdates()
+    public void Dispose_DisposesJournalAndStopsSessionUpdates()
     {
         var game = new FakeGame();
         var (workspace, terminal, activity) = Create(game);
         using var _terminal = terminal;
         using var _activity = activity;
-        var elapsed = workspace.ElapsedTimeDisplay;
+        Assert.Equal(0, workspace.Journal.EntryCount);
 
         workspace.Dispose();
-        game.Publish(
-            FakeGame.CreateView(),
-            new GameClock(TimeSpan.FromMinutes(5), 1d, false));
+        game.Publish(FakeGame.CreateView(narrative:
+        [
+            new NarrativeEntryView(1, "entries.first", "First entry.", Lifetime.Permanent, false)
+        ]));
 
-        Assert.Equal(elapsed, workspace.ElapsedTimeDisplay);
+        Assert.Equal(0, workspace.Journal.EntryCount);
+        Assert.False(workspace.HasUnseenJournalEntries);
     }
 }

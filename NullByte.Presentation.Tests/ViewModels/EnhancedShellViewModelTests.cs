@@ -1,4 +1,8 @@
+using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Botnet;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Interface;
@@ -12,10 +16,9 @@ namespace NullByte.Presentation.Tests.ViewModels;
 
 public sealed class EnhancedShellViewModelTests
 {
-    private static (EnhancedShellViewModel Shell, FakeGame Game, IInterfaceSelection Selection, IDisposable[] Disposables)
-        Create(TemporaryDirectory directory)
+    private static (EnhancedShellViewModel Shell, IInterfaceSelection Selection, IDisposable[] Disposables)
+        Create(FakeGame game, TemporaryDirectory directory)
     {
-        var game = new FakeGame();
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
         var selection = new InterfaceSelectionService(
             game,
@@ -34,79 +37,391 @@ public sealed class EnhancedShellViewModelTests
             selection,
             saves: null,
             new ImmediateDispatcher());
-        return (shell, game, selection, [shell, selection, terminalViewModel, activity]);
+        return (shell, selection, [shell, selection, terminalViewModel, activity]);
+    }
+
+    private static ActivityView FocusedStudy() =>
+        TestActivity.View(
+            new ActivityTarget.Study("algorithms", "rothman-university"),
+            new ActivityLabelView("Algorithms", "Rothman University"),
+            ActivityMode.Focused);
+
+    private static ActivityView BackgroundStudy() =>
+        TestActivity.View(
+            new ActivityTarget.Study("algorithms", "rothman-university"),
+            new ActivityLabelView("Algorithms", "Rothman University"),
+            ActivityMode.Background);
+
+    private static void ConfigureBotnetDetails(FakeGame game, Action? onQuery = null)
+    {
+        game.QueryHandler = query =>
+        {
+            Assert.IsType<GetBotnetQuery>(query);
+            onQuery?.Invoke();
+            return new BotnetDetailsQueryResult(
+                0.45d,
+                12.80m,
+                8_000m,
+                [new BotnetNodeQueryResult(0, 1, 1, 1, 0.25d, 4_000m, 3_200m, null)]);
+        };
+    }
+
+    private static void DisposeAll(EnhancedShellViewModel shell, IDisposable[] disposables)
+    {
+        shell.Dispose();
+        foreach (var disposable in disposables)
+        {
+            if (!ReferenceEquals(disposable, shell))
+                disposable.Dispose();
+        }
     }
 
     [Fact]
-    public void Constructor_DefaultsToWorkspaceAndNavigatesBetweenWorkspaceAndSettings()
+    public void Constructor_DefaultsToWorkspaceTerminalAndOwnsTopLevelPages()
     {
         using var directory = new TemporaryDirectory();
-        var (shell, _, _, disposables) = Create(directory);
+        var game = new FakeGame();
+        var (shell, _, disposables) = Create(game, directory);
         try
         {
             Assert.Equal(EnhancedPage.Workspace, shell.SelectedPage);
             Assert.True(shell.IsWorkspacePage);
+            Assert.False(shell.IsBotnetPage);
+            Assert.False(shell.IsCloudServersPage);
             Assert.False(shell.IsSettingsPage);
+            Assert.True(shell.Workspace.IsTerminalTabActive);
+            Assert.False(shell.Workspace.IsJournalTabActive);
             Assert.NotNull(shell.Workspace);
+            Assert.NotNull(shell.Botnet);
+            Assert.NotNull(shell.Cloud);
             Assert.NotNull(shell.Stats);
             Assert.NotNull(shell.Settings);
+            Assert.Equal("00:00", shell.ElapsedTimeDisplay);
+            Assert.True(shell.ShowWorkspaceCommand.CanExecute(null));
+            Assert.True(shell.ShowBotnetCommand.CanExecute(null));
+            Assert.True(shell.ShowCloudServersCommand.CanExecute(null));
+            Assert.True(shell.ShowSettingsCommand.CanExecute(null));
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
 
+    [Fact]
+    public async Task Navigation_SelectsEachPageAndUpdatesPagePredicates()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame();
+        ConfigureBotnetDetails(game);
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
             shell.ShowSettingsCommand.Execute(null);
             Assert.Equal(EnhancedPage.Settings, shell.SelectedPage);
-            Assert.False(shell.IsWorkspacePage);
             Assert.True(shell.IsSettingsPage);
+            Assert.False(shell.IsWorkspacePage);
+            Assert.False(shell.IsBotnetPage);
+            Assert.False(shell.IsCloudServersPage);
+
+            shell.ShowCloudServersCommand.Execute(null);
+            Assert.Equal(EnhancedPage.CloudServers, shell.SelectedPage);
+            Assert.True(shell.IsCloudServersPage);
+            Assert.False(shell.IsSettingsPage);
+            Assert.False(shell.IsWorkspacePage);
+            Assert.False(shell.IsBotnetPage);
+
+            await shell.ShowBotnetCommand.ExecuteAsync(null);
+            Assert.Equal(EnhancedPage.Botnet, shell.SelectedPage);
+            Assert.True(shell.IsBotnetPage);
+            Assert.False(shell.IsCloudServersPage);
+            Assert.False(shell.IsSettingsPage);
+            Assert.False(shell.IsWorkspacePage);
 
             shell.ShowWorkspaceCommand.Execute(null);
             Assert.Equal(EnhancedPage.Workspace, shell.SelectedPage);
             Assert.True(shell.IsWorkspacePage);
+            Assert.False(shell.IsBotnetPage);
+            Assert.False(shell.IsCloudServersPage);
+            Assert.False(shell.IsSettingsPage);
         }
         finally
         {
-            foreach (var disposable in disposables)
-                disposable.Dispose();
+            DisposeAll(shell, disposables);
         }
     }
 
     [Fact]
-    public void Activity_WhenBlocking_DisablesSettingsAndReturnsToWorkspace()
+    public async Task ShowBotnet_ActivatesDetailsAndLeavingDeactivatesUntilReentered()
     {
         using var directory = new TemporaryDirectory();
-        var (shell, game, _, disposables) = Create(directory);
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(botnet: new BotnetView(0, 0, 0d, 0m)));
+        var queries = 0;
+        ConfigureBotnetDetails(game, () => queries++);
+        var (shell, _, disposables) = Create(game, directory);
         try
         {
-            shell.ShowSettingsCommand.Execute(null);
-            Assert.True(shell.IsSettingsPage);
+            await shell.ShowBotnetCommand.ExecuteAsync(null);
 
-            game.Publish(FakeGame.CreateView(activity: TestActivity.View(
-                new ActivityTarget.Study("algorithms", "rothman-university"),
-                new ActivityLabelView("Algorithms", "Rothman University"),
-                ActivityMode.Focused)));
+            Assert.Equal(1, queries);
+            Assert.Equal("Buy node ($8,000.00)", shell.Botnet.PurchaseAction);
+            var node = Assert.Single(shell.Botnet.Nodes);
+            Assert.Equal(0, node.Index);
+            Assert.Equal("Node 0 · level 1 · ram 1 · cores 1 · $0.25/s", node.Summary);
 
-            Assert.True(shell.IsWorkspacePage);
-            Assert.False(shell.IsSettingsPage);
-            Assert.False(shell.CanOpenSettings);
-            Assert.False(shell.ShowSettingsCommand.CanExecute(null));
+            shell.ShowCloudServersCommand.Execute(null);
+            Assert.True(shell.IsCloudServersPage);
+            game.Publish(FakeGame.CreateView(botnet: new BotnetView(1, 0, 0.25d, 0.25m)));
+
+            Assert.Equal(1, queries);
+
+            await shell.ShowBotnetCommand.ExecuteAsync(null);
+
+            Assert.Equal(2, queries);
+            Assert.True(shell.IsBotnetPage);
         }
         finally
         {
-            foreach (var disposable in disposables)
-                disposable.Dispose();
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Theory]
+    [InlineData(EnhancedPage.Botnet)]
+    [InlineData(EnhancedPage.CloudServers)]
+    [InlineData(EnhancedPage.Settings)]
+    public async Task Activity_WhenBlockingFromNonWorkspacePage_ReturnsToWorkspaceTerminalAndDisablesNavigation(
+        EnhancedPage page)
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame();
+        ConfigureBotnetDetails(game);
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            await shell.Workspace.ShowJournalTabCommand.ExecuteAsync(null);
+            Assert.True(shell.Workspace.IsJournalTabActive);
+
+            switch (page)
+            {
+                case EnhancedPage.Botnet:
+                    await shell.ShowBotnetCommand.ExecuteAsync(null);
+                    break;
+                case EnhancedPage.CloudServers:
+                    shell.ShowCloudServersCommand.Execute(null);
+                    break;
+                case EnhancedPage.Settings:
+                    shell.ShowSettingsCommand.Execute(null);
+                    break;
+            }
+
+            Assert.Equal(page, shell.SelectedPage);
+
+            game.Publish(FakeGame.CreateView(activity: FocusedStudy()));
+
+            Assert.Equal(EnhancedPage.Workspace, shell.SelectedPage);
+            Assert.True(shell.IsWorkspacePage);
+            Assert.True(shell.Workspace.IsTerminalTabActive);
+            Assert.False(shell.Workspace.IsJournalTabActive);
+            Assert.False(shell.Workspace.CanSwitchTabs);
+            Assert.False(shell.ShowBotnetCommand.CanExecute(null));
+            Assert.False(shell.ShowCloudServersCommand.CanExecute(null));
+            Assert.False(shell.ShowSettingsCommand.CanExecute(null));
+            Assert.True(shell.ShowWorkspaceCommand.CanExecute(null));
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
         }
     }
 
     [Fact]
-    public void Dispose_DisposesChildSubscriptionsAndStopsUpdates()
+    public async Task Activity_WhenBlockingOnBotnet_DeactivatesDetailsUntilUnblockedAndReentered()
     {
         using var directory = new TemporaryDirectory();
-        var (shell, game, _, disposables) = Create(directory);
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(botnet: new BotnetView(0, 0, 0d, 0m)));
+        var queries = 0;
+        ConfigureBotnetDetails(game, () => queries++);
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            await shell.ShowBotnetCommand.ExecuteAsync(null);
+            Assert.Equal(1, queries);
+
+            game.Publish(FakeGame.CreateView(
+                activity: FocusedStudy(),
+                botnet: new BotnetView(1, 0, 0.25d, 0.25m)));
+
+            Assert.True(shell.IsWorkspacePage);
+            Assert.True(shell.Workspace.IsTerminalTabActive);
+            Assert.Equal(1, queries);
+
+            game.Publish(FakeGame.CreateView(
+                activity: BackgroundStudy(),
+                botnet: new BotnetView(2, 0, 0.5d, 0.75m)));
+
+            Assert.Equal(1, queries);
+            Assert.True(shell.ShowBotnetCommand.CanExecute(null));
+            Assert.True(shell.IsWorkspacePage);
+
+            await shell.ShowBotnetCommand.ExecuteAsync(null);
+
+            Assert.Equal(2, queries);
+            Assert.True(shell.IsBotnetPage);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Fact]
+    public async Task Navigation_WhileBlocked_DisabledCommandsCannotChangePage()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame();
+        var queries = 0;
+        ConfigureBotnetDetails(game, () => queries++);
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            game.Publish(FakeGame.CreateView(activity: FocusedStudy()));
+            Assert.True(shell.IsWorkspacePage);
+
+            shell.ShowSettingsCommand.Execute(null);
+            shell.ShowCloudServersCommand.Execute(null);
+            await shell.ShowBotnetCommand.ExecuteAsync(null);
+
+            Assert.True(shell.IsWorkspacePage);
+            Assert.Equal(0, queries);
+
+            shell.ShowWorkspaceCommand.Execute(null);
+            Assert.True(shell.IsWorkspacePage);
+
+            game.Publish(FakeGame.CreateView(activity: BackgroundStudy()));
+
+            Assert.True(shell.ShowSettingsCommand.CanExecute(null));
+            Assert.True(shell.ShowCloudServersCommand.CanExecute(null));
+            Assert.True(shell.ShowBotnetCommand.CanExecute(null));
+            Assert.True(shell.IsWorkspacePage);
+
+            shell.ShowSettingsCommand.Execute(null);
+
+            Assert.True(shell.IsSettingsPage);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Fact]
+    public void Activity_WhenAlreadyBlockingAtConstruction_StartsWorkspaceWithNavigationDisabled()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(activity: FocusedStudy()));
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            Assert.True(shell.IsWorkspacePage);
+            Assert.True(shell.Workspace.IsTerminalTabActive);
+            Assert.False(shell.ShowBotnetCommand.CanExecute(null));
+            Assert.False(shell.ShowCloudServersCommand.CanExecute(null));
+            Assert.False(shell.ShowSettingsCommand.CanExecute(null));
+            Assert.True(shell.ShowWorkspaceCommand.CanExecute(null));
+
+            shell.ShowSettingsCommand.Execute(null);
+            shell.ShowCloudServersCommand.Execute(null);
+
+            Assert.True(shell.IsWorkspacePage);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Fact]
+    public void Clock_TracksElapsedTimeWhileNavigatingPages()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame
+        {
+            Clock = new GameClock(TimeSpan.FromSeconds(65), 1d, false)
+        };
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            Assert.Equal("01:05", shell.ElapsedTimeDisplay);
+
+            shell.ShowCloudServersCommand.Execute(null);
+            game.Publish(
+                FakeGame.CreateView(),
+                new GameClock(TimeSpan.FromHours(1) + TimeSpan.FromSeconds(2), 1d, false));
+
+            Assert.True(shell.IsCloudServersPage);
+            Assert.Equal("01:00:02", shell.ElapsedTimeDisplay);
+
+            shell.ShowSettingsCommand.Execute(null);
+            game.Publish(
+                FakeGame.CreateView(),
+                new GameClock(TimeSpan.FromHours(2) + TimeSpan.FromMinutes(3), 1d, false));
+
+            Assert.True(shell.IsSettingsPage);
+            Assert.Equal("02:03:00", shell.ElapsedTimeDisplay);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Fact]
+    public void Dispose_DisposesAllChildViewModelsAndStopsUpdates()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame
+        {
+            Clock = new GameClock(TimeSpan.FromMinutes(1), 1d, false)
+        };
+        game.Publish(FakeGame.CreateView(
+            player: new PlayerView(10m, "home", "home", string.Empty, 1, 0d),
+            narrative:
+            [
+                new NarrativeEntryView(1, "entries.first", "First entry.", Lifetime.Permanent, false)
+            ],
+            botnet: new BotnetView(1, 0, 0.2d, 0.2m)));
+        var (shell, _, disposables) = Create(game, directory);
+        var elapsed = shell.ElapsedTimeDisplay;
+        var botnetSummary = shell.Botnet.Summary;
+        var cloudMoney = shell.Cloud.MoneyDisplay;
+        var statsMoney = shell.Stats.MoneyDisplay;
+        var journalCount = shell.Workspace.Journal.EntryCount;
+
         shell.Dispose();
-        disposables[1].Dispose(); // selection owned by this test and not by shell
-        disposables[2].Dispose();
-        disposables[3].Dispose();
-        var money = shell.Stats.MoneyDisplay;
+        foreach (var disposable in disposables)
+        {
+            if (!ReferenceEquals(disposable, shell))
+                disposable.Dispose();
+        }
 
-        game.Publish(FakeGame.CreateView(new PlayerView(123m, "home", "home", string.Empty, 1, 0d)));
+        game.Publish(
+            FakeGame.CreateView(
+                player: new PlayerView(99m, "home", "home", string.Empty, 1, 0d),
+                narrative:
+                [
+                    new NarrativeEntryView(2, "entries.second", "Second entry.", Lifetime.Permanent, false)
+                ],
+                botnet: new BotnetView(2, 1, 0.5d, 2m)),
+            new GameClock(TimeSpan.FromMinutes(5), 1d, false));
 
-        Assert.Equal(money, shell.Stats.MoneyDisplay);
+        Assert.Equal(elapsed, shell.ElapsedTimeDisplay);
+        Assert.Equal(botnetSummary, shell.Botnet.Summary);
+        Assert.Equal(cloudMoney, shell.Cloud.MoneyDisplay);
+        Assert.Equal(statsMoney, shell.Stats.MoneyDisplay);
+        Assert.Equal(journalCount, shell.Workspace.Journal.EntryCount);
     }
 }
