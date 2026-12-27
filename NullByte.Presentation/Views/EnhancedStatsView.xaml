@@ -16,7 +16,9 @@
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         </ResourceDictionary>
     </UserControl.Resources>
-    <StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
         <StackPanel Margin="0,0,0,24">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -86,53 +88,41 @@
                        FontSize="16"
                        FontWeight="SemiBold"
                        TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Activity.Details}"
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Margin="0,4,0,0" />
-            <TextBlock Text="{Binding Activity.Status}"
-                       Foreground="{DynamicResource DangerBrush}"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Margin="0,4,0,0">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Activity.Status}" Value="">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Button Content="Focus"
-                        Command="{Binding Activity.FocusCommand}"
-                        Padding="10,3" />
-                <Button Content="STOP"
-                        Margin="8,0,0,0"
-                        Command="{Binding Activity.StopCommand}"
-                        Style="{StaticResource AccentButtonStyle}" />
-            </StackPanel>
         </StackPanel>
 
         <StackPanel Margin="0,24,0,0">
-            <TextBlock Text="HACKING"
+            <TextBlock Text="SKILLS"
                        Style="{StaticResource SecondaryTextStyle}"
-                       Margin="0,0,0,6" />
-            <TextBlock Text="{Binding HackingDisplay}"
-                       Foreground="{DynamicResource PrimaryTextBrush}"
-                       FontSize="14"
-                       FontWeight="SemiBold" />
-            <ProgressBar Style="{StaticResource EnhancedProgressBarStyle}"
-                         Value="{Binding HackingProgress}"
-                         Margin="0,8,0,0" />
-            <TextBlock Text="{Binding SkillsDisplay}"
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Margin="0,10,0,0" />
+                       Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding Skills}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:EnhancedSkillViewModel}">
+                        <StackPanel Margin="0,0,0,12"
+                                    ToolTip="{Binding ProgressDescription}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding DisplayName}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding LevelDisplay}"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontSize="11"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                            <ProgressBar Style="{StaticResource EnhancedProgressBarStyle}"
+                                         Value="{Binding Progress}"
+                                         Margin="0,5,0,0" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
-    </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

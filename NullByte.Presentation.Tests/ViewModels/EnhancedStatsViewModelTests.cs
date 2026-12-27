@@ -1,10 +1,12 @@
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
+using System.Collections.Immutable;
 using System.IO;
 using System.Reactive.Concurrency;
 
@@ -15,17 +17,34 @@ public sealed class EnhancedStatsViewModelTests
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public void Views_UpdateMoneyServersHackingAndExposeSharedActivityPresenter()
+    public void Views_UpdateMoneyServersSkillsAndExposeSharedActivityPresenter()
     {
         var game = new FakeGame();
-        var player = new PlayerView(1234.5m, "n00dles", "home", "scripts", 3, 12.5d, 10d, 20d, 3);
+        var skills = ImmutableArray.Create(
+            new SkillView(SkillIds.Hacking, 3, 12.5d, 10d, 20d),
+            new SkillView(SkillIds.Strength, 2, 4d, 0d, 8d),
+            new SkillView(SkillIds.Defense, 1, 5d, 0d, 10d),
+            new SkillView(SkillIds.Dexterity, 4, 15d, 10d, 20d),
+            new SkillView(SkillIds.Agility, 1, 0d, 0d, 5d),
+            new SkillView(SkillIds.Charisma, 1, 2d, 0d, 4d));
+        var player = new PlayerView(
+            1234.5m,
+            "n00dles",
+            "home",
+            "scripts",
+            3,
+            12.5d,
+            10d,
+            20d,
+            3,
+            skills);
         var activity = TestActivity.View(
             new ActivityTarget.Study("algorithms", "rothman-university"),
             new ActivityLabelView("Algorithms", "Rothman University"),
             ActivityMode.Background,
             TimeSpan.FromSeconds(65),
             moneySpent: 12.5m,
-            experienceGained: System.Collections.Immutable.ImmutableDictionary<string, double>
+            experienceGained: ImmutableDictionary<string, double>
                 .Empty.Add("hacking", 3.25d));
         game.Publish(FakeGame.CreateView(player: player, activity: activity));
         var dispatcher = new ImmediateDispatcher();
@@ -34,10 +53,20 @@ public sealed class EnhancedStatsViewModelTests
 
         Assert.Equal("$1,234.50", viewModel.MoneyDisplay);
         Assert.Equal(3, viewModel.ServerCount);
-        Assert.Equal(3, viewModel.HackingLevel);
-        Assert.Equal(12.5d, viewModel.HackingExperience);
-        Assert.Equal(0.25d, viewModel.HackingProgress, 6);
-        Assert.Equal("Level 3 · 12.5 XP", viewModel.HackingDisplay);
+        Assert.Equal(SkillIds.All, viewModel.Skills.Select(skill => skill.Id));
+        var hacking = viewModel.Skills[0];
+        Assert.Equal("Hacking", hacking.DisplayName);
+        Assert.Equal(3, hacking.Level);
+        Assert.Equal(12.5d, hacking.Experience);
+        Assert.Equal(0.25d, hacking.Progress, 6);
+        Assert.Equal("Level 3 · 12.5 XP", hacking.LevelDisplay);
+        Assert.Equal("25% to level 4 · 7.5 XP remaining", hacking.ProgressDescription);
+        var strength = viewModel.Skills[1];
+        Assert.Equal(0.5d, strength.Progress, 6);
+        Assert.Equal("Level 2 · 4.0 XP", strength.LevelDisplay);
+        Assert.Equal("50% to level 3 · 4.0 XP remaining", strength.ProgressDescription);
+        Assert.Equal(0d, viewModel.Skills[4].Progress);
+        Assert.Equal("0% to level 2 · 5.0 XP remaining", viewModel.Skills[4].ProgressDescription);
         Assert.Same(activityPresenter, viewModel.Activity);
         Assert.True(viewModel.Activity.HasActivity);
         Assert.True(viewModel.Activity.IsBackground);
@@ -46,10 +75,20 @@ public sealed class EnhancedStatsViewModelTests
         Assert.True(viewModel.Activity.FocusCommand.CanExecute(null));
         Assert.True(viewModel.Activity.StopCommand.CanExecute(null));
 
-        game.Publish(FakeGame.CreateView(player: player, activity: activity with { Mode = ActivityMode.Focused }));
+        game.Publish(FakeGame.CreateView(
+            player: player with
+            {
+                Skills = skills.SetItem(1, new SkillView(SkillIds.Strength, 2, 6d, 4d, 12d))
+            },
+            activity: activity with { Mode = ActivityMode.Focused }));
         Assert.False(viewModel.Activity.IsBackground);
         Assert.False(viewModel.Activity.FocusCommand.CanExecute(null));
         Assert.True(viewModel.Activity.StopCommand.CanExecute(null));
+        Assert.Same(strength, viewModel.Skills[1]);
+        Assert.Equal(6d, strength.Experience);
+        Assert.Equal(0.25d, strength.Progress, 6);
+        Assert.Equal("Level 2 · 6.0 XP", strength.LevelDisplay);
+        Assert.Equal("25% to level 3 · 6.0 XP remaining", strength.ProgressDescription);
 
         game.Publish(FakeGame.CreateView(player: player));
         Assert.False(viewModel.Activity.HasActivity);
