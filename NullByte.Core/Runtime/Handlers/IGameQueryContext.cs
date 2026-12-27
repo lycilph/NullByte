@@ -1,5 +1,4 @@
 using NullByte.Core.Gameplay.Augmentations;
-using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Runtime;
@@ -28,11 +27,9 @@ internal interface IGameQueryContext : IGameReadContext
 
     GameSnapshot CaptureSnapshot();
 
-    int GetSkillLevel(string skillId) =>
-        SkillFormulas.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, GetAugmentationModifiers());
+    int GetSkillLevel(string skillId);
 
-    int GetHackingLevel() => GetSkillLevel(SkillIds.Hacking);
+    int GetHackingLevel();
 
-    AugmentationModifiers GetAugmentationModifiers() =>
-        AugmentationModifiers.Calculate(Content, Augmentations);
+    AugmentationModifiers GetAugmentationModifiers();
 }

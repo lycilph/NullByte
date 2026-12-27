@@ -2,7 +2,7 @@ using NullByte.Presentation.Persistence;
 
 namespace NullByte.Presentation.Terminal;
 
-public sealed class SaveSlotCompletionProvider : ITerminalCompletionProvider
+public sealed class SaveSlotCompletionProvider : GuardedCompletionProvider
 {
     private readonly bool includeAutosave;
 
@@ -11,33 +11,19 @@ public sealed class SaveSlotCompletionProvider : ITerminalCompletionProvider
         this.includeAutosave = includeAutosave;
     }
 
-    public async Task<IReadOnlyList<string>> GetCandidatesAsync(
+    protected override async Task<IReadOnlyList<string>> ResolveAsync(
         TerminalCompletionContext context,
         TerminalCompletionRequest request,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(request);
-
         if (context.Saves is null)
             return [];
 
-        try
-        {
-            var slots = await context.Saves.ListSlotsAsync(cancellationToken).ConfigureAwait(false);
-            return includeAutosave
-                ? slots
-                : slots
-                    .Where(slot => !SaveGameService.IsReservedSlotName(slot))
-                    .ToArray();
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception)
-        {
-            return [];
-        }
+        var slots = await context.Saves.ListSlotsAsync(cancellationToken).ConfigureAwait(false);
+        return includeAutosave
+            ? slots
+            : slots
+                .Where(slot => !SaveGameService.IsReservedSlotName(slot))
+                .ToArray();
     }
 }

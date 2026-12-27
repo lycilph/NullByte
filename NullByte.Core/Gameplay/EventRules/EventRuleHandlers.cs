@@ -1,5 +1,4 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Runtime;
 
 namespace NullByte.Core.Gameplay.EventRules;
@@ -18,8 +17,6 @@ internal static class EventRuleHandlers
         if (!rule.Repeatable && context.Chronicle.IsCompleted(rule.Lifetime, rule.Id))
             return CommandResult<bool>.Success(false);
         if (rule.CanApply is not null && !rule.CanApply(context))
-            return CommandResult<bool>.Success(false);
-        if (rule.Repeatable && context.Factions.GetEligibleInvitations(RequirementRules.From(context)).IsEmpty)
             return CommandResult<bool>.Success(false);
 
         var validation = RuleExecutor.ValidateEffects(context, rule);

@@ -18,24 +18,14 @@ namespace NullByte.Core.Tests;
 
 public sealed class NetworkServerModelTests
 {
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
-    }
-
-    private static int StepsFor(TimeSpan duration) =>
-        (int)Math.Ceiling(duration.Ticks / (double)TestGame.Options.FixedStep.Ticks);
-
     private static ServerDefinition Server(string hostname) =>
         TestSetup.Starter.Servers.Single(server => server.Hostname == hostname);
 
     private static GameEngine CreateAtN00dles(GameSetup? setup = null)
     {
         var engine = TestGame.CreateUnlockedEngine(setup);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
         engine.Commit();
         return engine;
     }
@@ -43,22 +33,22 @@ public sealed class NetworkServerModelTests
     private static GameEngine CreateAtKiosk(GameSetup? setup = null)
     {
         var engine = TestGame.CreateUnlockedEngine(setup);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
         engine.Commit();
         return engine;
     }
 
     private static void SetHackingLevel(GameEngine engine, int level)
     {
-        ExecuteSuccess(engine, new SetHackingLevelCommand(level), Actor.Ui);
+        TestGame.ExecuteSuccess(engine, new SetHackingLevelCommand(level), Actor.Ui);
         engine.Commit();
     }
 
     private static void BuyBruteSsh(GameEngine engine)
     {
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
         engine.Commit();
     }
 
@@ -164,10 +154,10 @@ public sealed class NetworkServerModelTests
     public void PurchaseProgramCommand_ValidPurchase_DeductsPriceOwnsProgramAndEmitsEvent()
     {
         var engine = TestGame.CreateEngine(TestSetup.Starter with { RandomSeed = 0 });
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_500m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_500m), Actor.Terminal);
         engine.Commit();
 
-        var purchased = ExecuteSuccess(
+        var purchased = TestGame.ExecuteSuccess(
             engine,
             new PurchaseProgramCommand(" BRUTESSH "),
             Actor.Terminal);
@@ -200,7 +190,7 @@ public sealed class NetworkServerModelTests
     public void PurchaseProgramCommand_UnknownOrBlankId_IsRejectedWithoutMutation(string programId)
     {
         var engine = TestGame.CreateEngine(TestSetup.Starter);
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(new PurchaseProgramCommand(programId), Actor.Terminal);
@@ -217,7 +207,7 @@ public sealed class NetworkServerModelTests
     public void PurchaseProgramCommand_InsufficientFunds_IsRejectedWithoutMutationOrEvents()
     {
         var engine = TestGame.CreateEngine(TestSetup.Starter);
-        ExecuteSuccess(engine, new EarnMoneyCommand(999m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(999m), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
@@ -243,13 +233,13 @@ public sealed class NetworkServerModelTests
         Assert.Equal(1_000m, initial.Price);
         Assert.IsType<OpenServerPortEffect>(Assert.Single(initial.Effects));
 
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         engine.Commit();
         Assert.Equal(
             ProgramAvailability.Available,
             Assert.Single(engine.ExecuteQuery(new GetProgramCatalogQuery()).Offers).Availability);
 
-        ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
         engine.Commit();
         Assert.Equal(
             ProgramAvailability.AlreadyOwned,
@@ -261,7 +251,7 @@ public sealed class NetworkServerModelTests
     {
         var engine = CreateAtKiosk();
 
-        var started = ExecuteSuccess(engine, new AnalyzeCommand(), Actor.Terminal);
+        var started = TestGame.ExecuteSuccess(engine, new AnalyzeCommand(), Actor.Terminal);
         Assert.Equal("kiosk-04", started.TargetHostname);
         Assert.Equal(TimeSpan.FromSeconds(2), started.Duration);
         var publication = engine.Commit();
@@ -273,14 +263,14 @@ public sealed class NetworkServerModelTests
         Assert.Equal(TimeSpan.FromSeconds(2), operation.Duration);
         Assert.Equal(TimeSpan.Zero, operation.Elapsed);
 
-        var halfwaySteps = StepsFor(TimeSpan.FromSeconds(1));
+        var halfwaySteps = TestGame.StepsFor(TimeSpan.FromSeconds(1));
         TestGame.RunSteps(engine, halfwaySteps);
         var halfway = engine.Commit();
         var active = Assert.Single(halfway.View.Operations.Active);
         Assert.InRange(active.Progress, 0.49, 0.51);
         Assert.Empty(halfway.Events);
 
-        TestGame.RunSteps(engine, StepsFor(TimeSpan.FromSeconds(2)) - halfwaySteps);
+        TestGame.RunSteps(engine, TestGame.StepsFor(TimeSpan.FromSeconds(2)) - halfwaySteps);
         var completed = engine.Commit();
         Assert.Empty(completed.View.Operations.Active);
         var analyze = Assert.IsType<AnalyzeCompleted>(Assert.Single(completed.Events));
@@ -316,14 +306,14 @@ public sealed class NetworkServerModelTests
         };
         var engine = CreateAtKiosk(setup);
 
-        var started = ExecuteSuccess(engine, new AnalyzeCommand(), Actor.Terminal);
+        var started = TestGame.ExecuteSuccess(engine, new AnalyzeCommand(), Actor.Terminal);
         Assert.Equal(TimeSpan.FromSeconds(3.5), started.Duration);
         engine.Commit();
 
-        TestGame.RunSteps(engine, StepsFor(TimeSpan.FromSeconds(3)));
+        TestGame.RunSteps(engine, TestGame.StepsFor(TimeSpan.FromSeconds(3)));
         Assert.Empty(engine.Commit().Events);
 
-        TestGame.RunSteps(engine, StepsFor(TimeSpan.FromSeconds(3.5)) - StepsFor(TimeSpan.FromSeconds(3)));
+        TestGame.RunSteps(engine, TestGame.StepsFor(TimeSpan.FromSeconds(3.5)) - TestGame.StepsFor(TimeSpan.FromSeconds(3)));
         var completed = engine.Commit();
         var analyze = Assert.IsType<AnalyzeCompleted>(Assert.Single(completed.Events));
         Assert.Equal(started.OperationId, analyze.OperationId);
@@ -333,20 +323,20 @@ public sealed class NetworkServerModelTests
     public void AnalyzeCommand_DiscoveredServer_WorksWithoutConnectionAndReadsStateAtCompletion()
     {
         var engine = TestGame.CreateUnlockedEngine(TestSetup.Starter with { RandomSeed = 0 });
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
         engine.Commit();
 
-        var started = ExecuteSuccess(engine, new AnalyzeCommand(" KIOSK-04 "), Actor.Terminal);
+        var started = TestGame.ExecuteSuccess(engine, new AnalyzeCommand(" KIOSK-04 "), Actor.Terminal);
         engine.Commit();
-        ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
         SetHackingLevel(engine, 5);
-        ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
-        ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
         engine.Commit();
 
-        TestGame.RunSteps(engine, StepsFor(started.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Duration));
         var completed = engine.Commit();
         var analyze = Assert.Single(completed.Events.OfType<AnalyzeCompleted>());
         Assert.Equal("kiosk-04", analyze.Result.Hostname);
@@ -370,17 +360,17 @@ public sealed class NetworkServerModelTests
         Assert.Equal("server-not-found", blank.RejectionCode);
         Assert.Empty(engine.Commit().Events);
 
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         engine.Commit();
-        var started = ExecuteSuccess(engine, new AnalyzeCommand("kiosk-04"), Actor.Terminal);
+        var started = TestGame.ExecuteSuccess(engine, new AnalyzeCommand("kiosk-04"), Actor.Terminal);
         engine.Commit();
-        ExecuteSuccess(engine, new CancelOperationCommand(started.OperationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new CancelOperationCommand(started.OperationId), Actor.Terminal);
         var canceledPublication = engine.Commit();
         var canceled = Assert.IsType<OperationCanceled>(Assert.Single(canceledPublication.Events));
         Assert.Equal("analyze", canceled.Type);
         Assert.Equal("kiosk-04", canceled.TargetHostname);
 
-        TestGame.RunSteps(engine, StepsFor(started.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Duration));
         Assert.Empty(engine.Commit().Events);
     }
 
@@ -388,7 +378,7 @@ public sealed class NetworkServerModelTests
     public void OpenServerPortCommand_RequiresSupportedPortOwnedProgramAndOpenState()
     {
         var engine = CreateAtKiosk();
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
         engine.Commit();
 
         var invalidPort = engine.ExecuteCommand(new OpenServerPortCommand((ServerPort)99), Actor.Terminal);
@@ -406,9 +396,9 @@ public sealed class NetworkServerModelTests
         Assert.Empty(rejectedPublication.Events);
         Assert.Empty(engine.ExecuteQuery(new GetServerDetailsQuery("kiosk-04"))!.OpenPorts);
 
-        ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
         engine.Commit();
-        var opened = ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        var opened = TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
         Assert.Equal("kiosk-04", opened.Hostname);
         Assert.Equal(ServerPort.Ssh, opened.Port);
         Assert.Equal(1, opened.OpenedPorts);
@@ -449,8 +439,8 @@ public sealed class NetworkServerModelTests
     public void NukeCommand_RequiresLevelAndOpenPortsThenGrantsRootOnce()
     {
         var engine = CreateAtKiosk();
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Terminal);
         engine.Commit();
 
         var tooLow = engine.ExecuteCommand(new NukeCommand(), Actor.Terminal);
@@ -463,9 +453,9 @@ public sealed class NetworkServerModelTests
         Assert.Equal("not-enough-open-ports", missingPorts.RejectionCode);
         Assert.Empty(engine.Commit().Events);
 
-        ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
         engine.Commit();
-        var nuked = ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
+        var nuked = TestGame.ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
         Assert.Equal("kiosk-04", nuked.Hostname);
         var publication = engine.Commit();
         var rooted = Assert.IsType<RootAccessGranted>(Assert.Single(publication.Events));
@@ -512,7 +502,7 @@ public sealed class NetworkServerModelTests
         var balance = TestBalance.Default;
         var targetDefinition = Server("n00dles");
 
-        var growStarted = ExecuteSuccess(engine, new GrowCommand(2), Actor.Terminal);
+        var growStarted = TestGame.ExecuteSuccess(engine, new GrowCommand(2), Actor.Terminal);
         var afterStart = engine.Commit();
         var activeGrow = Assert.Single(afterStart.View.Operations.Active);
         Assert.Equal("grow", activeGrow.Type);
@@ -523,7 +513,7 @@ public sealed class NetworkServerModelTests
             growStarted.Duration);
         Assert.Equal(Actor.Terminal, activeGrow.Owner);
 
-        TestGame.RunSteps(engine, StepsFor(growStarted.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(growStarted.Duration));
         var growPublication = engine.Commit();
         var growCompleted = Assert.IsType<GrowCompleted>(Assert.Single(growPublication.Events));
         Assert.Empty(growPublication.View.Operations.Active);
@@ -536,9 +526,9 @@ public sealed class NetworkServerModelTests
         Assert.Equal(7.8d, growCompleted.ExperienceGained, 6);
         Assert.Equal(7.8d, growPublication.View.Player.HackingExperience, 6);
 
-        var weakenStarted = ExecuteSuccess(engine, new WeakenCommand(2), Actor.Terminal);
+        var weakenStarted = TestGame.ExecuteSuccess(engine, new WeakenCommand(2), Actor.Terminal);
         engine.Commit();
-        TestGame.RunSteps(engine, StepsFor(weakenStarted.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(weakenStarted.Duration));
         var weakenPublication = engine.Commit();
         var weakenCompleted = Assert.IsType<WeakenCompleted>(Assert.Single(weakenPublication.Events));
         Assert.Equal(balance.WeakenSecurityDecrease * 2d, weakenCompleted.SecurityReduced, 6);
@@ -548,9 +538,9 @@ public sealed class NetworkServerModelTests
         Assert.Equal(7.8d, weakenCompleted.ExperienceGained, 6);
         Assert.Equal(15.6d, weakenPublication.View.Player.HackingExperience, 6);
 
-        var hackStarted = ExecuteSuccess(engine, new HackCommand(1), Actor.Terminal);
+        var hackStarted = TestGame.ExecuteSuccess(engine, new HackCommand(1), Actor.Terminal);
         engine.Commit();
-        TestGame.RunSteps(engine, StepsFor(hackStarted.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(hackStarted.Duration));
         var hackPublication = engine.Commit();
         var hackCompleted = Assert.Single(hackPublication.Events.OfType<HackCompleted>());
         Assert.True(hackCompleted.Succeeded);
@@ -566,10 +556,10 @@ public sealed class NetworkServerModelTests
             "n00dles",
             server => server with { StartingMoney = 50_000m, MaximumMoney = 50_000m });
         var engine = CreateAtN00dles(setup);
-        var started = ExecuteSuccess(engine, new GrowCommand(1), Actor.Terminal);
+        var started = TestGame.ExecuteSuccess(engine, new GrowCommand(1), Actor.Terminal);
         engine.Commit();
 
-        TestGame.RunSteps(engine, StepsFor(started.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Duration));
         var publication = engine.Commit();
         var grow = Assert.IsType<GrowCompleted>(Assert.Single(publication.Events));
 
@@ -588,10 +578,10 @@ public sealed class NetworkServerModelTests
             "n00dles",
             server => server with { MinimumSecurity = 2d, StartingSecurity = 2d });
         var engine = CreateAtN00dles(setup);
-        var started = ExecuteSuccess(engine, new WeakenCommand(1), Actor.Terminal);
+        var started = TestGame.ExecuteSuccess(engine, new WeakenCommand(1), Actor.Terminal);
         engine.Commit();
 
-        TestGame.RunSteps(engine, StepsFor(started.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Duration));
         var publication = engine.Commit();
         var weaken = Assert.IsType<WeakenCompleted>(Assert.Single(publication.Events));
 
@@ -610,18 +600,18 @@ public sealed class NetworkServerModelTests
             "foodnstuff",
             server => server with { StartingRootAccess = true });
         var engine = TestGame.CreateUnlockedEngine(setup);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new HomeCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new HomeCommand(), Actor.Terminal);
         engine.Commit();
         var nonAdjacent = engine.ExecuteCommand(new ConnectCommand("foodnstuff"), Actor.Terminal);
         Assert.False(nonAdjacent.IsSuccess);
         Assert.Equal("server-not-adjacent", nonAdjacent.RejectionCode);
         engine.Commit();
 
-        ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("foodnstuff"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("n00dles"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("foodnstuff"), Actor.Terminal);
         engine.Commit();
         var tooLow = engine.ExecuteCommand(new BackdoorCommand(), Actor.Terminal);
         Assert.False(tooLow.IsSuccess);
@@ -629,13 +619,13 @@ public sealed class NetworkServerModelTests
         engine.Commit();
 
         SetHackingLevel(engine, 10);
-        var started = ExecuteSuccess(engine, new BackdoorCommand(), Actor.Terminal);
+        var started = TestGame.ExecuteSuccess(engine, new BackdoorCommand(), Actor.Terminal);
         var startPublication = engine.Commit();
         var operation = Assert.Single(startPublication.View.Operations.Active);
         Assert.Equal("backdoor", operation.Type);
         Assert.Equal(1, operation.Threads);
 
-        TestGame.RunSteps(engine, StepsFor(started.Duration));
+        TestGame.RunSteps(engine, TestGame.StepsFor(started.Duration));
         var publication = engine.Commit();
         var completed = Assert.IsType<BackdoorCompleted>(Assert.Single(publication.Events));
         Assert.Equal("foodnstuff", completed.TargetHostname);
@@ -648,9 +638,9 @@ public sealed class NetworkServerModelTests
         Assert.Equal("backdoor-already-installed", repeated.RejectionCode);
         Assert.Empty(engine.Commit().Events);
 
-        ExecuteSuccess(engine, new HomeCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new HomeCommand(), Actor.Terminal);
         engine.Commit();
-        var direct = ExecuteSuccess(engine, new ConnectCommand("foodnstuff"), Actor.Terminal);
+        var direct = TestGame.ExecuteSuccess(engine, new ConnectCommand("foodnstuff"), Actor.Terminal);
         Assert.Equal("foodnstuff", direct);
     }
 
@@ -664,10 +654,10 @@ public sealed class NetworkServerModelTests
         var original = CreateAtKiosk(setup);
         BuyBruteSsh(original);
         SetHackingLevel(original, 5);
-        ExecuteSuccess(original, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
-        var backdoor = ExecuteSuccess(original, new BackdoorCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        var backdoor = TestGame.ExecuteSuccess(original, new BackdoorCommand(), Actor.Terminal);
         original.Commit();
-        TestGame.RunSteps(original, StepsFor(backdoor.Duration));
+        TestGame.RunSteps(original, TestGame.StepsFor(backdoor.Duration));
         original.Commit();
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
@@ -720,7 +710,7 @@ public sealed class NetworkServerModelTests
             server => server with { StartingRootAccess = true });
         var engine = CreateAtKiosk(setup);
         BuyBruteSsh(engine);
-        ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
         engine.Commit();
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         var invalid = caseName switch
@@ -808,9 +798,9 @@ public sealed class NetworkServerModelTests
         };
         var engine = TestGame.CreateEngine(TestGame.WithRemoteConnect(setup));
         BuyBruteSsh(engine);
-        ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new StartFactionWorkCommand(
                 GameContent.TestLabFactionId,
@@ -820,23 +810,23 @@ public sealed class NetworkServerModelTests
         engine.Commit();
         TestGame.RunSteps(engine, 1);
         engine.Commit();
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
         SetHackingLevel(engine, 5);
-        ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
-        ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
         engine.Commit();
 
-        ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
         var publication = engine.Commit();
 
         Assert.Contains(publication.Events, gameEvent => gameEvent is PrestigeCompleted);
         Assert.True(Assert.Single(engine.ExecuteQuery(new GetProgramCatalogQuery()).Offers).IsOwned);
 
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("kiosk-04"), Actor.Terminal);
         var details = engine.ExecuteQuery(new GetServerDetailsQuery("kiosk-04"));
         Assert.NotNull(details);
         Assert.Empty(details.OpenPorts);
@@ -845,7 +835,7 @@ public sealed class NetworkServerModelTests
         Assert.Equal(60_000m, details.Money);
         Assert.Equal(5d, details.Security);
         Assert.Equal([GameContent.BruteSshProgramId], engine.ExecuteQuery(new GetSaveSnapshotQuery()).Programs.Owned);
-        var openAgain = ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
+        var openAgain = TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
         Assert.Equal(1, openAgain.OpenedPorts);
     }
 

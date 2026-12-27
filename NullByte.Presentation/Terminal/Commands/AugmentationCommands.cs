@@ -27,14 +27,8 @@ public sealed class AugmentationCommands
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(components.AugmentationSubcommands),
-                new TerminalArgumentCompletion(
-                    components.AugmentationIds,
-                    static preceding => preceding.Count > 0 &&
-                        string.Equals(preceding[0], "buy", StringComparison.OrdinalIgnoreCase)),
-                new TerminalArgumentCompletion(
-                    components.FactionIds,
-                    static preceding => preceding.Count > 0 &&
-                        string.Equals(preceding[0], "buy", StringComparison.OrdinalIgnoreCase))
+                TerminalArgumentCompletion.WhenFirstArgumentIs(components.AugmentationIds, "buy"),
+                TerminalArgumentCompletion.WhenFirstArgumentIs(components.FactionIds, "buy")
             ]),
         new(
             "install",
@@ -95,7 +89,6 @@ public sealed class AugmentationCommands
     {
         var catalog = await game.QueryAsync(new GetAugmentationCatalogQuery(), cancellationToken).ConfigureAwait(false);
         var nameById = catalog.Offers
-            .Where(offer => offer is not null)
             .ToDictionary(offer => offer.Id, offer => offer.Name, StringComparer.OrdinalIgnoreCase);
         var lines = new List<TerminalEntry> { new("Installed:", TerminalEntryKind.System) };
         if (catalog.Installed.IsDefaultOrEmpty)
@@ -136,7 +129,6 @@ public sealed class AugmentationCommands
 
         var factions = await game.QueryAsync(new GetFactionsQuery(), cancellationToken).ConfigureAwait(false);
         var factionName = factions.Factions
-            .Where(faction => faction is not null)
             .ToDictionary(faction => faction.Id, faction => faction.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var offer in offers)
         {

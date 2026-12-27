@@ -62,27 +62,27 @@ internal static class SkillFormulas
     public static double GetExperienceMultiplier(string skillId, AugmentationModifiers modifiers) =>
         ApplyModifier(GetExperienceModifier(skillId), modifiers);
 
-    private static double ApplyModifier(AugmentationModifier? modifier, AugmentationModifiers modifiers)
+    private static double ApplyModifier(AugmentationModifier modifier, AugmentationModifiers modifiers)
     {
         ArgumentNullException.ThrowIfNull(modifiers);
-        return modifier is null ? 1d : modifiers.Get(modifier.Value);
+        return modifiers.Get(modifier);
     }
 
-    private static AugmentationModifier? GetLevelModifier(string skillId) => skillId switch
+    private static AugmentationModifier GetLevelModifier(string skillId) => skillId switch
     {
         SkillIds.Hacking => AugmentationModifier.HackingSkill,
         SkillIds.Charisma => AugmentationModifier.CharismaSkill,
         _ => throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.")
     };
 
-    private static AugmentationModifier? GetExperienceModifier(string skillId) => skillId switch
+    private static AugmentationModifier GetExperienceModifier(string skillId) => skillId switch
     {
         SkillIds.Hacking => AugmentationModifier.HackingExperience,
         SkillIds.Charisma => AugmentationModifier.CharismaExperience,
         _ => throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.")
     };
 
-    private static void ValidateKnownSkill(string skillId)
+    internal static void ValidateKnownSkill(string skillId)
     {
         if (!SkillIds.IsKnown(skillId))
             throw new ArgumentOutOfRangeException(nameof(skillId), skillId, "Unknown skill.");

@@ -15,6 +15,13 @@ namespace NullByte.Presentation.Tests.Infrastructure;
 
 internal sealed class TerminalTestHost : IDisposable
 {
+    public static GameLoopOptions StepOptions { get; } = new()
+    {
+        FixedStep = TimeSpan.FromMilliseconds(50),
+        MaxStepsPerIteration = 32,
+        MaxBatchSize = 32
+    };
+
     private readonly CommandTerminal terminal;
     private readonly IDisposable gameOwner;
     private readonly ISaveGameService? saves;
@@ -115,6 +122,22 @@ internal sealed class TerminalTestHost : IDisposable
 
     public TerminalViewModel CreateViewModel() =>
         new(terminal, new ImmediateDispatcher(), terminal.Catalog, Context);
+
+    public async Task<IReadOnlyList<string>> CandidatesAsync(
+        string command,
+        int argumentIndex = 0,
+        string token = "",
+        params string[] preceding)
+    {
+        var descriptor = Catalog.FindAvailable(command);
+        Assert.NotNull(descriptor);
+        return await descriptor.GetArgumentCandidatesAsync(
+            Context,
+            preceding,
+            argumentIndex,
+            token,
+            TestContext.Current.CancellationToken);
+    }
 
     public void Dispose()
     {

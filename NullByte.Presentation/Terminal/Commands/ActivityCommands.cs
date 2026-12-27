@@ -1,10 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Companies;
-using NullByte.Core.Gameplay.Skills;
-using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
-using System.Collections.Immutable;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -125,9 +122,9 @@ public sealed class ActivityCommands
             if (!result.IsSuccess)
                 return [TerminalFormat.Error(result.Message ?? "Unable to apply for the company.")];
             var value = result.Value!;
-            var rank = company.Ranks.FirstOrDefault(item =>
-                string.Equals(item.Id, value.RankId, StringComparison.OrdinalIgnoreCase));
-            return [new($"Applied to {company.Name}. Position: {rank?.Name ?? value.RankId}.", TerminalEntryKind.Output)];
+            return [new(
+                $"Applied to {company.Name}. Position: {RankName(company, value.RankId)}.",
+                TerminalEntryKind.Output)];
         }
         if (string.Equals(arguments[1], "work", StringComparison.OrdinalIgnoreCase))
         {
@@ -138,9 +135,9 @@ public sealed class ActivityCommands
             if (!result.IsSuccess)
                 return [TerminalFormat.Error(result.Message ?? "Unable to start company work.")];
             var value = result.Value!;
-            var rank = company.Ranks.FirstOrDefault(item =>
-                string.Equals(item.Id, value.RankId, StringComparison.OrdinalIgnoreCase));
-            return [new($"Started working at {company.Name} as {rank?.Name ?? value.RankId}.", TerminalEntryKind.Output)];
+            return [new(
+                $"Started working at {company.Name} as {RankName(company, value.RankId)}.",
+                TerminalEntryKind.Output)];
         }
 
         return [TerminalFormat.Error("Usage: company [apply|work] <company>")];
@@ -199,37 +196,21 @@ public sealed class ActivityCommands
                 [new("No active activity.", TerminalEntryKind.System)]);
         }
 
-        var mode = ActivityDisplay.ModeLabel(activity.Mode);
-        IReadOnlyList<TerminalEntry> entries = activity.Target switch
+        var heading = activity.Target switch
         {
             ActivityTarget.FactionWork faction =>
-            [
-                new(
-                    $"Active faction work: {faction.WorkKind.ToString().ToLowerInvariant()} for {activity.Label.Name}",
-                    TerminalEntryKind.Output),
-                new($"Mode: {mode}", TerminalEntryKind.Output),
-                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-            ],
-            ActivityTarget.CompanyWork =>
-            [
-                new($"Active company work: {ActivityDisplay.Label(activity)}", TerminalEntryKind.Output),
-                new($"Mode: {mode}", TerminalEntryKind.Output),
-                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-            ],
-            ActivityTarget.Crime =>
-            [
-                new($"Active crime: {ActivityDisplay.Label(activity)}", TerminalEntryKind.Output),
-                new($"Mode: {mode}", TerminalEntryKind.Output),
-                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-            ],
-            ActivityTarget.Study =>
-            [
-                new($"Active study: {ActivityDisplay.Label(activity)}", TerminalEntryKind.Output),
-                new($"Mode: {mode}", TerminalEntryKind.Output),
-                new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
-            ],
+                $"Active faction work: {faction.WorkKind.ToString().ToLowerInvariant()} for {activity.Label.Name}",
+            ActivityTarget.CompanyWork => $"Active company work: {ActivityDisplay.Label(activity)}",
+            ActivityTarget.Crime => $"Active crime: {ActivityDisplay.Label(activity)}",
+            ActivityTarget.Study => $"Active study: {ActivityDisplay.Label(activity)}",
             _ => throw new InvalidOperationException("Unknown activity target.")
         };
+        IReadOnlyList<TerminalEntry> entries =
+        [
+            new(heading, TerminalEntryKind.Output),
+            new($"Mode: {ActivityDisplay.ModeLabel(activity.Mode)}", TerminalEntryKind.Output),
+            new(ActivityDisplay.TerminalDetails(activity), TerminalEntryKind.Output)
+        ];
         return Task.FromResult(entries);
     }
 
@@ -256,7 +237,6 @@ public sealed class ActivityCommands
             return [new("No study courses are available.", TerminalEntryKind.System)];
 
         var facilityNames = catalog.Facilities
-            .Where(facility => facility is not null)
             .ToDictionary(facility => facility.Id, facility => facility.Name, StringComparer.OrdinalIgnoreCase);
         var lines = new List<TerminalEntry> { new("Study courses:", TerminalEntryKind.System) };
         foreach (var course in catalog.Courses)
@@ -324,26 +304,14 @@ public sealed class ActivityCommands
                     $"{crime.Name} ({crime.Id}): {crime.Duration.TotalSeconds:0.##}s, {crime.SuccessChance * 100d:0.#}% success, ${crime.MoneyReward:N2}"),
                 TerminalEntryKind.Output));
             lines.Add(new(
-                $"  Success: {FormatExperienceValues(crime.SuccessExperience)}",
+                $"  Success: {ActivityDisplay.FormatExperience(crime.SuccessExperience)}",
                 TerminalEntryKind.Output));
             lines.Add(new(
-                $"  Failure: {FormatExperienceValues(crime.FailureExperience)}",
+                $"  Failure: {ActivityDisplay.FormatExperience(crime.FailureExperience)}",
                 TerminalEntryKind.Output));
         }
 
         return lines;
-    }
-
-    private static string FormatExperienceValues(ImmutableDictionary<string, double> experience)
-    {
-        var ordered = SkillIds.All
-            .Concat(experience.Keys.Where(skillId => !SkillIds.All.Contains(skillId)))
-            .Distinct(StringComparer.Ordinal)
-            .Where(experience.ContainsKey)
-            .Select(skillId => string.Create(
-                CultureInfo.InvariantCulture,
-                $"{experience[skillId]:0.##} {SkillIds.GetDisplayName(skillId)} XP"));
-        return string.Join(", ", ordered);
     }
 
     private static CourseQueryResult? FindCourse(ActivityCatalogQueryResult catalog, string input) =>
@@ -365,4 +333,8 @@ public sealed class ActivityCommands
         catalog.Crimes.FirstOrDefault(crime =>
             string.Equals(crime.Id, input, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(crime.Name, input, StringComparison.OrdinalIgnoreCase));
+
+    private static string RankName(CompanyQueryResult company, string rankId) =>
+        company.Ranks.FirstOrDefault(rank =>
+            string.Equals(rank.Id, rankId, StringComparison.OrdinalIgnoreCase))?.Name ?? rankId;
 }

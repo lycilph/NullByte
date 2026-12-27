@@ -220,8 +220,7 @@ internal static class ActivityHandlers
             activity.Mode,
             context.Balance,
             modifiers)
-            .ToDictionary(pair => pair.Key, pair => pair.Value * seconds, StringComparer.Ordinal)
-            .ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            .ToImmutableDictionary(pair => pair.Key, pair => pair.Value * seconds, StringComparer.Ordinal);
 
         context.Player.Money -= cost;
         activity.AdvanceElapsed(context.FixedStep);
@@ -285,8 +284,10 @@ internal static class ActivityHandlers
             MidpointRounding.ToZero);
         var reputation = rank.ReputationPerSecond * context.FixedStep.TotalSeconds * rewardFactor;
         var gains = ActivityFormulas.CalculateRewardExperience(rank.ExperiencePerSecond, rewardFactor, modifiers)
-            .ToDictionary(pair => pair.Key, pair => pair.Value * context.FixedStep.TotalSeconds, StringComparer.Ordinal)
-            .ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            .ToImmutableDictionary(
+                pair => pair.Key,
+                pair => pair.Value * context.FixedStep.TotalSeconds,
+                StringComparer.Ordinal);
 
         context.Player.Money += salary;
         context.Companies.AddReputation(company.Id, reputation);

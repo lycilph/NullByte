@@ -420,7 +420,7 @@ internal static class TestContent
         ]
     };
 
-    private static ImmutableDictionary<AugmentationModifier, double> Effects(
+    public static ImmutableDictionary<AugmentationModifier, double> Effects(
         params (AugmentationModifier Modifier, double Factor)[] effects) =>
         effects.ToImmutableDictionary(effect => effect.Modifier, effect => effect.Factor);
 }

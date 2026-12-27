@@ -14,13 +14,6 @@ internal static class HardwareHandlers
         Actor actor,
         IGameCommandContext context)
     {
-        if (string.IsNullOrWhiteSpace(command.HardwareId))
-        {
-            return CommandResult<HardwarePurchaseResult>.Rejected(
-                "hardware-not-found",
-                "That hardware does not exist.");
-        }
-
         var definition = context.Content.FindHardware(command.HardwareId);
         if (definition is null)
         {

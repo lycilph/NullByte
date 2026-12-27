@@ -36,10 +36,7 @@ public readonly record struct ServerId
 
     public static bool TryCreate(string? value, out ServerId serverId)
     {
-        if (string.IsNullOrWhiteSpace(value) ||
-            value != value.Trim() ||
-            !Guid.TryParseExact(value, "D", out var guid) ||
-            guid == Guid.Empty)
+        if (!TryParseValue(value, out var guid))
         {
             serverId = default;
             return false;
@@ -54,16 +51,22 @@ public readonly record struct ServerId
 
     public override string ToString() => Value.ToString("D");
 
-    private static Guid Parse(string value)
+    private static Guid Parse(string value) =>
+        TryParseValue(value, out var guid)
+            ? guid
+            : throw new ArgumentException("Server IDs must be non-empty GUID strings.", nameof(value));
+
+    private static bool TryParseValue(string? value, out Guid guid)
     {
         if (string.IsNullOrWhiteSpace(value) ||
             value != value.Trim() ||
-            !Guid.TryParseExact(value, "D", out var guid) ||
+            !Guid.TryParseExact(value, "D", out guid) ||
             guid == Guid.Empty)
         {
-            throw new ArgumentException("Server IDs must be non-empty GUID strings.", nameof(value));
+            guid = Guid.Empty;
+            return false;
         }
 
-        return guid;
+        return true;
     }
 }

@@ -14,13 +14,6 @@ namespace NullByte.Core.Tests;
 
 public sealed class FactionAugmentationPersistenceTests
 {
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
-    }
-
     private static GameSetup CreateSetup() => TestSetup.Starter with
     {
         RandomSeed = 42,
@@ -36,15 +29,15 @@ public sealed class FactionAugmentationPersistenceTests
     {
         var setup = CreateSetup();
         var original = TestGame.CreateEngine(setup);
-        ExecuteSuccess(original, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(original, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(original, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             original,
             new StartFactionWorkCommand(GameContent.TestLabFactionId, FactionWorkKind.Hacking, ActivityMode.Background),
             Actor.Terminal);
         original.Commit();
         TestGame.RunSteps(original, 1);
-        ExecuteSuccess(original, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
         original.Commit();
         TestGame.RunSteps(original, 1);
         original.Commit();
@@ -97,16 +90,16 @@ public sealed class FactionAugmentationPersistenceTests
     {
         var setup = CreateSetup();
         var original = TestGame.CreateEngine(setup);
-        ExecuteSuccess(original, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(original, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(original, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             original,
             new StartFactionWorkCommand(GameContent.TestLabFactionId, FactionWorkKind.Hacking, ActivityMode.Focused),
             Actor.Terminal);
         original.Commit();
         TestGame.RunSteps(original, 1);
-        ExecuteSuccess(original, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
-        ExecuteSuccess(original, new InstallAugmentationsCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new InstallAugmentationsCommand(), Actor.Terminal);
         original.Commit();
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
@@ -148,8 +141,8 @@ public sealed class FactionAugmentationPersistenceTests
     public void GameSnapshot_InvalidFactionOrAugmentationState_IsRejected(string caseName)
     {
         var engine = TestGame.CreateEngine(CreateSetup());
-        ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
         engine.Commit();
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         var validFaction = new SnapshotFaction(GameContent.TestLabFactionId, false, true, 0d, 0d);

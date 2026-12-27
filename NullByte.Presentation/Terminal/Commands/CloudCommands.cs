@@ -1,7 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Views;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -27,15 +26,11 @@ public sealed class CloudCommands
             ExecuteAsync,
             [
                 new TerminalArgumentCompletion(components.CloudSubcommands),
-                new TerminalArgumentCompletion(
+                TerminalArgumentCompletion.WhenFirstArgumentIs(
                     components.CloudServerHostnames,
-                    static preceding => preceding.Count > 0 &&
-                        (string.Equals(preceding[0], "upgrade", StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(preceding[0], "rename", StringComparison.OrdinalIgnoreCase))),
-                new TerminalArgumentCompletion(
-                    components.CloudRamTiers,
-                    static preceding => preceding.Count > 0 &&
-                        string.Equals(preceding[0], "buy", StringComparison.OrdinalIgnoreCase))
+                    "upgrade",
+                    "rename"),
+                TerminalArgumentCompletion.WhenFirstArgumentIs(components.CloudRamTiers, "buy")
             ])
     ];
 

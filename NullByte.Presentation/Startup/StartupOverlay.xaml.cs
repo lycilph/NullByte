@@ -54,8 +54,7 @@ public partial class StartupOverlay : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        revealTimer.Stop();
-        clock.Stop();
+        StopRevealTimer();
         Rain.Stop();
     }
 
@@ -99,8 +98,7 @@ public partial class StartupOverlay : UserControl
 
     private void OnViewModelRevealRequested(object? sender, EventArgs e)
     {
-        revealTimer.Stop();
-        clock.Stop();
+        StopRevealTimer();
         var fade = new DoubleAnimation
         {
             From = 1d,
@@ -124,9 +122,14 @@ public partial class StartupOverlay : UserControl
     private void OnViewModelRestarted(object? sender, EventArgs e)
     {
         revealTimer.Stop();
-        clock.Reset();
         BeginAnimation(OpacityProperty, null);
         Opacity = 1d;
         BeginSequence();
+    }
+
+    private void StopRevealTimer()
+    {
+        revealTimer.Stop();
+        clock.Stop();
     }
 }

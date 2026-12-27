@@ -65,23 +65,23 @@ public sealed record BalanceConfig
 
     public void Validate()
     {
-        ValidateFinite(nameof(HackChanceSkillFactor), HackChanceSkillFactor);
-        ValidateFinite(nameof(HackingChanceMultiplier), HackingChanceMultiplier);
+        ValidateNonNegative(nameof(HackChanceSkillFactor), HackChanceSkillFactor);
+        ValidateNonNegative(nameof(HackingChanceMultiplier), HackingChanceMultiplier);
         ValidatePositive(nameof(HackBalanceFactor), HackBalanceFactor);
-        ValidateFinite(nameof(HackingMoneyMultiplier), HackingMoneyMultiplier);
-        ValidateFinite(nameof(HackSecurityIncrease), HackSecurityIncrease);
+        ValidateNonNegative(nameof(HackingMoneyMultiplier), HackingMoneyMultiplier);
+        ValidateNonNegative(nameof(HackSecurityIncrease), HackSecurityIncrease);
         ValidatePositive(nameof(HackTimeMultiplier), HackTimeMultiplier);
-        ValidateFinite(nameof(HackDifficultyFactor), HackDifficultyFactor);
-        ValidateFinite(nameof(HackDifficultyBase), HackDifficultyBase);
-        ValidateFinite(nameof(HackSkillBase), HackSkillBase);
+        ValidateNonNegative(nameof(HackDifficultyFactor), HackDifficultyFactor);
+        ValidateNonNegative(nameof(HackDifficultyBase), HackDifficultyBase);
+        ValidateNonNegative(nameof(HackSkillBase), HackSkillBase);
         ValidatePositive(nameof(SkillLogarithmMultiplier), SkillLogarithmMultiplier);
-        ValidateFinite(nameof(SkillExperienceOffset), SkillExperienceOffset);
-        ValidateFinite(nameof(SkillLevelOffset), SkillLevelOffset);
-        ValidateFinite(nameof(BaseHackingExperience), BaseHackingExperience);
-        ValidateFinite(nameof(FailedHackExperienceFactor), FailedHackExperienceFactor);
-        ValidateFinite(nameof(HackingExperienceDifficultyFactor), HackingExperienceDifficultyFactor);
-        ValidateFinite(nameof(HackingExperienceMultiplier), HackingExperienceMultiplier);
-        ValidateFinite(nameof(UnfocusedRewardFactor), UnfocusedRewardFactor);
+        ValidateNonNegative(nameof(SkillExperienceOffset), SkillExperienceOffset);
+        ValidateNonNegative(nameof(SkillLevelOffset), SkillLevelOffset);
+        ValidateNonNegative(nameof(BaseHackingExperience), BaseHackingExperience);
+        ValidateNonNegative(nameof(FailedHackExperienceFactor), FailedHackExperienceFactor);
+        ValidateNonNegative(nameof(HackingExperienceDifficultyFactor), HackingExperienceDifficultyFactor);
+        ValidateNonNegative(nameof(HackingExperienceMultiplier), HackingExperienceMultiplier);
+        ValidateNonNegative(nameof(UnfocusedRewardFactor), UnfocusedRewardFactor);
         if (UnfocusedRewardFactor > 1d)
             throw new ArgumentOutOfRangeException(nameof(UnfocusedRewardFactor), "Unfocused reward factor cannot exceed one.");
         if (ClassCostMultiplier < 0m)
@@ -132,13 +132,11 @@ public sealed record BalanceConfig
         ValidateAtLeastOne(nameof(CloudServerRamUpgradeCostGrowth), CloudServerRamUpgradeCostGrowth);
     }
 
-    private static void ValidateFinite(string name, double value)
+    private static void ValidateNonNegative(string name, double value)
     {
         if (!double.IsFinite(value) || value < 0d)
             throw new ArgumentOutOfRangeException(name, $"{name} must be finite and non-negative.");
     }
-
-    private static void ValidateNonNegative(string name, double value) => ValidateFinite(name, value);
 
     private static void ValidatePositive(string name, double value)
     {

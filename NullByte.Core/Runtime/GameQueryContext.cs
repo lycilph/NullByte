@@ -1,5 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Runtime;
@@ -31,4 +33,12 @@ internal sealed class GameQueryContext(GameState state, GameSetup setup, TimeSpa
     public IChronicleStateView Chronicle => state.Chronicle;
 
     public GameSnapshot CaptureSnapshot() => state.CaptureSnapshot(elapsed);
+
+    public int GetSkillLevel(string skillId) =>
+        SkillFormulas.CalculateLevel(skillId, state.Player.GetExperience(skillId), Setup.Balance, GetAugmentationModifiers());
+
+    public int GetHackingLevel() => GetSkillLevel(SkillIds.Hacking);
+
+    public AugmentationModifiers GetAugmentationModifiers() =>
+        AugmentationModifiers.Calculate(Setup.Content, state.Augmentations);
 }

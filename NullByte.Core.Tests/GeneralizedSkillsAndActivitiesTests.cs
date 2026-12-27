@@ -19,19 +19,8 @@ namespace NullByte.Core.Tests;
 
 public sealed class GeneralizedSkillsAndActivitiesTests
 {
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
-    }
-
     private static ImmutableDictionary<string, double> Rates(params (string SkillId, double Rate)[] rates) =>
         rates.ToImmutableDictionary(pair => pair.SkillId, pair => pair.Rate, StringComparer.Ordinal);
-
-    private static ImmutableDictionary<AugmentationModifier, double> Effects(
-        params (AugmentationModifier Modifier, double Factor)[] effects) =>
-        effects.ToImmutableDictionary(effect => effect.Modifier, effect => effect.Factor);
 
     private static CompanyDefinition FastCompany() => new(
         "test-co",
@@ -130,7 +119,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
                     0m,
                     0d,
                     [],
-                    Effects(
+                    TestContent.Effects(
                         (AugmentationModifier.CharismaSkill, 2d),
                         (AugmentationModifier.CharismaExperience, 2d)))
             ],
@@ -144,9 +133,9 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content));
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand("charisma-boost"), Actor.Terminal);
-        ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand("charisma-boost"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
         engine.Commit();
 
         var catalog = engine.ExecuteQuery(new GetActivityCatalogQuery());
@@ -273,8 +262,8 @@ public sealed class GeneralizedSkillsAndActivitiesTests
     {
         var content = new GameContent { Companies = [FastCompany()] };
         var engine = TestGame.CreateEngine(WithContent(content));
-        ExecuteSuccess(engine, new ApplyForCompanyCommand("test-co"), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new ApplyForCompanyCommand("test-co"), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new StartCompanyWorkCommand("test-co", ActivityMode.Background),
             Actor.Terminal);
@@ -300,8 +289,8 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content));
-        ExecuteSuccess(engine, new EarnMoneyCommand(100_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(100_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
         engine.Commit();
 
         var before = engine.ExecuteCommand(
@@ -313,11 +302,11 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             engine.ExecuteQuery(new GetFactionsQuery()).Factions,
             faction => faction.Id == GameContent.RedlineFactionId && faction.IsInvited);
 
-        ExecuteSuccess(engine, new StartStudyCommand("charisma-lab"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartStudyCommand("charisma-lab"), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
         engine.Commit();
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
         engine.Commit();
 
         var applied = engine.ExecuteCommand(
@@ -357,8 +346,8 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var engine = TestGame.CreateEngine(WithContent(content));
         Assert.False(Assert.Single(engine.ExecuteQuery(new GetFactionsQuery()).Factions).IsInvited);
 
-        ExecuteSuccess(engine, new ApplyForCompanyCommand("test-co"), Actor.Terminal);
-        ExecuteSuccess(engine, new StartCompanyWorkCommand("test-co"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ApplyForCompanyCommand("test-co"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartCompanyWorkCommand("test-co"), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 2);
         engine.Commit();
@@ -473,7 +462,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             ]
         };
         var failureEngine = TestGame.CreateEngine(WithContent(failureContent));
-        ExecuteSuccess(failureEngine, new StartCrimeCommand("failed-crime"), Actor.Terminal);
+        TestGame.ExecuteSuccess(failureEngine, new StartCrimeCommand("failed-crime"), Actor.Terminal);
         failureEngine.Commit();
         TestGame.RunSteps(failureEngine, 1);
         var failurePublication = failureEngine.Commit();
@@ -506,7 +495,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content));
-        ExecuteSuccess(engine, new StartCrimeCommand("test-crime", ActivityMode.Background), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartCrimeCommand("test-crime", ActivityMode.Background), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
         var publication = engine.Commit();
@@ -525,8 +514,8 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var content = new GameContent { Companies = [FastCompany()] };
         var setup = WithContent(content);
         var original = TestGame.CreateEngine(setup);
-        ExecuteSuccess(original, new ApplyForCompanyCommand("test-co"), Actor.Terminal);
-        ExecuteSuccess(original, new StartCompanyWorkCommand("test-co"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new ApplyForCompanyCommand("test-co"), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new StartCompanyWorkCommand("test-co"), Actor.Terminal);
         original.Commit();
         TestGame.RunSteps(original, 2);
         original.Commit();
@@ -576,7 +565,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
     {
         var setup = TestSetup.Starter with { RandomSeed = 42 };
         var original = TestGame.CreateEngine(setup);
-        ExecuteSuccess(original, new StartCrimeCommand(GameContent.MugCrimeId), Actor.Terminal);
+        TestGame.ExecuteSuccess(original, new StartCrimeCommand(GameContent.MugCrimeId), Actor.Terminal);
         original.Commit();
         TestGame.RunSteps(original, 30);
         original.Commit();
@@ -631,18 +620,18 @@ public sealed class GeneralizedSkillsAndActivitiesTests
                     1_000m,
                     0d,
                     [],
-                    Effects((AugmentationModifier.HackingSkill, 1.1d)))
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d)))
             ]
         };
         var engine = TestGame.CreateEngine(WithContent(content) with { RandomSeed = 42 });
-        ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(engine, new ApplyForCompanyCommand(GameContent.OmnitechCompanyId), Actor.Terminal);
-        ExecuteSuccess(engine, new StartCompanyWorkCommand(GameContent.OmnitechCompanyId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ApplyForCompanyCommand(GameContent.OmnitechCompanyId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StartCompanyWorkCommand(GameContent.OmnitechCompanyId), Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new StopActivityCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
         engine.Commit();
         var before = engine.ExecuteQuery(new GetActivityCatalogQuery());
         var beforeCompany = Assert.Single(before.Companies);
@@ -650,7 +639,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         Assert.True(beforeCompany.Reputation > 0d);
         Assert.True(engine.Current.Player.Skills.Single(skill => skill.Id == SkillIds.Charisma).Experience > 0d);
 
-        ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new InstallAugmentationsCommand(), Actor.Terminal);
         var publication = engine.Commit();
 
         Assert.Null(publication.View.Activity);

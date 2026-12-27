@@ -14,9 +14,6 @@ internal sealed class AugmentationModifiers
         this.values = values;
     }
 
-    public static AugmentationModifiers Neutral { get; } = new(
-        Enum.GetValues<AugmentationModifier>().ToImmutableDictionary(modifier => modifier, _ => 1d));
-
     public static AugmentationModifiers Calculate(GameContent content, IAugmentationStateView state)
     {
         ArgumentNullException.ThrowIfNull(content);

@@ -136,8 +136,7 @@ public sealed class NarrativeCommands
     }
 
     private bool IsDialogueAvailable() =>
-        game.Current.Unlocks.Unlocked.Any(id =>
-            string.Equals(id, UnlockIds.DialogueCommand, StringComparison.Ordinal));
+        game.Current.Unlocks.Unlocked.Contains(UnlockIds.DialogueCommand, StringComparer.Ordinal);
 
     private IReadOnlyList<TerminalEntry> ListDialogueScenes()
     {
@@ -147,29 +146,33 @@ public sealed class NarrativeCommands
 
         var lines = new List<TerminalEntry> { new("Queued dialogue scenes:", TerminalEntryKind.System) };
         foreach (var scene in scenes)
-        {
-            lines.Add(new($"{scene.Title} ({scene.EntryId})", TerminalEntryKind.Output));
-            lines.Add(new($"  {scene.Text}", TerminalEntryKind.Output));
-            foreach (var reply in scene.Replies)
-                lines.Add(new($"  [{reply.Id}] {reply.Text}", TerminalEntryKind.Output));
-            if (scene.CanComplete)
-                lines.Add(new($"  Complete with: dialogue {scene.EntryId} complete", TerminalEntryKind.Output));
-        }
+            AppendSceneLines(lines, scene, "  ", TerminalEntryKind.Output);
         return lines;
     }
 
     private IReadOnlyList<TerminalEntry> DescribeScene(DialogueSceneView scene)
     {
-        var lines = new List<TerminalEntry>
-        {
-            new($"{scene.Title} ({scene.EntryId})", TerminalEntryKind.Output),
-            new(scene.Text, TerminalEntryKind.Output)
-        };
-        foreach (var reply in scene.Replies)
-            lines.Add(new($"[{reply.Id}] {reply.Text}", TerminalEntryKind.Output));
-        if (scene.CanComplete)
-            lines.Add(new($"Complete with: dialogue {scene.EntryId} complete", TerminalEntryKind.System));
+        var lines = new List<TerminalEntry>();
+        AppendSceneLines(lines, scene, string.Empty, TerminalEntryKind.System);
         return lines;
+    }
+
+    private static void AppendSceneLines(
+        List<TerminalEntry> lines,
+        DialogueSceneView scene,
+        string indent,
+        TerminalEntryKind completionKind)
+    {
+        lines.Add(new($"{indent}{scene.Title} ({scene.EntryId})", TerminalEntryKind.Output));
+        lines.Add(new($"{indent}{scene.Text}", TerminalEntryKind.Output));
+        foreach (var reply in scene.Replies)
+            lines.Add(new($"{indent}[{reply.Id}] {reply.Text}", TerminalEntryKind.Output));
+        if (scene.CanComplete)
+        {
+            lines.Add(new(
+                $"{indent}Complete with: dialogue {scene.EntryId} complete",
+                completionKind));
+        }
     }
 
     private DialogueSceneView? FindScene(string entryId) =>

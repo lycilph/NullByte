@@ -100,64 +100,48 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
     }
 
     [RelayCommand(CanExecute = nameof(CanPurchase))]
-    private async Task PurchaseAsync()
-    {
-        if (!CanPurchase)
-            return;
+    private Task PurchaseAsync() =>
+        CanPurchase
+            ? SubmitAsync(
+                new PurchaseCloudServerCommand(PurchaseHostname.Trim(), SelectedRamGb),
+                "Unable to purchase the cloud server.",
+                server => string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Purchased cloud server {server.Hostname} ({server.RamGb} GB) for ${server.Cost:N0}."),
+                () => PurchaseHostname = string.Empty)
+            : Task.CompletedTask;
 
-        Status = string.Empty;
-        var revision = Volatile.Read(ref viewRevision);
-        var result = await game.SendAsync(
-            new PurchaseCloudServerCommand(PurchaseHostname.Trim(), SelectedRamGb),
-            Actor.Ui).ConfigureAwait(true);
-        if (!result.IsSuccess)
-        {
-            Status = result.Message ?? "Unable to purchase the cloud server.";
-            return;
-        }
+    private Task UpgradeServerAsync(ServerId serverId) =>
+        SubmitAsync(
+            new UpgradeCloudServerCommand(serverId),
+            "Unable to upgrade the cloud server.",
+            server => string.Create(
+                CultureInfo.InvariantCulture,
+                $"Upgraded cloud server {server.Hostname} to {server.RamGb} GB for ${server.Cost:N0}."));
 
-        var server = result.Value!;
-        Status = string.Create(
-            CultureInfo.InvariantCulture,
-            $"Purchased cloud server {server.Hostname} ({server.RamGb} GB) for ${server.Cost:N0}.");
-        PurchaseHostname = string.Empty;
-        if (revision == Volatile.Read(ref viewRevision))
-            await RefreshAsync().ConfigureAwait(true);
-    }
-
-    private async Task UpgradeServerAsync(ServerId serverId)
-    {
-        Status = string.Empty;
-        var revision = Volatile.Read(ref viewRevision);
-        var result = await game.SendAsync(new UpgradeCloudServerCommand(serverId), Actor.Ui).ConfigureAwait(true);
-        if (!result.IsSuccess)
-        {
-            Status = result.Message ?? "Unable to upgrade the cloud server.";
-            return;
-        }
-
-        var server = result.Value!;
-        Status = string.Create(
-            CultureInfo.InvariantCulture,
-            $"Upgraded cloud server {server.Hostname} to {server.RamGb} GB for ${server.Cost:N0}.");
-        if (revision == Volatile.Read(ref viewRevision))
-            await RefreshAsync().ConfigureAwait(true);
-    }
-
-    private async Task RenameServerAsync(ServerId serverId, string newHostname)
-    {
-        Status = string.Empty;
-        var revision = Volatile.Read(ref viewRevision);
-        var result = await game.SendAsync(
+    private Task RenameServerAsync(ServerId serverId, string newHostname) =>
+        SubmitAsync(
             new RenameCloudServerCommand(serverId, newHostname),
-            Actor.Ui).ConfigureAwait(true);
+            "Unable to rename the cloud server.",
+            server => $"Renamed cloud server to {server.Hostname}.");
+
+    private async Task SubmitAsync<TResult>(
+        ICommand<TResult> command,
+        string fallbackMessage,
+        Func<TResult, string> successMessage,
+        Action? onSuccess = null)
+    {
+        Status = string.Empty;
+        var revision = Volatile.Read(ref viewRevision);
+        var result = await game.SendAsync(command, Actor.Ui).ConfigureAwait(true);
         if (!result.IsSuccess)
         {
-            Status = result.Message ?? "Unable to rename the cloud server.";
+            Status = result.Message ?? fallbackMessage;
             return;
         }
 
-        Status = $"Renamed cloud server to {result.Value!.Hostname}.";
+        Status = successMessage(result.Value!);
+        onSuccess?.Invoke();
         if (revision == Volatile.Read(ref viewRevision))
             await RefreshAsync().ConfigureAwait(true);
     }
@@ -310,23 +294,6 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
         }
         var leftServers = left.Servers.IsDefault ? [] : left.Servers;
         var rightServers = right.Servers.IsDefault ? [] : right.Servers;
-        if (leftServers.Length != rightServers.Length)
-            return false;
-
-        for (var index = 0; index < leftServers.Length; index++)
-        {
-            var first = leftServers[index];
-            var second = rightServers[index];
-            if (first.ServerId != second.ServerId ||
-                !string.Equals(first.Hostname, second.Hostname, StringComparison.Ordinal) ||
-                first.RamGb != second.RamGb ||
-                first.NextRamGb != second.NextRamGb ||
-                first.NextUpgradeCost != second.NextUpgradeCost)
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return leftServers.SequenceEqual(rightServers);
     }
 }

@@ -23,8 +23,6 @@ internal sealed class CompanyState : ICompanyStateView
 
     public string? EmployedRankId => employedRankId;
 
-    public bool IsEmployed => employedCompanyId is not null;
-
     public bool IsEmployedAt(string companyId) =>
         employedCompanyId is not null &&
         string.Equals(employedCompanyId, companyId, StringComparison.OrdinalIgnoreCase);
@@ -113,11 +111,15 @@ internal sealed class CompanyState : ICompanyStateView
         ArgumentNullException.ThrowIfNull(content);
         var entries = content.Companies
             .OrderBy(company => company.Id, StringComparer.OrdinalIgnoreCase)
-            .Select(company => new SnapshotCompany(
-                company.Id,
-                GetReputation(company.Id),
-                IsEmployedAt(company.Id),
-                IsEmployedAt(company.Id) ? employedRankId ?? string.Empty : string.Empty))
+            .Select(company =>
+            {
+                var employed = IsEmployedAt(company.Id);
+                return new SnapshotCompany(
+                    company.Id,
+                    GetReputation(company.Id),
+                    employed,
+                    employed ? employedRankId ?? string.Empty : string.Empty);
+            })
             .ToImmutableArray();
         return new SnapshotCompanies(entries);
     }

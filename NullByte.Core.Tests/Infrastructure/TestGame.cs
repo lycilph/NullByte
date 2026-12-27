@@ -1,3 +1,4 @@
+using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Persistence;
@@ -36,4 +37,14 @@ internal static class TestGame
         for (var step = 0; step < steps; step++)
             Assert.Equal(1, engine.Advance(Options.FixedStep));
     }
+
+    public static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
+    {
+        var result = engine.ExecuteCommand(command, actor);
+        Assert.True(result.IsSuccess, result.Message);
+        return result.Value!;
+    }
+
+    public static int StepsFor(TimeSpan duration) =>
+        (int)Math.Ceiling(duration.Ticks / (double)Options.FixedStep.Ticks);
 }

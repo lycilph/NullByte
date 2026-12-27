@@ -43,6 +43,7 @@ internal sealed class AugmentationState : IAugmentationStateView
             augmentation => augmentation.Id,
             StringComparer.OrdinalIgnoreCase);
         var installedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var installedLevels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var installed in augmentations.Installed)
         {
             if (installed is null)
@@ -57,6 +58,7 @@ internal sealed class AugmentationState : IAugmentationStateView
                 throw new ArgumentException($"Saved augmentation '{definition.Id}' level must be positive.");
             if (!definition.Repeatable && installed.Level != 1)
                 throw new ArgumentException($"Saved non-repeatable augmentation '{definition.Id}' has an invalid level.");
+            installedLevels[installed.Id] = installed.Level;
         }
 
         var queuedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -74,10 +76,8 @@ internal sealed class AugmentationState : IAugmentationStateView
             if (definition.Repeatable)
                 continue;
 
-            var installedLevel = augmentations.Installed
-                .Where(entry => string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase))
-                .Sum(entry => entry.Level);
-            if (installedLevel + queuedCounts.GetValueOrDefault(id) > 1)
+            var ownedCount = installedLevels.GetValueOrDefault(id) + queuedCounts.GetValueOrDefault(id);
+            if (ownedCount > 1)
                 throw new ArgumentException($"Saved non-repeatable augmentation '{definition.Id}' is owned more than once.");
         }
     }

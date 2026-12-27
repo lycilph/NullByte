@@ -91,9 +91,10 @@ public partial class TerminalSurface : UserControl
             UnhookWindow();
             hookedWindow = window;
             if (hookedWindow is not null)
+            {
                 hookedWindow.Activated += OnWindowActivated;
-            if (hookedWindow is not null)
                 hookedWindow.PreviewKeyDown += OnWindowPreviewKeyDown;
+            }
         }
 
         if (IsVisible && terminal is { IsBlocked: false } && activity?.IsBlocking != true)
@@ -193,20 +194,17 @@ public partial class TerminalSurface : UserControl
     private void OnTerminalPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(TerminalViewModel.IsCompletionOpen))
-            UpdateCompletionPopup();
-
-        if (e.PropertyName == nameof(TerminalViewModel.HighlightedCandidate))
         {
+            UpdateCompletionPopup();
             if (terminal?.IsCompletionOpen == true && terminal.HighlightedCandidate is { } candidate)
                 ScrollCandidateIntoView(candidate);
             return;
         }
 
-        if (e.PropertyName == nameof(TerminalViewModel.IsCompletionOpen) &&
-            terminal?.IsCompletionOpen == true &&
-            terminal.HighlightedCandidate is { } highlighted)
+        if (e.PropertyName == nameof(TerminalViewModel.HighlightedCandidate))
         {
-            ScrollCandidateIntoView(highlighted);
+            if (terminal?.IsCompletionOpen == true && terminal.HighlightedCandidate is { } candidate)
+                ScrollCandidateIntoView(candidate);
             return;
         }
 

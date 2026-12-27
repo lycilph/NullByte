@@ -41,7 +41,7 @@ public sealed class NarrativeCompletionTests
         Assert.True(publication.View.Narrative.QueuedDialogueScenes.IsDefaultOrEmpty);
         Assert.DoesNotContain(UnlockIds.DialogueCommand, publication.View.Unlocks.Unlocked);
 
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         engine.Commit();
         var retried = engine.ExecuteCommand(
             new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
@@ -57,7 +57,7 @@ public sealed class NarrativeCompletionTests
     public void ExecuteCommand_ApplyBootstrapLogRule_RecordsDiscoveryQueuesDialogueAndGrantsUnlock()
     {
         var engine = TestGame.CreateEngine(TestSetup.Starter with { RandomSeed = 0 });
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(
@@ -145,7 +145,7 @@ public sealed class NarrativeCompletionTests
             Content = TestContent.Starter with { Discoveries = [] }
         };
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(
@@ -170,7 +170,7 @@ public sealed class NarrativeCompletionTests
             Content = TestContent.Starter with { Dialogues = [] }
         };
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
         engine.Commit();
 
         var result = engine.ExecuteCommand(
@@ -280,7 +280,7 @@ public sealed class NarrativeCompletionTests
         var setup = TestSetup.Starter with { RandomSeed = 0 };
         var engine = TestGame.CreateEngine(setup);
         QueueBootstrapScene(engine);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(
             engine,
             new ChooseDialogueReplyCommand(GameContent.BootstrapDialogueId, "query"),
             Actor.Terminal);
@@ -346,7 +346,7 @@ public sealed class NarrativeCompletionTests
         var setup = TestSetup.Starter with { RandomSeed = 0 };
         var engine = TestGame.CreateEngine(setup);
         QueueBootstrapScene(engine);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(
             engine,
             new ChooseDialogueReplyCommand(GameContent.BootstrapDialogueId, "query"),
             Actor.Terminal);
@@ -482,9 +482,9 @@ public sealed class NarrativeCompletionTests
             }
         };
         var engine = TestGame.CreateEngine(setup);
-        ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
-        ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(5_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand(GameContent.TestLabFactionId), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new StartFactionWorkCommand(
                 GameContent.TestLabFactionId,
@@ -493,13 +493,13 @@ public sealed class NarrativeCompletionTests
             Actor.Terminal);
         engine.Commit();
         TestGame.RunSteps(engine, 1);
-        ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand(GameContent.TestAugmentationId), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(
             engine,
             new ChooseDialogueReplyCommand(GameContent.BootstrapDialogueId, "query"),
             Actor.Terminal);
@@ -605,18 +605,12 @@ public sealed class NarrativeCompletionTests
 
     private static void QueueBootstrapScene(GameEngine engine)
     {
-        ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
-        ExecuteSuccess(
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(EventRules.BootstrapLogId, BootstrapFileRead),
             Actor.System);
         engine.Commit();
     }
 
-    private static TResult ExecuteSuccess<TResult>(GameEngine engine, ICommand<TResult> command, Actor actor)
-    {
-        var result = engine.ExecuteCommand(command, actor);
-        Assert.True(result.IsSuccess, result.Message);
-        return result.Value!;
-    }
 }

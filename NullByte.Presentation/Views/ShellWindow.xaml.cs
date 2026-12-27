@@ -83,13 +83,11 @@ public partial class ShellWindow : Window
         activeTheme = next;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        if (viewModel?.Startup.IsOverlayVisible != true)
-            FocusActiveShell();
-    }
+    private void OnLoaded(object sender, RoutedEventArgs e) => FocusActiveShellWhenOverlayHidden();
 
-    private void OnActivated(object? sender, EventArgs e)
+    private void OnActivated(object? sender, EventArgs e) => FocusActiveShellWhenOverlayHidden();
+
+    private void FocusActiveShellWhenOverlayHidden()
     {
         if (viewModel?.Startup.IsOverlayVisible != true)
             FocusActiveShell();

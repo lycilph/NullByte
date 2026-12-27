@@ -10,20 +10,13 @@ namespace NullByte.Presentation.Tests.Terminal;
 
 public sealed class NarrativeCompletionCommandsTests
 {
-    private static readonly GameLoopOptions StepOptions = new()
-    {
-        FixedStep = TimeSpan.FromMilliseconds(50),
-        MaxStepsPerIteration = 32,
-        MaxBatchSize = 32
-    };
-
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task DialogueCommand_IsUnlockedByReadingBootstrapLogThenGuidesAndCompletesScene()
     {
         using var host = TerminalTestHost.Create(
-            loopOptions: StepOptions,
+            loopOptions: TerminalTestHost.StepOptions,
             setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
@@ -65,16 +58,14 @@ public sealed class NarrativeCompletionCommandsTests
         Assert.Equal([GameContent.BootstrapDiscoveryId], host.Game.Current.Narrative.Discoveries);
         Assert.Equal(
             [GameContent.BootstrapDialogueId],
-            await CandidatesAsync(host, "dialogue"));
+            await host.CandidatesAsync("dialogue"));
         Assert.Equal(
             ["ignore", "query"],
-            await CandidatesAsync(
-                host,
+            await host.CandidatesAsync(
                 "dialogue",
                 argumentIndex: 1,
                 preceding: [GameContent.BootstrapDialogueId]));
-        Assert.Empty(await CandidatesAsync(
-            host,
+        Assert.Empty(await host.CandidatesAsync(
             "dialogue",
             argumentIndex: 1,
             preceding: ["missing"]));
@@ -109,8 +100,7 @@ public sealed class NarrativeCompletionCommandsTests
         Assert.True(advanced.CanComplete);
         Assert.Equal(
             ["complete"],
-            await CandidatesAsync(
-                host,
+            await host.CandidatesAsync(
                 "dialogue",
                 argumentIndex: 1,
                 preceding: [GameContent.BootstrapDialogueId]));
@@ -126,9 +116,8 @@ public sealed class NarrativeCompletionCommandsTests
         Assert.Equal(
             [GameContent.BootstrapDialogueId],
             host.Game.Current.Narrative.CompletedDialogueEntries);
-        Assert.Empty(await CandidatesAsync(host, "dialogue"));
-        Assert.Empty(await CandidatesAsync(
-            host,
+        Assert.Empty(await host.CandidatesAsync("dialogue"));
+        Assert.Empty(await host.CandidatesAsync(
             "dialogue",
             argumentIndex: 1,
             preceding: [GameContent.BootstrapDialogueId]));
@@ -139,20 +128,4 @@ public sealed class NarrativeCompletionCommandsTests
         Assert.Contains("No queued dialogue scene", Assert.Single(unknownScene).Text, StringComparison.Ordinal);
     }
 
-    private static async Task<IReadOnlyList<string>> CandidatesAsync(
-        TerminalTestHost host,
-        string command,
-        int argumentIndex = 0,
-        string token = "",
-        params string[] preceding)
-    {
-        var descriptor = host.Catalog.FindAvailable(command);
-        Assert.NotNull(descriptor);
-        return await descriptor.GetArgumentCandidatesAsync(
-            host.Context,
-            preceding,
-            argumentIndex,
-            token,
-            TestCancellation);
-    }
 }

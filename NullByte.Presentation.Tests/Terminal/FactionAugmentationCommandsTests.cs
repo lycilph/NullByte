@@ -15,19 +15,12 @@ namespace NullByte.Presentation.Tests.Terminal;
 
 public sealed class FactionAugmentationCommandsTests
 {
-    private static readonly GameLoopOptions StepOptions = new()
-    {
-        FixedStep = TimeSpan.FromMilliseconds(50),
-        MaxStepsPerIteration = 32,
-        MaxBatchSize = 32
-    };
-
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task ExecuteAsync_Factions_ListInfoJoinAndWork_UpdateStateAndActivity()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
         var list = await host.Terminal.ExecuteAsync("factions", TestCancellation);
         var info = await host.Terminal.ExecuteAsync("factions info test-lab", TestCancellation);
@@ -69,7 +62,7 @@ public sealed class FactionAugmentationCommandsTests
                 FactionReputationSkillDivisor = 1d
             }
         };
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions, setup: setup);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions, setup: setup);
         Assert.True((await host.Game.SendAsync(
             new EarnMoneyCommand(5_000m, "test"),
             Actor.System,
@@ -128,7 +121,7 @@ public sealed class FactionAugmentationCommandsTests
                 FactionReputationSkillDivisor = 1d
             }
         };
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions, setup: setup);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions, setup: setup);
         Assert.True((await host.Game.SendAsync(
             new EarnMoneyCommand(5_000m, "test"),
             Actor.System,
@@ -189,7 +182,7 @@ public sealed class FactionAugmentationCommandsTests
     [Fact]
     public async Task ExecuteAsync_Install_WhenNothingQueued_DoesNotCancelActiveScriptOperations()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
         await host.Terminal.ExecuteAsync("scan", TestCancellation);
         await host.Terminal.ExecuteAsync("connect n00dles", TestCancellation);
 
@@ -245,52 +238,36 @@ public sealed class FactionAugmentationCommandsTests
     [Fact]
     public async Task ArgumentCompletion_Factions_ReturnsSubcommandsAndFactionIdsByState()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
-        Assert.Equal(["info", "join", "work"], await CandidatesAsync(host, "factions"));
-        Assert.Equal(["test-lab"], await CandidatesAsync(host, "factions", 1, "", "join"));
-        Assert.Empty(await CandidatesAsync(host, "factions", 1, "", "work"));
-        Assert.Contains("ghostline", await CandidatesAsync(host, "factions", 1, "", "info"));
+        Assert.Equal(["info", "join", "work"], await host.CandidatesAsync("factions"));
+        Assert.Equal(["test-lab"], await host.CandidatesAsync("factions", 1, "", "join"));
+        Assert.Empty(await host.CandidatesAsync("factions", 1, "", "work"));
+        Assert.Contains("ghostline", await host.CandidatesAsync("factions", 1, "", "info"));
 
         await host.Terminal.ExecuteAsync("factions join test-lab", TestCancellation);
 
-        Assert.Empty(await CandidatesAsync(host, "factions", 1, "", "join"));
-        Assert.Equal(["test-lab"], await CandidatesAsync(host, "factions", 1, "", "work"));
-        Assert.Equal(["hacking"], await CandidatesAsync(host, "factions", 2, "", "work", "test-lab"));
+        Assert.Empty(await host.CandidatesAsync("factions", 1, "", "join"));
+        Assert.Equal(["test-lab"], await host.CandidatesAsync("factions", 1, "", "work"));
+        Assert.Equal(["hacking"], await host.CandidatesAsync("factions", 2, "", "work", "test-lab"));
     }
 
     [Fact]
     public async Task ArgumentCompletion_Augmentations_ReturnsSubcommandOffersAndJoinedFactions()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions);
+        using var host = TerminalTestHost.Create(loopOptions: TerminalTestHost.StepOptions);
 
-        Assert.Equal(["buy"], await CandidatesAsync(host, "augmentations"));
-        var offers = await CandidatesAsync(host, "augmentations", 1, "", "buy");
+        Assert.Equal(["buy"], await host.CandidatesAsync("augmentations"));
+        var offers = await host.CandidatesAsync("augmentations", 1, "", "buy");
         Assert.Contains(GameContent.TestAugmentationId, offers);
         Assert.Contains(GameContent.NeurofluxGovernorAugmentationId, offers);
-        Assert.Empty(await CandidatesAsync(host, "augmentations", 2, "", "buy", GameContent.TestAugmentationId));
+        Assert.Empty(await host.CandidatesAsync("augmentations", 2, "", "buy", GameContent.TestAugmentationId));
 
         await host.Terminal.ExecuteAsync("factions join test-lab", TestCancellation);
 
         Assert.Equal(
             ["test-lab"],
-            await CandidatesAsync(host, "augmentations", 2, "", "buy", GameContent.TestAugmentationId));
+            await host.CandidatesAsync("augmentations", 2, "", "buy", GameContent.TestAugmentationId));
     }
 
-    private static async Task<IReadOnlyList<string>> CandidatesAsync(
-        TerminalTestHost host,
-        string command,
-        int argumentIndex = 0,
-        string token = "",
-        params string[] preceding)
-    {
-        var descriptor = host.Catalog.FindAvailable(command);
-        Assert.NotNull(descriptor);
-        return await descriptor.GetArgumentCandidatesAsync(
-            host.Context,
-            preceding,
-            argumentIndex,
-            token,
-            TestCancellation);
-    }
 }

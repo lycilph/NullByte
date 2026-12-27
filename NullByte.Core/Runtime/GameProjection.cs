@@ -12,7 +12,7 @@ internal static class GameProjection
     public static GameView Create(GameState state)
     {
         var modifiers = state.GetAugmentationModifiers();
-        var skillViews = SkillViews.Create(state.Content, state.Balance, state.Player, modifiers);
+        var skillViews = SkillViews.Create(state.Balance, state.Player, modifiers);
         var hacking = skillViews.First(skill => skill.Id == SkillIds.Hacking);
         var player = new PlayerView(
             state.Player.Money,

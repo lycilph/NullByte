@@ -12,7 +12,6 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Programs;
-using NullByte.Core.Gameplay.Skills;
 
 namespace NullByte.Core.Runtime;
 
@@ -50,13 +49,11 @@ internal interface IGameMutableContext : IGameReadContext
 
     void SetPaused(bool paused);
 
-    int GetSkillLevel(string skillId) =>
-        SkillFormulas.CalculateLevel(skillId, Player.GetExperience(skillId), Balance, GetAugmentationModifiers());
+    int GetSkillLevel(string skillId);
 
-    int GetHackingLevel() => GetSkillLevel(SkillIds.Hacking);
+    int GetHackingLevel();
 
-    AugmentationModifiers GetAugmentationModifiers() =>
-        AugmentationModifiers.Calculate(Content, Augmentations);
+    AugmentationModifiers GetAugmentationModifiers();
 }
 
 internal interface IGameCommandContext : IGameMutableContext

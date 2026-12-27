@@ -69,30 +69,24 @@ public sealed class SaveGameServiceTests
         Assert.Equal(141m, original.Current.Player.Money);
 
         var loadedGame = await service.LoadAsync("slot-1", TestCancellation);
-        try
-        {
-            var loaded = Assert.IsType<GameRuntime>(loadedGame);
-            Assert.NotSame(original, loaded);
-            Assert.Equal(42m, original.Current.Player.Money - 99m);
-            Assert.Equal(42m, loaded.Current.Player.Money);
-            Assert.Equal("n00dles", loaded.Current.Player.CurrentServer);
-            Assert.Equal("notes", loaded.Current.Player.CurrentDirectory);
-            Assert.True(loaded.Clock.IsPaused);
-            Assert.Equal(2d, loaded.Clock.Speed);
-            Assert.Contains(UnlockIds.RemoteConnect, loaded.Current.Unlocks.Unlocked);
+        using var loadedLease = loadedGame as IDisposable;
+        var loaded = Assert.IsType<GameRuntime>(loadedGame);
+        Assert.NotSame(original, loaded);
+        Assert.Equal(42m, original.Current.Player.Money - 99m);
+        Assert.Equal(42m, loaded.Current.Player.Money);
+        Assert.Equal("n00dles", loaded.Current.Player.CurrentServer);
+        Assert.Equal("notes", loaded.Current.Player.CurrentDirectory);
+        Assert.True(loaded.Clock.IsPaused);
+        Assert.Equal(2d, loaded.Clock.Speed);
+        Assert.Contains(UnlockIds.RemoteConnect, loaded.Current.Unlocks.Unlocked);
 
-            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
-            AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
-            var file = await loaded.QueryAsync(
-                new GetFileContentQuery("n00dles", "notes/a.txt"),
-                TestCancellation);
-            Assert.NotNull(file);
-            Assert.Equal("alpha", file.Content);
-        }
-        finally
-        {
-            (loadedGame as IDisposable)?.Dispose();
-        }
+        var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+        AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
+        var file = await loaded.QueryAsync(
+            new GetFileContentQuery("n00dles", "notes/a.txt"),
+            TestCancellation);
+        Assert.NotNull(file);
+        Assert.Equal("alpha", file.Content);
     }
 
     [Fact]
@@ -185,21 +179,15 @@ public sealed class SaveGameServiceTests
         Assert.Contains($"\"serverId\": \"{serverId.Value}\"", json, StringComparison.Ordinal);
 
         var loadedGame = await service.LoadAsync("cloud", TestCancellation);
-        try
-        {
-            var loaded = Assert.IsType<GameRuntime>(loadedGame);
-            var loadedCloud = await loaded.QueryAsync(new GetCloudServersQuery(), TestCancellation);
-            var server = Assert.Single(loadedCloud.Servers);
-            Assert.Equal(serverId, server.ServerId);
-            Assert.Equal("renamed-cloud", server.Hostname);
-            Assert.Equal(8, server.RamGb);
-            Assert.Equal(400_000m, (await loaded.QueryAsync(new GetMoneyQuery(), TestCancellation)));
-            Assert.NotNull(await loaded.QueryAsync(new GetServerDetailsQuery("renamed-cloud"), TestCancellation));
-        }
-        finally
-        {
-            (loadedGame as IDisposable)?.Dispose();
-        }
+        using var loadedLease = loadedGame as IDisposable;
+        var loaded = Assert.IsType<GameRuntime>(loadedGame);
+        var loadedCloud = await loaded.QueryAsync(new GetCloudServersQuery(), TestCancellation);
+        var server = Assert.Single(loadedCloud.Servers);
+        Assert.Equal(serverId, server.ServerId);
+        Assert.Equal("renamed-cloud", server.Hostname);
+        Assert.Equal(8, server.RamGb);
+        Assert.Equal(400_000m, (await loaded.QueryAsync(new GetMoneyQuery(), TestCancellation)));
+        Assert.NotNull(await loaded.QueryAsync(new GetServerDetailsQuery("renamed-cloud"), TestCancellation));
     }
 
     [Fact]
@@ -219,27 +207,21 @@ public sealed class SaveGameServiceTests
 
         await service.SaveAsync(original, "network", TestCancellation);
         var loadedGame = await service.LoadAsync("network", TestCancellation);
-        try
-        {
-            var loaded = (GameRuntime)loadedGame;
-            var catalog = await loaded.QueryAsync(new GetProgramCatalogQuery(), TestCancellation);
-            Assert.True(Assert.Single(catalog.Offers).IsOwned);
-            var details = await loaded.QueryAsync(new GetServerDetailsQuery("kiosk-04"), TestCancellation);
-            Assert.NotNull(details);
-            Assert.Equal([ServerPort.Ssh], details.OpenPorts);
-            Assert.True(details.HasRootAccess);
-            Assert.False(details.HasBackdoor);
-            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
-            var savedKiosk = Assert.Single(loadedSnapshot.Servers, server => server.Hostname == "kiosk-04");
-            Assert.Equal([ServerPort.Ssh], savedKiosk.OpenPorts);
-            Assert.True(savedKiosk.HasRootAccess);
-            Assert.False(savedKiosk.HasBackdoor);
-            Assert.Equal([GameContent.BruteSshProgramId], loadedSnapshot.Programs.Owned);
-        }
-        finally
-        {
-            (loadedGame as IDisposable)?.Dispose();
-        }
+        using var loadedLease = loadedGame as IDisposable;
+        var loaded = (GameRuntime)loadedGame;
+        var catalog = await loaded.QueryAsync(new GetProgramCatalogQuery(), TestCancellation);
+        Assert.True(Assert.Single(catalog.Offers).IsOwned);
+        var details = await loaded.QueryAsync(new GetServerDetailsQuery("kiosk-04"), TestCancellation);
+        Assert.NotNull(details);
+        Assert.Equal([ServerPort.Ssh], details.OpenPorts);
+        Assert.True(details.HasRootAccess);
+        Assert.False(details.HasBackdoor);
+        var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+        var savedKiosk = Assert.Single(loadedSnapshot.Servers, server => server.Hostname == "kiosk-04");
+        Assert.Equal([ServerPort.Ssh], savedKiosk.OpenPorts);
+        Assert.True(savedKiosk.HasRootAccess);
+        Assert.False(savedKiosk.HasBackdoor);
+        Assert.Equal([GameContent.BruteSshProgramId], loadedSnapshot.Programs.Owned);
     }
 
     [Fact]
@@ -262,21 +244,15 @@ public sealed class SaveGameServiceTests
         Assert.Contains("\"activity\"", json, StringComparison.Ordinal);
         Assert.Contains("\"background\"", json, StringComparison.Ordinal);
         var loadedGame = await service.LoadAsync("study", TestCancellation);
-        try
-        {
-            var loaded = (GameRuntime)loadedGame;
-            Assert.Equal(savedSnapshot.Activity!.Target, loaded.Current.Activity!.Target);
-            Assert.Equal(
-                new ActivityTarget.Study("algorithms", "rothman-university"),
-                loaded.Current.Activity.Target);
-            Assert.Equal(ActivityMode.Background, loaded.Current.Activity.Mode);
-            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
-            AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
-        }
-        finally
-        {
-            (loadedGame as IDisposable)?.Dispose();
-        }
+        using var loadedLease = loadedGame as IDisposable;
+        var loaded = (GameRuntime)loadedGame;
+        Assert.Equal(savedSnapshot.Activity!.Target, loaded.Current.Activity!.Target);
+        Assert.Equal(
+            new ActivityTarget.Study("algorithms", "rothman-university"),
+            loaded.Current.Activity.Target);
+        Assert.Equal(ActivityMode.Background, loaded.Current.Activity.Mode);
+        var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+        AssertSnapshotsEqual(savedSnapshot, loadedSnapshot);
     }
 
     [Theory]
@@ -348,17 +324,11 @@ public sealed class SaveGameServiceTests
         Assert.Contains($"\"kind\": \"{expectedKind}\"", json, StringComparison.Ordinal);
 
         var loadedGame = await service.LoadAsync("target", TestCancellation);
-        try
-        {
-            var loaded = (GameRuntime)loadedGame;
-            Assert.Equal(expectedTarget, loaded.Current.Activity!.Target);
-            var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
-            Assert.Equal(expectedTarget, loadedSnapshot.Activity!.Target);
-        }
-        finally
-        {
-            (loadedGame as IDisposable)?.Dispose();
-        }
+        using var loadedLease = loadedGame as IDisposable;
+        var loaded = (GameRuntime)loadedGame;
+        Assert.Equal(expectedTarget, loaded.Current.Activity!.Target);
+        var loadedSnapshot = await loaded.QueryAsync(new GetSaveSnapshotQuery(), TestCancellation);
+        Assert.Equal(expectedTarget, loadedSnapshot.Activity!.Target);
     }
 
     [Fact]
@@ -458,14 +428,8 @@ public sealed class SaveGameServiceTests
         var files = Directory.GetFiles(directory.Path).Select(Path.GetFileName).ToArray();
         Assert.Equal(["slot.json"], files);
         var loaded = await service.LoadAsync("slot", TestCancellation);
-        try
-        {
-            Assert.Equal(15m, ((GameRuntime)loaded).Current.Player.Money);
-        }
-        finally
-        {
-            (loaded as IDisposable)?.Dispose();
-        }
+        using var loadedLease = loaded as IDisposable;
+        Assert.Equal(15m, ((GameRuntime)loaded).Current.Player.Money);
     }
 
     [Fact]
@@ -495,72 +459,28 @@ public sealed class SaveGameServiceTests
         await Assert.ThrowsAsync<JsonException>(() => service.LoadAsync("bad", TestCancellation));
     }
 
-    [Fact]
-    public async Task SaveGameService_LoadAsync_WithUnsupportedVersion_ThrowsNotSupportedException()
+    [Theory]
+    [InlineData("old", """{"version":1}""", "1")]
+    [InlineData("v11", """{"version":11}""", "11")]
+    [InlineData("v8", """{"version":8}""", "8")]
+    [InlineData("noversion", "{}", "0")]
+    public async Task SaveGameService_LoadAsync_WithUnsupportedVersion_ThrowsNotSupportedException(
+        string slot,
+        string json,
+        string expectedVersion)
     {
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "old.json"),
-            """{"version":1}""",
+            Path.Combine(directory.Path, $"{slot}.json"),
+            json,
             TestCancellation);
         var time = new FakeTimeProvider();
         var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
 
         var exception = await Assert.ThrowsAsync<NotSupportedException>(
-            () => service.LoadAsync("old", TestCancellation));
+            () => service.LoadAsync(slot, TestCancellation));
 
-        Assert.Contains("1", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task SaveGameService_LoadAsync_WithVersionEleven_ThrowsNotSupportedException()
-    {
-        using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "v11.json"),
-            """{"version":11}""",
-            TestCancellation);
-        var time = new FakeTimeProvider();
-        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-
-        var exception = await Assert.ThrowsAsync<NotSupportedException>(
-            () => service.LoadAsync("v11", TestCancellation));
-
-        Assert.Contains("11", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task SaveGameService_LoadAsync_WithVersionEight_ThrowsNotSupportedException()
-    {
-        using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "v8.json"),
-            """{"version":8}""",
-            TestCancellation);
-        var time = new FakeTimeProvider();
-        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-
-        var exception = await Assert.ThrowsAsync<NotSupportedException>(
-            () => service.LoadAsync("v8", TestCancellation));
-
-        Assert.Contains("8", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task SaveGameService_LoadAsync_WithMissingVersion_ThrowsNotSupportedException()
-    {
-        using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "noversion.json"),
-            "{}",
-            TestCancellation);
-        var time = new FakeTimeProvider();
-        var service = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-
-        var exception = await Assert.ThrowsAsync<NotSupportedException>(
-            () => service.LoadAsync("noversion", TestCancellation));
-
-        Assert.Contains("0", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(expectedVersion, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

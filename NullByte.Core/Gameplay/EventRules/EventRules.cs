@@ -8,6 +8,7 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
+using NullByte.Core.Gameplay.Requirements;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.EventRules;
@@ -72,7 +73,7 @@ internal static class EventRules
                 or CompanyHired
                 or CompanyPromoted
                 or CrimeCompleted,
-            null,
+            static context => !context.Factions.GetEligibleInvitations(RequirementRules.From(context)).IsEmpty,
             [new EvaluateFactionInvitationsEffect()],
             Repeatable: true)
     ];

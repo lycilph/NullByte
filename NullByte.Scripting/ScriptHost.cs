@@ -54,7 +54,7 @@ public sealed class ScriptHost
         ArgumentNullException.ThrowIfNull(output);
 
         if (cancellationToken.IsCancellationRequested)
-            return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
+            return CanceledResult();
 
         // Compilation and script code are CPU-bound and the script's own awaits would otherwise
         // resume on the caller's context (the WPF dispatcher for terminal runs). Start the whole
@@ -71,7 +71,7 @@ public sealed class ScriptHost
         CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
-            return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
+            return CanceledResult();
 
         var compilation = compilations.GetOrCompile(source);
         if (compilation.Assembly is null)
@@ -87,7 +87,7 @@ public sealed class ScriptHost
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             await CancelOwnedOperationsAsync(actor).ConfigureAwait(false);
-            return new ScriptRunResult(ScriptRunStatus.Canceled, [], "Script canceled.");
+            return CanceledResult();
         }
         catch (ScriptApiException exception)
         {
@@ -105,4 +105,7 @@ public sealed class ScriptHost
     {
         await game.SendAsync(new CancelOwnedOperationsCommand(), actor, CancellationToken.None).ConfigureAwait(false);
     }
+
+    private static ScriptRunResult CanceledResult() =>
+        new(ScriptRunStatus.Canceled, [], "Script canceled.");
 }

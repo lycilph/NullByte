@@ -14,9 +14,6 @@ internal static class BotnetHandlers
         Actor actor,
         IGameCommandContext context)
     {
-        _ = command;
-        _ = actor;
-
         var index = context.Botnet.Nodes.Count;
         var cost = BotnetFormulas.NodeCost(index, context.Balance, context.GetAugmentationModifiers());
         if (cost is not { } price)
@@ -83,7 +80,10 @@ internal static class BotnetHandlers
             return;
 
         // Deliberately silent: passive income emits no per-step events.
-        var earned = (decimal)(TotalProduction(context) * context.FixedStep.TotalSeconds);
+        var modifiers = context.GetAugmentationModifiers();
+        var production = context.Botnet.Nodes.Sum(node =>
+            BotnetFormulas.Production(node, context.Balance, modifiers));
+        var earned = (decimal)(production * context.FixedStep.TotalSeconds);
         context.Player.Money += earned;
         context.Botnet.RecordEarnings(earned);
     }
@@ -93,10 +93,6 @@ internal static class BotnetHandlers
         state.Nodes.Sum(node => node.Level + int.Log2(node.Ram) + node.Cores - 2),
         state.Nodes.Sum(node => BotnetFormulas.Production(node, balance, modifiers)),
         state.TotalEarned);
-
-    private static double TotalProduction(IGameUpdateContext context) =>
-        context.Botnet.Nodes.Sum(node =>
-            BotnetFormulas.Production(node, context.Balance, context.GetAugmentationModifiers()));
 
     private static CommandResult<BotnetPurchaseResult> Reject(string code, string message) =>
         CommandResult<BotnetPurchaseResult>.Rejected(code, message);

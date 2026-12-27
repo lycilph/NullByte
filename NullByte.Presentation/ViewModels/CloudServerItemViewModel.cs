@@ -73,7 +73,9 @@ public sealed partial class CloudServerItemViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRename))]
     private Task RenameAsync() => rename(ServerId, RenameDraft.Trim());
 
-    private void RefreshCanRename() =>
-        CanRename = !string.IsNullOrWhiteSpace(RenameDraft) &&
-            !string.Equals(RenameDraft.Trim(), Hostname, StringComparison.Ordinal);
+    private void RefreshCanRename()
+    {
+        var draft = RenameDraft.Trim();
+        CanRename = draft.Length > 0 && !string.Equals(draft, Hostname, StringComparison.Ordinal);
+    }
 }

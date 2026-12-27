@@ -2,6 +2,9 @@ namespace NullByte.Presentation.Terminal;
 
 public sealed class TerminalCompletionComponents
 {
+    private static readonly ITerminalCompletionProvider BuySubcommand =
+        new StaticCompletionProvider(["buy"]);
+
     public TerminalCompletionComponents()
     {
         RmOptionsOrPaths = new CompositeCompletionProvider(RmOptions, FilesAndDirectoriesPaths);
@@ -55,14 +58,12 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider AugmentationIds { get; } =
         new AugmentationIdCompletionProvider();
 
-    public ITerminalCompletionProvider AugmentationSubcommands { get; } =
-        new StaticCompletionProvider(["buy"]);
+    public ITerminalCompletionProvider AugmentationSubcommands => BuySubcommand;
 
     public ITerminalCompletionProvider HardwareIds { get; } =
         new HardwareIdCompletionProvider();
 
-    public ITerminalCompletionProvider HardwareSubcommands { get; } =
-        new StaticCompletionProvider(["buy"]);
+    public ITerminalCompletionProvider HardwareSubcommands => BuySubcommand;
 
     public ITerminalCompletionProvider QueuedDialogueEntries { get; } =
         new QueuedDialogueEntryCompletionProvider();
@@ -76,8 +77,7 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider ProgramIds { get; } =
         new ProgramIdCompletionProvider();
 
-    public ITerminalCompletionProvider ProgramSubcommands { get; } =
-        new StaticCompletionProvider(["buy"]);
+    public ITerminalCompletionProvider ProgramSubcommands => BuySubcommand;
 
     public ITerminalCompletionProvider ServerPorts { get; } =
         new ServerPortCompletionProvider();
