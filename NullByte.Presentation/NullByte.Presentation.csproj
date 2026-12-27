@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Resources/nullbyte.ico</ApplicationIcon>
     <AssemblyName>NullByte</AssemblyName>
   </PropertyGroup>
 
@@ -19,6 +20,12 @@
   <ItemGroup>
     <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
     <ProjectReference Include="../NullByte.Scripting/NullByte.Scripting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources/nullbyte.ico" />
+    <Resource Include="Resources/nullbyte.classic.ico" />
+    <Resource Include="Resources/nullbyte.enhanced.ico" />
   </ItemGroup>
 
   <ItemGroup>

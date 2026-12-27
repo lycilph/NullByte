@@ -17,6 +17,7 @@
                  NonActiveWindowTitleBrush="{DynamicResource PanelBackgroundBrush}"
                  NonActiveBorderBrush="{DynamicResource PanelBorderBrush}"
                  OverrideDefaultWindowCommandsBrush="{DynamicResource PrimaryTextBrush}"
+                 ShowIconOnTitleBar="False"
                  MinWidth="1200"
                  MinHeight="800"
                  WindowStartupLocation="CenterScreen"
