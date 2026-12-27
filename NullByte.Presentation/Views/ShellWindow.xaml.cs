@@ -1,14 +1,18 @@
+using MahApps.Metro.Controls;
 using NullByte.Presentation.ViewModels;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 
 namespace NullByte.Presentation;
 
-public partial class ShellWindow : Window
+public partial class ShellWindow : MetroWindow
 {
     private static readonly Uri ClassicThemeUri = new("/NullByte;component/Resources/ClassicTheme.xaml", UriKind.Relative);
     private static readonly Uri EnhancedThemeUri = new("/NullByte;component/Resources/EnhancedTheme.xaml", UriKind.Relative);
+    private static readonly Uri ClassicIconUri = new("pack://application:,,,/NullByte;component/Resources/nullbyte.classic.ico", UriKind.Absolute);
+    private static readonly Uri EnhancedIconUri = new("pack://application:,,,/NullByte;component/Resources/nullbyte.enhanced.ico", UriKind.Absolute);
 
     private MainWindowViewModel? viewModel;
     private ResourceDictionary? activeTheme;
@@ -21,7 +25,7 @@ public partial class ShellWindow : Window
         Loaded += OnLoaded;
         Activated += OnActivated;
         PreviewKeyDown += OnStartupPreviewKeyDown;
-        PreviewMouseDown += OnStartupPreviewMouseDown;
+        StartupOverlay.PreviewMouseDown += OnStartupPreviewMouseDown;
         DebugPanel.Dismissed += OnDebugPanelDismissed;
     }
 
@@ -71,7 +75,8 @@ public partial class ShellWindow : Window
 
     private void UpdateActiveTheme()
     {
-        var source = viewModel?.IsEnhancedShell == true ? EnhancedThemeUri : ClassicThemeUri;
+        var isEnhanced = viewModel?.IsEnhancedShell == true;
+        var source = isEnhanced ? EnhancedThemeUri : ClassicThemeUri;
         if (activeTheme?.Source == source)
             return;
 
@@ -81,6 +86,10 @@ public partial class ShellWindow : Window
         else
             Resources.MergedDictionaries[Resources.MergedDictionaries.IndexOf(activeTheme)] = next;
         activeTheme = next;
+        Icon = new BitmapImage(isEnhanced ? EnhancedIconUri : ClassicIconUri);
+
+        if (WindowButtonCommands is not null)
+            WindowButtonCommands.Foreground = OverrideDefaultWindowCommandsBrush;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e) => FocusActiveShellWhenOverlayHidden();
