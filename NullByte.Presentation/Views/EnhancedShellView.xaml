@@ -48,42 +48,39 @@
                         BorderBrush="{DynamicResource PanelBorderBrush}"
                         BorderThickness="0,1,0,1">
                     <StackPanel>
-                        <Button Command="{Binding ShowWorkspaceCommand}"
-                                Tag="{Binding IsWorkspacePage}"
-                                Style="{StaticResource LeftTabButtonStyle}">
+                        <views:NavigationTabButton Command="{Binding ShowWorkspaceCommand}"
+                                                   IsSelected="{Binding IsWorkspacePage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="Binary"
                                                           Style="{StaticResource LeftTabIconStyle}"
-                                                          Tag="{Binding IsWorkspacePage}"
                                                           Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                 <TextBlock Text="Workspace" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
-                        <Button Command="{Binding ShowBotnetCommand}"
-                                Tag="{Binding IsBotnetPage}"
-                                Style="{StaticResource LeftTabButtonStyle}">
+                        </views:NavigationTabButton>
+                        <views:NavigationTabButton Command="{Binding ShowBotnetCommand}"
+                                                   IsSelected="{Binding IsBotnetPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="Bot"
                                                           Style="{StaticResource LeftTabIconStyle}"
-                                                          Tag="{Binding IsBotnetPage}"
                                                           Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                 <TextBlock Text="Botnet" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
-                        <Button Command="{Binding ShowCloudServersCommand}"
-                                Tag="{Binding IsCloudServersPage}"
-                                Style="{StaticResource LeftTabButtonStyle}">
+                        </views:NavigationTabButton>
+                        <views:NavigationTabButton Command="{Binding ShowCloudServersCommand}"
+                                                   IsSelected="{Binding IsCloudServersPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <iconPacks:PackIconLucide Kind="Cloud"
                                                           Style="{StaticResource LeftTabIconStyle}"
-                                                          Tag="{Binding IsCloudServersPage}"
                                                           Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                 <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
+                        </views:NavigationTabButton>
                     </StackPanel>
                 </Border>
 
@@ -111,18 +108,17 @@
                         Margin="-16,0,-16,-16"
                         BorderBrush="{DynamicResource PanelBorderBrush}"
                         BorderThickness="0,1,0,0">
-                    <Button Command="{Binding ShowSettingsCommand}"
-                            Tag="{Binding IsSettingsPage}"
-                            Style="{StaticResource LeftTabButtonStyle}">
+                    <views:NavigationTabButton Command="{Binding ShowSettingsCommand}"
+                                               IsSelected="{Binding IsSettingsPage}"
+                                               Style="{StaticResource LeftTabButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <iconPacks:PackIconLucide Kind="Settings"
                                                       Style="{StaticResource LeftTabIconStyle}"
-                                                      Tag="{Binding IsSettingsPage}"
                                                       Margin="0,0,10,0"
                                                       VerticalAlignment="Center" />
                             <TextBlock Text="Settings" VerticalAlignment="Center" />
                         </StackPanel>
-                    </Button>
+                    </views:NavigationTabButton>
                 </Border>
             </Grid>
         </Border>
