@@ -5,7 +5,7 @@ namespace NullByte.Core.Gameplay.EventRules;
 
 internal static class EventRuleHandlers
 {
-    public static CommandResult<bool> Handle(ApplyRuleCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<bool> Handle(ApplyRuleCommand command, Actor actor, IGameContext context)
     {
         if (command.TriggeringEvent is null)
             return CommandResult<bool>.Rejected("invalid-triggering-event", "A triggering event is required.");

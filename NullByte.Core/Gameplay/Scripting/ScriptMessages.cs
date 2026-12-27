@@ -20,7 +20,7 @@ internal static class ScriptHandlers
     public static CommandResult<bool> Handle(
         RecordScriptStartedCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(command.Hostname) ||
             string.IsNullOrWhiteSpace(command.Filename) ||

@@ -27,7 +27,7 @@ internal static class RequirementRules
         state.Companies.GetReputation,
         hostname => state.Network.Find(hostname) is { HasBackdoor: true });
 
-    public static RequirementState From(IGameMutableContext context) => new(
+    public static RequirementState From(IGameContext context) => new(
         context.Content,
         context.Balance,
         context.Player.Money,

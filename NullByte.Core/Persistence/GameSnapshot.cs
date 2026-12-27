@@ -27,7 +27,7 @@ public sealed record GameSnapshot
     // fails shape validation instead of silently restoring fabricated state.
     public int Version { get; init; }
 
-    public ProgressionMode Mode { get; init; }
+    public GameMode Mode { get; init; }
 
     public SnapshotClock Clock { get; init; } = null!;
 

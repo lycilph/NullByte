@@ -1,6 +1,6 @@
 namespace NullByte.Core.Gameplay;
 
-public enum ProgressionMode
+public enum GameMode
 {
     Tutorial = 1,
     Freeplay = 2

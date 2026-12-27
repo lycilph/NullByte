@@ -17,7 +17,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     private readonly INewGameService? newGames;
     private readonly IGame? game;
     private readonly ViewProjection? modeProjection;
-    private ProgressionMode? pendingNewGameMode;
+    private GameMode? pendingNewGameMode;
     private int disposed;
 
     [ObservableProperty]
@@ -133,10 +133,10 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
             : SetAutosaveAsync(() => settings.SetSaveOnCloseAndLoadOnStartAsync(!settings.SaveOnCloseAndLoadOnStart));
 
     [RelayCommand(CanExecute = nameof(CanRequestNewGame))]
-    private void RequestNewTutorialGame() => RequestNewGame(ProgressionMode.Tutorial);
+    private void RequestNewTutorialGame() => RequestNewGame(GameMode.Tutorial);
 
     [RelayCommand(CanExecute = nameof(CanRequestNewGame))]
-    private void RequestNewFreeplayGame() => RequestNewGame(ProgressionMode.Freeplay);
+    private void RequestNewFreeplayGame() => RequestNewGame(GameMode.Freeplay);
 
     [RelayCommand(CanExecute = nameof(CanConfirmNewGame))]
     private async Task ConfirmNewGameAsync()
@@ -184,7 +184,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         RefreshCommands();
     }
 
-    private void RequestNewGame(ProgressionMode mode)
+    private void RequestNewGame(GameMode mode)
     {
         if (IsBusy || newGames is null)
             return;
@@ -196,8 +196,8 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         RefreshCommands();
     }
 
-    private static string ModeDisplay(ProgressionMode mode) =>
-        mode == ProgressionMode.Freeplay ? "Freeplay" : "Tutorial";
+    private static string ModeDisplay(GameMode mode) =>
+        mode == GameMode.Freeplay ? "Freeplay" : "Tutorial";
 
     private async Task SetAutosaveAsync(Func<Task> set)
     {

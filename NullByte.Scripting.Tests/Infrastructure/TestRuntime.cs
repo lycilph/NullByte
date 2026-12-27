@@ -9,7 +9,7 @@ internal static class TestRuntime
     public static readonly TimeSpan FixedStep = TimeSpan.FromMilliseconds(50);
 
     public static GameRuntime Create(FakeTimeProvider fakeTime) => new(
-        TestSetup.Starter with { RandomSeed = 0, Mode = ProgressionMode.Freeplay },
+        TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Freeplay },
         new GameLoopOptions
         {
             FixedStep = FixedStep,

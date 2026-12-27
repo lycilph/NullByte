@@ -26,10 +26,10 @@ public sealed class SystemCommandTests
     {
         using var locked = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial);
+            mode: GameMode.Tutorial);
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [UnlockIds.SystemDialog]);
 
         Assert.Null(locked.Catalog.Find("dialogue"));
@@ -53,7 +53,7 @@ public sealed class SystemCommandTests
     {
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [UnlockIds.SystemDialog]);
         var notice = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var notifications = host.Terminal.Notifications
@@ -174,7 +174,7 @@ public sealed class SystemCommandTests
     {
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [UnlockIds.SystemDialog],
             useSession: true);
         Assert.True((await host.Game.SendAsync(

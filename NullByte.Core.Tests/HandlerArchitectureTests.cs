@@ -96,12 +96,11 @@ public sealed class HandlerArchitectureTests
         registry.RegisterUpdate(new RecordingUpdateHandler(_ => order.Add(200)), 200);
         var pipeline = new GameUpdatePipeline(registry);
         var state = new GameState(TestSetup.Starter);
-        var context = new GameUpdateContext(
+        var context = new GameContext(
             state,
             TestSetup.Starter,
             new GameClock(TimeSpan.Zero, 1d, false),
-            _ => { },
-            TimeSpan.FromMilliseconds(50));
+            fixedStep: TimeSpan.FromMilliseconds(50));
 
         pipeline.Execute(context);
 
@@ -113,7 +112,7 @@ public sealed class HandlerArchitectureTests
     {
         var registry = new GameHandlerRegistry();
         var receivedActor = default(Actor);
-        var receivedContext = default(IGameCommandContext);
+        var receivedContext = default(IGameContext);
         registry.RegisterCommand(new DelegateCommandHandler<EarnMoneyCommand, decimal>((command, actor, context) =>
         {
             receivedActor = actor;
@@ -123,7 +122,7 @@ public sealed class HandlerArchitectureTests
         var dispatcher = new GameCommandDispatcher(registry);
         var state = new GameState(TestSetup.Starter);
         var events = new List<GameEvent>();
-        var context = new GameCommandContext(
+        var context = new GameContext(
             state,
             TestSetup.Starter,
             new GameClock(TimeSpan.Zero, 1d, false),
@@ -144,10 +143,10 @@ public sealed class HandlerArchitectureTests
     }
 
     [Fact]
-    public void QueryDispatcher_ReceivesReadOnlyContextWithoutMutableRole()
+    public void QueryDispatcher_ReceivesSharedGameContext()
     {
         var registry = new GameHandlerRegistry();
-        IGameQueryContext? received = null;
+        IGameContext? received = null;
         registry.RegisterQuery(new DelegateQueryHandler<GetMoneyQuery, decimal>((query, context) =>
         {
             received = context;
@@ -155,30 +154,15 @@ public sealed class HandlerArchitectureTests
         }));
         var dispatcher = new GameCommandDispatcher(registry);
         var state = new GameState(TestSetup.Starter);
-        var context = new GameQueryContext(state, TestSetup.Starter, TimeSpan.Zero);
+        var context = new GameContext(
+            state,
+            TestSetup.Starter,
+            new GameClock(TimeSpan.Zero, 1d, false));
 
         var result = dispatcher.ExecuteQuery(new GetMoneyQuery(), context);
 
         Assert.Equal(0m, result);
-        var contextReceived = Assert.IsAssignableFrom<IGameQueryContext>(received);
-        Assert.False(contextReceived is IGameMutableContext);
-        Assert.False(contextReceived is IGameCommandContext);
-        Assert.False(contextReceived is IGameUpdateContext);
-    }
-
-    [Fact]
-    public void QueryContextContract_ExposesNoMutationOrEventEmissionMembers()
-    {
-        var members = typeof(IGameQueryContext).GetMembers(BindingFlags.Public | BindingFlags.Instance)
-            .Concat(typeof(IGameQueryContext).GetMethods(BindingFlags.Public | BindingFlags.Instance))
-            .ToArray();
-
-        Assert.DoesNotContain(members, member => member.Name is "Emit" or "Prestige" or "SetSpeed" or "SetPaused");
-        Assert.DoesNotContain(
-            typeof(IGameQueryContext).GetProperties(),
-            property => property.PropertyType == typeof(GameState) ||
-                        property.PropertyType == typeof(GameEngine) ||
-                        property.PropertyType == typeof(GameRuntime));
+        Assert.Same(context, received);
     }
 
     [Fact]
@@ -221,8 +205,8 @@ public sealed class HandlerArchitectureTests
 
     private sealed record UnregisteredQuery : IQuery<bool>;
 
-    private sealed class RecordingUpdateHandler(Action<IGameUpdateContext> handle) : IGameUpdateHandler
+    private sealed class RecordingUpdateHandler(Action<IGameContext> handle) : IGameUpdateHandler
     {
-        public void Handle(IGameUpdateContext context) => handle(context);
+        public void Handle(IGameContext context) => handle(context);
     }
 }

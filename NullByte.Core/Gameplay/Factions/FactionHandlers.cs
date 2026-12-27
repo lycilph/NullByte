@@ -9,7 +9,7 @@ namespace NullByte.Core.Gameplay.Factions;
 
 internal static class FactionHandlers
 {
-    public static CommandResult<string> Handle(JoinFactionCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<string> Handle(JoinFactionCommand command, Actor actor, IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(command.FactionId))
             return CommandResult<string>.Rejected("faction-not-found", "That faction does not exist.");
@@ -40,7 +40,7 @@ internal static class FactionHandlers
     public static CommandResult<FactionWorkStartResult> Handle(
         StartFactionWorkCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (ActivityOperations.ValidateStart<FactionWorkStartResult>(context, command.Mode) is { } rejection)
             return rejection;
@@ -94,7 +94,7 @@ internal static class FactionHandlers
             new FactionWorkStartResult(faction.Id, workKind, command.Mode));
     }
 
-    public static FactionsQueryResult Handle(GetFactionsQuery query, IGameQueryContext context)
+    public static FactionsQueryResult Handle(GetFactionsQuery query, IGameContext context)
     {
         var factions = context.Content.Factions
             .Select(faction => new FactionStandingQueryResult(

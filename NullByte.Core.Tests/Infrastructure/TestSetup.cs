@@ -80,7 +80,7 @@ internal static class TestSetup
             Content = TestContent.Starter,
             HomeServerId = HomeId,
             RandomSeed = 0,
-            Mode = ProgressionMode.Freeplay
+            Mode = GameMode.Freeplay
         };
     }
 }

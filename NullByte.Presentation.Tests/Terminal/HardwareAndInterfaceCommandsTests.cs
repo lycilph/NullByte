@@ -26,7 +26,7 @@ public sealed class HardwareAndInterfaceCommandsTests
     {
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: NullByte.Core.Gameplay.ProgressionMode.Tutorial,
+            mode: NullByte.Core.Gameplay.GameMode.Tutorial,
             initialUnlocks: TestSetup.Starter.Content.Unlocks
                 .Select(unlock => unlock.Id)
                 .Where(id => !string.Equals(id, UnlockIds.HardwareCommand, StringComparison.Ordinal))
@@ -122,7 +122,7 @@ public sealed class HardwareAndInterfaceCommandsTests
             setup: TestSetup.Starter with
             {
                 RandomSeed = 0,
-                Mode = NullByte.Core.Gameplay.ProgressionMode.Freeplay
+                Mode = NullByte.Core.Gameplay.GameMode.Freeplay
             });
         Assert.NotNull(host.InterfaceSelection);
         var selection = host.InterfaceSelection!;

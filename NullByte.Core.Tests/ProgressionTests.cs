@@ -68,7 +68,7 @@ public sealed class ProgressionTests
     [Fact]
     public void CapabilityGate_GatesScriptAndIntegrationActorsButNotSystem()
     {
-        var setup = TestSetup.Starter with { Mode = ProgressionMode.Tutorial };
+        var setup = TestSetup.Starter with { Mode = GameMode.Tutorial };
         var engine = TestGame.CreateEngine(setup);
 
         var script = engine.ExecuteCommand(new ConnectCommand("n00dles"), Actor.Script("script-1"));
@@ -105,7 +105,7 @@ public sealed class ProgressionTests
     [Fact]
     public void JournalGuideQuery_FiltersByEffectiveUnlocksAndFreeplayReturnsAll()
     {
-        var tutorial = TestSetup.Starter with { Mode = ProgressionMode.Tutorial };
+        var tutorial = TestSetup.Starter with { Mode = GameMode.Tutorial };
         var engine = TestGame.CreateEngine(tutorial);
         engine.Commit();
 
@@ -126,9 +126,9 @@ public sealed class ProgressionTests
     }
 
     [Theory]
-    [InlineData(ProgressionMode.Tutorial)]
-    [InlineData(ProgressionMode.Freeplay)]
-    public void Prestige_PreservesModeAndPermanentDialogueStateAndResetsRunScopedState(ProgressionMode mode)
+    [InlineData(GameMode.Tutorial)]
+    [InlineData(GameMode.Freeplay)]
+    public void Prestige_PreservesModeAndPermanentDialogueStateAndResetsRunScopedState(GameMode mode)
     {
         var setup = TestSetup.Starter with
         {
@@ -151,7 +151,7 @@ public sealed class ProgressionTests
             new RecordScriptStartedCommand("home", "scripts/hello.cs"),
             Actor.Terminal).IsSuccess);
         engine.Commit();
-        if (mode == ProgressionMode.Tutorial)
+        if (mode == GameMode.Tutorial)
         {
             Assert.Contains(
                 engine.ExecuteQuery(new GetDialogueEntriesQuery()).Entries,
@@ -179,7 +179,7 @@ public sealed class ProgressionTests
             snapshot.Chronicle.DialoguePaths,
             path => path.EntryId == "topic.what-am-i" && path.ReplyIds.IsEmpty);
         Assert.DoesNotContain(NarrativeMilestoneIds.ExpansionFirstScript, snapshot.Chronicle.RunCompletedRules);
-        if (mode == ProgressionMode.Tutorial)
+        if (mode == GameMode.Tutorial)
         {
             Assert.Contains(
                 publication.View.Narrative.Entries,

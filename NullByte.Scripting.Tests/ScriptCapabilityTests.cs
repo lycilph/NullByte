@@ -23,7 +23,7 @@ public sealed class ScriptCapabilityTests
     {
         var time = new FakeTimeProvider();
         using var runtime = new GameRuntime(
-            TestSetup.Starter with { RandomSeed = 0, Mode = ProgressionMode.Tutorial },
+            TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Tutorial },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -67,7 +67,7 @@ public sealed class ScriptCapabilityTests
     public async Task RunAsync_GetPlayerWithoutPlayerProfile_ThrowsScriptApiExceptionWithUnlockRequired()
     {
         using var runtime = new GameRuntime(
-            TestSetup.Starter with { RandomSeed = 0, Mode = ProgressionMode.Tutorial },
+            TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Tutorial },
             new GameLoopOptions
             {
                 FixedStep = TimeSpan.FromMilliseconds(50),
@@ -130,7 +130,7 @@ public sealed class ScriptCapabilityTests
             new OperationsView([]),
             new UnlocksView([]),
             new NarrativeView([]),
-            Mode: ProgressionMode.Tutorial);
+            Mode: GameMode.Tutorial);
 
         public IObservable<GameView> Views => Observable.Empty<GameView>();
 

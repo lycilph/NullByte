@@ -13,7 +13,7 @@ internal static class ProgramHandlers
     public static CommandResult<ProgramPurchaseResult> Handle(
         PurchaseProgramCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         var definition = context.Content.FindProgram(command.ProgramId);
         if (definition is null)
@@ -75,7 +75,7 @@ internal static class ProgramHandlers
             new ProgramPurchaseResult(definition.Id, definition.Name, definition.Price));
     }
 
-    public static ProgramCatalogQueryResult Handle(GetProgramCatalogQuery query, IGameQueryContext context)
+    public static ProgramCatalogQueryResult Handle(GetProgramCatalogQuery query, IGameContext context)
     {
         var offers = context.Content.Programs
             .Select(definition => new ProgramOfferQueryResult(
@@ -93,7 +93,7 @@ internal static class ProgramHandlers
     public static CommandResult<OpenServerPortResult> Handle(
         OpenServerPortCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (!Enum.IsDefined(command.Port))
             return CommandResult<OpenServerPortResult>.Rejected("invalid-port", "That server port is invalid.");

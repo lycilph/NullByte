@@ -113,7 +113,7 @@ internal sealed class ScriptApiAdapter : IScriptApi
     private void EnsureCapabilityAvailable(string unlockId)
     {
         var view = game.Current;
-        if (view.Mode == ProgressionMode.Freeplay || view.Unlocks.Unlocked.Contains(unlockId, StringComparer.Ordinal))
+        if (view.Mode == GameMode.Freeplay || view.Unlocks.Unlocked.Contains(unlockId, StringComparer.Ordinal))
             return;
 
         throw new ScriptApiException(

@@ -61,7 +61,7 @@ internal sealed class TerminalTestHost : IDisposable
         IInterfaceSelection? interfaceSelection = null,
         ISettingsService? settings = null,
         bool useRules = false,
-        ProgressionMode? mode = null,
+        GameMode? mode = null,
         IReadOnlyList<string>? initialUnlocks = null,
         INewGameService? newGames = null)
     {
@@ -69,10 +69,10 @@ internal sealed class TerminalTestHost : IDisposable
         time ??= new FakeTimeProvider();
         if (setup is null)
         {
-            var resolvedMode = mode ?? (connectUnlocked ? ProgressionMode.Freeplay : ProgressionMode.Tutorial);
+            var resolvedMode = mode ?? (connectUnlocked ? GameMode.Freeplay : GameMode.Tutorial);
             ImmutableArray<string> unlocks = initialUnlocks is not null
                 ? [.. initialUnlocks]
-                : resolvedMode == ProgressionMode.Tutorial && !connectUnlocked
+                : resolvedMode == GameMode.Tutorial && !connectUnlocked
                     ? [.. TestSetup.Starter.Content.Unlocks
                         .Select(unlock => unlock.Id)
                         .Where(id => !string.Equals(id, UnlockIds.NetworkConnect, StringComparison.Ordinal))]
@@ -86,7 +86,7 @@ internal sealed class TerminalTestHost : IDisposable
         }
         else
         {
-            setup = setup with { Mode = mode ?? ProgressionMode.Freeplay };
+            setup = setup with { Mode = mode ?? GameMode.Freeplay };
             if (initialUnlocks is not null)
                 setup = setup with { InitialUnlocks = [.. initialUnlocks] };
         }

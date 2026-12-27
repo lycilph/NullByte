@@ -37,11 +37,11 @@ public sealed class ResetNewGameTests
             RandomSeed = 0,
             Balance = TestSetup.Starter.Balance with { StartingMoney = 1_000m }
         };
-        GameRuntime CreateRuntime(ProgressionMode mode, GameSnapshot? snapshot = null) => snapshot is null
+        GameRuntime CreateRuntime(GameMode mode, GameSnapshot? snapshot = null) => snapshot is null
             ? new GameRuntime(baseSetup with { Mode = mode }, StepOptions, time, TaskPoolScheduler.Default)
             : new GameRuntime(baseSetup with { Mode = mode }, StepOptions, snapshot, time, TaskPoolScheduler.Default);
 
-        using var runtime = CreateRuntime(ProgressionMode.Freeplay);
+        using var runtime = CreateRuntime(GameMode.Freeplay);
         using var session = new GameSession(runtime);
         var saves = new SaveGameService(directory.Path, snapshot => CreateRuntime(snapshot.Mode, snapshot));
         var scriptHost = new ScriptHost(session);
@@ -55,7 +55,7 @@ public sealed class ResetNewGameTests
         Assert.True(File.Exists(Path.Combine(directory.Path, "slot-1.json")));
         var before = session.Active;
         Assert.Equal(1_500m, session.Current.Player.Money);
-        Assert.Equal(ProgressionMode.Freeplay, session.Current.Mode);
+        Assert.Equal(GameMode.Freeplay, session.Current.Mode);
 
         var missing = await terminal.ExecuteAsync("reset", TestCancellation);
         Assert.Equal(TerminalEntryKind.Error, Assert.Single(missing).Kind);
@@ -79,7 +79,7 @@ public sealed class ResetNewGameTests
         var freeplay = await terminal.ExecuteAsync("reset freeplay --confirm", TestCancellation);
         Assert.Equal("Started a new Freeplay game.", Assert.Single(freeplay).Text);
         Assert.NotSame(before, session.Active);
-        Assert.Equal(ProgressionMode.Freeplay, session.Current.Mode);
+        Assert.Equal(GameMode.Freeplay, session.Current.Mode);
         Assert.Equal(1_000m, session.Current.Player.Money);
         Assert.Equal(
             TestSetup.Starter.Content.Unlocks.Select(unlock => unlock.Id).Order(StringComparer.Ordinal).ToArray(),
@@ -90,7 +90,7 @@ public sealed class ResetNewGameTests
 
         var tutorial = await terminal.ExecuteAsync("reset tutorial --confirm", TestCancellation);
         Assert.Equal("Started a new Tutorial game.", Assert.Single(tutorial).Text);
-        Assert.Equal(ProgressionMode.Tutorial, session.Current.Mode);
+        Assert.Equal(GameMode.Tutorial, session.Current.Mode);
         Assert.Equal([UnlockIds.PlayerInspect], session.Current.Unlocks.Unlocked);
         Assert.Contains(
             session.Current.Narrative.Entries,
@@ -136,9 +136,9 @@ public sealed class ResetNewGameTests
                 HackTimeMultiplier = 10d
             }
         };
-        GameRuntime CreateRuntime(ProgressionMode mode) =>
+        GameRuntime CreateRuntime(GameMode mode) =>
             new(baseSetup with { Mode = mode }, StepOptions, time, TaskPoolScheduler.Default);
-        using var runtime = CreateRuntime(ProgressionMode.Freeplay);
+        using var runtime = CreateRuntime(GameMode.Freeplay);
         using var session = new GameSession(runtime);
         var saves = new SaveGameService(directory.Path, snapshot => new GameRuntime(
             baseSetup with { Mode = snapshot.Mode },
@@ -169,7 +169,7 @@ public sealed class ResetNewGameTests
         Assert.Equal("Started a new Tutorial game.", Assert.Single(reset).Text);
         var canceledEntry = await canceled.Task.WaitAsync(TimeSpan.FromSeconds(10), TestCancellation);
         Assert.Contains("canceled", canceledEntry.Text, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(ProgressionMode.Tutorial, session.Current.Mode);
+        Assert.Equal(GameMode.Tutorial, session.Current.Mode);
         Assert.Empty(session.Current.Operations.Active);
     }
 
@@ -184,7 +184,7 @@ public sealed class ResetNewGameTests
             Balance = TestSetup.Starter.Balance with { StartingMoney = 1_000m }
         };
         using var runtime = new GameRuntime(
-            baseSetup with { Mode = ProgressionMode.Freeplay },
+            baseSetup with { Mode = GameMode.Freeplay },
             StepOptions,
             time,
             TaskPoolScheduler.Default);

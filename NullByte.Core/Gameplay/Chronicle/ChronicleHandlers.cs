@@ -10,7 +10,7 @@ internal static class ChronicleHandlers
     public static CommandResult<bool> Handle(
         MarkNarrativeSeenCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         var entry = context.Chronicle.FindEntry(command.EntryId);
         if (entry is null)
@@ -27,7 +27,7 @@ internal static class ChronicleHandlers
     public static CommandResult<bool> Handle(
         CompleteDialogueEntryCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(command.EntryId))
         {
@@ -92,7 +92,7 @@ internal static class ChronicleHandlers
         return CommandResult<bool>.Success(true);
     }
 
-    public static DialogueEntriesQueryResult Handle(GetDialogueEntriesQuery query, IGameQueryContext context) =>
+    public static DialogueEntriesQueryResult Handle(GetDialogueEntriesQuery query, IGameContext context) =>
         new(DialogueRuntime.GetEntries(
             context.Content,
             context.Chronicle,
@@ -101,7 +101,7 @@ internal static class ChronicleHandlers
 
     public static DialogueConversationQueryResult? Handle(
         GetDialogueConversationQuery query,
-        IGameQueryContext context) =>
+        IGameContext context) =>
         DialogueRuntime.GetConversation(
             context.Content,
             context.Chronicle,
@@ -110,11 +110,11 @@ internal static class ChronicleHandlers
             query.EntryId,
             query.SelectedReplyIds.IsDefault ? [] : query.SelectedReplyIds);
 
-    public static JournalGuideQueryResult Handle(GetJournalGuideQuery query, IGameQueryContext context)
+    public static JournalGuideQueryResult Handle(GetJournalGuideQuery query, IGameContext context)
     {
         var entries = context.Content.JournalGuideEntries
             .Where(entry =>
-                context.Mode == ProgressionMode.Freeplay ||
+                context.Mode == GameMode.Freeplay ||
                 entry.RequiredUnlockIds.IsDefaultOrEmpty ||
                 entry.RequiredUnlockIds.All(context.Chronicle.IsUnlocked))
             .Select(entry => new JournalGuideEntryQueryResult(entry.Id, entry.Title, entry.Content))

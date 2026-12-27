@@ -42,7 +42,7 @@ public sealed class TutorialFlowTests
             time: time,
             loopOptions: StepOptions,
             setup: setup,
-            mode: ProgressionMode.Tutorial);
+            mode: GameMode.Tutorial);
 
         Assert.Contains(UnlockIds.PlayerInspect, host.Game.Current.Unlocks.Unlocked);
         Assert.DoesNotContain(UnlockIds.HostControls, host.Game.Current.Unlocks.Unlocked);

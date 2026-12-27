@@ -12,7 +12,7 @@ internal sealed class ScriptBotnetApiAdapter(IGame game, Actor actor, Cancellati
     public async Task<ScriptBotnetInfo> GetStateAsync()
     {
         var view = game.Current;
-        if (view.Mode != ProgressionMode.Freeplay &&
+        if (view.Mode != GameMode.Freeplay &&
             !view.Unlocks.Unlocked.Contains(UnlockIds.BotnetInspect, StringComparer.Ordinal))
         {
             throw new ScriptApiException(

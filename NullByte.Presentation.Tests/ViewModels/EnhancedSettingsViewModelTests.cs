@@ -205,12 +205,12 @@ public sealed class EnhancedSettingsViewModelTests
         viewModel.RequestNewTutorialGameCommand.Execute(null);
         await viewModel.ConfirmNewGameCommand.ExecuteAsync(null);
 
-        Assert.Equal([ProgressionMode.Tutorial], newGames.Requests);
+        Assert.Equal([GameMode.Tutorial], newGames.Requests);
         Assert.False(viewModel.IsConfirmingNewGame);
         Assert.Equal("Started a new Tutorial game.", viewModel.NewGameStatus);
         Assert.Empty(viewModel.Status);
 
-        game.Publish(FakeGame.CreateView() with { Mode = ProgressionMode.Freeplay });
+        game.Publish(FakeGame.CreateView() with { Mode = GameMode.Freeplay });
         Assert.Equal("Freeplay", viewModel.CurrentModeDisplay);
     }
 
@@ -230,7 +230,7 @@ public sealed class EnhancedSettingsViewModelTests
         viewModel.RequestNewFreeplayGameCommand.Execute(null);
         await viewModel.ConfirmNewGameCommand.ExecuteAsync(null);
 
-        Assert.Equal([ProgressionMode.Freeplay], newGames.Requests);
+        Assert.Equal([GameMode.Freeplay], newGames.Requests);
         Assert.False(viewModel.IsConfirmingNewGame);
         Assert.Contains("Unable to start a new Freeplay game", viewModel.Status, StringComparison.Ordinal);
         Assert.Contains("Runtime creation failed.", viewModel.Status, StringComparison.Ordinal);
@@ -248,12 +248,12 @@ public sealed class EnhancedSettingsViewModelTests
 
     private sealed class StubNewGameService : INewGameService
     {
-        public List<ProgressionMode> Requests { get; } = [];
+        public List<GameMode> Requests { get; } = [];
 
         public NewGameResult Result { get; init; } = NewGameResult.Success();
 
         public Task<NewGameResult> StartNewGameAsync(
-            ProgressionMode mode,
+            GameMode mode,
             CancellationToken cancellationToken = default)
         {
             Requests.Add(mode);

@@ -45,7 +45,7 @@ public sealed record GameSetup
 
     public required GameContent Content { get; init; }
 
-    public ProgressionMode Mode { get; init; } = ProgressionMode.Tutorial;
+    public GameMode Mode { get; init; } = GameMode.Tutorial;
 
     public ImmutableArray<string> InitialUnlocks { get; init; } = [];
 

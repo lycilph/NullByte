@@ -11,7 +11,7 @@ internal static class PlayerHandlers
     public static CommandResult<SetHackingLevelResult> Handle(
         SetHackingLevelCommand command,
         Actor _,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (command.Level < 1)
             return CommandResult<SetHackingLevelResult>.Rejected("invalid-hacking-level", "Hacking level must be at least 1.");
@@ -44,7 +44,7 @@ internal static class PlayerHandlers
     public static CommandResult<decimal> Handle(
         EarnMoneyCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (command.Amount <= 0m)
             return CommandResult<decimal>.Rejected("invalid-amount", "The earned amount must be positive.");
@@ -63,7 +63,7 @@ internal static class PlayerHandlers
     public static CommandResult<bool> Handle(
         RecordStatusInspectedCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         _ = command;
         _ = actor;
@@ -71,7 +71,7 @@ internal static class PlayerHandlers
         return CommandResult<bool>.Success(true);
     }
 
-    public static PlayerProfileQueryResult Handle(GetPlayerProfileQuery _, IGameQueryContext context) =>
+    public static PlayerProfileQueryResult Handle(GetPlayerProfileQuery _, IGameContext context) =>
         new(
             context.Player.Money,
             context.Network.Get(context.Player.HomeServerId).Hostname,
@@ -85,5 +85,5 @@ internal static class PlayerHandlers
                 .ToImmutableArray(),
             SkillViews.CreateQueryResults(context.Content, context.Balance, context.Player, context.GetAugmentationModifiers()));
 
-    public static decimal Handle(GetMoneyQuery query, IGameQueryContext context) => context.Player.Money;
+    public static decimal Handle(GetMoneyQuery query, IGameContext context) => context.Player.Money;
 }

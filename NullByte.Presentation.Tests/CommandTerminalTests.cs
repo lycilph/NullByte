@@ -26,14 +26,14 @@ public sealed class CommandTerminalTests
         TestSetup.Starter with
         {
             RandomSeed = 0,
-            Mode = ProgressionMode.Freeplay
+            Mode = GameMode.Freeplay
         },
         timeProvider);
 
     private static GameRuntime CreateLockedRuntime() => CreateRuntime(TestSetup.Starter with
     {
         RandomSeed = 0,
-        Mode = ProgressionMode.Tutorial,
+        Mode = GameMode.Tutorial,
         InitialUnlocks = [.. TestSetup.Starter.Content.Unlocks
             .Select(unlock => unlock.Id)
             .Where(id => id != UnlockIds.NetworkConnect)]
@@ -217,7 +217,7 @@ public sealed class CommandTerminalTests
         using var runtime = CreateRuntime(TestSetup.Starter with
         {
             RandomSeed = 0,
-            Mode = ProgressionMode.Tutorial
+            Mode = GameMode.Tutorial
         });
         var terminal = new CommandTerminal(runtime, new ScriptHost(runtime));
 
@@ -421,7 +421,7 @@ public sealed class CommandTerminalTests
             TestSetup.Starter with
             {
                 RandomSeed = 0,
-                Mode = ProgressionMode.Freeplay,
+                Mode = GameMode.Freeplay,
                 Balance = TestSetup.Starter.Balance with { HackTimeMultiplier = 1 }
             },
             new GameLoopOptions
@@ -506,7 +506,7 @@ public sealed class CommandTerminalTests
             TestSetup.Starter with
             {
                 RandomSeed = 0,
-                Mode = ProgressionMode.Freeplay,
+                Mode = GameMode.Freeplay,
                 Balance = TestSetup.Starter.Balance with { HackTimeMultiplier = 1 }
             },
             new GameLoopOptions

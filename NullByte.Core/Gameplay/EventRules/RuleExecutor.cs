@@ -1,7 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
-using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Requirements;
 using NullByte.Core.Runtime;
 
@@ -10,7 +9,7 @@ namespace NullByte.Core.Gameplay.EventRules;
 internal static class RuleExecutor
 {
     public static CommandResult<bool> TryApply(
-        IGameMutableContext context,
+        IGameContext context,
         EventRule rule,
         GameEvent triggeringEvent)
     {
@@ -18,7 +17,7 @@ internal static class RuleExecutor
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(triggeringEvent);
 
-        if (rule.TutorialOnly && context.Mode == ProgressionMode.Freeplay)
+        if (rule.TutorialOnly && context.Mode == GameMode.Freeplay)
             return CommandResult<bool>.Success(false);
         if (!rule.Repeatable && context.Chronicle.IsCompleted(rule.Lifetime, rule.Id))
             return CommandResult<bool>.Success(false);
@@ -36,7 +35,7 @@ internal static class RuleExecutor
         return CommandResult<bool>.Success(true);
     }
 
-    public static CommandResult<bool> ValidateEffects(IGameMutableContext context, EventRule rule)
+    public static CommandResult<bool> ValidateEffects(IGameContext context, EventRule rule)
     {
         foreach (var effect in rule.Effects)
         {
@@ -97,7 +96,7 @@ internal static class RuleExecutor
     }
 
     public static void ApplyEffects(
-        IGameMutableContext context,
+        IGameContext context,
         EventRule rule,
         GameEvent triggeringEvent)
     {

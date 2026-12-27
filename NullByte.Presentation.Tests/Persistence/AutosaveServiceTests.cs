@@ -416,8 +416,8 @@ public sealed class AutosaveServiceTests
             throw new NotSupportedException();
 
         public Task NewGameAndReplaceAsync(
-            NullByte.Core.Gameplay.ProgressionMode mode,
-            Func<NullByte.Core.Gameplay.ProgressionMode, IGame> createGame,
+            NullByte.Core.Gameplay.GameMode mode,
+            Func<NullByte.Core.Gameplay.GameMode, IGame> createGame,
             Func<IGame, Task> beforeReplace,
             Action<IGame> replace,
             CancellationToken cancellationToken = default) =>

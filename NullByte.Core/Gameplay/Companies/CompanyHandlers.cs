@@ -11,7 +11,7 @@ internal static class CompanyHandlers
     public static CommandResult<CompanyEmploymentResult> Handle(
         ApplyForCompanyCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         var company = context.Content.FindCompany(command.CompanyId);
         if (company is null)
@@ -46,7 +46,7 @@ internal static class CompanyHandlers
     public static CommandResult<CompanyWorkStartResult> Handle(
         StartCompanyWorkCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (ActivityOperations.ValidateStart<CompanyWorkStartResult>(context, command.Mode) is { } rejection)
             return rejection;

@@ -20,11 +20,11 @@ namespace NullByte.Core.Runtime;
 internal sealed class GameState
 {
     public GameState(GameSetup setup)
-        : this(setup, setup?.Mode ?? ProgressionMode.Tutorial)
+        : this(setup, setup?.Mode ?? GameMode.Tutorial)
     {
     }
 
-    public GameState(GameSetup setup, ProgressionMode mode)
+    public GameState(GameSetup setup, GameMode mode)
     {
         ArgumentNullException.ThrowIfNull(setup);
         if (!Enum.IsDefined(mode))
@@ -95,7 +95,7 @@ internal sealed class GameState
         IsPaused = snapshot.Clock.IsPaused;
     }
 
-    public ProgressionMode Mode { get; }
+    public GameMode Mode { get; }
 
     public BalanceConfig Balance { get; }
 

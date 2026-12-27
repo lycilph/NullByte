@@ -99,27 +99,27 @@ public sealed class SystemCommands
         return [new($"Started a new {ModeDisplayName(mode)} game.", TerminalEntryKind.System)];
     }
 
-    private static bool TryParseMode(string value, out ProgressionMode mode)
+    private static bool TryParseMode(string value, out GameMode mode)
     {
         if (string.Equals(value, "tutorial", StringComparison.OrdinalIgnoreCase))
         {
-            mode = ProgressionMode.Tutorial;
+            mode = GameMode.Tutorial;
             return true;
         }
         if (string.Equals(value, "freeplay", StringComparison.OrdinalIgnoreCase))
         {
-            mode = ProgressionMode.Freeplay;
+            mode = GameMode.Freeplay;
             return true;
         }
         mode = default;
         return false;
     }
 
-    private static string ModeArgument(ProgressionMode mode) =>
-        mode == ProgressionMode.Freeplay ? "freeplay" : "tutorial";
+    private static string ModeArgument(GameMode mode) =>
+        mode == GameMode.Freeplay ? "freeplay" : "tutorial";
 
-    private static string ModeDisplayName(ProgressionMode mode) =>
-        mode == ProgressionMode.Freeplay ? "Freeplay" : "Tutorial";
+    private static string ModeDisplayName(GameMode mode) =>
+        mode == GameMode.Freeplay ? "Freeplay" : "Tutorial";
 
     public async Task<IReadOnlyList<TerminalEntry>> StatusAsync(CancellationToken cancellationToken)
     {

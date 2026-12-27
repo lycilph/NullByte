@@ -12,7 +12,7 @@ internal static class CloudServerHandlers
     public static CommandResult<CloudServerResult> Handle(
         PurchaseCloudServerCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(command.Hostname))
             return Rejected("cloud-hostname-required", "A cloud server hostname is required.");
@@ -64,7 +64,7 @@ internal static class CloudServerHandlers
     public static CommandResult<CloudServerResult> Handle(
         UpgradeCloudServerCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         var server = context.Network.Find(command.ServerId);
         if (server is null || !server.IsCloudServer)
@@ -103,7 +103,7 @@ internal static class CloudServerHandlers
     public static CommandResult<CloudServerResult> Handle(
         RenameCloudServerCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         var server = context.Network.Find(command.ServerId);
         if (server is null || !server.IsCloudServer)
@@ -124,7 +124,7 @@ internal static class CloudServerHandlers
             new CloudServerResult(server.Id, hostname, (int)server.RamGb, 0m));
     }
 
-    public static CloudServersQueryResult Handle(GetCloudServersQuery query, IGameQueryContext context)
+    public static CloudServersQueryResult Handle(GetCloudServersQuery query, IGameContext context)
     {
         var snapshot = CreateSnapshot(context.Network, context.Balance);
         return new CloudServersQueryResult(

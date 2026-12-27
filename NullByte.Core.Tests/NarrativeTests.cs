@@ -85,7 +85,7 @@ public sealed class NarrativeTests
     [Fact]
     public void Tutorial_Status_MilestoneGrantsAndNarrativeEntryAreOrderedAndImmediate()
     {
-        var engine = TestGame.CreateEngine(TestSetup.Starter with { Mode = ProgressionMode.Tutorial });
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Mode = GameMode.Tutorial });
         engine.Commit();
 
         var result = engine.ExecuteCommand(new RecordStatusInspectedCommand(), Actor.Terminal);
@@ -124,7 +124,7 @@ public sealed class NarrativeTests
     [Fact]
     public void Tutorial_FirstScript_AppliesMilestoneLogsEntryAndQueuesSceneInOrder()
     {
-        var engine = TestGame.CreateEngine(TestSetup.Starter with { Mode = ProgressionMode.Tutorial });
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Mode = GameMode.Tutorial });
         engine.Commit();
 
         var result = engine.ExecuteCommand(
@@ -179,7 +179,7 @@ public sealed class NarrativeTests
     [Fact]
     public void Tutorial_RepeatedScriptStart_IsIdempotentForMilestonesEntriesAndScenes()
     {
-        var setup = TestSetup.Starter with { Mode = ProgressionMode.Tutorial };
+        var setup = TestSetup.Starter with { Mode = GameMode.Tutorial };
         var engine = TestGame.CreateEngine(setup);
         Assert.True(engine.ExecuteCommand(
             new RecordScriptStartedCommand("home", "scripts/hello.cs"),
@@ -219,7 +219,7 @@ public sealed class NarrativeTests
     {
         var setup = TestSetup.Starter with
         {
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             InitialUnlocks = [UnlockIds.NetworkScan, UnlockIds.NetworkConnect, UnlockIds.FilesRead],
             Files =
             [

@@ -597,7 +597,7 @@ public sealed class SaveGameServiceTests
         var beforeReplaceCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         IGame? replacement = null;
         var newGameTask = service.NewGameAndReplaceAsync(
-            ProgressionMode.Tutorial,
+            GameMode.Tutorial,
             mode =>
             {
                 created.TrySetResult();
@@ -627,7 +627,7 @@ public sealed class SaveGameServiceTests
         Assert.True(created.Task.IsCompleted);
         Assert.True(beforeReplaceCalled.Task.IsCompleted);
         Assert.NotNull(replacement);
-        Assert.Equal(ProgressionMode.Tutorial, replacement!.Current.Mode);
+        Assert.Equal(GameMode.Tutorial, replacement!.Current.Mode);
         (replacement as IDisposable)?.Dispose();
     }
 
@@ -729,13 +729,13 @@ public sealed class SaveGameServiceTests
         element.EnumerateObject().Select(property => property.Name).ToArray();
 
     private static GameRuntime CreateRuntime(FakeTimeProvider time) => new(
-        TestSetup.Starter with { RandomSeed = 0, Mode = ProgressionMode.Freeplay },
+        TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Freeplay },
         LoopOptions,
         time,
         TaskPoolScheduler.Default);
 
     private static GameRuntime CreateRestoredRuntime(FakeTimeProvider time, GameSnapshot snapshot) => new(
-        TestSetup.Starter with { RandomSeed = 0, Mode = ProgressionMode.Freeplay },
+        TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Freeplay },
         LoopOptions,
         snapshot,
         time,

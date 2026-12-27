@@ -11,7 +11,7 @@ internal static class FileHandlers
     public static CommandResult<string> Handle(
         ChangeDirectoryCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (!VirtualPath.TryResolveDirectory(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
             return CommandResult<string>.Rejected("invalid-path", error);
@@ -33,7 +33,7 @@ internal static class FileHandlers
     public static CommandResult<FileContentResult> Handle(
         ReadFileCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (!VirtualPath.TryResolveFile(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
             return CommandResult<FileContentResult>.Rejected("invalid-path", error);
@@ -53,7 +53,7 @@ internal static class FileHandlers
         return CommandResult<FileContentResult>.Success(new FileContentResult(server.Hostname, resolved, content));
     }
 
-    public static CommandResult<string> Handle(WriteFileCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<string> Handle(WriteFileCommand command, Actor actor, IGameContext context)
     {
         if (command.Content is null)
             return CommandResult<string>.Rejected("invalid-content", "File content is required.");
@@ -81,7 +81,7 @@ internal static class FileHandlers
     public static CommandResult<string> Handle(
         MakeDirectoryCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (!VirtualPath.TryResolveDirectory(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
             return CommandResult<string>.Rejected("invalid-path", error);
@@ -107,7 +107,7 @@ internal static class FileHandlers
     public static CommandResult<string> Handle(
         DeletePathCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (!VirtualPath.TryResolveDirectory(context.Player.CurrentDirectory, command.Path, out var resolved, out var error))
             return CommandResult<string>.Rejected("invalid-path", error);
@@ -146,7 +146,7 @@ internal static class FileHandlers
     }
 
     private static void RecordDiscoveryOnRead(
-        IGameCommandContext context,
+        IGameContext context,
         string hostname,
         string path,
         FileRead fileRead)
@@ -156,7 +156,7 @@ internal static class FileHandlers
             return;
 
         context.Emit(new DiscoveryRecorded(discovery.Id));
-        if (context.Mode == ProgressionMode.Freeplay)
+        if (context.Mode == GameMode.Freeplay)
             return;
 
         var text = TemplateRenderer.Render(discovery.TextTemplate, fileRead);
@@ -164,7 +164,7 @@ internal static class FileHandlers
         context.Emit(new NarrativeEntryAdded(entry.Id, entry.DefinitionId, entry.Text, entry.Lifetime));
     }
 
-    public static DirectoryListingQueryResult? Handle(GetDirectoryListingQuery query, IGameQueryContext context)
+    public static DirectoryListingQueryResult? Handle(GetDirectoryListingQuery query, IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(query.Hostname))
             return null;
@@ -185,7 +185,7 @@ internal static class FileHandlers
                 .ToImmutableArray());
     }
 
-    public static FileContentQueryResult? Handle(GetFileContentQuery query, IGameQueryContext context)
+    public static FileContentQueryResult? Handle(GetFileContentQuery query, IGameContext context)
     {
         if (string.IsNullOrWhiteSpace(query.Hostname))
             return null;

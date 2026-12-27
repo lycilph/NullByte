@@ -7,7 +7,7 @@ namespace NullByte.Core.Gameplay.Skills;
 
 internal static class SkillAwards
 {
-    public static void AwardExperience(IGameMutableContext context, ImmutableDictionary<string, double> gains)
+    public static void AwardExperience(IGameContext context, ImmutableDictionary<string, double> gains)
     {
         if (gains.IsEmpty)
             return;
@@ -30,7 +30,7 @@ internal static class SkillAwards
         }
     }
 
-    private static int GetSkillLevel(this IGameMutableContext context, string skillId, AugmentationModifiers modifiers) =>
+    private static int GetSkillLevel(this IGameContext context, string skillId, AugmentationModifiers modifiers) =>
         SkillFormulas.CalculateLevel(
             skillId,
             context.Player.GetExperience(skillId),

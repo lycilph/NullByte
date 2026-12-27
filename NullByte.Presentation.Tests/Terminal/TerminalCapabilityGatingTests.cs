@@ -20,7 +20,7 @@ public sealed class TerminalCapabilityGatingTests
     [Fact]
     public async Task FreshTutorial_HidesLockedCommandsAsUnknownUntilUnlocked()
     {
-        using var host = TerminalTestHost.Create(loopOptions: StepOptions, mode: ProgressionMode.Tutorial);
+        using var host = TerminalTestHost.Create(loopOptions: StepOptions, mode: GameMode.Tutorial);
 
         Assert.NotNull(host.Catalog.FindAvailable("status"));
         Assert.NotNull(host.Catalog.FindAvailable("reset"));
@@ -80,7 +80,7 @@ public sealed class TerminalCapabilityGatingTests
     {
         using var host = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [unlockId]);
 
         Assert.NotNull(host.Catalog.FindAvailable(command));
@@ -92,15 +92,15 @@ public sealed class TerminalCapabilityGatingTests
     {
         using var rootOnly = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [UnlockIds.ServerRootAccess]);
         using var nukeOnly = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [UnlockIds.ActionNuke]);
         using var both = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [UnlockIds.ServerRootAccess, UnlockIds.ActionNuke]);
 
         Assert.Null(rootOnly.Catalog.FindAvailable("nuke"));
@@ -113,7 +113,7 @@ public sealed class TerminalCapabilityGatingTests
     {
         using var hardwareHost = TerminalTestHost.Create(
             loopOptions: StepOptions,
-            mode: ProgressionMode.Tutorial,
+            mode: GameMode.Tutorial,
             initialUnlocks: [UnlockIds.HardwareCommand]);
 
         Assert.NotNull(hardwareHost.Catalog.FindAvailable("hardware"));

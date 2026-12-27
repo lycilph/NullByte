@@ -5,6 +5,6 @@ namespace NullByte.Core.Gameplay.Player;
 
 internal static class SaveSnapshotHandlers
 {
-    public static GameSnapshot Handle(GetSaveSnapshotQuery query, IGameQueryContext context) =>
+    public static GameSnapshot Handle(GetSaveSnapshotQuery query, IGameContext context) =>
         context.CaptureSnapshot();
 }

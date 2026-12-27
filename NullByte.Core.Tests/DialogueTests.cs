@@ -277,7 +277,7 @@ public sealed class DialogueTests
     {
         var setup = TestSetup.Starter with
         {
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             RandomSeed = 42,
             InitialUnlocks = [UnlockIds.SystemDialog]
         };
@@ -296,7 +296,7 @@ public sealed class DialogueTests
             entry => entry.Id == "scene.selection" && entry.IsPending);
 
         var snapshot = engine.ExecuteQuery(new GetSaveSnapshotQuery());
-        Assert.Equal(ProgressionMode.Tutorial, snapshot.Mode);
+        Assert.Equal(GameMode.Tutorial, snapshot.Mode);
         Assert.Equal(
             [new SnapshotDialogueScene("scene.selection", "scene.selection.root", true)],
             snapshot.Chronicle.QueuedDialogueScenes.ToArray());
@@ -329,7 +329,7 @@ public sealed class DialogueTests
     {
         var setup = TestSetup.Starter with
         {
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             RandomSeed = 0,
             InitialUnlocks = [UnlockIds.SystemDialog]
         };
@@ -437,7 +437,7 @@ public sealed class DialogueTests
     {
         var setup = TestSetup.Starter with
         {
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             RandomSeed = 0,
             InitialUnlocks = [UnlockIds.SystemDialog]
         };
@@ -585,7 +585,7 @@ public sealed class DialogueTests
     private static GameEngine CreateTutorialEngine() =>
         TestGame.CreateEngine(TestSetup.Starter with
         {
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             RandomSeed = 0,
             InitialUnlocks = [UnlockIds.SystemDialog]
         });

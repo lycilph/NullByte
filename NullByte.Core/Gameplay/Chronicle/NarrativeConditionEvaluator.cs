@@ -8,7 +8,7 @@ internal static class NarrativeConditionEvaluator
     public static bool Evaluate(
         IChronicleStateView chronicle,
         IProgramStateView programs,
-        ProgressionMode mode,
+        GameMode mode,
         NarrativeCondition? condition,
         string? activeEntryId = null,
         IReadOnlyList<string>? tentativeReplyIds = null)
@@ -45,7 +45,7 @@ internal static class NarrativeConditionEvaluator
             DiscoveryReadCondition discovery =>
                 chronicle.IsDiscoveryRecorded(discovery.DiscoveryId),
             CapabilityAvailableCondition capability =>
-                mode == ProgressionMode.Freeplay || chronicle.IsUnlocked(capability.CapabilityId),
+                mode == GameMode.Freeplay || chronicle.IsUnlocked(capability.CapabilityId),
             ProgramOwnedCondition program =>
                 programs.IsOwned(program.ProgramId),
             _ => false

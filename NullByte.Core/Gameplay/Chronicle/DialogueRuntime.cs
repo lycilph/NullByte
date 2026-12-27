@@ -10,7 +10,7 @@ internal static class DialogueRuntime
         DialogueEntryDefinition entry,
         IChronicleStateView chronicle,
         IProgramStateView programs,
-        ProgressionMode mode)
+        GameMode mode)
     {
         if (entry.Kind == DialogueEntryKind.Scene)
         {
@@ -27,7 +27,7 @@ internal static class DialogueRuntime
         GameContent content,
         IChronicleStateView chronicle,
         IProgramStateView programs,
-        ProgressionMode mode)
+        GameMode mode)
     {
         var builder = ImmutableArray.CreateBuilder<DialogueEntrySummaryQueryResult>();
         foreach (var entry in content.Dialogues)
@@ -50,7 +50,7 @@ internal static class DialogueRuntime
         GameContent content,
         IChronicleStateView chronicle,
         IProgramStateView programs,
-        ProgressionMode mode,
+        GameMode mode,
         string entryId,
         IReadOnlyList<string>? selectedReplyIds)
     {

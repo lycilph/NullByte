@@ -16,7 +16,7 @@ internal static class ActivityHandlers
     public static CommandResult<StudyStartResult> Handle(
         StartStudyCommand command,
         Actor actor,
-        IGameCommandContext context) =>
+        IGameContext context) =>
         StartCourse(
             context,
             command.CourseId,
@@ -28,7 +28,7 @@ internal static class ActivityHandlers
     public static CommandResult<TrainingStartResult> Handle(
         StartTrainingCommand command,
         Actor actor,
-        IGameCommandContext context) =>
+        IGameContext context) =>
         StartCourse(
             context,
             command.CourseId,
@@ -40,7 +40,7 @@ internal static class ActivityHandlers
     public static CommandResult<CrimeStartResult> Handle(
         StartCrimeCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (ActivityOperations.ValidateStart<CrimeStartResult>(context, command.Mode) is { } rejection)
             return rejection;
@@ -56,7 +56,7 @@ internal static class ActivityHandlers
         return CommandResult<CrimeStartResult>.Success(new CrimeStartResult(crime.Id, command.Mode));
     }
 
-    public static CommandResult<bool> Handle(StopActivityCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<bool> Handle(StopActivityCommand command, Actor actor, IGameContext context)
     {
         if (!context.Activities.IsActive)
             return CommandResult<bool>.Rejected("no-active-activity", "No activity is active.");
@@ -65,7 +65,7 @@ internal static class ActivityHandlers
         return CommandResult<bool>.Success(true);
     }
 
-    public static CommandResult<bool> Handle(SetActivityModeCommand command, Actor actor, IGameCommandContext context)
+    public static CommandResult<bool> Handle(SetActivityModeCommand command, Actor actor, IGameContext context)
     {
         if (!Enum.IsDefined(command.Mode))
             return CommandResult<bool>.Rejected("activity-mode-invalid", "Choose focused or background mode.");
@@ -76,7 +76,7 @@ internal static class ActivityHandlers
         return CommandResult<bool>.Success(true);
     }
 
-    public static ActivityCatalogQueryResult Handle(GetActivityCatalogQuery query, IGameQueryContext context)
+    public static ActivityCatalogQueryResult Handle(GetActivityCatalogQuery query, IGameContext context)
     {
         var modifiers = context.GetAugmentationModifiers();
         var facilities = context.Content.Facilities
@@ -183,7 +183,7 @@ internal static class ActivityHandlers
         return new ActivityCatalogQueryResult(facilities, courses, companies, crimes);
     }
 
-    public static void Advance(IGameUpdateContext context)
+    public static void Advance(IGameContext context)
     {
         switch (context.Activities.Target)
         {
@@ -210,7 +210,7 @@ internal static class ActivityHandlers
     }
 
     private static CommandResult<TResult> StartCourse<TResult>(
-        IGameCommandContext context,
+        IGameContext context,
         string courseId,
         string? facilityId,
         ActivityMode mode,
@@ -263,7 +263,7 @@ internal static class ActivityHandlers
     }
 
     private static void AdvanceCourse(
-        IGameUpdateContext context,
+        IGameContext context,
         string courseId,
         string facilityId,
         FacilityKind kind)
@@ -300,7 +300,7 @@ internal static class ActivityHandlers
         SkillAwards.AwardExperience(context, gains);
     }
 
-    private static void AdvanceFactionWork(IGameUpdateContext context, ActivityTarget.FactionWork work)
+    private static void AdvanceFactionWork(IGameContext context, ActivityTarget.FactionWork work)
     {
         var activity = context.Activities;
         var faction = context.Content.FindFaction(work.FactionId);
@@ -335,7 +335,7 @@ internal static class ActivityHandlers
         EmitNewFactionInvitations(context);
     }
 
-    private static void AdvanceCompanyWork(IGameUpdateContext context, ActivityTarget.CompanyWork work)
+    private static void AdvanceCompanyWork(IGameContext context, ActivityTarget.CompanyWork work)
     {
         var activity = context.Activities;
         var company = context.Content.FindCompany(work.CompanyId);
@@ -396,7 +396,7 @@ internal static class ActivityHandlers
         EmitNewFactionInvitations(context);
     }
 
-    private static void AdvanceCrime(IGameUpdateContext context, ActivityTarget.Crime work)
+    private static void AdvanceCrime(IGameContext context, ActivityTarget.Crime work)
     {
         var activity = context.Activities;
         var crime = context.Content.FindCrime(work.CrimeId);
@@ -443,13 +443,13 @@ internal static class ActivityHandlers
         EmitNewFactionInvitations(context);
     }
 
-    private static void EmitNewFactionInvitations(IGameUpdateContext context)
+    private static void EmitNewFactionInvitations(IGameContext context)
     {
         foreach (var factionId in context.Factions.InviteEligible(RequirementRules.From(context)))
             context.Emit(new FactionInvited(factionId));
     }
 
-    private static FacilityDefinition? FindCheapestFacility(IGameCommandContext context, CourseDefinition course) =>
+    private static FacilityDefinition? FindCheapestFacility(IGameContext context, CourseDefinition course) =>
         context.Content.Facilities
             .Where(facility => IsFacilityAllowed(course, facility))
             .OrderBy(facility => ActivityFormulas.CalculateCourseCost(

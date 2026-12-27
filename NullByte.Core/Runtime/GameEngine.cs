@@ -90,7 +90,7 @@ internal sealed class GameEngine
         {
             var requiredUnlock = CapabilityGate.RequiredUnlock(command);
             if (requiredUnlock is not null &&
-                state.Mode != ProgressionMode.Freeplay &&
+                state.Mode != GameMode.Freeplay &&
                 !state.Chronicle.IsUnlocked(requiredUnlock))
             {
                 return CapabilityGate.UnlockRequired<TResult>(requiredUnlock);
@@ -98,12 +98,12 @@ internal sealed class GameEngine
         }
 
         var startIndex = pendingEvents.Count;
-        var context = new GameCommandContext(state, setup, Clock, pendingEvents.Add, Prestige);
+        var context = new GameContext(state, setup, Clock, pendingEvents.Add, Prestige);
         var result = dispatcher.ExecuteCommand(command, actor, context);
         if (result.IsSuccess)
         {
-            var ruleContext = new GameCommandContext(state, setup, Clock, pendingEvents.Add, Prestige);
-            LoopRuleProcessor.Process(ruleContext, pendingEvents, startIndex);
+            var ruleContext = new GameContext(state, setup, Clock, pendingEvents.Add, Prestige);
+            RuleProcessor.Process(ruleContext, pendingEvents, startIndex);
         }
 
         return result;
@@ -112,7 +112,7 @@ internal sealed class GameEngine
     internal TResult ExecuteQuery<TResult>(IQuery<TResult> query)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var context = new GameQueryContext(state, setup, elapsedTime);
+        var context = new GameContext(state, setup, Clock);
         return dispatcher.ExecuteQuery(query, context);
     }
 
@@ -164,9 +164,9 @@ internal sealed class GameEngine
     private void AdvanceSimulation(TimeSpan fixedStep)
     {
         var startIndex = pendingEvents.Count;
-        var context = new GameUpdateContext(state, setup, Clock, pendingEvents.Add, fixedStep);
+        var context = new GameContext(state, setup, Clock, pendingEvents.Add, fixedStep: fixedStep);
         updatePipeline.Execute(context);
-        LoopRuleProcessor.Process(context, pendingEvents, startIndex);
+        RuleProcessor.Process(context, pendingEvents, startIndex);
     }
 
     private PrestigeResetResult Prestige()

@@ -122,7 +122,7 @@ public sealed class FactionAugmentationCommandsTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 0,
-            Mode = ProgressionMode.Freeplay,
+            Mode = GameMode.Freeplay,
             Balance = TestSetup.Starter.Balance with
             {
                 FactionWorkReputationPerSecond = 200d,

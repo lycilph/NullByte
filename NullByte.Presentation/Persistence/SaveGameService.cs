@@ -132,8 +132,8 @@ public sealed class SaveGameService : ISaveGameService
     }
 
     public async Task NewGameAndReplaceAsync(
-        ProgressionMode mode,
-        Func<ProgressionMode, IGame> createGame,
+        GameMode mode,
+        Func<GameMode, IGame> createGame,
         Func<IGame, Task> beforeReplace,
         Action<IGame> replace,
         CancellationToken cancellationToken = default)

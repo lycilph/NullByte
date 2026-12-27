@@ -113,7 +113,7 @@ internal static class RunReset
     private static GameState CreateFreshState(
         GameSetup setup,
         SimulationSettings settings,
-        ProgressionMode? mode = null,
+        GameMode? mode = null,
         bool bootstrap = true)
     {
         var state = new GameState(setup, mode ?? setup.Mode)
@@ -128,7 +128,7 @@ internal static class RunReset
 
     private static void BootstrapRun(GameState state)
     {
-        if (state.Mode == ProgressionMode.Freeplay)
+        if (state.Mode == GameMode.Freeplay)
         {
             foreach (var unlock in state.Content.Unlocks)
                 state.Chronicle.Grant(Lifetime.Run, unlock.Id);

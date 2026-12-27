@@ -60,7 +60,7 @@ public sealed class HardwareTests
     private static GameSetup Setup() => TestSetup.Starter with
     {
         RandomSeed = 42,
-        Mode = ProgressionMode.Tutorial,
+        Mode = GameMode.Tutorial,
         Content = HardwareContent,
         InitialUnlocks = [UnlockIds.HardwareCommand],
         Balance = TestBalance.Default with
@@ -97,7 +97,7 @@ public sealed class HardwareTests
     [Fact]
     public void PurchaseHardware_BeforeUnlock_IsRejectedWithoutMutationOrEvents()
     {
-        var setup = TestSetup.Starter with { RandomSeed = 42, Mode = ProgressionMode.Tutorial, Content = HardwareContent };
+        var setup = TestSetup.Starter with { RandomSeed = 42, Mode = GameMode.Tutorial, Content = HardwareContent };
         var engine = TestGame.CreateEngine(setup);
         ExecuteSuccess(engine, new EarnMoneyCommand(500m), Actor.Terminal);
         engine.Commit();
@@ -280,7 +280,7 @@ public sealed class HardwareTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             Content = content,
             InitialUnlocks = [UnlockIds.HardwareCommand]
         };
@@ -335,7 +335,7 @@ public sealed class HardwareTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             Content = content,
             InitialUnlocks = [UnlockIds.HardwareCommand, unlockId]
         };
@@ -587,7 +587,7 @@ public sealed class HardwareTests
         var setup = TestSetup.Starter with
         {
             RandomSeed = 42,
-            Mode = ProgressionMode.Tutorial,
+            Mode = GameMode.Tutorial,
             Content = content,
             InitialUnlocks = [UnlockIds.HardwareCommand]
         };

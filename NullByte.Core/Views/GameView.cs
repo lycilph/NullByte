@@ -11,4 +11,4 @@ public sealed record GameView(
     HardwareView? Hardware = null,
     BotnetView? Botnet = null,
     CloudServersView? CloudServers = null,
-    ProgressionMode Mode = ProgressionMode.Tutorial);
+    GameMode Mode = GameMode.Tutorial);

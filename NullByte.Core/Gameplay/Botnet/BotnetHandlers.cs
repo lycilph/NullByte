@@ -12,7 +12,7 @@ internal static class BotnetHandlers
     public static CommandResult<BotnetPurchaseResult> Handle(
         PurchaseBotnetNodeCommand command,
         Actor actor,
-        IGameCommandContext context)
+        IGameContext context)
     {
         _ = command;
         _ = actor;
@@ -33,7 +33,7 @@ internal static class BotnetHandlers
     public static CommandResult<BotnetPurchaseResult> Handle(
         UpgradeBotnetNodeCommand command,
         Actor _,
-        IGameCommandContext context)
+        IGameContext context)
     {
         if (command.NodeIndex < 0 || command.NodeIndex >= context.Botnet.Nodes.Count)
             return Reject("botnet-node-not-found", "There is no such botnet node.");
@@ -55,7 +55,7 @@ internal static class BotnetHandlers
         return CommandResult<BotnetPurchaseResult>.Success(new BotnetPurchaseResult(command.NodeIndex, price));
     }
 
-    public static BotnetDetailsQueryResult Handle(GetBotnetQuery _, IGameQueryContext context)
+    public static BotnetDetailsQueryResult Handle(GetBotnetQuery _, IGameContext context)
     {
         var modifiers = context.GetAugmentationModifiers();
         var balance = context.Balance;
@@ -77,7 +77,7 @@ internal static class BotnetHandlers
             nodes);
     }
 
-    public static void Advance(IGameUpdateContext context)
+    public static void Advance(IGameContext context)
     {
         if (context.Botnet.Nodes.Count == 0)
             return;
@@ -94,7 +94,7 @@ internal static class BotnetHandlers
         state.Nodes.Sum(node => BotnetFormulas.Production(node, balance, modifiers)),
         state.TotalEarned);
 
-    private static double TotalProduction(IGameUpdateContext context) =>
+    private static double TotalProduction(IGameContext context) =>
         context.Botnet.Nodes.Sum(node =>
             BotnetFormulas.Production(node, context.Balance, context.GetAugmentationModifiers()));
 

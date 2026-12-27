@@ -5,9 +5,9 @@ using NullByte.Core.Runtime;
 
 namespace NullByte.Core.Gameplay.EventRules;
 
-internal static class LoopRuleProcessor
+internal static class RuleProcessor
 {
-    public static void Process(IGameMutableContext context, List<GameEvent> pendingEvents, int startIndex)
+    public static void Process(IGameContext context, List<GameEvent> pendingEvents, int startIndex)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(pendingEvents);
@@ -20,7 +20,7 @@ internal static class LoopRuleProcessor
             {
                 if (!rule.Matches(triggeringEvent))
                     continue;
-                if (rule.TutorialOnly && context.Mode == ProgressionMode.Freeplay)
+                if (rule.TutorialOnly && context.Mode == GameMode.Freeplay)
                     continue;
 
                 _ = RuleExecutor.TryApply(context, rule, triggeringEvent);
@@ -33,9 +33,9 @@ internal static class LoopRuleProcessor
         AnnouncePendingScenes(context);
     }
 
-    private static void QueueEligibleScenes(IGameMutableContext context)
+    private static void QueueEligibleScenes(IGameContext context)
     {
-        if (context.Mode != ProgressionMode.Tutorial)
+        if (context.Mode != GameMode.Tutorial)
             return;
 
         foreach (var entry in context.Content.Dialogues)
@@ -68,9 +68,9 @@ internal static class LoopRuleProcessor
         }
     }
 
-    private static void AnnouncePendingScenes(IGameMutableContext context)
+    private static void AnnouncePendingScenes(IGameContext context)
     {
-        if (context.Mode != ProgressionMode.Tutorial)
+        if (context.Mode != GameMode.Tutorial)
             return;
 
         foreach (var scene in context.Chronicle.QueuedDialogueScenes)

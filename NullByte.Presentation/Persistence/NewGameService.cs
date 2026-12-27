@@ -14,7 +14,7 @@ public sealed record NewGameResult(bool IsSuccess, string? Message = null)
 public interface INewGameService
 {
     Task<NewGameResult> StartNewGameAsync(
-        ProgressionMode mode,
+        GameMode mode,
         CancellationToken cancellationToken = default);
 }
 
@@ -27,13 +27,13 @@ public sealed class NewGameService : INewGameService
     private readonly IGameSession session;
     private readonly ScriptRunner scripts;
     private readonly ISaveGameService saves;
-    private readonly Func<ProgressionMode, IGame> createGame;
+    private readonly Func<GameMode, IGame> createGame;
 
     public NewGameService(
         IGameSession session,
         ScriptRunner scripts,
         ISaveGameService saves,
-        Func<ProgressionMode, IGame> createGame)
+        Func<GameMode, IGame> createGame)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(scripts);
@@ -46,7 +46,7 @@ public sealed class NewGameService : INewGameService
     }
 
     public async Task<NewGameResult> StartNewGameAsync(
-        ProgressionMode mode,
+        GameMode mode,
         CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(mode))
