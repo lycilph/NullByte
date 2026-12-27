@@ -164,6 +164,7 @@
                         <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavigationSelectedBrush}" />
                             <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="FocusRing" Property="Visibility" Value="Collapsed" />
                             <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedTextBrush}" />
                             <Setter Property="FontWeight" Value="Bold" />
                         </DataTrigger>
