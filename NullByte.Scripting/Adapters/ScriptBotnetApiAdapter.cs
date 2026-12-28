@@ -50,15 +50,8 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
             new UpgradeBotnetNodeCommand(nodeIndex, BotnetUpgradeKind.Cores),
             "The botnet upgrade could not be completed.");
 
-    private async Task<BotnetDetailsQueryResult> GetBotnetAsync()
-    {
-        core.RequireCapability(UnlockIds.BotnetInspect);
-        var state = await core.Game
-            .QueryAsync(new GetBotnetQuery(), core.CancellationToken)
-            .ConfigureAwait(false);
-        core.CancellationToken.ThrowIfCancellationRequested();
-        return state;
-    }
+    private Task<BotnetDetailsQueryResult> GetBotnetAsync() =>
+        core.QueryAsync(new GetBotnetQuery(), UnlockIds.BotnetInspect);
 
     private async Task<BotnetNodeQueryResult?> FindNodeAsync(int nodeIndex)
     {

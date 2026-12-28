@@ -10,8 +10,8 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
 {
     public Task<ScriptHackResult> HackAsync(string hostname = "", int threads = 1) =>
         core.RunOperationAsync(
-            new HackCommand(threads, TargetOrNull(hostname)),
-            static (started, gameEvent) =>
+            new HackCommand(core.EffectiveThreads(threads), core.TargetOrNull(hostname)),
+            static (_, gameEvent) =>
             {
                 var hack = (HackCompleted)gameEvent;
                 return new ScriptHackResult(
@@ -23,8 +23,8 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
 
     public Task<ScriptGrowResult> GrowAsync(string hostname = "", int threads = 1) =>
         core.RunOperationAsync(
-            new GrowCommand(threads, TargetOrNull(hostname)),
-            static (started, gameEvent) =>
+            new GrowCommand(core.EffectiveThreads(threads), core.TargetOrNull(hostname)),
+            static (_, gameEvent) =>
             {
                 var grow = (GrowCompleted)gameEvent;
                 return new ScriptGrowResult(grow.MoneyGrown, grow.SecurityAfter, grow.TargetHostname);
@@ -32,8 +32,8 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
 
     public Task<ScriptWeakenResult> WeakenAsync(string hostname = "", int threads = 1) =>
         core.RunOperationAsync(
-            new WeakenCommand(threads, TargetOrNull(hostname)),
-            static (started, gameEvent) =>
+            new WeakenCommand(core.EffectiveThreads(threads), core.TargetOrNull(hostname)),
+            static (_, gameEvent) =>
             {
                 var weaken = (WeakenCompleted)gameEvent;
                 return new ScriptWeakenResult(
@@ -44,8 +44,8 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
 
     public Task<ScriptBackdoorResult> BackdoorAsync(string hostname = "") =>
         core.RunOperationAsync(
-            new BackdoorCommand(TargetOrNull(hostname)),
-            static (started, gameEvent) =>
+            new BackdoorCommand(core.TargetOrNull(hostname)),
+            static (_, gameEvent) =>
             {
                 var backdoor = (BackdoorCompleted)gameEvent;
                 return new ScriptBackdoorResult(backdoor.TargetHostname);
@@ -54,7 +54,7 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
     public async Task<ScriptNukeResult> NukeAsync(string hostname = "")
     {
         var result = await core.SendCommandAsync(
-            new NukeCommand(TargetOrNull(hostname)),
+            new NukeCommand(core.TargetOrNull(hostname)),
             "The nuke command could not be completed.").ConfigureAwait(false);
         return new ScriptNukeResult(result.Hostname);
     }
@@ -65,7 +65,7 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
             throw new ScriptApiException("unknown-port", $"Unknown port '{port}'.");
 
         var result = await core.SendCommandAsync(
-            new OpenServerPortCommand(parsed, TargetOrNull(hostname)),
+            new OpenServerPortCommand(parsed, core.TargetOrNull(hostname)),
             "The open-port command could not be completed.").ConfigureAwait(false);
         return new ScriptOpenPortResult(
             result.Hostname,
@@ -114,32 +114,14 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
     {
         core.RequireCapability(UnlockIds.ScriptsInspect);
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
-        return await core.Game
-            .QueryAsync(new GetServerUsedRamQuery(server.ServerId), core.CancellationToken)
-            .ConfigureAwait(false);
+        return await core.QueryAsync(new GetServerUsedRamQuery(server.ServerId)).ConfigureAwait(false);
     }
 
     public async Task<bool> HasRootAccessAsync(string hostname = "") =>
         (await ResolveServerAsync(hostname).ConfigureAwait(false)).HasRootAccess;
 
-    private async Task<ServerDetailsQueryResult> ResolveServerAsync(string hostname)
-    {
-        core.CancellationToken.ThrowIfCancellationRequested();
-        core.RequireCapability(UnlockIds.NetworkInspect);
-        var target = string.IsNullOrWhiteSpace(hostname)
-            ? core.Game.Current.Player.CurrentServer
-            : hostname.Trim();
-        var details = await core.Game
-            .QueryAsync(new GetServerDetailsQuery(target), core.CancellationToken)
-            .ConfigureAwait(false);
-        core.CancellationToken.ThrowIfCancellationRequested();
-        return details ?? throw new ScriptApiException(
-            "server-not-found",
-            $"Server '{target}' does not exist or has not been discovered.");
-    }
-
-    private static string? TargetOrNull(string? hostname) =>
-        string.IsNullOrWhiteSpace(hostname) ? null : hostname.Trim();
+    private Task<ServerDetailsQueryResult> ResolveServerAsync(string hostname) =>
+        core.ResolveServerAsync(hostname, UnlockIds.NetworkInspect);
 
     private static bool TryParsePort(string? port, out ServerPort parsed)
     {

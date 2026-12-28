@@ -304,7 +304,7 @@ Tasks are ordered for integration; check a task when its acceptance criteria and
 
 ### T4 — Script runtime lifecycle and full ScriptApi adapters
 
-- [ ] **Complete**
+- [x] **Complete**
 - **Outcome:** File-backed scripts run through Core process state with full old `ScriptApi` behavior, cancellation, storage, process commands and runtime notifications.
 - **Scope:**
   - `ScriptRuntime` process handle map (PID → token/execution/actor/output), compilation/measurement off-loop, Core start/complete handshake, kill-requested and prestige event subscriptions, owned-operation cancellation cleanup and RAM release;

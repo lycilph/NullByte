@@ -19,12 +19,8 @@ internal sealed class ScriptPlayerApiAdapter(ScriptApiAdapter core) : IScriptPla
 
     public async Task<ScriptSkillsInfo> GetSkillsAsync()
     {
-        core.CancellationToken.ThrowIfCancellationRequested();
         core.RequireCapability(UnlockIds.PlayerProfile);
-        var profile = await core.Game
-            .QueryAsync(new GetPlayerProfileQuery(), core.CancellationToken)
-            .ConfigureAwait(false);
-        core.CancellationToken.ThrowIfCancellationRequested();
+        var profile = await core.QueryAsync(new GetPlayerProfileQuery()).ConfigureAwait(false);
 
         ScriptSkillInfo Skill(string id)
         {
