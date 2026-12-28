@@ -61,7 +61,42 @@ public sealed class FileCommands
             "  write <path> [text]  Create or replace a file",
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             WriteFileAsync,
-            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)])
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
+        new(
+            "rmdir",
+            "  rmdir <path>         Delete an empty directory",
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
+            RemoveDirectoryAsync,
+            [new TerminalArgumentCompletion(components.DirectoriesOnlyPaths)]),
+        new(
+            "mv",
+            "  mv <source> <destination>  Move or rename a file or directory",
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
+            MoveAsync,
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths),
+             new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
+        new(
+            "copy",
+            "  copy, cp <source> <destination>  Copy a file",
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
+            CopyAsync,
+            [new TerminalArgumentCompletion(components.FilesOnlyPaths),
+             new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
+        new(
+            "cp",
+            "  copy, cp <source> <destination>  Copy a file",
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
+            CopyAsync,
+            [new TerminalArgumentCompletion(components.FilesOnlyPaths),
+             new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
+        new(
+            "scp",
+            "  scp <file...> <hostname>  Copy files to a server",
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
+            CopyToServerAsync,
+            [new TerminalArgumentCompletion(new CompositeCompletionProvider(
+                components.FilesOnlyPaths, components.DiscoveredServers))],
+            repeatLastArgument: true)
     ];
 
     public async Task<IReadOnlyList<TerminalEntry>> ListAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
@@ -164,4 +199,41 @@ public sealed class FileCommands
     }
 
     private static bool IsRecursiveOption(string argument) => argument is "-r" or "--recursive";
+
+    public Task<IReadOnlyList<TerminalEntry>> RemoveDirectoryAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        arguments.Count == 2
+            ? SendPathCommandAsync(new RemoveDirectoryCommand(arguments[1]), "Deleted directory", cancellationToken)
+            : Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error("Usage: rmdir <path>")]);
+
+    public Task<IReadOnlyList<TerminalEntry>> MoveAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        arguments.Count == 3
+            ? SendPathCommandAsync(new MovePathCommand(arguments[1], arguments[2]), "Moved to", cancellationToken)
+            : Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error("Usage: mv <source> <destination>")]);
+
+    public Task<IReadOnlyList<TerminalEntry>> CopyAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        arguments.Count == 3
+            ? SendPathCommandAsync(new CopyFileCommand(arguments[1], arguments[2]), "Copied to", cancellationToken)
+            : Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error("Usage: copy <source> <destination>")]);
+
+    private async Task<IReadOnlyList<TerminalEntry>> SendPathCommandAsync(
+        ICommand<string> command, string action, CancellationToken cancellationToken)
+    {
+        var result = await game.SendAsync(command, Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new($"{action} {TerminalFormat.Path(result.Value!)}.", TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "File operation failed.")];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> CopyToServerAsync(
+        IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Count < 3)
+            return [TerminalFormat.Error("Usage: scp <file...> <hostname>")];
+        var result = await game.SendAsync(
+            new CopyToServerCommand([.. arguments.Skip(1).Take(arguments.Count - 2)], arguments[^1]),
+            Actor.Terminal, cancellationToken);
+        return result.IsSuccess
+            ? [new($"Files {string.Join(", ", result.Value)} copied to {arguments[^1]}.", TerminalEntryKind.Output)]
+            : [TerminalFormat.Error(result.Message ?? "File copy failed.")];
+    }
 }

@@ -7,6 +7,7 @@ public sealed class TerminalCommandDescriptor
     private readonly Func<bool> isCompletionAvailable;
     private readonly Func<IReadOnlyList<string>, CancellationToken, Task<IReadOnlyList<TerminalEntry>>> executeAsync;
     private readonly IReadOnlyList<TerminalArgumentCompletion> arguments;
+    private readonly bool repeatLastArgument;
 
     public TerminalCommandDescriptor(
         string name,
@@ -14,7 +15,8 @@ public sealed class TerminalCommandDescriptor
         Func<bool> isAvailable,
         Func<IReadOnlyList<string>, CancellationToken, Task<IReadOnlyList<TerminalEntry>>> executeAsync,
         IReadOnlyList<TerminalArgumentCompletion>? arguments = null,
-        Func<bool>? isCompletionAvailable = null)
+        Func<bool>? isCompletionAvailable = null,
+        bool repeatLastArgument = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(helpLine);
@@ -25,6 +27,7 @@ public sealed class TerminalCommandDescriptor
         this.isAvailable = isAvailable;
         this.executeAsync = executeAsync;
         this.arguments = arguments?.ToArray() ?? [];
+        this.repeatLastArgument = repeatLastArgument;
         this.isCompletionAvailable = isCompletionAvailable ?? isAvailable;
     }
 
@@ -51,11 +54,12 @@ public sealed class TerminalCommandDescriptor
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(precedingArguments);
 
-        if (!IsCompletionAvailable() || argumentIndex < 0 || argumentIndex >= arguments.Count)
+        if (!IsCompletionAvailable() || argumentIndex < 0 || arguments.Count == 0 ||
+            (argumentIndex >= arguments.Count && !repeatLastArgument))
             return [];
 
         var request = new TerminalCompletionRequest(currentToken, argumentIndex, precedingArguments);
-        var candidates = await arguments[argumentIndex]
+        var candidates = await arguments[Math.Min(argumentIndex, arguments.Count - 1)]
             .GetCandidatesAsync(context, request, cancellationToken)
             .ConfigureAwait(false);
         return TerminalCandidates.Normalize(candidates);

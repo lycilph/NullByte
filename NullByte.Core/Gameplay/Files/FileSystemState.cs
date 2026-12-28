@@ -106,6 +106,25 @@ internal sealed class FileSystemState : IFileSystemStateView
     public bool RemoveFile(ServerId serverId, string path) =>
         Find(serverId) is { } server && server.Files.Remove(path);
 
+    // The caller validates the destination and all resulting paths before moving the tree.
+    public void MoveDirectory(ServerId serverId, string source, string destination)
+    {
+        var server = GetOrCreate(serverId);
+        var prefix = source + "/";
+        var directories = server.Directories.Where(path => path == source ||
+            path.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        var files = server.Files.Where(pair => pair.Key.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        EnsureParentDirectories(server, destination);
+        foreach (var directory in directories)
+            server.Directories.Remove(directory);
+        foreach (var file in files)
+            server.Files.Remove(file.Key);
+        foreach (var directory in directories)
+            server.Directories.Add(destination + directory[source.Length..]);
+        foreach (var file in files)
+            server.Files.Add(destination + file.Key[source.Length..], file.Value);
+    }
+
     public bool HasChildren(ServerId serverId, string directory)
     {
         if (Find(serverId) is not { } server)

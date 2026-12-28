@@ -19,7 +19,7 @@ public sealed class TerminalCompletionViewModelTests
     {
         using var host = TerminalTestHost.Create(connectUnlocked: true);
         using var viewModel = host.CreateViewModel();
-        viewModel.Input = "SC";
+        viewModel.Input = "SCA";
 
         var handled = await viewModel.CompleteAsync();
 

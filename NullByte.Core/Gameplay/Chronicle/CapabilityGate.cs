@@ -29,7 +29,8 @@ internal static class CapabilityGate
         PurchaseProgramCommand => UnlockIds.HostControls,
         ChangeDirectoryCommand => UnlockIds.FilesNavigation,
         ReadFileCommand => UnlockIds.FilesRead,
-        WriteFileCommand or MakeDirectoryCommand or DeletePathCommand => UnlockIds.FilesManage,
+        WriteFileCommand or MakeDirectoryCommand or DeletePathCommand or RemoveDirectoryCommand or
+            MovePathCommand or CopyFileCommand or CopyToServerCommand => UnlockIds.FilesManage,
         WriteServerFileCommand or DeleteServerFileCommand or MoveServerFileCommand or CopyServerFilesCommand =>
             UnlockIds.FilesManage,
         StartStudyCommand or StartTrainingCommand => UnlockIds.ActivitiesLearn,
