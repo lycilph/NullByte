@@ -30,7 +30,7 @@ Production projects:
 
 - `NullByte.Core` — state, rules, loop, commands, queries, views, events, progression/narrative, content records.
 - `NullByte.ScriptApi` — dependency-free script-facing contracts.
-- `NullByte.Scripting` — Roslyn compilation/host and ScriptApi-to-Core adapter.
+- `NullByte.Scripting` — Roslyn compilation pipeline (includes, analyzers, RAM analysis, cache), script runtime lifecycle and ScriptApi-to-Core adapters.
 - `NullByte.Presentation` — WPF host, view models, and adapters for content, saves, settings and integrations.
 
 Tests live with the owning project: `NullByte.Core.Tests`, `NullByte.Scripting.Tests` and `NullByte.Presentation.Tests`. Project references enforce dependency direction; there is no separate architecture-test project.

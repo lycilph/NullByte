@@ -213,19 +213,19 @@ All commands are registered in `TerminalCommandCatalog`, hidden from help and co
 
 ## 6. Acceptance criteria
 
-- [ ] `IScriptApi` exposes the restored structured surface, `[RamCost]` metadata and old DTOs; scripts using `nb.Player`, `nb.Server`, `nb.Files`, `nb.Network`, `nb.Activities`, `nb.Factions`, `nb.Augmentations`, `nb.Botnet`, `nb.Cloud`, `nb.Process`, `nb.Storage`, `Print` and `SleepAsync` compile and run; the minimal root methods are gone and `hello.cs` uses the new surface.
-- [ ] `run <path> [-t n] [args...]` launches a file-backed process with PID, arguments and thread minimum; `ScriptStarted` is emitted before script code executes and the first-script milestone unlocks APIs before the first call.
-- [ ] Host resolution defaults to the process host, explicit unknown/undiscovered hosts throw `server-not-found`, and target-host actions/info never require changing the player's current server/directory.
-- [ ] Static RAM cost equals base 1.6 GB plus distinct used API member costs × threads; launch reserves total RAM, rejects over-capacity with `script-ram-exceeded`, releases RAM only after termination cleanup, and `mem`/`free`/`GetServerUsedRamAsync` report it correctly.
-- [ ] `ps` lists running processes on the current server; `kill`/`killall` stop processes once, cancel their owned operations, release RAM after cleanup and produce no completion/failure notice for killed processes.
-- [ ] Includes resolve recursively with legacy diagnostics `NB1001`–`NB1010`; compile errors block execution with mapped file/line/column diagnostics; warnings do not block; cache reuses unchanged graphs and invalidates on root/include edits.
-- [ ] Security analyzer rejects forbidden namespaces/APIs/blocking waits and non-yielding infinite loops; player code cannot reference non-ScriptApi game assemblies.
-- [ ] All sub-API methods implement their documented success/failure/exception/result semantics, capability codes (`unlock-required`), case-insensitive name matching, host targeting and background-only activity behavior; `CrimeAsync` completes one attempt through game time and reports outcome without wall-clock polling.
-- [ ] `nb.Storage` normalizes/clones allowed values, rejects invalid keys/values/cycles/depth with the legacy codes, is process-local, and is discarded when the process ends.
-- [ ] Snapshot version is `15`; running persistable processes and storage round-trip, invalid script snapshots are rejected, restore emits no events, and load/startup restart starts each saved process once from the top with a new PID and restored storage or reports a skipped failure.
-- [ ] Manual save leaves scripts running; manual load/cancel/new-game cancel current scripts before replacement; new game has no scripts; prestige ends all scripts and clears script state; startup restore restarts persisted processes.
-- [ ] `run`, `mem`, `free`, `ps`, `kill` and `killall` have the specified syntax, output, completion and capability visibility/gating; locked commands are hidden from help/completion and rejected as unknown.
-- [ ] Existing terminal, tutorial-flow, persistence, content and scripting tests pass after updating expectations for the restored API and snapshot version.
+- [x] `IScriptApi` exposes the restored structured surface, `[RamCost]` metadata and old DTOs; scripts using `nb.Player`, `nb.Server`, `nb.Files`, `nb.Network`, `nb.Activities`, `nb.Factions`, `nb.Augmentations`, `nb.Botnet`, `nb.Cloud`, `nb.Process`, `nb.Storage`, `Print` and `SleepAsync` compile and run; the minimal root methods are gone and `hello.cs` uses the new surface.
+- [x] `run <path> [-t n] [args...]` launches a file-backed process with PID, arguments and thread minimum; `ScriptStarted` is emitted before script code executes and the first-script milestone unlocks APIs before the first call.
+- [x] Host resolution defaults to the process host, explicit unknown/undiscovered hosts throw `server-not-found`, and target-host actions/info never require changing the player's current server/directory.
+- [x] Static RAM cost equals base 1.6 GB plus distinct used API member costs × threads; launch reserves total RAM, rejects over-capacity with `script-ram-exceeded`, releases RAM only after termination cleanup, and `mem`/`free`/`GetServerUsedRamAsync` report it correctly.
+- [x] `ps` lists running processes on the current server; `kill`/`killall` stop processes once, cancel their owned operations, release RAM after cleanup and produce no completion/failure notice for killed processes.
+- [x] Includes resolve recursively with legacy diagnostics `NB1001`–`NB1010`; compile errors block execution with mapped file/line/column diagnostics; warnings do not block; cache reuses unchanged graphs and invalidates on root/include edits.
+- [x] Security analyzer rejects forbidden namespaces/APIs/blocking waits and non-yielding infinite loops; player code cannot reference non-ScriptApi game assemblies.
+- [x] All sub-API methods implement their documented success/failure/exception/result semantics, capability codes (`unlock-required`), case-insensitive name matching, host targeting and background-only activity behavior; `CrimeAsync` completes one attempt through game time and reports outcome without wall-clock polling.
+- [x] `nb.Storage` normalizes/clones allowed values, rejects invalid keys/values/cycles/depth with the legacy codes, is process-local, and is discarded when the process ends.
+- [x] Snapshot version is `15`; running persistable processes and storage round-trip, invalid script snapshots are rejected, restore emits no events, and load/startup restart starts each saved process once from the top with a new PID and restored storage or reports a skipped failure.
+- [x] Manual save leaves scripts running; manual load/cancel/new-game cancel current scripts before replacement; new game has no scripts; prestige ends all scripts and clears script state; startup restore restarts persisted processes.
+- [x] `run`, `mem`, `free`, `ps`, `kill` and `killall` have the specified syntax, output, completion and capability visibility/gating; locked commands are hidden from help/completion and rejected as unknown.
+- [x] Existing terminal, tutorial-flow, persistence, content and scripting tests pass after updating expectations for the restored API and snapshot version.
 
 ## 7. Verification and documentation
 
@@ -353,7 +353,7 @@ Tasks are ordered for integration; check a task when its acceptance criteria and
 
 ### T7 — Full verification and living documentation pass
 
-- [ ] **Complete**
+- [x] **Complete**
 - **Outcome:** The implemented feature satisfies the whole specification with consistent living documentation and no stale references to the removed minimal scripting slice.
 - **Scope:**
   - Run the acceptance-criteria sweep from §6 and full solution restore/build/test/format checks;

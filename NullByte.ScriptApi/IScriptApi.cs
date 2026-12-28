@@ -9,7 +9,7 @@ namespace NullByte.ScriptApi;
 /// </summary>
 /// <remarks>
 /// A <c>hostname</c> argument of <c>""</c> (the default) targets the server
-/// running the current script process; for showcase/source runs without a
+/// running the current script process; for ephemeral source runs without a
 /// host server it targets the player's current server. An explicit hostname
 /// must name a discovered server. Gameplay rejections surface as
 /// <see cref="ScriptApiException"/> with a stable
@@ -65,7 +65,7 @@ public interface IScriptApi
     /// empty keys, and excessively deep or cyclic structures are rejected with
     /// <see cref="ScriptApiException"/>. The storage lives and dies with this process: it is saved
     /// with the process's launch record and restored when the process is restarted after a load, and
-    /// it is discarded when the process finishes or is killed. Showcase runs get a throwaway
+    /// it is discarded when the process finishes or is killed. Ephemeral source runs get a throwaway
     /// in-memory dictionary that is never persisted.
     /// </summary>
     [RamCost(0.1)]
