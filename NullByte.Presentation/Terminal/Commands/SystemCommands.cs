@@ -4,6 +4,7 @@ using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Presentation.Persistence;
+using NullByte.Scripting;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -12,13 +13,13 @@ public sealed class SystemCommands
 {
     private const string ResetUsage = "Usage: reset <tutorial|freeplay> [--confirm]";
     private readonly IGame game;
-    private readonly ScriptRunner scripts;
+    private readonly ScriptRuntime scripts;
     private readonly Action? exitApplication;
     private readonly INewGameService? newGames;
 
     public SystemCommands(
         IGame game,
-        ScriptRunner scripts,
+        ScriptRuntime scripts,
         Action? exitApplication = null,
         INewGameService? newGames = null)
     {
@@ -156,7 +157,7 @@ public sealed class SystemCommands
         if (arguments.Count != 1)
             return [TerminalFormat.Error("Usage: exit")];
 
-        await scripts.CancelAllAsync().ConfigureAwait(false);
+        await scripts.SuspendAsync().ConfigureAwait(false);
         exitApplication?.Invoke();
         return [new("Shutting down.", TerminalEntryKind.System)];
     }

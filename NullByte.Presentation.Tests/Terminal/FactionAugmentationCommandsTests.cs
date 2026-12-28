@@ -174,7 +174,7 @@ public sealed class FactionAugmentationCommandsTests
 
         Assert.True(scriptFinished.Task.IsCompletedSuccessfully);
         var finished = await scriptFinished.Task.WaitAsync(TimeSpan.FromSeconds(30), TestCancellation);
-        Assert.Equal("Script script-1 canceled.", finished.Text);
+        Assert.Equal("Script 1 (hack.cs) canceled.", finished.Text);
         Assert.Equal("Installed test augmentation.", install[0].Text);
         Assert.Equal("A new run has started.", install[1].Text);
         Assert.Empty(host.Game.Current.Operations.Active);
@@ -223,7 +223,7 @@ public sealed class FactionAugmentationCommandsTests
         Assert.NotEmpty(host.Game.Current.Operations.Active);
         await host.Terminal.ExecuteAsync("exit", TestCancellation);
         var finished = await scriptNotification.Task.WaitAsync(TimeSpan.FromSeconds(30), TestCancellation);
-        Assert.Equal("Script script-1 canceled.", finished.Text);
+        Assert.Equal("Script 1 (hack.cs) canceled.", finished.Text);
     }
 
     [Fact]

@@ -320,7 +320,7 @@ Tasks are ordered for integration; check a task when its acceptance criteria and
 
 ### T5 — Terminal script commands and presentation wiring
 
-- [ ] **Complete**
+- [x] **Complete**
 - **Outcome:** Players can run and manage file-backed scripts from the terminal, with correct output, diagnostics, completion and lifecycle cancellation.
 - **Scope:**
   - `run` (args, `-t`), `mem`, `free`, `ps`, `kill`, `killall` descriptors, parsing, output, completion, capability visibility and rejection behavior;

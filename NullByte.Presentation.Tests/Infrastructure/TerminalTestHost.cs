@@ -30,6 +30,7 @@ internal sealed class TerminalTestHost : IDisposable
     private TerminalTestHost(
         IGame game,
         FakeTimeProvider time,
+        ScriptRuntime scriptRuntime,
         CommandTerminal terminal,
         IDisposable gameOwner,
         ISaveGameService? saves,
@@ -38,6 +39,7 @@ internal sealed class TerminalTestHost : IDisposable
     {
         Game = game;
         Time = time;
+        Scripts = scriptRuntime;
         this.terminal = terminal;
         this.gameOwner = gameOwner;
         this.saves = saves;
@@ -48,6 +50,8 @@ internal sealed class TerminalTestHost : IDisposable
     public IGame Game { get; }
 
     public FakeTimeProvider Time { get; }
+
+    public ScriptRuntime Scripts { get; }
 
     public CommandTerminal Terminal => terminal;
 
@@ -126,10 +130,10 @@ internal sealed class TerminalTestHost : IDisposable
             interfaceOwner = created;
         }
 
-        var scriptHost = new ScriptHost(game);
+        var scriptRuntime = new ScriptRuntime(game);
         var terminal = new CommandTerminal(
             game,
-            scriptHost,
+            scriptRuntime,
             saves,
             exitApplication,
             interfaceSelection,
@@ -137,6 +141,7 @@ internal sealed class TerminalTestHost : IDisposable
         return new TerminalTestHost(
             game,
             time,
+            scriptRuntime,
             terminal,
             gameOwner,
             saves,
@@ -167,6 +172,7 @@ internal sealed class TerminalTestHost : IDisposable
     {
         interfaceOwner?.Dispose();
         terminal.Dispose();
+        Scripts.Dispose();
         gameOwner.Dispose();
     }
 }

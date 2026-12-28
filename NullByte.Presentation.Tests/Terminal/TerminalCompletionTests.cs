@@ -87,8 +87,14 @@ public sealed class TerminalCompletionTests
 
         Assert.Equal(["notes/", "scripts/"], await host.CandidatesAsync("ls"));
         Assert.Equal(["notes/", "scripts/"], await host.CandidatesAsync("cd"));
-        foreach (var command in new[] { "cat", "mkdir", "write", "run" })
+        foreach (var command in new[] { "cat", "mkdir", "write" })
             Assert.Equal(["notes/", "readme.txt", "scripts/"], await host.CandidatesAsync(command));
+        foreach (var command in new[] { "run", "mem" })
+        {
+            Assert.Equal(["readme.txt"], await host.CandidatesAsync(command));
+            Assert.Equal(["notes/boot.txt"], await host.CandidatesAsync(command, token: "notes/"));
+            Assert.Empty(await host.CandidatesAsync(command, argumentIndex: 1, preceding: ["readme.txt"]));
+        }
 
         Assert.Equal(["notes/boot.txt"], await host.CandidatesAsync("cat", token: "notes/"));
         Assert.Empty(await host.CandidatesAsync("cd", token: "notes/"));

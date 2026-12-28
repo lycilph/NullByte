@@ -1,6 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
-using NullByte.Presentation.Terminal;
+using NullByte.Scripting;
 
 namespace NullByte.Presentation.Persistence;
 
@@ -25,13 +25,13 @@ public interface INewGameService
 public sealed class NewGameService : INewGameService
 {
     private readonly IGameSession session;
-    private readonly ScriptRunner scripts;
+    private readonly ScriptRuntime scripts;
     private readonly ISaveGameService saves;
     private readonly Func<GameMode, IGame> createGame;
 
     public NewGameService(
         IGameSession session,
-        ScriptRunner scripts,
+        ScriptRuntime scripts,
         ISaveGameService saves,
         Func<GameMode, IGame> createGame)
     {
@@ -57,7 +57,7 @@ public sealed class NewGameService : INewGameService
             await saves.NewGameAndReplaceAsync(
                 mode,
                 createGame,
-                _ => scripts.CancelAllAsync(),
+                _ => scripts.SuspendAsync(),
                 replacement => session.Replace(replacement),
                 cancellationToken).ConfigureAwait(false);
             return NewGameResult.Success();

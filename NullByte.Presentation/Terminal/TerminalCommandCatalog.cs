@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal.Commands;
+using NullByte.Scripting;
 
 namespace NullByte.Presentation.Terminal;
 
@@ -67,7 +68,7 @@ public sealed class TerminalCommandCatalog
 
     public static TerminalCommandCatalog Create(
         IGame game,
-        ScriptRunner scripts,
+        ScriptRuntime scripts,
         ISaveGameService? saveService = null,
         Action? exitApplication = null,
         IInterfaceSelection? interfaceSelection = null,

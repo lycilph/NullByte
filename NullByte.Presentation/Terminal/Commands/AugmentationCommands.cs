@@ -2,6 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
+using NullByte.Scripting;
 using System.Globalization;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -9,9 +10,9 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class AugmentationCommands
 {
     private readonly IGame game;
-    private readonly ScriptRunner scripts;
+    private readonly ScriptRuntime scripts;
 
-    public AugmentationCommands(IGame game, ScriptRunner scripts)
+    public AugmentationCommands(IGame game, ScriptRuntime scripts)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
@@ -65,7 +66,7 @@ public sealed class AugmentationCommands
         if (catalog.Queued.IsDefaultOrEmpty)
             return [TerminalFormat.Error("No augmentations are queued for installation.")];
 
-        await scripts.CancelAllAsync().ConfigureAwait(false);
+        await scripts.SuspendAsync().ConfigureAwait(false);
 
         var result = await game.SendAsync(new InstallAugmentationsCommand(), Actor.Terminal, cancellationToken)
             .ConfigureAwait(false);

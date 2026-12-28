@@ -16,6 +16,12 @@ public sealed class TerminalCompletionComponents
     public ITerminalCompletionProvider FilesAndDirectoriesPaths { get; } =
         new PathCompletionProvider(PathCompletionMode.FilesAndDirectories);
 
+    public ITerminalCompletionProvider FilesOnlyPaths { get; } =
+        new PathCompletionProvider(PathCompletionMode.FilesOnly);
+
+    public ITerminalCompletionProvider ScriptPids { get; } =
+        new ScriptPidCompletionProvider();
+
     public ITerminalCompletionProvider ServerAdjacency { get; } =
         new ServerAdjacencyCompletionProvider();
 

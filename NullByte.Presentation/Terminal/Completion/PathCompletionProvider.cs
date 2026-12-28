@@ -5,7 +5,8 @@ namespace NullByte.Presentation.Terminal;
 public enum PathCompletionMode
 {
     DirectoriesOnly,
-    FilesAndDirectories
+    FilesAndDirectories,
+    FilesOnly
 }
 
 public sealed class PathCompletionProvider : ITerminalCompletionProvider
@@ -45,6 +46,8 @@ public sealed class PathCompletionProvider : ITerminalCompletionProvider
             foreach (var entry in listing.Entries)
             {
                 if (mode == PathCompletionMode.DirectoriesOnly && !entry.IsDirectory)
+                    continue;
+                if (mode == PathCompletionMode.FilesOnly && entry.IsDirectory)
                     continue;
                 if (!entry.Name.StartsWith(namePrefix, StringComparison.OrdinalIgnoreCase))
                     continue;

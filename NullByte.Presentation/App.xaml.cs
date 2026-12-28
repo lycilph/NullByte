@@ -24,6 +24,7 @@ public partial class App : Application
     private InterfaceSelectionService? interfaceSelection;
     private ISettingsService? settings;
     private AutosaveService? autosave;
+    private ScriptRuntime? scriptRuntime;
     private string? initialInterfacePreference;
     private UIDispatcher? uiDispatcher;
     private Task? startupTask;
@@ -55,6 +56,7 @@ public partial class App : Application
         autosave?.Dispose();
         interfaceSelection?.Dispose();
         terminal?.Dispose();
+        scriptRuntime?.Dispose();
         session?.Dispose();
         base.OnExit(e);
     }
@@ -92,11 +94,10 @@ public partial class App : Application
         }
 
         session = new GameSession(restore.Game);
-        var scripts = new ScriptHost(session);
-        var scriptRunner = new ScriptRunner(scripts);
+        scriptRuntime = new ScriptRuntime(session);
         var newGames = new NewGameService(
             session,
-            scriptRunner,
+            scriptRuntime,
             saves,
             mode => new GameRuntime(setup with { Mode = mode }, GameLoopOptions.Default));
         interfaceSelection = new InterfaceSelectionService(
@@ -111,7 +112,7 @@ public partial class App : Application
             automaticWritesBlocked: restore.AutomaticWritesBlocked);
         terminal = new CommandTerminal(
             session,
-            scriptRunner,
+            scriptRuntime,
             saves,
             () => Dispatcher.BeginInvoke(new Action(() => MainWindow?.Close())),
             interfaceSelection,
