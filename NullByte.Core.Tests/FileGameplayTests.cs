@@ -34,7 +34,9 @@ public sealed class FileGameplayTests
         Assert.NotNull(boot);
         Assert.Contains("NB-0001 initialized", boot.Content);
         Assert.NotNull(script);
-        Assert.Contains("nb.HackAsync", script.Content);
+        Assert.Contains("nb.Player", script.Content);
+        Assert.Contains("nb.Server.HackAsync", script.Content);
+        Assert.DoesNotContain("nb.HackAsync(", script.Content);
     }
 
     [Fact]
