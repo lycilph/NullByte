@@ -80,14 +80,14 @@ public sealed class FileCommands
             "  copy, cp <source> <destination>  Copy a file",
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             CopyAsync,
-            [new TerminalArgumentCompletion(components.FilesOnlyPaths),
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths),
              new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
         new(
             "cp",
             "  copy, cp <source> <destination>  Copy a file",
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             CopyAsync,
-            [new TerminalArgumentCompletion(components.FilesOnlyPaths),
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths),
              new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
         new(
             "scp",
@@ -95,7 +95,7 @@ public sealed class FileCommands
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             CopyToServerAsync,
             [new TerminalArgumentCompletion(new CompositeCompletionProvider(
-                components.FilesOnlyPaths, components.DiscoveredServers))],
+                components.FilesAndDirectoriesPaths, components.DiscoveredServers))],
             repeatLastArgument: true)
     ];
 

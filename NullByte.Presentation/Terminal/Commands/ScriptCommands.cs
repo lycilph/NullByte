@@ -33,13 +33,13 @@ public sealed class ScriptCommands
             "  run <filename> [-t <threads>] [args...]  Run a C# script from the current server",
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ScriptsExecute),
             RunAsync,
-            [new TerminalArgumentCompletion(components.FilesOnlyPaths)]),
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
         new(
             "mem",
             "  mem <filename> [-t <threads>]  Show the RAM required to run a script",
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.ScriptsInspect),
             MemAsync,
-            [new TerminalArgumentCompletion(components.FilesOnlyPaths)]),
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
         new(
             "free",
             "  free                 Show memory usage on the current server",

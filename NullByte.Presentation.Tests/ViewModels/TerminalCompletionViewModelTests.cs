@@ -14,6 +14,26 @@ public sealed class TerminalCompletionViewModelTests
 {
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
+    [Theory]
+    [InlineData("cp")]
+    [InlineData("copy")]
+    [InlineData("scp")]
+    [InlineData("run")]
+    [InlineData("mem")]
+    public async Task CompleteAsync_FileArgument_NavigatesDirectoriesAndCompletesFiles(string command)
+    {
+        using var host = TerminalTestHost.Create(connectUnlocked: true);
+        using var viewModel = host.CreateViewModel();
+
+        viewModel.Input = command + " scr";
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.Equal(command + " scripts/", viewModel.Input);
+
+        viewModel.Input += "he";
+        Assert.True(await viewModel.CompleteAsync());
+        Assert.Equal(command + " scripts/hello.cs ", viewModel.Input);
+    }
+
     [Fact]
     public async Task CompleteAsync_UniqueCommandPrefix_InsertsCanonicalCommandAndSpace()
     {
