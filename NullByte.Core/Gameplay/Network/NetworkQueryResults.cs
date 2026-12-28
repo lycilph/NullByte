@@ -7,6 +7,7 @@ public sealed record NetworkOverviewQueryResult(
     ImmutableArray<NetworkServerSummaryQueryResult> Servers);
 
 public sealed record NetworkServerSummaryQueryResult(
+    ServerId ServerId,
     string Hostname,
     ImmutableArray<string> ConnectedDiscoveredServers,
     bool IsCurrent,
@@ -14,6 +15,7 @@ public sealed record NetworkServerSummaryQueryResult(
     bool HasBackdoor = false);
 
 public sealed record ServerDetailsQueryResult(
+    ServerId ServerId,
     string Hostname,
     decimal Money,
     decimal MaximumMoney,

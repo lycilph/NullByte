@@ -9,12 +9,15 @@ internal enum OperationType
     Grow,
     Weaken,
     Backdoor,
-    Analyze
+    Analyze,
+    Sleep
 }
 
 internal sealed class OperationState
 {
-    public OperationState(long id, Actor owner, OperationType type, ServerId targetServerId, int threads, TimeSpan duration)
+    public const string GameTimeTarget = "game time";
+
+    public OperationState(long id, Actor owner, OperationType type, ServerId? targetServerId, int threads, TimeSpan duration)
     {
         Id = id;
         Owner = owner;
@@ -30,13 +33,16 @@ internal sealed class OperationState
 
     public OperationType Type { get; }
 
-    public ServerId TargetServerId { get; }
+    public ServerId? TargetServerId { get; }
 
     public int Threads { get; }
 
     public TimeSpan Duration { get; }
 
     public TimeSpan Elapsed { get; private set; }
+
+    public string GetTargetHostname(NetworkState network) =>
+        TargetServerId is { } serverId ? network.Get(serverId).Hostname : GameTimeTarget;
 
     public double Progress => Duration.Ticks <= 0
         ? 1d

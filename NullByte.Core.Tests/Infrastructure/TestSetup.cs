@@ -35,15 +35,15 @@ internal static class TestSetup
         const string helloScript = """
             using NullByte.ScriptApi;
 
-            var player = await nb.GetPlayerAsync();
-            nb.Print($"Hello from {player.CurrentServer}: ${player.Money:0}, hacking level {player.HackingLevel}.");
+            var skills = await nb.Player.GetSkillsAsync();
+            nb.Print($"Hello from home: ${nb.Player.Money:0}, hacking level {skills.Hacking.Level}.");
 
             try
             {
-                var hack = await nb.HackAsync(1);
+                var hack = await nb.Server.HackAsync();
                 nb.Print(hack.Succeeded
-                    ? $"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}."
-                    : $"Hack failed on {hack.TargetHostname}.");
+                    ? $"Hacked {hack.Hostname} for ${hack.MoneyTransferred:0}."
+                    : $"Hack failed on {hack.Hostname}.");
             }
             catch (ScriptApiException exception)
             {

@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Presentation.Persistence;
+using NullByte.Scripting;
 using System.IO;
 
 namespace NullByte.Presentation.Terminal.Commands;
@@ -9,9 +10,9 @@ public sealed class SaveCommands
 {
     private readonly IGameSession session;
     private readonly ISaveGameService saves;
-    private readonly ScriptRunner scripts;
+    private readonly ScriptRuntime scripts;
 
-    public SaveCommands(IGameSession session, ISaveGameService saves, ScriptRunner scripts)
+    public SaveCommands(IGameSession session, ISaveGameService saves, ScriptRuntime scripts)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(saves);
@@ -25,7 +26,7 @@ public sealed class SaveCommands
         IGame game,
         IGameSession? session,
         ISaveGameService? saveService,
-        ScriptRunner scripts,
+        ScriptRuntime scripts,
         TerminalCompletionComponents components)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -111,9 +112,10 @@ public sealed class SaveCommands
         {
             await saves.LoadAndReplaceAsync(
                 slot,
-                _ => scripts.CancelAllAsync(),
+                _ => scripts.SuspendAsync(),
                 replacement => session.Replace(replacement),
                 cancellationToken).ConfigureAwait(false);
+            await scripts.RestartPendingAsync(CancellationToken.None).ConfigureAwait(false);
             return [new($"Loaded slot '{slot}'.", TerminalEntryKind.System)];
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

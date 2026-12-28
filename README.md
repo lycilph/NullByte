@@ -11,14 +11,12 @@ NullByte is a text-driven incremental hacking game for Windows, rebuilt as a WPF
 
 ## Repository status
 
-This branch (`feature/simplified-rewrite`) is a greenfield rewrite. The old runtime and documentation were removed and remain in git history.
+This branch is a greenfield rewrite. The old runtime and documentation were removed and remain in git history.
 
-- **Stage 1 (implemented):** four-project layout, core contracts, synchronous fixed-step engine, owner-thread loop, Rx view/event streams and a small money command/query/event slice.
-- **Stage 2 (implemented):** starter network and servers, scan/connect/home, per-server virtual filesystem, deterministic hacking with timed operations and skill leveling, simulation speed/pause, terminal parser/dispatcher and a minimal WPF shell.
-- **Scripting validation slice (implemented):** dependency-free script API, Roslyn compilation and off-loop script host, `Actor.Script` command/query adapter, operation cancellation, terminal `run <path>` and a starter `scripts/hello.cs`.
-- **Content loading slice (implemented):** authoritative JSON content pack under `Content/` with strict Presentation loader/validation for narrative, study, factions, augmentations, hardware, programs, balance and network/port/seed definitions.
-- **Network server model slice (implemented):** supported/required ports, root/backdoor state, grow/weaken/backdoor timed operations, port-opening programs, and terminal/ScriptApi adapters.
-- **Next stages:** remaining progression/narrative systems and gameplay (stage 4).
+- **Core and loop:** four-project layout, owner-thread fixed-step runtime, typed commands/queries/events, immutable views and snapshots, Rx publication and strict snapshot persistence.
+- **World and progression:** authoritative JSON content pack under `Content/`, deterministic network and servers, virtual filesystem, hacking/grow/weaken/backdoor, port-opening programs, botnet, cloud servers, skills, study/training/company/crime activities, factions, augmentations, hardware, narrative, dialogue, discoveries and capability unlocks.
+- **Scripting runtime:** full structured `ScriptApi` surface with `[RamCost]` metadata, Roslyn compilation with `#include` resolution, security/cooperative-loop analyzers, static RAM analysis and content-addressed caching, Core-owned script processes/RAM/process storage, terminal `run`/`mem`/`free`/`ps`/`kill`/`killall`, and snapshot v15 save/load/startup restart of running scripts.
+- **Presentation:** classic and Enhanced WPF shells over a shared terminal surface, startup intro, completion, strict save/content loading and lifecycle wiring.
 
 Living documentation in `Docs/` describes current implemented behavior. The specs in `Specs/` are retained as historical design records; `Specs/REWRITE_ARCHITECTURE_PROPOSAL.md` is the original rewrite proposal.
 

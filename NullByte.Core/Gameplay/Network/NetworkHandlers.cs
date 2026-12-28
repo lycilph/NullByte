@@ -122,7 +122,9 @@ internal static class NetworkHandlers
 
     public static CommandResult<NukeResult> Handle(NukeCommand command, Actor actor, IGameContext context)
     {
-        var target = context.Network.Get(context.Player.CurrentServerId);
+        if (!ServerTargetResolver.TryResolve(context, command.Hostname, out var target, out var rejectionCode, out var rejectionMessage))
+            return CommandResult<NukeResult>.Rejected(rejectionCode, rejectionMessage);
+
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
         {
             return CommandResult<NukeResult>.Rejected(
@@ -166,6 +168,7 @@ internal static class NetworkHandlers
 
         var servers = discovered
             .Select(server => new NetworkServerSummaryQueryResult(
+                server.Id,
                 server.Hostname,
                 ConnectedDiscoveredHostnames(context, server.Id),
                 server.Id == context.Player.CurrentServerId,
@@ -185,7 +188,24 @@ internal static class NetworkHandlers
         if (server is null || !context.Player.HasDiscovered(server.Id))
             return null;
 
-        return new ServerDetailsQueryResult(
+        return CreateServerDetails(context, server);
+    }
+
+    public static ServerDetailsQueryResult? Handle(GetServerDetailsByIdQuery query, IGameContext context)
+    {
+        if (!query.ServerId.IsValid)
+            return null;
+
+        var server = context.Network.Find(query.ServerId);
+        if (server is null || !context.Player.HasDiscovered(server.Id))
+            return null;
+
+        return CreateServerDetails(context, server);
+    }
+
+    private static ServerDetailsQueryResult CreateServerDetails(IGameContext context, ServerState server) =>
+        new(
+            server.Id,
             server.Hostname,
             server.Money,
             server.MaximumMoney,
@@ -202,7 +222,6 @@ internal static class NetworkHandlers
             server.RequiredPorts,
             server.HasRootAccess,
             server.HasBackdoor);
-    }
 
     private static ImmutableArray<string> ConnectedDiscoveredHostnames(IGameContext context, ServerId serverId) =>
         context.Network.GetConnectedServers(serverId)

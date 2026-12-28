@@ -10,7 +10,10 @@ public sealed record SnapshotActivity(
     decimal MoneyEarned = 0m,
     double FactionReputationGained = 0d,
     double CompanyReputationGained = 0d,
-    ImmutableDictionary<string, double>? ExperienceGained = null)
+    ImmutableDictionary<string, double>? ExperienceGained = null,
+    bool Repeat = true,
+    int Attempts = 0,
+    int Successes = 0)
 {
     public bool Equals(SnapshotActivity? other) =>
         other is not null &&
@@ -21,7 +24,10 @@ public sealed record SnapshotActivity(
         MoneyEarned == other.MoneyEarned &&
         FactionReputationGained.Equals(other.FactionReputationGained) &&
         CompanyReputationGained.Equals(other.CompanyReputationGained) &&
-        ActivityComparisons.SkillsEqual(ExperienceGained, other.ExperienceGained);
+        ActivityComparisons.SkillsEqual(ExperienceGained, other.ExperienceGained) &&
+        Repeat == other.Repeat &&
+        Attempts == other.Attempts &&
+        Successes == other.Successes;
 
     public override int GetHashCode()
     {
@@ -33,6 +39,9 @@ public sealed record SnapshotActivity(
         hash.Add(MoneyEarned);
         hash.Add(FactionReputationGained);
         hash.Add(CompanyReputationGained);
+        hash.Add(Repeat);
+        hash.Add(Attempts);
+        hash.Add(Successes);
         return hash.ToHashCode();
     }
 }

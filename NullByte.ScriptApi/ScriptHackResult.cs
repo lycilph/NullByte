@@ -1,10 +1,10 @@
 namespace NullByte.ScriptApi;
 
+/// <summary>
+/// Immutable script-facing result of a completed hack attempt.
+/// </summary>
 public sealed record ScriptHackResult(
-    long OperationId,
-    string TargetHostname,
-    TimeSpan Duration,
     bool Succeeded,
-    decimal MoneyStolen,
+    decimal MoneyTransferred,
     double SecurityAfter,
-    double ExperienceGained);
+    string Hostname = "");

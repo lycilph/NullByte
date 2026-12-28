@@ -8,6 +8,7 @@ internal static class TestSetup
 {
     public static readonly ServerId HomeId = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
     public static readonly ServerId N00dlesId = new(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+    public static readonly ServerId MissingId = new(Guid.Parse("99999999-9999-9999-9999-999999999999"));
 
     public static GameSetup Starter { get; } = new()
     {
@@ -102,6 +103,6 @@ internal static class TestSetup
             CloudServerRamUpgradeCostGrowth = 2.0,
             StartingMoney = 0m
         },
-        Content = new GameContent()
+        Content = TestContent.Starter
     };
 }

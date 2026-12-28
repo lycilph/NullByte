@@ -36,6 +36,11 @@ internal sealed class FileSystemState : IFileSystemStateView
     public bool FileExists(ServerId serverId, string path) =>
         Find(serverId)?.Files.ContainsKey(path) ?? false;
 
+    public IReadOnlyList<string> ListFiles(ServerId serverId) =>
+        Find(serverId) is { } server
+            ? server.Files.Keys.Order(StringComparer.Ordinal).ToArray()
+            : [];
+
     public bool DirectoryExists(ServerId serverId, string path) =>
         path.Length == 0 || (Find(serverId)?.Directories.Contains(path) ?? false);
 

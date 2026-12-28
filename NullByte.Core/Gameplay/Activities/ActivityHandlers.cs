@@ -52,7 +52,8 @@ internal static class ActivityHandlers
         ActivityOperations.Start(
             context,
             new ActivityTarget.Crime(crime.Id),
-            command.Mode);
+            command.Mode,
+            command.Repeat);
         return CommandResult<CrimeStartResult>.Success(new CrimeStartResult(crime.Id, command.Mode));
     }
 
@@ -405,15 +406,31 @@ internal static class ActivityHandlers
             throw new InvalidOperationException("The active crime definition is unavailable.");
 
         var previousElapsed = activity.Elapsed;
-        activity.AdvanceElapsed(context.FixedStep);
         var newElapsed = previousElapsed + context.FixedStep;
         var previousCompletions = previousElapsed.Ticks / crime.Duration.Ticks;
         var newCompletions = newElapsed.Ticks / crime.Duration.Ticks;
         if (newCompletions <= previousCompletions)
+        {
+            activity.AdvanceElapsed(context.FixedStep);
             return;
+        }
+
+        var repeat = activity.Repeat;
+        var completionsToResolve = repeat
+            ? newCompletions - previousCompletions
+            : 1L;
+        if (repeat)
+        {
+            activity.AdvanceElapsed(context.FixedStep);
+        }
+        else
+        {
+            var completionElapsed = TimeSpan.FromTicks((previousCompletions + 1) * crime.Duration.Ticks);
+            activity.AdvanceElapsed(completionElapsed - previousElapsed);
+        }
 
         var modifiers = context.GetAugmentationModifiers();
-        for (var completion = previousCompletions; completion < newCompletions; completion++)
+        for (var offset = 0L; offset < completionsToResolve; offset++)
         {
             var chance = ActivityFormulas.CalculateCrimeChance(
                 crime,
@@ -437,8 +454,14 @@ internal static class ActivityHandlers
             }
             foreach (var (skillId, amount) in gains)
                 activity.AddExperience(skillId, amount);
+            activity.RecordCrimeAttempt(success);
             context.Emit(new CrimeCompleted(crime.Id, success, money, gains));
             SkillAwards.AwardExperience(context, gains);
+            if (!repeat)
+            {
+                ActivityOperations.Stop(context, ActivityStopReason.Completed);
+                break;
+            }
         }
 
         EmitNewFactionInvitations(context);

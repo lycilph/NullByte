@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
-using NullByte.Core.Views;
+using NullByte.Core.Gameplay.Network;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Files;
 
@@ -16,6 +17,21 @@ public sealed record ReadFileCommand(string Path) : ICommand<FileContentResult>;
 public sealed record GetDirectoryListingQuery(string Hostname, string Directory) : IQuery<DirectoryListingQueryResult?>;
 
 public sealed record GetFileContentQuery(string Hostname, string Path) : IQuery<FileContentQueryResult?>;
+
+public sealed record WriteServerFileCommand(ServerId ServerId, string Path, string Content) : ICommand<string>;
+
+public sealed record DeleteServerFileCommand(ServerId ServerId, string Path) : ICommand<string>;
+
+public sealed record MoveServerFileCommand(ServerId ServerId, string Path, string DestinationPath) : ICommand<string>;
+
+public sealed record CopyServerFilesCommand(
+    ServerId SourceServerId,
+    ServerId DestinationServerId,
+    ImmutableArray<string> Paths) : ICommand<ImmutableArray<string>>;
+
+public sealed record GetServerFilesQuery(ServerId ServerId) : IQuery<ServerFilesQueryResult?>;
+
+public sealed record GetServerFileContentQuery(ServerId ServerId, string Path) : IQuery<ServerFileContentQueryResult?>;
 
 public sealed record FileContentResult(
     string Hostname,

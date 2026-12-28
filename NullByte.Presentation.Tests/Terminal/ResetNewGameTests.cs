@@ -44,10 +44,9 @@ public sealed class ResetNewGameTests
         using var runtime = CreateRuntime(GameMode.Freeplay);
         using var session = new GameSession(runtime);
         var saves = new SaveGameService(directory.Path, snapshot => CreateRuntime(snapshot.Mode, snapshot));
-        var scriptHost = new ScriptHost(session);
-        var scripts = new ScriptRunner(scriptHost);
-        var newGames = new NewGameService(session, scripts, saves, mode => CreateRuntime(mode));
-        using var terminal = new CommandTerminal(session, scripts, saves, newGames: newGames);
+        using var scriptRuntime = new ScriptRuntime(session);
+        var newGames = new NewGameService(session, scriptRuntime, saves, mode => CreateRuntime(mode));
+        using var terminal = new CommandTerminal(session, scriptRuntime, saves, newGames: newGames);
 
         await session.SendAsync(new EarnMoneyCommand(500m, "test"), Actor.Terminal, TestCancellation);
         await session.SendAsync(new WriteFileCommand("old.txt", "old"), Actor.Terminal, TestCancellation);
@@ -146,13 +145,12 @@ public sealed class ResetNewGameTests
             snapshot,
             time,
             TaskPoolScheduler.Default));
-        var scriptHost = new ScriptHost(session);
-        var scripts = new ScriptRunner(scriptHost);
-        var newGames = new NewGameService(session, scripts, saves, CreateRuntime);
-        using var terminal = new CommandTerminal(session, scripts, saves, newGames: newGames);
+        using var scriptRuntime = new ScriptRuntime(session);
+        var newGames = new NewGameService(session, scriptRuntime, saves, CreateRuntime);
+        using var terminal = new CommandTerminal(session, scriptRuntime, saves, newGames: newGames);
         await terminal.ExecuteAsync("scan", TestCancellation);
         await terminal.ExecuteAsync("connect n00dles", TestCancellation);
-        const string source = "using NullByte.ScriptApi; await nb.HackAsync(1);";
+        const string source = "using NullByte.ScriptApi; await nb.Server.HackAsync(threads: 1);";
         Assert.True((await session.SendAsync(
             new WriteFileCommand("hack.cs", source),
             Actor.Terminal,
@@ -192,13 +190,13 @@ public sealed class ResetNewGameTests
         var saves = new SaveGameService(
             directory.Path,
             snapshot => throw new InvalidOperationException("No snapshot restore."));
-        var scripts = new ScriptRunner(new ScriptHost(session));
+        using var scriptRuntime = new ScriptRuntime(session);
         var newGames = new NewGameService(
             session,
-            scripts,
+            scriptRuntime,
             saves,
             _ => throw new InvalidOperationException("Runtime creation failed."));
-        using var terminal = new CommandTerminal(session, scripts, saves, newGames: newGames);
+        using var terminal = new CommandTerminal(session, scriptRuntime, saves, newGames: newGames);
         await session.SendAsync(new EarnMoneyCommand(50m), Actor.Terminal, TestCancellation);
         var current = session.Active;
 

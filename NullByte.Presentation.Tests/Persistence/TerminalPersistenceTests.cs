@@ -30,10 +30,9 @@ public sealed class TerminalPersistenceTests
     private const string WaitForHackScript = """
         using NullByte.ScriptApi;
 
-        var player = await nb.GetPlayerAsync();
-        nb.Print($"Script waiting on {player.CurrentServer}.");
-        var hack = await nb.HackAsync(1);
-        nb.Print($"Script completed {hack.TargetHostname}.");
+        nb.Print("Script waiting on game.");
+        var hack = await nb.Server.HackAsync(threads: 1);
+        nb.Print($"Script completed {hack.Hostname}.");
         """;
 
     private static readonly TimeSpan ScriptNotificationTimeout = TimeSpan.FromSeconds(30);
@@ -48,7 +47,7 @@ public sealed class TerminalPersistenceTests
         var runtime = CreateRuntime(time);
         using var session = new GameSession(runtime);
         var saves = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-        using var terminal = new CommandTerminal(session, new ScriptHost(session), saves);
+        using var terminal = new CommandTerminal(session, new ScriptRuntime(session), saves);
         var views = new System.Collections.Concurrent.ConcurrentQueue<GameView>();
         using var subscription = session.Views.Subscribe(views.Enqueue);
 
@@ -122,7 +121,7 @@ public sealed class TerminalPersistenceTests
         var time = new FakeTimeProvider();
         using var session = new GameSession(CreateRuntime(time));
         var saves = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-        using var terminal = new CommandTerminal(session, new ScriptHost(session), saves);
+        using var terminal = new CommandTerminal(session, new ScriptRuntime(session), saves);
 
         var saved = await terminal.ExecuteAsync("save", TestCancellation);
         Assert.Contains(saved, entry => entry.Kind == TerminalEntryKind.System && entry.Text == "Saved slot 'default'.");
@@ -158,7 +157,7 @@ public sealed class TerminalPersistenceTests
         var time = new FakeTimeProvider();
         using var session = new GameSession(CreateRuntime(time));
         var saves = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-        using var terminal = new CommandTerminal(session, new ScriptHost(session), saves);
+        using var terminal = new CommandTerminal(session, new ScriptRuntime(session), saves);
         await ExecuteAndAssert(terminal, "scan");
         await ExecuteAndAssert(terminal, "connect n00dles");
         await session.SendAsync(new EarnMoneyCommand(42m), Actor.Terminal, TestCancellation);
@@ -201,7 +200,7 @@ public sealed class TerminalPersistenceTests
         var time = new FakeTimeProvider();
         using var session = new GameSession(CreateRuntime(time));
         var saves = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-        using var terminal = new CommandTerminal(session, new ScriptHost(session), saves);
+        using var terminal = new CommandTerminal(session, new ScriptRuntime(session), saves);
         await ExecuteAndAssert(terminal, "scan");
         await ExecuteAndAssert(terminal, "connect n00dles");
         var hack = await session.SendAsync(new HackCommand(), Actor.Terminal, TestCancellation);
@@ -228,7 +227,7 @@ public sealed class TerminalPersistenceTests
         var time = new FakeTimeProvider();
         using var session = new GameSession(CreateRuntime(time));
         var saves = new SaveGameService(directory.Path, snapshot => CreateRestoredRuntime(time, snapshot));
-        using var terminal = new CommandTerminal(session, new ScriptHost(session), saves);
+        using var terminal = new CommandTerminal(session, new ScriptRuntime(session), saves);
         await ExecuteAndAssert(terminal, "save clean");
         await ExecuteAndAssert(terminal, "scan");
         await ExecuteAndAssert(terminal, "connect n00dles");
@@ -245,8 +244,8 @@ public sealed class TerminalPersistenceTests
         {
             if (entry.Text.StartsWith("Script waiting on", StringComparison.Ordinal))
                 waiting.TrySetResult(entry);
-            else if (entry.Text.StartsWith("Script script-", StringComparison.Ordinal) &&
-                entry.Text.EndsWith("canceled.", StringComparison.Ordinal))
+            else if (entry.Text.StartsWith("Script ", StringComparison.Ordinal) &&
+                entry.Text.EndsWith(" canceled.", StringComparison.Ordinal))
             {
                 canceled.TrySetResult(entry);
             }
@@ -293,7 +292,7 @@ public sealed class TerminalPersistenceTests
             replacement = game;
             return game;
         });
-        using var terminal = new CommandTerminal(session, new ScriptHost(session), saves);
+        using var terminal = new CommandTerminal(session, new ScriptRuntime(session), saves);
         await ExecuteAndAssert(terminal, "save clean");
         await ExecuteAndAssert(terminal, "scan");
         await ExecuteAndAssert(terminal, "connect n00dles");
@@ -310,8 +309,8 @@ public sealed class TerminalPersistenceTests
         {
             if (entry.Text.StartsWith("Script waiting on", StringComparison.Ordinal))
                 waiting.TrySetResult(entry);
-            else if (entry.Text.StartsWith("Script script-", StringComparison.Ordinal) &&
-                entry.Text.EndsWith("canceled.", StringComparison.Ordinal))
+            else if (entry.Text.StartsWith("Script ", StringComparison.Ordinal) &&
+                entry.Text.EndsWith(" canceled.", StringComparison.Ordinal))
             {
                 canceled.TrySetResult(entry);
             }

@@ -14,6 +14,8 @@ internal static class OperationsFeatureRegistration
             new DelegateCommandHandler<WeakenCommand, WeakenResult>(OperationHandlers.Handle));
         registry.RegisterCommand<BackdoorCommand, BackdoorResult>(
             new DelegateCommandHandler<BackdoorCommand, BackdoorResult>(OperationHandlers.Handle));
+        registry.RegisterCommand<SleepCommand, SleepResult>(
+            new DelegateCommandHandler<SleepCommand, SleepResult>(OperationHandlers.Handle));
         registry.RegisterCommand<CancelOperationCommand, bool>(
             new DelegateCommandHandler<CancelOperationCommand, bool>(OperationHandlers.Handle));
         registry.RegisterCommand<CancelOwnedOperationsCommand, int>(

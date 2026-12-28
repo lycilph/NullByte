@@ -21,5 +21,7 @@ internal static class NetworkFeatureRegistration
             new DelegateQueryHandler<GetNetworkOverviewQuery, NetworkOverviewQueryResult>(NetworkHandlers.Handle));
         registry.RegisterQuery<GetServerDetailsQuery, ServerDetailsQueryResult?>(
             new DelegateQueryHandler<GetServerDetailsQuery, ServerDetailsQueryResult?>(NetworkHandlers.Handle));
+        registry.RegisterQuery<GetServerDetailsByIdQuery, ServerDetailsQueryResult?>(
+            new DelegateQueryHandler<GetServerDetailsByIdQuery, ServerDetailsQueryResult?>(NetworkHandlers.Handle));
     }
 }

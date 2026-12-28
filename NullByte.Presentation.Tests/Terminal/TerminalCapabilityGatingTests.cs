@@ -28,7 +28,7 @@ public sealed class TerminalCapabilityGatingTests
                  {
                      "help", "exit", "scan", "analyze", "connect", "home", "nuke", "programs", "openport",
                      "hack", "grow", "weaken", "backdoor", "study", "train", "company", "crime",
-                     "ls", "cd", "pwd", "cat", "write", "mkdir", "rm", "run", "journal", "guide",
+                     "ls", "cd", "pwd", "cat", "write", "mkdir", "rm", "run", "mem", "free", "ps", "kill", "killall", "journal", "guide",
                      "system", "factions", "augmentations", "install", "hardware", "botnet", "cloud",
                      "interface", "save", "load"
                  })
@@ -62,6 +62,11 @@ public sealed class TerminalCapabilityGatingTests
     [InlineData(UnlockIds.FilesManage, "mkdir")]
     [InlineData(UnlockIds.FilesManage, "rm")]
     [InlineData(UnlockIds.ScriptsExecute, "run")]
+    [InlineData(UnlockIds.ScriptsInspect, "mem")]
+    [InlineData(UnlockIds.ScriptsInspect, "free")]
+    [InlineData(UnlockIds.ScriptsInspect, "ps")]
+    [InlineData(UnlockIds.ScriptsControl, "kill")]
+    [InlineData(UnlockIds.ScriptsControl, "killall")]
     [InlineData(UnlockIds.ActivitiesLearn, "study")]
     [InlineData(UnlockIds.ActivitiesLearn, "train")]
     [InlineData(UnlockIds.ActivitiesWork, "company")]

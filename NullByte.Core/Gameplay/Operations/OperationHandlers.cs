@@ -15,8 +15,9 @@ internal static class OperationHandlers
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<HackResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
+        if (!ServerTargetResolver.TryResolve(context, command.Hostname, out var target, out var rejectionCode, out var rejectionMessage))
+            return CommandResult<HackResult>.Rejected(rejectionCode, rejectionMessage);
 
-        var target = context.Network.Get(context.Player.CurrentServerId);
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
             return CommandResult<HackResult>.Rejected("server-not-hackable", $"Server '{target.Hostname}' cannot be hacked.");
         if (!target.HasRootAccess)
@@ -48,8 +49,9 @@ internal static class OperationHandlers
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<GrowResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
+        if (!ServerTargetResolver.TryResolve(context, command.Hostname, out var target, out var rejectionCode, out var rejectionMessage))
+            return CommandResult<GrowResult>.Rejected(rejectionCode, rejectionMessage);
 
-        var target = context.Network.Get(context.Player.CurrentServerId);
         if (!target.HasRootAccess)
         {
             return CommandResult<GrowResult>.Rejected(
@@ -77,8 +79,9 @@ internal static class OperationHandlers
     {
         if (command.Threads < 1 || command.Threads > MaxThreads)
             return CommandResult<WeakenResult>.Rejected("invalid-threads", $"Thread count must be between 1 and {MaxThreads}.");
+        if (!ServerTargetResolver.TryResolve(context, command.Hostname, out var target, out var rejectionCode, out var rejectionMessage))
+            return CommandResult<WeakenResult>.Rejected(rejectionCode, rejectionMessage);
 
-        var target = context.Network.Get(context.Player.CurrentServerId);
         if (!target.HasRootAccess)
         {
             return CommandResult<WeakenResult>.Rejected(
@@ -104,7 +107,9 @@ internal static class OperationHandlers
 
     public static CommandResult<BackdoorResult> Handle(BackdoorCommand command, Actor actor, IGameContext context)
     {
-        var target = context.Network.Get(context.Player.CurrentServerId);
+        if (!ServerTargetResolver.TryResolve(context, command.Hostname, out var target, out var rejectionCode, out var rejectionMessage))
+            return CommandResult<BackdoorResult>.Rejected(rejectionCode, rejectionMessage);
+
         if (target.HasBackdoor)
         {
             return CommandResult<BackdoorResult>.Rejected(
@@ -142,6 +147,15 @@ internal static class OperationHandlers
         return CommandResult<BackdoorResult>.Success(new BackdoorResult(operation.Id, target.Hostname, duration));
     }
 
+    public static CommandResult<SleepResult> Handle(SleepCommand command, Actor actor, IGameContext context)
+    {
+        if (command.Duration <= TimeSpan.Zero)
+            return CommandResult<SleepResult>.Rejected("invalid-duration", "Sleep duration must be positive.");
+
+        var operation = context.Operations.Start(OperationType.Sleep, null, 1, command.Duration, actor);
+        return CommandResult<SleepResult>.Success(new SleepResult(operation.Id, command.Duration));
+    }
+
     public static CommandResult<bool> Handle(CancelOperationCommand command, Actor actor, IGameContext context)
     {
         var operation = context.Operations.FindOwned(command.OperationId, actor);
@@ -156,7 +170,7 @@ internal static class OperationHandlers
         context.Emit(new OperationCanceled(
             operation.Id,
             OperationNames.Get(operation.Type),
-            context.Network.Get(operation.TargetServerId).Hostname,
+            operation.GetTargetHostname(context.Network),
             operation.Owner));
         return CommandResult<bool>.Success(true);
     }
@@ -169,7 +183,7 @@ internal static class OperationHandlers
             context.Emit(new OperationCanceled(
                 operation.Id,
                 OperationNames.Get(operation.Type),
-                context.Network.Get(operation.TargetServerId).Hostname,
+                operation.GetTargetHostname(context.Network),
                 operation.Owner));
         }
         return CommandResult<int>.Success(removed.Count);
@@ -226,14 +240,22 @@ internal static class OperationHandlers
             case OperationType.Analyze:
                 ResolveAnalyze(context, operation);
                 break;
+            case OperationType.Sleep:
+                context.Emit(new SleepCompleted(operation.Id));
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(operation), operation.Type, "Unknown operation type.");
         }
     }
 
+    private static ServerState GetTargetServer(IGameContext context, OperationState operation) =>
+        context.Network.Get(
+            operation.TargetServerId
+            ?? throw new InvalidOperationException($"Operation '{OperationNames.Get(operation.Type)}' has no target server."));
+
     private static void ResolveHack(IGameContext context, OperationState operation)
     {
-        var target = context.Network.Get(operation.TargetServerId);
+        var target = GetTargetServer(context, operation);
         var balance = context.Balance;
         var player = context.Player;
         var modifiers = context.GetAugmentationModifiers();
@@ -286,7 +308,7 @@ internal static class OperationHandlers
 
     private static void ResolveGrow(IGameContext context, OperationState operation)
     {
-        var target = context.Network.Get(operation.TargetServerId);
+        var target = GetTargetServer(context, operation);
         var balance = context.Balance;
         var modifiers = context.GetAugmentationModifiers();
         var levelBefore = context.GetHackingLevel();
@@ -314,7 +336,7 @@ internal static class OperationHandlers
 
     private static void ResolveWeaken(IGameContext context, OperationState operation)
     {
-        var target = context.Network.Get(operation.TargetServerId);
+        var target = GetTargetServer(context, operation);
         var balance = context.Balance;
         var modifiers = context.GetAugmentationModifiers();
         var levelBefore = context.GetHackingLevel();
@@ -338,7 +360,7 @@ internal static class OperationHandlers
 
     private static void ResolveBackdoor(IGameContext context, OperationState operation)
     {
-        var target = context.Network.Get(operation.TargetServerId);
+        var target = GetTargetServer(context, operation);
         target.InstallBackdoor();
         context.Emit(new BackdoorCompleted(operation.Id, target.Hostname));
         EmitNewFactionInvitations(context);
@@ -352,7 +374,7 @@ internal static class OperationHandlers
 
     private static void ResolveAnalyze(IGameContext context, OperationState operation)
     {
-        var target = context.Network.Get(operation.TargetServerId);
+        var target = GetTargetServer(context, operation);
         var ports = target.SupportedPorts
             .OrderBy(port => port)
             .Select(port => new AnalyzePortStatus(port, target.HasPortOpen(port)))

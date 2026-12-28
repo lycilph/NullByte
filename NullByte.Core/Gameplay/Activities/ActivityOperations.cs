@@ -22,9 +22,9 @@ internal static class ActivityOperations
         return null;
     }
 
-    public static void Start(IGameContext context, ActivityTarget target, ActivityMode mode)
+    public static void Start(IGameContext context, ActivityTarget target, ActivityMode mode, bool repeat = true)
     {
-        context.Activities.Start(target, mode);
+        context.Activities.Start(target, mode, repeat);
         context.Emit(new ActivityStarted(target, mode));
     }
 

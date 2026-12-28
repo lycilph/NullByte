@@ -12,6 +12,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Programs;
+using NullByte.Core.Gameplay.Scripting;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Persistence;
 
@@ -53,6 +54,7 @@ internal sealed class GameState
         Programs = new ProgramState();
         Botnet = new BotnetState();
         Chronicle = new ChronicleState();
+        Scripts = new ScriptState();
         foreach (var unlockId in setup.InitialUnlocks)
             Chronicle.Grant(Lifetime.Run, unlockId);
         Random = new DeterministicRandom(setup.RandomSeed);
@@ -62,7 +64,7 @@ internal sealed class GameState
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(snapshot);
-        snapshot.Validate(setup);
+        var pendingScriptRestarts = snapshot.Validate(setup);
 
         Mode = snapshot.Mode;
         Balance = setup.Balance;
@@ -90,6 +92,8 @@ internal sealed class GameState
         Botnet.Restore(snapshot.Botnet);
         Chronicle = new ChronicleState();
         Chronicle.Restore(snapshot.Chronicle);
+        Scripts = new ScriptState();
+        Scripts.AddPendingRestarts(pendingScriptRestarts);
         Random = new DeterministicRandom(snapshot.RandomState);
         Speed = snapshot.Clock.Speed;
         IsPaused = snapshot.Clock.IsPaused;
@@ -125,6 +129,8 @@ internal sealed class GameState
 
     public ChronicleState Chronicle { get; }
 
+    public ScriptState Scripts { get; }
+
     public DeterministicRandom Random { get; }
 
     public double Speed { get; set; } = 1d;
@@ -157,6 +163,7 @@ internal sealed class GameState
         Hardware = Hardware.Capture(),
         Programs = Programs.Capture(),
         Botnet = Botnet.Capture(),
-        Chronicle = Chronicle.Capture()
+        Chronicle = Chronicle.Capture(),
+        Scripts = Scripts.CapturePersistableProcesses()
     };
 }

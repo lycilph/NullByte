@@ -11,6 +11,7 @@ internal static class OperationNames
         OperationType.Weaken => "weaken",
         OperationType.Backdoor => "backdoor",
         OperationType.Analyze => "analyze",
+        OperationType.Sleep => "sleep",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown operation type.")
     };
 }

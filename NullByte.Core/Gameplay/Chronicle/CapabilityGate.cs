@@ -30,6 +30,8 @@ internal static class CapabilityGate
         ChangeDirectoryCommand => UnlockIds.FilesNavigation,
         ReadFileCommand => UnlockIds.FilesRead,
         WriteFileCommand or MakeDirectoryCommand or DeletePathCommand => UnlockIds.FilesManage,
+        WriteServerFileCommand or DeleteServerFileCommand or MoveServerFileCommand or CopyServerFilesCommand =>
+            UnlockIds.FilesManage,
         StartStudyCommand or StartTrainingCommand => UnlockIds.ActivitiesLearn,
         StartCrimeCommand => UnlockIds.ActivitiesCrime,
         ApplyForCompanyCommand or StartCompanyWorkCommand => UnlockIds.ActivitiesWork,
@@ -43,6 +45,8 @@ internal static class CapabilityGate
         UpgradeCloudServerCommand or RenameCloudServerCommand => UnlockIds.CloudManage,
         CompleteDialogueEntryCommand => UnlockIds.SystemDialog,
         PurchaseHardwareCommand => UnlockIds.HardwareCommand,
+        StartScriptProcessCommand => UnlockIds.ScriptsExecute,
+        KillScriptProcessCommand or KillAllScriptProcessesCommand => UnlockIds.ScriptsControl,
         RecordScriptStartedCommand => null,
         _ => null
     };

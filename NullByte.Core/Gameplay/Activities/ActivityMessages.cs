@@ -20,7 +20,8 @@ public sealed record TrainingStartResult(string CourseId, string FacilityId, Act
 
 public sealed record StartCrimeCommand(
     string CrimeId,
-    ActivityMode Mode = ActivityMode.Focused) : ICommand<CrimeStartResult>;
+    ActivityMode Mode = ActivityMode.Focused,
+    bool Repeat = true) : ICommand<CrimeStartResult>;
 
 public sealed record CrimeStartResult(string CrimeId, ActivityMode Mode);
 

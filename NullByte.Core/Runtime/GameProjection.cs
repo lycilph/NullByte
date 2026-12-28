@@ -30,7 +30,7 @@ internal static class GameProjection
             .Select(operation => new OperationView(
                 operation.Id,
                 OperationNames.Get(operation.Type),
-                state.Network.Get(operation.TargetServerId).Hostname,
+                operation.GetTargetHostname(state.Network),
                 operation.Threads,
                 operation.Owner,
                 operation.Elapsed,
