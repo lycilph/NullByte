@@ -336,7 +336,7 @@ Tasks are ordered for integration; check a task when its acceptance criteria and
 
 ### T6 — Persistence, snapshot version 15 and restart lifecycle
 
-- [ ] **Complete**
+- [x] **Complete**
 - **Outcome:** Running scripts and their storage survive save/load and startup restore, with strict snapshot validation and correct lifecycle cleanup everywhere else.
 - **Scope:**
   - `GameSnapshot` version 15 `Scripts` section with persistable-process capture and full snapshot validation;

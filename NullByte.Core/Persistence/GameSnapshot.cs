@@ -11,6 +11,7 @@ using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Programs;
+using NullByte.Core.Gameplay.Scripting;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
@@ -21,7 +22,7 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed record GameSnapshot
 {
-    public const int CurrentVersion = 14;
+    public const int CurrentVersion = 15;
 
     // Defaults are intentionally invalid so deserialized JSON that omits required sections
     // fails shape validation instead of silently restoring fabricated state.
@@ -57,7 +58,9 @@ public sealed record GameSnapshot
 
     public SnapshotChronicle Chronicle { get; init; } = null!;
 
-    internal void Validate(GameSetup setup)
+    public ImmutableArray<PersistedScriptProcess> Scripts { get; init; }
+
+    internal ImmutableArray<PersistedScriptProcess> Validate(GameSetup setup)
     {
         ArgumentNullException.ThrowIfNull(setup);
 
@@ -79,6 +82,9 @@ public sealed record GameSnapshot
         HardwareState.ValidateSnapshot(Hardware, context);
         ProgramState.ValidateSnapshot(Programs, context);
         BotnetState.ValidateSnapshot(Botnet, setup.Balance);
+        return ScriptState.ValidateSnapshot(
+            Scripts,
+            serverId => context.TryGetServerDefinition(serverId, out _));
     }
 }
 

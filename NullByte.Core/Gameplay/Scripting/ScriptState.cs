@@ -167,6 +167,33 @@ internal sealed class ScriptState
         return claimed;
     }
 
+    public static ImmutableArray<PersistedScriptProcess> ValidateSnapshot(
+        ImmutableArray<PersistedScriptProcess> records,
+        Func<ServerId, bool> serverExists)
+    {
+        if (records.IsDefault)
+            throw new ArgumentException("Save snapshot is missing script state.");
+
+        var seenStorageIds = new HashSet<Guid>();
+        var normalized = ImmutableArray.CreateBuilder<PersistedScriptProcess>(records.Length);
+        foreach (var record in records)
+        {
+            if (!ScriptRestartValidation.TryValidate(
+                    record,
+                    serverExists,
+                    seenStorageIds,
+                    out var normalizedRecord,
+                    out var error))
+            {
+                throw new ArgumentException(error);
+            }
+
+            normalized.Add(normalizedRecord);
+        }
+
+        return normalized.ToImmutable();
+    }
+
     public ImmutableArray<PersistedScriptProcess> CapturePersistableProcesses()
     {
         var running = processes.Values

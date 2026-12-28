@@ -130,6 +130,7 @@ public partial class App : Application
             loadedSettings,
             startupNotice,
             newGames);
+        await scriptRuntime.RestartPendingAsync();
         autosave.Start();
     }
 

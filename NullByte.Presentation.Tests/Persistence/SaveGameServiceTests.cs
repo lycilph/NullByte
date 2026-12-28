@@ -63,7 +63,7 @@ public sealed class SaveGameServiceTests
         var path = Path.Combine(directory.Path, "slot-1.json");
         Assert.True(File.Exists(path));
         var json = await File.ReadAllTextAsync(path, TestCancellation);
-        Assert.Contains("\"version\": 14", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 15", json, StringComparison.Ordinal);
         Assert.Contains("\"skills\"", json, StringComparison.Ordinal);
 
         await original.SendAsync(new EarnMoneyCommand(99m), Actor.Terminal, TestCancellation);
@@ -112,7 +112,7 @@ public sealed class SaveGameServiceTests
             [
                 "version", "mode", "clock", "randomState", "player", "servers", "files", "directories",
                 "activity", "companies", "factions", "augmentations", "hardware", "programs", "botnet",
-                "chronicle"
+                "chronicle", "scripts"
             ],
             root.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.Equal(["elapsed", "speed", "isPaused"], PropertyNames(root.GetProperty("clock")));
@@ -158,6 +158,7 @@ public sealed class SaveGameServiceTests
                 "completedDialogueEntries", "dialoguePaths"
             ],
             PropertyNames(root.GetProperty("chronicle")));
+        Assert.Empty(root.GetProperty("scripts").EnumerateArray());
     }
 
     [Fact]
@@ -176,7 +177,7 @@ public sealed class SaveGameServiceTests
         await service.SaveAsync(original, "cloud", TestCancellation);
 
         var json = await File.ReadAllTextAsync(Path.Combine(directory.Path, "cloud.json"), TestCancellation);
-        Assert.Contains("\"version\": 14", json, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 15", json, StringComparison.Ordinal);
         Assert.Contains("\"isCloudServer\": true", json, StringComparison.Ordinal);
         Assert.Contains($"\"serverId\": \"{serverId.Value}\"", json, StringComparison.Ordinal);
 
@@ -463,8 +464,9 @@ public sealed class SaveGameServiceTests
 
     [Theory]
     [InlineData("old", """{"version":1}""", "1")]
-    [InlineData("v11", """{"version":11}""", "11")]
     [InlineData("v8", """{"version":8}""", "8")]
+    [InlineData("v11", """{"version":11}""", "11")]
+    [InlineData("v14", """{"version":14}""", "14")]
     [InlineData("noversion", "{}", "0")]
     public async Task SaveGameService_LoadAsync_WithUnsupportedVersion_ThrowsNotSupportedException(
         string slot,

@@ -34,7 +34,9 @@ public sealed class ScriptRuntime : IDisposable
     private readonly Lock gate = new();
     private readonly Dictionary<int, ProcessHandle> handles = [];
     private readonly HashSet<int> pendingCancels = [];
+    private readonly List<RestartOperation> restartOperations = [];
     private Task prestigeCleanup = Task.CompletedTask;
+    private int restartEpoch;
     private int disposed;
 
     public ScriptRuntime(IGame game)
@@ -243,6 +245,12 @@ public sealed class ScriptRuntime : IDisposable
     /// </summary>
     public async Task SuspendAsync(CancellationToken cancellationToken = default)
     {
+        lock (gate)
+            restartEpoch++;
+        var restartTasks = CancelPendingRestarts();
+        if (restartTasks.Length > 0)
+            await Task.WhenAll(restartTasks).WaitAsync(cancellationToken).ConfigureAwait(false);
+
         while (true)
         {
             ProcessHandle[] snapshot;
@@ -282,8 +290,52 @@ public sealed class ScriptRuntime : IDisposable
             return;
 
         var expectedGame = session?.Active ?? game;
-        var records = processes.ToArray();
-        _ = Task.Run(() => RestartAsync(expectedGame, records));
+        QueueRestart(expectedGame, processes.ToArray());
+    }
+
+    /// <summary>
+    /// Claims pending persisted script restarts from the active game and begins attempting each
+    /// record once against the active session. Records are only claimed after the new session is
+    /// active; failures are reported through restart-attempt notifications.
+    /// </summary>
+    public async Task RestartPendingAsync(CancellationToken cancellationToken = default)
+    {
+        var epoch = 0;
+        lock (gate)
+        {
+            if (Volatile.Read(ref disposed) != 0)
+                return;
+            epoch = restartEpoch;
+        }
+
+        var expectedGame = session?.Active ?? game;
+        ImmutableArray<PersistedScriptProcess> pending;
+        CommandResult<ImmutableArray<PersistedScriptProcess>> claimed;
+        try
+        {
+            pending = await expectedGame
+                .QueryAsync(new GetPendingScriptRestartsQuery(), cancellationToken)
+                .ConfigureAwait(false);
+            if (pending.IsDefaultOrEmpty || Volatile.Read(ref restartEpoch) != epoch)
+                return;
+
+            claimed = await expectedGame
+                .SendAsync(new ClaimPendingScriptRestartsCommand(), Actor.System, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
+
+        if (!claimed.IsSuccess || claimed.Value.IsDefaultOrEmpty)
+            return;
+        if (Volatile.Read(ref disposed) != 0 || Volatile.Read(ref restartEpoch) != epoch)
+            return;
+        if (session is not null && !ReferenceEquals(session.Active, expectedGame))
+            return;
+
+        QueueRestart(expectedGame, claimed.Value.ToArray(), epoch);
     }
 
     /// <summary>Raised once per persisted process after its restart attempt.</summary>
@@ -314,6 +366,7 @@ public sealed class ScriptRuntime : IDisposable
 
         subscription.Dispose();
         lifetime.Cancel();
+        _ = CancelPendingRestarts();
 
         ProcessHandle[] snapshot;
         lock (gate)
@@ -870,9 +923,71 @@ public sealed class ScriptRuntime : IDisposable
         }
     }
 
-    private async Task RestartAsync(IGame expectedGame, PersistedScriptProcess[] records)
+    private void QueueRestart(IGame expectedGame, PersistedScriptProcess[] records, int? expectedEpoch = null)
     {
-        var token = lifetime.Token;
+        if (records.Length == 0)
+            return;
+
+        var operation = new RestartOperation(CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token));
+        lock (gate)
+        {
+            if (Volatile.Read(ref disposed) != 0 ||
+                (expectedEpoch is not null && expectedEpoch.Value != restartEpoch))
+            {
+                operation.Cancellation.Dispose();
+                return;
+            }
+
+            restartOperations.Add(operation);
+            operation.Task = Task.Run(() => RunRestartAsync(expectedGame, records, operation));
+        }
+    }
+
+    private async Task RunRestartAsync(
+        IGame expectedGame,
+        PersistedScriptProcess[] records,
+        RestartOperation operation)
+    {
+        try
+        {
+            await RestartAsync(expectedGame, records, operation.Cancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (operation.Cancellation.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            lock (gate)
+                restartOperations.Remove(operation);
+            operation.Cancellation.Dispose();
+        }
+    }
+
+    private Task[] CancelPendingRestarts()
+    {
+        RestartOperation[] operations;
+        lock (gate)
+            operations = [.. restartOperations];
+
+        foreach (var operation in operations)
+        {
+            try
+            {
+                operation.Cancellation.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
+        return [.. operations.Select(operation => operation.Task)];
+    }
+
+    private async Task RestartAsync(
+        IGame expectedGame,
+        PersistedScriptProcess[] records,
+        CancellationToken token)
+    {
         foreach (var record in records)
         {
             if (Volatile.Read(ref disposed) != 0 || token.IsCancellationRequested)
@@ -959,8 +1074,16 @@ public sealed class ScriptRuntime : IDisposable
                     RequestKill(pid);
                 break;
             case PrestigeCompleted:
-                Volatile.Write(ref prestigeCleanup, CancelAllHandles(clearPending: true));
-                break;
+                {
+                    lock (gate)
+                        restartEpoch++;
+                    var restartTasks = CancelPendingRestarts();
+                    var handlesCleanup = CancelAllHandles(clearPending: true);
+                    Volatile.Write(
+                        ref prestigeCleanup,
+                        AwaitCleanupAsync([.. restartTasks, handlesCleanup]));
+                    break;
+                }
         }
     }
 
@@ -1094,6 +1217,25 @@ public sealed class ScriptRuntime : IDisposable
 
     private static ScriptRunResult CanceledSourceResult() =>
         new(ScriptRunStatus.Canceled, [], "Script canceled.");
+
+    private static async Task AwaitCleanupAsync(params Task[] tasks)
+    {
+        try
+        {
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Cleanup is best effort; later operations observe the canceled state or disposal.
+        }
+    }
+
+    private sealed class RestartOperation(CancellationTokenSource cancellation)
+    {
+        public CancellationTokenSource Cancellation { get; } = cancellation;
+
+        public Task Task { get; set; } = Task.CompletedTask;
+    }
 
     private sealed class ProcessHandle(
         int pid,

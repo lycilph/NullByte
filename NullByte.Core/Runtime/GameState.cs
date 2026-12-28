@@ -64,7 +64,7 @@ internal sealed class GameState
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(snapshot);
-        snapshot.Validate(setup);
+        var pendingScriptRestarts = snapshot.Validate(setup);
 
         Mode = snapshot.Mode;
         Balance = setup.Balance;
@@ -93,6 +93,7 @@ internal sealed class GameState
         Chronicle = new ChronicleState();
         Chronicle.Restore(snapshot.Chronicle);
         Scripts = new ScriptState();
+        Scripts.AddPendingRestarts(pendingScriptRestarts);
         Random = new DeterministicRandom(snapshot.RandomState);
         Speed = snapshot.Clock.Speed;
         IsPaused = snapshot.Clock.IsPaused;
@@ -162,6 +163,7 @@ internal sealed class GameState
         Hardware = Hardware.Capture(),
         Programs = Programs.Capture(),
         Botnet = Botnet.Capture(),
-        Chronicle = Chronicle.Capture()
+        Chronicle = Chronicle.Capture(),
+        Scripts = Scripts.CapturePersistableProcesses()
     };
 }

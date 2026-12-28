@@ -115,6 +115,7 @@ public sealed class SaveCommands
                 _ => scripts.SuspendAsync(),
                 replacement => session.Replace(replacement),
                 cancellationToken).ConfigureAwait(false);
+            await scripts.RestartPendingAsync(CancellationToken.None).ConfigureAwait(false);
             return [new($"Loaded slot '{slot}'.", TerminalEntryKind.System)];
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

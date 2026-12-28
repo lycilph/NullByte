@@ -8,6 +8,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Scripting;
+using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Scripting.Tests.Infrastructure;
 using System.Collections.Immutable;
@@ -487,6 +488,131 @@ public sealed class ScriptRuntimeLifecycleTests
             Cancellation);
         Assert.NotNull(storage);
         Assert.Equal(new PersistedScriptValue.TextValue("n00dles"), storage["target"]);
+    }
+
+    [Fact]
+    public async Task RestartPendingAsync_RestoredSnapshot_ClaimsOnceRestoresStorageAndRuns()
+    {
+        var time = new FakeTimeProvider();
+        using var original = TestRuntime.Create(time);
+        using var originalRuntime = new ScriptRuntime(original);
+        using var originalNotifications = new ScriptNotificationCollector(originalRuntime);
+        await ScriptTestHelpers.WriteFileAsync(
+            original,
+            TestSetup.HomeId,
+            "scripts/persist.cs",
+            """
+            if (!nb.Storage.ContainsKey("target"))
+                nb.Storage["target"] = "n00dles";
+            nb.Print($"target:{nb.Storage["target"]}");
+            await nb.SleepAsync(TimeSpan.FromMinutes(1));
+            """,
+            Cancellation);
+        var started = await originalRuntime.StartAsync("home", "scripts/persist.cs", ["arg"], 2, Cancellation);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await originalNotifications.WaitForOutputAsync("target:n00dles", Cancellation);
+        var snapshot = await original.QueryAsync(new GetSaveSnapshotQuery(), Cancellation);
+        var saved = Assert.Single(snapshot.Scripts);
+        Assert.Equal("scripts/persist.cs", saved.Filename);
+        Assert.Equal(2, saved.Threads);
+        Assert.Equal(new PersistedScriptValue.TextValue("n00dles"), saved.Storage["target"]);
+        await originalRuntime.SuspendAsync(Cancellation);
+
+        var restoredSetup = TestSetup.Starter with { RandomSeed = 0, Mode = GameMode.Freeplay };
+        using var restored = new GameRuntime(
+            restoredSetup,
+            TestRuntime.Options,
+            snapshot,
+            time,
+            TaskPoolScheduler.Default);
+        using var restoredRuntime = new ScriptRuntime(restored);
+        using var notifications = new ScriptNotificationCollector(restoredRuntime);
+        var pending = await restored.QueryAsync(new GetPendingScriptRestartsQuery(), Cancellation);
+        Assert.Single(pending);
+
+        await restoredRuntime.RestartPendingAsync(Cancellation);
+        var attempt = await notifications.WaitForAsync<ScriptRestartAttemptedNotification>(
+            item => item.Outcome.Process.Filename == "scripts/persist.cs",
+            Cancellation);
+        Assert.True(attempt.Outcome.Result.Succeeded, attempt.Outcome.Result.FailureMessage);
+        Assert.Equal("home", attempt.Outcome.Hostname);
+        Assert.Empty(await restored.QueryAsync(new GetPendingScriptRestartsQuery(), Cancellation));
+
+        var process = await restored.QueryAsync(
+            new GetScriptProcessQuery(attempt.Outcome.Result.Pid),
+            Cancellation);
+        Assert.NotNull(process);
+        Assert.Equal(["arg"], process.Args);
+        Assert.Equal(2, process.Threads);
+        var storage = await restored.QueryAsync(
+            new GetScriptStorageQuery(process.Pid, ScriptActors.ForProcess(process.Pid)),
+            Cancellation);
+        Assert.NotNull(storage);
+        Assert.Equal(new PersistedScriptValue.TextValue("n00dles"), storage["target"]);
+        await notifications.WaitForOutputAsync("target:n00dles", Cancellation);
+
+        await restoredRuntime.RestartPendingAsync(Cancellation);
+        Assert.Single(notifications.All.OfType<ScriptRestartAttemptedNotification>());
+        await restoredRuntime.SuspendAsync(Cancellation);
+    }
+
+    [Fact]
+    public async Task RestartPendingAsync_FailedRecords_ReportNoticesAndSkipWithoutBlockingOthers()
+    {
+        var time = new FakeTimeProvider();
+        using var game = TestRuntime.Create(time);
+        using var runtime = new ScriptRuntime(game);
+        using var notifications = new ScriptNotificationCollector(runtime);
+        await ScriptTestHelpers.WriteFileAsync(
+            game,
+            TestSetup.HomeId,
+            "scripts/good.cs",
+            """
+            nb.Print("good-script");
+            """,
+            Cancellation);
+        await ScriptTestHelpers.WriteFileAsync(
+            game,
+            TestSetup.HomeId,
+            "scripts/bad.cs",
+            "var broken = ;",
+            Cancellation);
+        await ScriptTestHelpers.WriteFileAsync(
+            game,
+            TestSetup.HomeId,
+            "scripts/heavy.cs",
+            "var value = 1;",
+            Cancellation);
+        var records = new[]
+        {
+            new PersistedScriptProcess(TestSetup.HomeId, "scripts/missing.cs", [], 1),
+            new PersistedScriptProcess(TestSetup.HomeId, "scripts/bad.cs", [], 1),
+            new PersistedScriptProcess(TestSetup.HomeId, "scripts/heavy.cs", [], 10),
+            new PersistedScriptProcess(TestSetup.HomeId, "scripts/good.cs", [], 1)
+        };
+        var queued = await game.SendAsync(
+            new QueuePendingScriptRestartsCommand([.. records]),
+            Actor.System,
+            Cancellation);
+        Assert.True(queued.IsSuccess, queued.Message);
+
+        await runtime.RestartPendingAsync(Cancellation);
+        await notifications.WaitForCountAsync<ScriptRestartAttemptedNotification>(4, Cancellation);
+        var outcomes = notifications.All
+            .OfType<ScriptRestartAttemptedNotification>()
+            .Select(item => item.Outcome)
+            .ToArray();
+
+        Assert.Equal(4, outcomes.Length);
+        Assert.False(outcomes[0].Result.Succeeded);
+        Assert.Contains("not found", outcomes[0].Result.FailureMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.False(outcomes[1].Result.Succeeded);
+        Assert.NotEmpty(outcomes[1].Result.Diagnostics);
+        Assert.False(outcomes[2].Result.Succeeded);
+        Assert.Equal("script-ram-exceeded", outcomes[2].Result.RejectionCode);
+        Assert.True(outcomes[3].Result.Succeeded, outcomes[3].Result.FailureMessage);
+        await notifications.WaitForOutputAsync("good-script", Cancellation);
+        await runtime.SuspendAsync(Cancellation);
     }
 
     [Fact]

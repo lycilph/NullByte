@@ -681,7 +681,7 @@ public sealed class NetworkServerModelTests
 
         var snapshot = original.ExecuteQuery(new GetSaveSnapshotQuery());
         Assert.Equal(GameSnapshot.CurrentVersion, snapshot.Version);
-        Assert.Equal(14, snapshot.Version);
+        Assert.Equal(15, snapshot.Version);
         Assert.Equal([GameContent.BruteSshProgramId], snapshot.Programs.Owned);
         var savedKiosk = snapshot.Servers.Single(server => server.Hostname == "kiosk-04");
         Assert.Equal([ServerPort.Ssh], savedKiosk.OpenPorts);

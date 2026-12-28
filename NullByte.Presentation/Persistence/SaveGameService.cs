@@ -29,7 +29,8 @@ public sealed class SaveGameService : ISaveGameService
         {
             new JsonStringEnumConverter(JsonNamingPolicy.CamelCase),
             new ServerIdJsonConverter(),
-            new ActivityTargetJsonConverter()
+            new ActivityTargetJsonConverter(),
+            new PersistedScriptValueJsonConverter()
         }
     };
 
