@@ -45,6 +45,8 @@ internal static class CapabilityGate
         UpgradeCloudServerCommand or RenameCloudServerCommand => UnlockIds.CloudManage,
         CompleteDialogueEntryCommand => UnlockIds.SystemDialog,
         PurchaseHardwareCommand => UnlockIds.HardwareCommand,
+        StartScriptProcessCommand => UnlockIds.ScriptsExecute,
+        KillScriptProcessCommand or KillAllScriptProcessesCommand => UnlockIds.ScriptsControl,
         RecordScriptStartedCommand => null,
         _ => null
     };

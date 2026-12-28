@@ -12,6 +12,7 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Gameplay.Programs;
+using NullByte.Core.Gameplay.Scripting;
 using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Runtime;
@@ -53,6 +54,8 @@ internal sealed class GameContext(
     public BotnetState Botnet => state.Botnet;
 
     public ChronicleState Chronicle => state.Chronicle;
+
+    public ScriptState Scripts => state.Scripts;
 
     public DeterministicRandom Random => state.Random;
 

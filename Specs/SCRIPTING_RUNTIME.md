@@ -270,7 +270,7 @@ Tasks are ordered for integration; check a task when its acceptance criteria and
 
 ### T2 — Core script state, RAM, storage and process contracts
 
-- [ ] **Complete**
+- [x] **Complete**
 - **Outcome:** Core is the authoritative owner of script processes, PIDs, RAM reservations, process-local storage and pending restarts, exposed through typed messages without runtime/execution coupling.
 - **Scope:**
   - `GameState.Scripts` (`ScriptState`) with process records, PID allocation, reservations, storage, pending-restart storage and `GameContext` access;

@@ -69,7 +69,7 @@ public sealed class NarrativeTests
                 TestContent.HackingRates(1d))));
         Assert.Contains(
             "Script launched: scripts/hello.cs\n\nHost: home\nThreads: 1\nRAM: 0 GB",
-            Render(EventRules.ScriptStartedEntryId, new ScriptStarted("home", "scripts/hello.cs", 1, 0d)));
+            Render(EventRules.ScriptStartedEntryId, new ScriptStarted(0, "home", "scripts/hello.cs", 1, 0d)));
     }
 
     [Fact]
