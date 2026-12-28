@@ -10,7 +10,7 @@ internal sealed class OperationsState
 
     public IReadOnlyList<OperationState> Active => active;
 
-    public OperationState Start(OperationType type, ServerId targetServerId, int threads, TimeSpan duration, Actor owner)
+    public OperationState Start(OperationType type, ServerId? targetServerId, int threads, TimeSpan duration, Actor owner)
     {
         var operation = new OperationState(nextId++, owner, type, targetServerId, threads, duration);
         active.Add(operation);

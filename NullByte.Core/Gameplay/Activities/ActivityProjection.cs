@@ -17,7 +17,9 @@ internal static class ActivityProjection
                 state.MoneyEarned,
                 state.FactionReputationGained,
                 state.CompanyReputationGained,
-                state.ExperienceGained);
+                state.ExperienceGained,
+                state.Attempts,
+                state.Successes);
 
     private static ActivityLabelView ResolveLabel(ActivityTarget target, GameContent content) => target switch
     {

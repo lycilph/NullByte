@@ -122,7 +122,9 @@ internal static class NetworkHandlers
 
     public static CommandResult<NukeResult> Handle(NukeCommand command, Actor actor, IGameContext context)
     {
-        var target = context.Network.Get(context.Player.CurrentServerId);
+        if (!ServerTargetResolver.TryResolve(context, command.Hostname, out var target, out var rejectionCode, out var rejectionMessage))
+            return CommandResult<NukeResult>.Rejected(rejectionCode, rejectionMessage);
+
         if (target.MaximumMoney <= 0 || target.BaseDifficulty <= 0)
         {
             return CommandResult<NukeResult>.Rejected(
@@ -166,6 +168,7 @@ internal static class NetworkHandlers
 
         var servers = discovered
             .Select(server => new NetworkServerSummaryQueryResult(
+                server.Id,
                 server.Hostname,
                 ConnectedDiscoveredHostnames(context, server.Id),
                 server.Id == context.Player.CurrentServerId,
@@ -186,6 +189,7 @@ internal static class NetworkHandlers
             return null;
 
         return new ServerDetailsQueryResult(
+            server.Id,
             server.Hostname,
             server.Money,
             server.MaximumMoney,

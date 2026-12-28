@@ -48,7 +48,7 @@ internal static class RunReset
             throw new InvalidOperationException("Prestige requires at least one queued augmentation.");
 
         var activeOperations = current.Operations.Active
-            .Select(operation => (operation.Id, operation.Type, TargetHostname: current.Network.Get(operation.TargetServerId).Hostname, operation.Owner))
+            .Select(operation => (operation.Id, operation.Type, TargetHostname: operation.GetTargetHostname(current.Network), operation.Owner))
             .ToArray();
         var homeServerId = current.Player.HomeServerId;
         var (homeFiles, homeDirectories) = current.Files.CaptureHost(homeServerId);

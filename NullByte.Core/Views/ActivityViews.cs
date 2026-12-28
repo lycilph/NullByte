@@ -21,7 +21,9 @@ public sealed record ActivityView(
     decimal MoneyEarned,
     double FactionReputationGained,
     double CompanyReputationGained,
-    ImmutableDictionary<string, double> ExperienceGained)
+    ImmutableDictionary<string, double> ExperienceGained,
+    int Attempts = 0,
+    int Successes = 0)
 {
     public bool Equals(ActivityView? other) =>
         other is not null &&
@@ -33,7 +35,9 @@ public sealed record ActivityView(
         MoneyEarned == other.MoneyEarned &&
         FactionReputationGained.Equals(other.FactionReputationGained) &&
         CompanyReputationGained.Equals(other.CompanyReputationGained) &&
-        ActivityComparisons.SkillsEqual(ExperienceGained, other.ExperienceGained);
+        ActivityComparisons.SkillsEqual(ExperienceGained, other.ExperienceGained) &&
+        Attempts == other.Attempts &&
+        Successes == other.Successes;
 
     public override int GetHashCode()
     {
@@ -46,6 +50,8 @@ public sealed record ActivityView(
         hash.Add(MoneyEarned);
         hash.Add(FactionReputationGained);
         hash.Add(CompanyReputationGained);
+        hash.Add(Attempts);
+        hash.Add(Successes);
         return hash.ToHashCode();
     }
 }

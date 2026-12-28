@@ -12,21 +12,25 @@ public interface IOperationEvent
     long OperationId { get; }
 }
 
-public sealed record HackCommand(int Threads = 1) : ICommand<HackResult>;
+public sealed record HackCommand(int Threads = 1, string? Hostname = null) : ICommand<HackResult>;
 
 public sealed record HackResult(long OperationId, string TargetHostname, TimeSpan Duration) : IOperationStart;
 
-public sealed record GrowCommand(int Threads = 1) : ICommand<GrowResult>;
+public sealed record GrowCommand(int Threads = 1, string? Hostname = null) : ICommand<GrowResult>;
 
 public sealed record GrowResult(long OperationId, string TargetHostname, TimeSpan Duration) : IOperationStart;
 
-public sealed record WeakenCommand(int Threads = 1) : ICommand<WeakenResult>;
+public sealed record WeakenCommand(int Threads = 1, string? Hostname = null) : ICommand<WeakenResult>;
 
 public sealed record WeakenResult(long OperationId, string TargetHostname, TimeSpan Duration) : IOperationStart;
 
-public sealed record BackdoorCommand : ICommand<BackdoorResult>;
+public sealed record BackdoorCommand(string? Hostname = null) : ICommand<BackdoorResult>;
 
 public sealed record BackdoorResult(long OperationId, string TargetHostname, TimeSpan Duration) : IOperationStart;
+
+public sealed record SleepCommand(TimeSpan Duration) : ICommand<SleepResult>;
+
+public sealed record SleepResult(long OperationId, TimeSpan Duration) : IOperationStart;
 
 public sealed record CancelOperationCommand(long OperationId) : ICommand<bool>;
 
@@ -59,6 +63,8 @@ public sealed record WeakenCompleted(
     double ExperienceGained) : GameEvent, IOperationEvent;
 
 public sealed record BackdoorCompleted(long OperationId, string TargetHostname) : GameEvent, IOperationEvent;
+
+public sealed record SleepCompleted(long OperationId) : GameEvent, IOperationEvent;
 
 public sealed record SkillLevelGained(string Skill, int PreviousLevel, int NewLevel) : GameEvent;
 

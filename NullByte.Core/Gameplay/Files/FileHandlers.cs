@@ -1,6 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.EventRules;
+using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
@@ -199,5 +200,226 @@ internal static class FileHandlers
             return null;
 
         return new FileContentQueryResult(server.Hostname, path, content);
+    }
+
+    public static CommandResult<string> Handle(
+        WriteServerFileCommand command,
+        Actor actor,
+        IGameContext context)
+    {
+        if (!ServerTargetResolver.TryResolveById(
+                context,
+                command.ServerId,
+                out var server,
+                out var rejectionCode,
+                out var rejectionMessage))
+        {
+            return CommandResult<string>.Rejected(rejectionCode, rejectionMessage);
+        }
+
+        if (!VirtualPath.TryNormalizeFile(command.Path, out var path, out var error))
+            return CommandResult<string>.Rejected("invalid-file-path", error);
+        if (command.Content is null)
+            return CommandResult<string>.Rejected("missing-file-content", "File content cannot be null.");
+        if (context.Files.DirectoryExists(server.Id, path))
+            return CommandResult<string>.Rejected("path-is-directory", $"'{path}' is a directory.");
+        if (context.Files.HasFileAncestor(server.Id, path))
+            return CommandResult<string>.Rejected("file-operation-failed", "A parent path component is a file.");
+
+        EnsureParentDirectoriesCreated(context, server, path);
+        var created = context.Files.WriteFile(server.Id, path, command.Content);
+        context.Emit(created
+            ? new FileCreated(server.Hostname, path, false)
+            : new FileModified(server.Hostname, path));
+        return CommandResult<string>.Success(path);
+    }
+
+    public static CommandResult<string> Handle(
+        DeleteServerFileCommand command,
+        Actor actor,
+        IGameContext context)
+    {
+        if (!ServerTargetResolver.TryResolveById(
+                context,
+                command.ServerId,
+                out var server,
+                out var rejectionCode,
+                out var rejectionMessage))
+        {
+            return CommandResult<string>.Rejected(rejectionCode, rejectionMessage);
+        }
+
+        if (!VirtualPath.TryNormalizeFile(command.Path, out var path, out var error))
+            return CommandResult<string>.Rejected("invalid-file-path", error);
+        if (context.Files.FileExists(server.Id, path))
+        {
+            context.Files.RemoveFile(server.Id, path);
+            context.Emit(new FileDeleted(server.Hostname, path, false));
+            return CommandResult<string>.Success(path);
+        }
+
+        if (context.Files.DirectoryExists(server.Id, path))
+            return CommandResult<string>.Rejected("path-is-directory", $"'{path}' is a directory.");
+        return CommandResult<string>.Rejected("file-not-found", $"File not found: {path}");
+    }
+
+    public static CommandResult<string> Handle(
+        MoveServerFileCommand command,
+        Actor actor,
+        IGameContext context)
+    {
+        if (!ServerTargetResolver.TryResolveById(
+                context,
+                command.ServerId,
+                out var server,
+                out var rejectionCode,
+                out var rejectionMessage))
+        {
+            return CommandResult<string>.Rejected(rejectionCode, rejectionMessage);
+        }
+
+        if (!VirtualPath.TryNormalizeFile(command.Path, out var source, out var error))
+            return CommandResult<string>.Rejected("invalid-file-path", error);
+        if (string.IsNullOrWhiteSpace(command.DestinationPath) ||
+            !VirtualPath.TryNormalizeFile(command.DestinationPath, out var destination, out error))
+        {
+            return CommandResult<string>.Rejected(
+                "invalid-file-path",
+                error.Length > 0 ? error : "A destination path is required.");
+        }
+
+        if (!context.Files.FileExists(server.Id, source))
+        {
+            return context.Files.DirectoryExists(server.Id, source)
+                ? CommandResult<string>.Rejected("path-is-directory", $"'{source}' is a directory.")
+                : CommandResult<string>.Rejected("file-not-found", $"File not found: {source}");
+        }
+
+        if (context.Files.FileExists(server.Id, destination) ||
+            context.Files.DirectoryExists(server.Id, destination))
+        {
+            return CommandResult<string>.Rejected(
+                "file-exists",
+                $"A file or directory already exists at '{destination}'.");
+        }
+
+        if (context.Files.HasFileAncestor(server.Id, destination))
+            return CommandResult<string>.Rejected("file-operation-failed", "A parent path component is a file.");
+
+        context.Files.TryReadFile(server.Id, source, out var content);
+        EnsureParentDirectoriesCreated(context, server, destination);
+        context.Files.RemoveFile(server.Id, source);
+        context.Files.WriteFile(server.Id, destination, content);
+        context.Emit(new FileDeleted(server.Hostname, source, false));
+        context.Emit(new FileCreated(server.Hostname, destination, false));
+        return CommandResult<string>.Success(destination);
+    }
+
+    public static CommandResult<ImmutableArray<string>> Handle(
+        CopyServerFilesCommand command,
+        Actor actor,
+        IGameContext context)
+    {
+        if (!ServerTargetResolver.TryResolveById(
+                context,
+                command.SourceServerId,
+                out var sourceServer,
+                out var sourceRejectionCode,
+                out var sourceRejectionMessage))
+        {
+            return CommandResult<ImmutableArray<string>>.Rejected(sourceRejectionCode, sourceRejectionMessage);
+        }
+
+        if (!ServerTargetResolver.TryResolveById(
+                context,
+                command.DestinationServerId,
+                out var destinationServer,
+                out var destinationRejectionCode,
+                out var destinationRejectionMessage))
+        {
+            return CommandResult<ImmutableArray<string>>.Rejected(destinationRejectionCode, destinationRejectionMessage);
+        }
+
+        if (command.Paths.IsDefaultOrEmpty)
+        {
+            return CommandResult<ImmutableArray<string>>.Rejected(
+                "invalid-file-operation",
+                "At least one file to copy is required.");
+        }
+
+        var normalizedPaths = new List<string>(command.Paths.Length);
+        foreach (var requestedPath in command.Paths)
+        {
+            if (!VirtualPath.TryNormalizeFile(requestedPath, out var path, out var error))
+                return CommandResult<ImmutableArray<string>>.Rejected("invalid-file-path", error);
+            if (!context.Files.FileExists(sourceServer.Id, path))
+            {
+                return context.Files.DirectoryExists(sourceServer.Id, path)
+                    ? CommandResult<ImmutableArray<string>>.Rejected("path-is-directory", $"'{path}' is a directory.")
+                    : CommandResult<ImmutableArray<string>>.Rejected("file-not-found", $"File not found: {path}");
+            }
+
+            if (context.Files.DirectoryExists(destinationServer.Id, path))
+            {
+                return CommandResult<ImmutableArray<string>>.Rejected(
+                    "path-is-directory",
+                    $"'{path}' is a directory on the destination server.");
+            }
+
+            if (context.Files.HasFileAncestor(destinationServer.Id, path))
+            {
+                return CommandResult<ImmutableArray<string>>.Rejected(
+                    "file-operation-failed",
+                    $"Cannot copy '{path}': a parent path component is a file on the destination server.");
+            }
+
+            normalizedPaths.Add(path);
+        }
+
+        foreach (var path in normalizedPaths)
+        {
+            context.Files.TryReadFile(sourceServer.Id, path, out var content);
+            EnsureParentDirectoriesCreated(context, destinationServer, path);
+            var created = context.Files.WriteFile(destinationServer.Id, path, content);
+            context.Emit(created
+                ? new FileCreated(destinationServer.Hostname, path, false)
+                : new FileModified(destinationServer.Hostname, path));
+        }
+
+        return CommandResult<ImmutableArray<string>>.Success(normalizedPaths.ToImmutableArray());
+    }
+
+    public static ServerFilesQueryResult? Handle(GetServerFilesQuery query, IGameContext context)
+    {
+        if (!ServerTargetResolver.TryResolveById(context, query.ServerId, out var server, out _, out _))
+            return null;
+
+        return new ServerFilesQueryResult(
+            server.Id,
+            server.Hostname,
+            context.Files.ListFiles(server.Id).ToImmutableArray());
+    }
+
+    public static ServerFileContentQueryResult? Handle(GetServerFileContentQuery query, IGameContext context)
+    {
+        if (!ServerTargetResolver.TryResolveById(context, query.ServerId, out var server, out _, out _))
+            return null;
+        if (!VirtualPath.TryNormalizeFile(query.Path, out var path, out _))
+            return null;
+        if (!context.Files.TryReadFile(server.Id, path, out var content))
+            return null;
+
+        return new ServerFileContentQueryResult(server.Id, server.Hostname, path, content);
+    }
+
+    private static void EnsureParentDirectoriesCreated(IGameContext context, ServerState server, string path)
+    {
+        foreach (var ancestor in VirtualPath.Ancestors(path))
+        {
+            if (context.Files.DirectoryExists(server.Id, ancestor))
+                continue;
+            context.Files.CreateDirectory(server.Id, ancestor);
+            context.Emit(new FileCreated(server.Hostname, ancestor, true));
+        }
     }
 }

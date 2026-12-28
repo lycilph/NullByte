@@ -44,6 +44,19 @@ public sealed class ProgressionTests
         Assert.Equal(UnlockIds.FilesManage, CapabilityGate.RequiredUnlock(new WriteFileCommand("a.txt", "a")));
         Assert.Equal(UnlockIds.FilesManage, CapabilityGate.RequiredUnlock(new MakeDirectoryCommand("dir")));
         Assert.Equal(UnlockIds.FilesManage, CapabilityGate.RequiredUnlock(new DeletePathCommand("a.txt")));
+        Assert.Equal(
+            UnlockIds.FilesManage,
+            CapabilityGate.RequiredUnlock(new WriteServerFileCommand(TestSetup.HomeId, "a.txt", "a")));
+        Assert.Equal(
+            UnlockIds.FilesManage,
+            CapabilityGate.RequiredUnlock(new DeleteServerFileCommand(TestSetup.HomeId, "a.txt")));
+        Assert.Equal(
+            UnlockIds.FilesManage,
+            CapabilityGate.RequiredUnlock(new MoveServerFileCommand(TestSetup.HomeId, "a.txt", "b.txt")));
+        Assert.Equal(
+            UnlockIds.FilesManage,
+            CapabilityGate.RequiredUnlock(new CopyServerFilesCommand(TestSetup.HomeId, TestSetup.N00dlesId, ["a.txt"])));
+        Assert.Null(CapabilityGate.RequiredUnlock(new SleepCommand(TimeSpan.FromSeconds(1))));
         Assert.Equal(UnlockIds.ActivitiesLearn, CapabilityGate.RequiredUnlock(new StartStudyCommand("algorithms")));
         Assert.Equal(UnlockIds.ActivitiesLearn, CapabilityGate.RequiredUnlock(new StartTrainingCommand("strength")));
         Assert.Equal(UnlockIds.ActivitiesCrime, CapabilityGate.RequiredUnlock(new StartCrimeCommand("mug")));

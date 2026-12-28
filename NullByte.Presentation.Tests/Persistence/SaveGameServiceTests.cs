@@ -130,7 +130,8 @@ public sealed class SaveGameServiceTests
         Assert.Equal(
             [
                 "target", "mode", "elapsed", "moneySpent", "moneyEarned",
-                "factionReputationGained", "companyReputationGained", "experienceGained"
+                "factionReputationGained", "companyReputationGained", "experienceGained",
+                "repeat", "attempts", "successes"
             ],
             PropertyNames(root.GetProperty("activity")));
         var target = root.GetProperty("activity").GetProperty("target");

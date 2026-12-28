@@ -16,11 +16,11 @@ public sealed record ConnectCommand(string Hostname) : ICommand<string>;
 
 public sealed record HomeCommand : ICommand<string>;
 
-public sealed record NukeCommand : ICommand<NukeResult>;
+public sealed record NukeCommand(string? Hostname = null) : ICommand<NukeResult>;
 
 public sealed record NukeResult(string Hostname);
 
-public sealed record OpenServerPortCommand(ServerPort Port) : ICommand<OpenServerPortResult>;
+public sealed record OpenServerPortCommand(ServerPort Port, string? Hostname = null) : ICommand<OpenServerPortResult>;
 
 public sealed record OpenServerPortResult(
     string Hostname,

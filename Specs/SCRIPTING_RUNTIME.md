@@ -253,7 +253,7 @@ Tasks are ordered for integration; check a task when its acceptance criteria and
 
 ### T1 — Core targeted gameplay and activity prerequisites
 
-- [ ] **Complete**
+- [x] **Complete**
 - **Outcome:** Core can execute script-originated operations against explicit servers and support script waiting and single-attempt crime behavior without changing existing terminal/UI defaults.
 - **Scope:**
   - Optional target server on hack/grow/weaken/backdoor/nuke/open-port commands with null preserving current-server behavior and existing validation/capability gates/events;

@@ -1,4 +1,5 @@
 using NullByte.Core.Runtime;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Files;
 
@@ -20,5 +21,17 @@ internal static class FileFeatureRegistration
             new DelegateQueryHandler<GetDirectoryListingQuery, DirectoryListingQueryResult?>(FileHandlers.Handle));
         registry.RegisterQuery<GetFileContentQuery, FileContentQueryResult?>(
             new DelegateQueryHandler<GetFileContentQuery, FileContentQueryResult?>(FileHandlers.Handle));
+        registry.RegisterCommand<WriteServerFileCommand, string>(
+            new DelegateCommandHandler<WriteServerFileCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<DeleteServerFileCommand, string>(
+            new DelegateCommandHandler<DeleteServerFileCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<MoveServerFileCommand, string>(
+            new DelegateCommandHandler<MoveServerFileCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<CopyServerFilesCommand, ImmutableArray<string>>(
+            new DelegateCommandHandler<CopyServerFilesCommand, ImmutableArray<string>>(FileHandlers.Handle));
+        registry.RegisterQuery<GetServerFilesQuery, ServerFilesQueryResult?>(
+            new DelegateQueryHandler<GetServerFilesQuery, ServerFilesQueryResult?>(FileHandlers.Handle));
+        registry.RegisterQuery<GetServerFileContentQuery, ServerFileContentQueryResult?>(
+            new DelegateQueryHandler<GetServerFileContentQuery, ServerFileContentQueryResult?>(FileHandlers.Handle));
     }
 }

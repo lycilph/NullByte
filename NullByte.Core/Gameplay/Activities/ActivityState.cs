@@ -16,6 +16,12 @@ internal sealed class ActivityState
 
     public ActivityMode Mode { get; private set; }
 
+    public bool Repeat { get; private set; } = true;
+
+    public int Attempts { get; private set; }
+
+    public int Successes { get; private set; }
+
     public TimeSpan Elapsed { get; private set; }
 
     public decimal MoneySpent { get; private set; }
@@ -29,7 +35,7 @@ internal sealed class ActivityState
     public ImmutableDictionary<string, double> ExperienceGained =>
         experienceGained.ToImmutableDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
-    public void Start(ActivityTarget target, ActivityMode mode)
+    public void Start(ActivityTarget target, ActivityMode mode, bool repeat = true)
     {
         ArgumentNullException.ThrowIfNull(target);
         ValidateTarget(target);
@@ -40,6 +46,9 @@ internal sealed class ActivityState
 
         Target = target;
         Mode = mode;
+        Repeat = repeat;
+        Attempts = 0;
+        Successes = 0;
         Elapsed = TimeSpan.Zero;
         MoneySpent = 0m;
         MoneyEarned = 0m;
@@ -115,6 +124,16 @@ internal sealed class ActivityState
         CompanyReputationGained += amount;
     }
 
+    public void RecordCrimeAttempt(bool succeeded)
+    {
+        EnsureActive();
+        if (Target is not ActivityTarget.Crime)
+            throw new InvalidOperationException("Only crime activities record attempts.");
+        Attempts++;
+        if (succeeded)
+            Successes++;
+    }
+
     public void Stop() => Target = null;
 
     internal static void ValidateSnapshot(SnapshotActivity? activity, SnapshotValidationContext context)
@@ -131,6 +150,10 @@ internal sealed class ActivityState
             throw new ArgumentException("Saved activity money spent cannot be negative.");
         if (activity.MoneyEarned < 0m)
             throw new ArgumentException("Saved activity money earned cannot be negative.");
+        if (activity.Attempts < 0)
+            throw new ArgumentException("Saved activity attempts cannot be negative.");
+        if (activity.Successes < 0 || activity.Successes > activity.Attempts)
+            throw new ArgumentException("Saved activity successes must be between zero and attempts.");
         if (!double.IsFinite(activity.FactionReputationGained) || activity.FactionReputationGained < 0d)
             throw new ArgumentException("Saved activity faction reputation gained must be finite and non-negative.");
         if (!double.IsFinite(activity.CompanyReputationGained) || activity.CompanyReputationGained < 0d)
@@ -236,7 +259,10 @@ internal sealed class ActivityState
             MoneyEarned,
             FactionReputationGained,
             CompanyReputationGained,
-            ExperienceGained);
+            ExperienceGained,
+            Repeat,
+            Attempts,
+            Successes);
 
     public void Restore(SnapshotActivity? snapshot)
     {
@@ -244,6 +270,9 @@ internal sealed class ActivityState
         {
             Target = null;
             Mode = default;
+            Repeat = true;
+            Attempts = 0;
+            Successes = 0;
             Elapsed = TimeSpan.Zero;
             MoneySpent = 0m;
             MoneyEarned = 0m;
@@ -257,6 +286,9 @@ internal sealed class ActivityState
             throw new ArgumentException("Saved activity target is missing.");
         Target = snapshot.Target;
         Mode = snapshot.Mode;
+        Repeat = snapshot.Repeat;
+        Attempts = snapshot.Attempts;
+        Successes = snapshot.Successes;
         Elapsed = snapshot.Elapsed;
         MoneySpent = snapshot.MoneySpent;
         MoneyEarned = snapshot.MoneyEarned;
