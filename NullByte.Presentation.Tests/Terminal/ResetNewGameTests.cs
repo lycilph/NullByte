@@ -152,7 +152,7 @@ public sealed class ResetNewGameTests
         using var terminal = new CommandTerminal(session, scripts, saves, newGames: newGames);
         await terminal.ExecuteAsync("scan", TestCancellation);
         await terminal.ExecuteAsync("connect n00dles", TestCancellation);
-        const string source = "using NullByte.ScriptApi; await nb.HackAsync(1);";
+        const string source = "using NullByte.ScriptApi; await nb.Server.HackAsync(threads: 1);";
         Assert.True((await session.SendAsync(
             new WriteFileCommand("hack.cs", source),
             Actor.Terminal,

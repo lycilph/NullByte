@@ -94,7 +94,7 @@ public sealed class CommandTerminalTests
         await terminal.ExecuteAsync("scan", TestCancellation);
         await terminal.ExecuteAsync("connect n00dles", TestCancellation);
 
-        const string script = "using NullByte.ScriptApi; await nb.HackAsync(1);";
+        const string script = "using NullByte.ScriptApi; await nb.Server.HackAsync(threads: 1);";
         var write = await runtime.SendAsync(
             new WriteFileCommand("exit.cs", script),
             Actor.Terminal,
@@ -438,11 +438,10 @@ public sealed class CommandTerminalTests
         const string hackScript = """
             using NullByte.ScriptApi;
 
-            var player = await nb.GetPlayerAsync();
-            nb.Print($"Hello from {player.CurrentServer}: ${player.Money:0}.");
+            nb.Print($"Hello: ${nb.Player.Money:0}.");
 
-            var hack = await nb.HackAsync(1);
-            nb.Print($"Hacked {hack.TargetHostname} for ${hack.MoneyStolen:0}.");
+            var hack = await nb.Server.HackAsync(threads: 1);
+            nb.Print($"Hacked {hack.Hostname} for ${hack.MoneyTransferred:0}.");
             """;
         var write = await runtime.SendAsync(
             new WriteFileCommand("hack.cs", hackScript),
@@ -454,7 +453,7 @@ public sealed class CommandTerminalTests
         var hacked = new TaskCompletionSource<TerminalEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var notifications = terminal.Notifications.Subscribe(entry =>
         {
-            if (entry.Text == "Hello from n00dles: $0.")
+            if (entry.Text == "Hello: $0.")
                 hello.TrySetResult(entry);
             else if (entry.Text.StartsWith("Hacked n00dles for $", StringComparison.Ordinal))
                 hacked.TrySetResult(entry);
@@ -472,7 +471,7 @@ public sealed class CommandTerminalTests
         // The script is still waiting for its timed hack, so the terminal remains usable.
         var status = await terminal.ExecuteAsync("status", TestCancellation);
         Assert.Contains(status, entry => entry.Text == "Location: n00dles:/");
-        Assert.Equal("Hello from n00dles: $0.", (await hello.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation)).Text);
+        Assert.Equal("Hello: $0.", (await hello.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation)).Text);
 
         var duration = await startedOperation.Task.WaitAsync(ScriptNotificationTimeout, TestCancellation);
         fakeTime.Advance(duration + TimeSpan.FromMilliseconds(50));

@@ -288,7 +288,7 @@ Tasks are ordered for integration; check a task when its acceptance criteria and
 
 ### T3 — ScriptApi contracts and compilation pipeline
 
-- [ ] **Complete**
+- [x] **Complete**
 - **Outcome:** The restored script-facing contract and compiler pipeline compile player scripts with includes, analyzers, diagnostics, RAM costing and caching.
 - **Scope:**
   - Replace current `NullByte.ScriptApi` surface with the full old structured interfaces, DTOs, `ScriptApiException` and `[RamCost]` metadata;

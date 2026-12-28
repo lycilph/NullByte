@@ -3,8 +3,8 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Views;
+using NullByte.Scripting.Compilation;
 using NullByte.Scripting.Tests.Infrastructure;
-using System.Globalization;
 
 namespace NullByte.Scripting.Tests;
 
@@ -23,8 +23,8 @@ public sealed class ScriptHostTests
         const string source = """
             using NullByte.ScriptApi;
 
-            var player = await nb.GetPlayerAsync();
-            nb.Print($"{player.HomeServer}:{player.CurrentServer}:{player.CurrentDirectory}:{player.Money}:{player.HackingLevel}");
+            var skills = await nb.Player.GetSkillsAsync();
+            nb.Print($"{nb.Player.Money}:{skills.Hacking.Level}");
             """;
 
         var result = await host.RunAsync("script-query", source, output.Add, TestCancellation);
@@ -32,7 +32,7 @@ public sealed class ScriptHostTests
         Assert.True(result.Succeeded);
         Assert.Equal(ScriptRunStatus.Succeeded, result.Status);
         Assert.Empty(result.Diagnostics);
-        Assert.Equal(["home:home::0:1"], output);
+        Assert.Equal(["0:1"], output);
     }
 
     [Fact]
@@ -54,6 +54,26 @@ public sealed class ScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_WarningDiagnostic_ExecutesAndReportsWarning()
+    {
+        using var runtime = TestRuntime.Create(new FakeTimeProvider());
+        var host = new ScriptHost(runtime);
+        var output = new List<string>();
+        const string source = """
+            #warning keep-going
+            nb.Print("ok");
+            """;
+
+        var result = await host.RunAsync("script-warning", source, output.Add, TestCancellation);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["ok"], output);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Id == "CS1030" &&
+            diagnostic.Severity == ScriptDiagnosticSeverity.Warning);
+    }
+
+    [Fact]
     public async Task RunAsync_HackRejection_SurfacesScriptApiExceptionCode()
     {
         using var runtime = TestRuntime.Create(new FakeTimeProvider());
@@ -64,7 +84,7 @@ public sealed class ScriptHostTests
 
             try
             {
-                await nb.HackAsync(1);
+                await nb.Server.HackAsync(threads: 1);
             }
             catch (ScriptApiException exception)
             {
@@ -86,7 +106,7 @@ public sealed class ScriptHostTests
 
         var result = await host.RunAsync(
             "script-failed",
-            "using NullByte.ScriptApi; await nb.HackAsync(1);",
+            "using NullByte.ScriptApi; await nb.Server.HackAsync(threads: 1);",
             _ => { },
             TestCancellation);
 
@@ -116,24 +136,33 @@ public sealed class ScriptHostTests
     {
         using var runtime = TestRuntime.Create(new FakeTimeProvider());
         var host = new ScriptHost(runtime);
-        var output = new List<string>();
         const string source = """
-            nb.Print($"{Environment.CurrentManagedThreadId}:{SynchronizationContext.Current is null}");
+            nb.Print($"{SynchronizationContext.Current is null}");
             """;
-        var execution = new TaskCompletionSource<(int CallerThreadId, ScriptRunResult Result, string[] Output)>(
+        var execution = new TaskCompletionSource<(int CallerThreadId, ScriptRunResult Result, int OutputThreadId, string Output)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         var callerThread = new Thread(() =>
         {
             var callerThreadId = Environment.CurrentManagedThreadId;
+            var outputThreadId = 0;
+            var output = string.Empty;
             SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
 
             try
             {
-                var result = host.RunAsync("script-thread", source, output.Add, TestCancellation)
+                var result = host.RunAsync(
+                        "script-thread",
+                        source,
+                        line =>
+                        {
+                            outputThreadId = Environment.CurrentManagedThreadId;
+                            output = line;
+                        },
+                        TestCancellation)
                     .GetAwaiter()
                     .GetResult();
-                execution.TrySetResult((callerThreadId, result, [.. output]));
+                execution.TrySetResult((callerThreadId, result, outputThreadId, output));
             }
             catch (Exception exception)
             {
@@ -145,13 +174,12 @@ public sealed class ScriptHostTests
         };
 
         callerThread.Start();
-        var (callerThreadId, result, scriptOutput) =
+        var (callerThreadId, result, outputThreadId, scriptOutput) =
             await execution.Task.WaitAsync(ScriptTimeout, TestCancellation);
 
-        Assert.True(result.Succeeded);
-        var parts = Assert.Single(scriptOutput).Split(':');
-        Assert.NotEqual(callerThreadId, int.Parse(parts[0], CultureInfo.InvariantCulture));
-        Assert.Equal("True", parts[1]);
+        Assert.True(result.Succeeded, result.Error);
+        Assert.NotEqual(callerThreadId, outputThreadId);
+        Assert.Equal("True", scriptOutput);
     }
 
     [Fact]
@@ -165,8 +193,8 @@ public sealed class ScriptHostTests
         const string source = """
             using NullByte.ScriptApi;
 
-            var hack = await nb.HackAsync(1);
-            nb.Print($"{hack.Succeeded}:{hack.OperationId}:{hack.TargetHostname}:{hack.MoneyStolen > 0}");
+            var hack = await nb.Server.HackAsync(threads: 1);
+            nb.Print($"{hack.Succeeded}:{hack.Hostname}:{hack.MoneyTransferred > 0}");
             """;
 
         var run = host.RunAsync("script-hack", source, output.Add, TestCancellation);
@@ -178,7 +206,7 @@ public sealed class ScriptHostTests
         var result = await run.WaitAsync(ScriptTimeout, TestCancellation);
 
         Assert.True(result.Succeeded);
-        Assert.Equal(["True:1:n00dles:True"], output);
+        Assert.Equal(["True:n00dles:True"], output);
         Assert.Empty(runtime.Current.Operations.Active);
         Assert.True(runtime.Current.Player.Money > 0m);
     }
@@ -194,8 +222,8 @@ public sealed class ScriptHostTests
         const string source = """
             using NullByte.ScriptApi;
 
-            var grow = await nb.GrowAsync(2);
-            nb.Print($"{grow.TargetHostname}:{grow.MoneyGrown > 0}:{grow.ExperienceGained > 0}");
+            var grow = await nb.Server.GrowAsync(threads: 2);
+            nb.Print($"{grow.Hostname}:{grow.MoneyGrown > 0}:{grow.SecurityAfter > 0}");
             """;
 
         var run = host.RunAsync("script-grow", source, output.Add, TestCancellation);
@@ -212,6 +240,27 @@ public sealed class ScriptHostTests
         Assert.Equal(["n00dles:True:True"], output);
         Assert.Empty(runtime.Current.Operations.Active);
         Assert.Equal(0m, runtime.Current.Player.Money);
+    }
+
+    [Fact]
+    public async Task RunAsync_LaunchArgs_ExposedToScriptAndNbArgs()
+    {
+        using var runtime = TestRuntime.Create(new FakeTimeProvider());
+        var host = new ScriptHost(runtime);
+        var output = new List<string>();
+        const string source = """
+            nb.Print($"{string.Join(",", args)}|{string.Join(",", nb.Args)}");
+            """;
+
+        var result = await host.RunAsync(
+            "script-args",
+            source,
+            output.Add,
+            TestCancellation,
+            args: ["one", "two"]);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["one,two|one,two"], output);
     }
 
     [Fact]
@@ -232,7 +281,7 @@ public sealed class ScriptHostTests
         const string source = """
             using NullByte.ScriptApi;
 
-            await nb.HackAsync(1);
+            await nb.Server.HackAsync(threads: 1);
             nb.Print("completed");
             """;
 

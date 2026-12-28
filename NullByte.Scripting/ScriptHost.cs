@@ -15,8 +15,6 @@ public enum ScriptRunStatus
     Canceled
 }
 
-public sealed record ScriptDiagnostic(string Id, string Message, int Line, int Column);
-
 public sealed record ScriptRunResult(
     ScriptRunStatus Status,
     IReadOnlyList<ScriptDiagnostic> Diagnostics,
@@ -50,7 +48,8 @@ public sealed class ScriptHost
         Action<string> output,
         CancellationToken cancellationToken = default,
         string hostname = "home",
-        string filename = "script.cs")
+        string filename = "script.cs",
+        IReadOnlyList<string>? args = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(scriptId);
         ArgumentNullException.ThrowIfNull(source);
@@ -63,7 +62,7 @@ public sealed class ScriptHost
         // resume on the caller's context (the WPF dispatcher for terminal runs). Start the whole
         // run on the thread pool so neither compilation nor execution ever touches the UI thread.
         return await Task.Run(
-            () => RunCoreAsync(scriptId, source, output, hostname, filename, cancellationToken),
+            () => RunCoreAsync(scriptId, source, output, hostname, filename, args, cancellationToken),
             CancellationToken.None).ConfigureAwait(false);
     }
 
@@ -73,13 +72,16 @@ public sealed class ScriptHost
         Action<string> output,
         string hostname,
         string filename,
+        IReadOnlyList<string>? args,
         CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
             return CanceledResult();
 
-        var compilation = compilations.GetOrCompile(source);
-        if (compilation.Assembly is null)
+        var compilation = await compilations
+            .GetOrCompileAsync(source, filename, readInclude: null, cancellationToken)
+            .ConfigureAwait(false);
+        if (!compilation.Succeeded)
             return new ScriptRunResult(ScriptRunStatus.CompilationFailed, compilation.Diagnostics, "Script compilation failed.");
 
         var started = await game.SendAsync(
@@ -90,11 +92,11 @@ public sealed class ScriptHost
             return new ScriptRunResult(ScriptRunStatus.Failed, [], started.Message ?? "The script could not be started.");
 
         var actor = Actor.Script(scriptId);
-        var api = new ScriptApiAdapter(game, actor, output, cancellationToken, operationWaiter);
+        var api = new ScriptApiAdapter(game, actor, output, cancellationToken, operationWaiter, args);
         try
         {
-            await ScriptAssemblyLoader.RunAsync(compilation.Assembly, api).ConfigureAwait(false);
-            return new ScriptRunResult(ScriptRunStatus.Succeeded, [], null);
+            await ScriptAssemblyLoader.RunAsync(compilation.Assembly, api, args, cancellationToken).ConfigureAwait(false);
+            return new ScriptRunResult(ScriptRunStatus.Succeeded, compilation.Diagnostics, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

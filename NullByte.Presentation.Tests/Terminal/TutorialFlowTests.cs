@@ -92,8 +92,8 @@ public sealed class TutorialFlowTests
         const string source = """
             using NullByte.ScriptApi;
 
-            var botnet = await nb.Botnet.GetStateAsync();
-            nb.Print($"BOTNET_OK:{botnet.ProductionPerSecond}");
+            var nodes = await nb.Botnet.NumberOfNodesAsync();
+            nb.Print($"BOTNET_OK:{nodes}");
             """;
         var written = await host.Game.SendAsync(
             new WriteFileCommand("first.cs", source),

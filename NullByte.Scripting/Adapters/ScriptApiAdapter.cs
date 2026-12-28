@@ -2,7 +2,6 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Player;
 using NullByte.ScriptApi;
 
 namespace NullByte.Scripting.Adapters;
@@ -17,135 +16,136 @@ internal sealed class ScriptApiAdapter : IScriptApi
     private readonly Action<string> output;
     private readonly CancellationToken cancellationToken;
     private readonly OperationWaiter operationWaiter;
+    private readonly IReadOnlyList<string> arguments;
+    private readonly IDictionary<string, object?> storage;
+
+    private IScriptPlayerApi? player;
+    private IScriptFilesApi? files;
+    private IScriptBotnetApi? botnet;
+    private IScriptCloudApi? cloud;
+    private IScriptActivitiesApi? activities;
+    private IScriptFactionsApi? factions;
+    private IScriptAugmentationsApi? augmentations;
+    private IScriptServerApi? server;
+    private IScriptNetworkApi? network;
+    private IScriptProcessApi? process;
 
     public ScriptApiAdapter(
         IGame game,
         Actor actor,
         Action<string> output,
         CancellationToken cancellationToken,
-        OperationWaiter operationWaiter)
+        OperationWaiter operationWaiter,
+        IReadOnlyList<string>? args = null,
+        IDictionary<string, object?>? storage = null)
     {
         this.game = game;
         this.actor = actor;
         this.output = output;
         this.cancellationToken = cancellationToken;
         this.operationWaiter = operationWaiter;
-        Botnet = new ScriptBotnetApiAdapter(game, actor, cancellationToken);
+        arguments = Array.AsReadOnly(args?.ToArray() ?? []);
+        this.storage = storage ?? new Dictionary<string, object?>(StringComparer.Ordinal);
     }
 
-    public IScriptBotnetApi Botnet { get; }
+    public IReadOnlyList<string> Args => arguments;
 
-    public void Print(string message)
+    public IScriptPlayerApi Player => player ??= new ScriptPlayerApiAdapter(this);
+
+    public IScriptFilesApi Files => files ??= new UnsupportedScriptFilesApi();
+
+    public IScriptBotnetApi Botnet => botnet ??= new ScriptBotnetApiAdapter(this);
+
+    public IScriptCloudApi Cloud => cloud ??= new UnsupportedScriptCloudApi();
+
+    public IScriptActivitiesApi Activities => activities ??= new UnsupportedScriptActivitiesApi();
+
+    public IScriptFactionsApi Factions => factions ??= new UnsupportedScriptFactionsApi();
+
+    public IScriptAugmentationsApi Augmentations => augmentations ??= new UnsupportedScriptAugmentationsApi();
+
+    public IScriptServerApi Server => server ??= new ScriptServerApiAdapter(this);
+
+    public IScriptNetworkApi Network => network ??= new ScriptNetworkApiAdapter(this);
+
+    public IScriptProcessApi Process => process ??= new UnsupportedScriptProcessApi();
+
+    public IDictionary<string, object?> Storage => storage;
+
+    public void Print(object? value)
     {
-        ArgumentNullException.ThrowIfNull(message);
         cancellationToken.ThrowIfCancellationRequested();
-        output(message);
+        output(value?.ToString() ?? string.Empty);
     }
 
-    public async Task<ScriptPlayerProfile> GetPlayerAsync()
+    public async Task SleepAsync(TimeSpan duration)
     {
-        EnsureCapabilityAvailable(UnlockIds.PlayerProfile);
-        var profile = await game.QueryAsync(new GetPlayerProfileQuery(), cancellationToken).ConfigureAwait(false);
-        return new ScriptPlayerProfile(
-            profile.Money,
-            profile.HomeServer,
-            profile.CurrentServer,
-            profile.CurrentDirectory,
-            profile.HackingLevel,
-            profile.HackingExperience,
-            profile.DiscoveredServers.ToArray());
+        cancellationToken.ThrowIfCancellationRequested();
+        if (duration <= TimeSpan.Zero)
+            throw new ScriptApiException("invalid-duration", "Sleep duration must be positive.");
+
+        await RunOperationAsync(
+            new SleepCommand(duration),
+            static (_, _) => true).ConfigureAwait(false);
     }
 
-    public Task<ScriptHackResult> HackAsync(int threads = 1) =>
-        RunOperationAsync(
-            new HackCommand(threads),
-            static (started, gameEvent) =>
-            {
-                var hack = (HackCompleted)gameEvent;
-                return new ScriptHackResult(
-                    started.OperationId,
-                    started.TargetHostname,
-                    started.Duration,
-                    hack.Succeeded,
-                    hack.MoneyStolen,
-                    hack.SecurityAfter,
-                    hack.ExperienceGained);
-            });
+    internal IGame Game => game;
 
-    public Task<ScriptGrowResult> GrowAsync(int threads = 1) =>
-        RunOperationAsync(
-            new GrowCommand(threads),
-            static (started, gameEvent) =>
-            {
-                var grow = (GrowCompleted)gameEvent;
-                return new ScriptGrowResult(
-                    started.OperationId,
-                    started.TargetHostname,
-                    started.Duration,
-                    grow.MoneyGrown,
-                    grow.SecurityAfter,
-                    grow.ExperienceGained);
-            });
+    internal Actor Actor => actor;
 
-    public Task<ScriptWeakenResult> WeakenAsync(int threads = 1) =>
-        RunOperationAsync(
-            new WeakenCommand(threads),
-            static (started, gameEvent) =>
-            {
-                var weaken = (WeakenCompleted)gameEvent;
-                return new ScriptWeakenResult(
-                    started.OperationId,
-                    started.TargetHostname,
-                    started.Duration,
-                    weaken.SecurityReduced,
-                    weaken.SecurityAfter,
-                    weaken.ExperienceGained);
-            });
+    internal CancellationToken CancellationToken => cancellationToken;
 
-    public Task<ScriptBackdoorResult> BackdoorAsync() =>
-        RunOperationAsync(
-            new BackdoorCommand(),
-            static (started, _) => new ScriptBackdoorResult(
-                started.OperationId,
-                started.TargetHostname,
-                started.Duration));
-
-    private void EnsureCapabilityAvailable(string unlockId)
+    internal void RequireCapability(string unlockId)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var view = game.Current;
-        if (view.Mode == GameMode.Freeplay || view.Unlocks.Unlocked.Contains(unlockId, StringComparer.Ordinal))
+        if (view.Mode == GameMode.Freeplay ||
+            view.Unlocks.Unlocked.Contains(unlockId, StringComparer.Ordinal))
+        {
             return;
+        }
 
         throw new ScriptApiException(
             "unlock-required",
             $"This action requires the '{unlockId}' capability, which is not available yet.");
     }
 
-    private async Task<TResult> RunOperationAsync<TStarted, TResult>(
+    internal async Task<TResult> RunOperationAsync<TStarted, TResult>(
         ICommand<TStarted> command,
         Func<TStarted, GameEvent, TResult> map)
         where TStarted : IOperationStart
     {
         cancellationToken.ThrowIfCancellationRequested();
-
         var outcome = await operationWaiter
             .WaitAsync(actor, command, cancellationToken)
             .ConfigureAwait(false);
-        switch (outcome)
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return outcome switch
         {
-            case OperationWaitOutcome<TStarted>.Rejected rejected:
-                throw new ScriptApiException(
-                    rejected.Code ?? "operation-rejected",
-                    rejected.Message ?? "Operation command was rejected.");
-            case OperationWaitOutcome<TStarted>.Canceled canceled:
-                cancellationToken.ThrowIfCancellationRequested();
-                throw new ScriptApiException(
-                    "operation-canceled",
-                    $"Operation #{canceled.Started.OperationId} was canceled.");
-            case OperationWaitOutcome<TStarted>.Completed completed:
-                return map(completed.Started, completed.Event);
-            default:
-                throw new InvalidOperationException("Unexpected operation outcome.");
+            OperationWaitOutcome<TStarted>.Rejected rejected => throw new ScriptApiException(
+                rejected.Code ?? "operation-rejected",
+                rejected.Message ?? "Operation command was rejected."),
+            OperationWaitOutcome<TStarted>.Canceled canceled => throw new OperationCanceledException(
+                canceled.Event.OperationId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                cancellationToken),
+            OperationWaitOutcome<TStarted>.Completed completed => map(completed.Started, completed.Event),
+            _ => throw new InvalidOperationException("Unexpected operation outcome.")
+        };
+    }
+
+    internal async Task<TResult> SendCommandAsync<TResult>(ICommand<TResult> command, string failureMessage)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = await game.SendAsync(command, actor, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!result.IsSuccess)
+        {
+            throw new ScriptApiException(
+                result.RejectionCode ?? "command-rejected",
+                result.Message ?? failureMessage);
         }
+
+        return result.Value!;
     }
 }

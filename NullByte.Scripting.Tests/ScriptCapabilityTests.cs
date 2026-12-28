@@ -40,8 +40,8 @@ public sealed class ScriptCapabilityTests
         const string source = """
             using NullByte.ScriptApi;
 
-            var state = await nb.Botnet.GetStateAsync();
-            nb.Print($"BOTNET:{state.ProductionPerSecond}");
+            var nodes = await nb.Botnet.NumberOfNodesAsync();
+            nb.Print($"BOTNET:{nodes}");
             """;
 
         var result = await host.RunAsync(
@@ -83,7 +83,7 @@ public sealed class ScriptCapabilityTests
 
             try
             {
-                await nb.GetPlayerAsync();
+                _ = nb.Player.Money;
             }
             catch (ScriptApiException exception)
             {
@@ -114,12 +114,12 @@ public sealed class ScriptCapabilityTests
             TestCancellation,
             new OperationWaiter(game));
 
-        var profileException = await Assert.ThrowsAsync<ScriptApiException>(
-            () => adapter.GetPlayerAsync());
+        var profileException = Assert.Throws<ScriptApiException>(
+            () => adapter.Player.Money);
         Assert.Equal("unlock-required", profileException.Code);
 
         var botnetException = await Assert.ThrowsAsync<ScriptApiException>(
-            () => adapter.Botnet.GetStateAsync());
+            () => adapter.Botnet.NumberOfNodesAsync());
         Assert.Equal("unlock-required", botnetException.Code);
     }
 

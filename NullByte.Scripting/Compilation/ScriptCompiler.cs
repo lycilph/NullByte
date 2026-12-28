@@ -1,149 +1,176 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Emit;
-using NullByte.ScriptApi;
-using System.Collections.Immutable;
+using Microsoft.CodeAnalysis.Text;
 using System.Text;
 
 namespace NullByte.Scripting.Compilation;
 
-internal sealed record ScriptCompilation(byte[]? Assembly, ImmutableArray<ScriptDiagnostic> Diagnostics);
-
 /// <summary>
-/// Compiles top-level C# script source into an in-memory assembly with a generated async entry point
-/// that receives the script-facing <c>nb</c> API.
+/// Compiles top-level C# script statements into an in-memory assembly.
+/// Syntax errors are reported against the player's own text; the generated
+/// wrapper (plus any <c>#include</c> libraries) is then checked by the
+/// security analyzer and measured by the RAM analyzer before emission.
 /// </summary>
-internal static class ScriptCompiler
+internal sealed class ScriptCompiler
 {
-    internal const string ScriptTypeName = "NullByteScript";
+    private const string GeneratedTypeName = "__NullByteScript";
 
-    private static readonly Lazy<ImmutableArray<MetadataReference>> References = new(() =>
-    {
-        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is string trustedAssemblies)
-        {
-            foreach (var path in trustedAssemblies.Split(Path.PathSeparator))
-            {
-                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
-                    paths.Add(path);
-            }
-        }
+    internal static CSharpParseOptions ParseOptions => ScriptCompilationEnvironment.ParseOptions;
 
-        var scriptApiPath = typeof(IScriptApi).Assembly.Location;
-        if (!string.IsNullOrWhiteSpace(scriptApiPath) && File.Exists(scriptApiPath))
-            paths.Add(scriptApiPath);
-
-        return paths
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
-            .ToImmutableArray();
-    });
-
-    private static readonly CSharpParseOptions ParseOptions =
-        CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Latest);
-
-    private static readonly CSharpCompilationOptions CompilationOptions =
-        new CSharpCompilationOptions(
-            OutputKind.DynamicallyLinkedLibrary,
-            optimizationLevel: OptimizationLevel.Debug,
-            nullableContextOptions: NullableContextOptions.Disable,
-            concurrentBuild: true);
-
-    public static ScriptCompilation Compile(string source, string fileName)
+    public async Task<ScriptCompilation> CompileAsync(
+        string source,
+        string filename = "script.cs",
+        Func<string, Task<string?>>? readInclude = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(fileName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filename);
 
-        var syntaxTree = CSharpSyntaxTree.ParseText(source, ParseOptions, path: fileName);
-        var root = syntaxTree.GetCompilationUnitRoot();
-        var generated = GenerateSource(source, root, syntaxTree, fileName);
+        readInclude ??= static _ => Task.FromResult<string?>(null);
+        var graph = await new ScriptIncludeResolver(readInclude).ResolveAsync(filename, source, cancellationToken)
+            .ConfigureAwait(false);
+        if (graph.HasErrors)
+            return new ScriptCompilation([], graph.Diagnostics, 0, []);
+
+        return CompileResolved(source, filename, graph);
+    }
+
+    /// <summary>
+    /// Parses, analyzes and emits an already resolved include graph. The include graph is
+    /// resolved separately so the compilation cache can key on every resolved file's path and
+    /// content before deciding whether to reuse a previous compilation.
+    /// </summary>
+    internal ScriptCompilation CompileResolved(string source, string filename, ScriptIncludeGraph graph)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filename);
+        ArgumentNullException.ThrowIfNull(graph);
+
+        if (graph.HasErrors)
+            return new ScriptCompilation([], graph.Diagnostics, 0, []);
+
+        // Parse every file with its #include lines blanked, so line numbers stay the player's own.
+        var originalText = SourceText.From(ScriptIncludeScanner.Blank(source, graph.Root.Directives), Encoding.UTF8);
+        var originalTree = CSharpSyntaxTree.ParseText(originalText, ParseOptions, filename);
+        var includeTrees = graph.Includes
+            .Select(include => CSharpSyntaxTree.ParseText(
+                SourceText.From(ScriptIncludeScanner.Blank(include.Source, include.Directives), Encoding.UTF8),
+                ParseOptions,
+                include.Path))
+            .ToArray();
+
+        var diagnostics = new List<ScriptDiagnostic>();
+        foreach (var tree in includeTrees.Prepend(originalTree))
+        {
+            diagnostics.AddRange(tree.GetDiagnostics()
+                .Where(IsReportedDiagnostic)
+                .Select(diagnostic => ConvertDiagnostic(diagnostic, filename)));
+        }
+
+        foreach (var tree in includeTrees)
+            diagnostics.AddRange(CheckLibrary(tree));
+
+        if (diagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
+            return new ScriptCompilation([], diagnostics, 0, []);
+
+        var generatedSource = ScriptSourceGenerator.GenerateMapped(
+            originalText, originalTree.GetCompilationUnitRoot(), filename);
+        var generatedTree = CSharpSyntaxTree.ParseText(
+            SourceText.From(generatedSource.Text, Encoding.UTF8),
+            ParseOptions,
+            path: "NullByte.Script.g.cs");
 
         var compilation = CSharpCompilation.Create(
-            $"NullByteScript_{Guid.NewGuid():N}",
-            [CSharpSyntaxTree.ParseText(generated, ParseOptions, path: fileName + ".generated.cs")],
-            References.Value,
-            CompilationOptions);
+            $"NullByte.Script.{Guid.NewGuid():D}",
+            [generatedTree, .. includeTrees],
+            ScriptCompilationEnvironment.MetadataReferences,
+            ScriptCompilationEnvironment.CompilationOptions);
 
-        using var stream = new MemoryStream();
-        EmitResult emitResult = compilation.Emit(stream);
-        if (!emitResult.Success)
-            return new ScriptCompilation(null, CollectErrors(emitResult.Diagnostics));
+        var trees = new[] { generatedTree }.Concat(includeTrees).ToArray();
+        diagnostics.AddRange(ScriptSecurityAnalyzer.Analyze(compilation, trees));
+        if (diagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
+            return new ScriptCompilation([], diagnostics, 0, []);
 
-        return new ScriptCompilation(stream.ToArray(), []);
+        double ramCost;
+        IReadOnlyList<RamCostComponent> ramBreakdown;
+        try
+        {
+            (ramCost, ramBreakdown) = ScriptRamAnalyzer.CalculateWithBreakdown(compilation, trees);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return new ScriptCompilation(
+                [],
+                [new ScriptDiagnostic("NB1010", exception.Message, ScriptDiagnosticSeverity.Error, 1, 1, filename, 1, 1)],
+                0,
+                []);
+        }
+
+        using var assemblyStream = new MemoryStream();
+        var emitResult = compilation.Emit(assemblyStream);
+        diagnostics.AddRange(emitResult.Diagnostics
+            .Where(IsReportedDiagnostic)
+            .Select(diagnostic => ConvertDiagnostic(diagnostic, filename)));
+        diagnostics = diagnostics.Distinct().ToList();
+
+        return emitResult.Success
+            ? new ScriptCompilation(assemblyStream.ToArray(), diagnostics, ramCost, ramBreakdown)
+            : new ScriptCompilation([], diagnostics, 0, []);
     }
 
-    private static string GenerateSource(string source, CompilationUnitSyntax root, SyntaxTree tree, string fileName)
+    // A library is usings and type declarations only: no entry point, no nb, nothing that runs.
+    internal static IEnumerable<ScriptDiagnostic> CheckLibrary(SyntaxTree tree)
     {
-        var builder = new StringBuilder();
-        var escapedFileName = EscapeFileName(fileName);
+        var statement = tree.GetCompilationUnitRoot().Members.OfType<GlobalStatementSyntax>().FirstOrDefault();
+        if (statement is null)
+            yield break;
 
-        var lastUsing = root.Usings.LastOrDefault();
-        var usingPrefixEnd = lastUsing?.Span.End ?? 0;
-        var bodyStart = lastUsing?.FullSpan.End ?? 0;
-
-        var declaration = root.Members.FirstOrDefault(member => member is not GlobalStatementSyntax);
-        var bodyEnd = declaration?.FullSpan.Start ?? source.Length;
-        if (bodyEnd < bodyStart)
-            bodyEnd = bodyStart;
-
-        var bodyLine = LineOf(tree, bodyStart);
-        var body = source[bodyStart..bodyEnd];
-
-        builder.AppendLine($"#line 1 \"{escapedFileName}\"");
-        if (usingPrefixEnd > 0)
-        {
-            builder.Append(source, 0, usingPrefixEnd);
-            builder.AppendLine();
-        }
-
-        builder.AppendLine("using System;");
-        builder.AppendLine("using System.Collections.Generic;");
-        builder.AppendLine("using System.Linq;");
-        builder.AppendLine("using System.Threading;");
-        builder.AppendLine("using System.Threading.Tasks;");
-        builder.AppendLine("using NullByte.ScriptApi;");
-        builder.AppendLine("#pragma warning disable CS1998");
-        builder.AppendLine($"public sealed class {ScriptTypeName}");
-        builder.AppendLine("{");
-        builder.AppendLine("    public static async Task Run(IScriptApi nb)");
-        builder.AppendLine("    {");
-        builder.AppendLine($"#line {bodyLine} \"{escapedFileName}\"");
-        builder.Append(body);
-        if (body.Length == 0 || body[^1] is not ('\n' or '\r'))
-            builder.AppendLine();
-        builder.AppendLine("#line hidden");
-        builder.AppendLine("    }");
-        builder.AppendLine("}");
-        builder.AppendLine("#pragma warning restore CS1998");
-
-        if (declaration is not null)
-        {
-            var declarationLine = LineOf(tree, declaration.FullSpan.Start);
-            builder.AppendLine($"#line {declarationLine} \"{escapedFileName}\"");
-            builder.Append(source, declaration.FullSpan.Start, source.Length - declaration.FullSpan.Start);
-        }
-
-        return builder.ToString();
+        var span = tree.GetLineSpan(statement.Span);
+        var position = span.StartLinePosition;
+        yield return new ScriptDiagnostic(
+            "NB1006",
+            "An included file may only contain usings and type declarations. Put methods inside a static class.",
+            ScriptDiagnosticSeverity.Error,
+            position.Line + 1,
+            position.Character + 1,
+            tree.FilePath,
+            span.EndLinePosition.Line + 1,
+            span.EndLinePosition.Character + 1);
     }
 
-    private static int LineOf(SyntaxTree tree, int position) =>
-        tree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0)).StartLinePosition.Line + 1;
+    internal static ScriptDiagnostic ConvertDiagnostic(Diagnostic diagnostic, string filename)
+    {
+        var span = diagnostic.Location.GetMappedLineSpan();
+        // Diagnostics in the generated wrapper itself have no player position;
+        // attribute them to the player's file rather than the .g.cs name.
+        var file = string.IsNullOrEmpty(span.Path) || span.Path.EndsWith(".g.cs", StringComparison.Ordinal)
+            ? filename
+            : span.Path;
+        return new ScriptDiagnostic(
+            diagnostic.Id,
+            diagnostic.GetMessage(),
+            diagnostic.Severity == DiagnosticSeverity.Error
+                ? ScriptDiagnosticSeverity.Error
+                : ScriptDiagnosticSeverity.Warning,
+            span.StartLinePosition.Line + 1,
+            span.StartLinePosition.Character + 1,
+            file,
+            span.EndLinePosition.Line + 1,
+            span.EndLinePosition.Character + 1);
+    }
 
-    private static string EscapeFileName(string fileName) =>
-        fileName.Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("\"", "\\\"", StringComparison.Ordinal);
+    private static bool IsReportedDiagnostic(Diagnostic diagnostic) =>
+        diagnostic.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning;
 
-    private static ImmutableArray<ScriptDiagnostic> CollectErrors(IEnumerable<Diagnostic> diagnostics) =>
-        diagnostics
-            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(diagnostic =>
-            {
-                var lineSpan = diagnostic.Location.GetMappedLineSpan();
-                return new ScriptDiagnostic(
-                    diagnostic.Id,
-                    diagnostic.GetMessage(),
-                    lineSpan.StartLinePosition.Line + 1,
-                    lineSpan.StartLinePosition.Character + 1);
-            })
-            .ToImmutableArray();
+    internal const string ScriptTypeName = GeneratedTypeName;
+}
+
+internal sealed record ScriptCompilation(
+    byte[] Assembly,
+    IReadOnlyList<ScriptDiagnostic> Diagnostics,
+    double RamCost,
+    IReadOnlyList<RamCostComponent> RamBreakdown)
+{
+    public bool Succeeded => Diagnostics.All(diagnostic => diagnostic.Severity != ScriptDiagnosticSeverity.Error);
 }

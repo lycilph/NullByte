@@ -141,7 +141,7 @@ public sealed class FactionAugmentationCommandsTests
 
         const string script = """
             using NullByte.ScriptApi;
-            await nb.HackAsync(1);
+            await nb.Server.HackAsync(threads: 1);
             """;
         Assert.True((await host.Game.SendAsync(
             new WriteFileCommand("hack.cs", script),
@@ -189,7 +189,7 @@ public sealed class FactionAugmentationCommandsTests
 
         const string script = """
             using NullByte.ScriptApi;
-            await nb.HackAsync(1);
+            await nb.Server.HackAsync(threads: 1);
             """;
         Assert.True((await host.Game.SendAsync(
             new WriteFileCommand("hack.cs", script),

@@ -30,10 +30,9 @@ public sealed class TerminalPersistenceTests
     private const string WaitForHackScript = """
         using NullByte.ScriptApi;
 
-        var player = await nb.GetPlayerAsync();
-        nb.Print($"Script waiting on {player.CurrentServer}.");
-        var hack = await nb.HackAsync(1);
-        nb.Print($"Script completed {hack.TargetHostname}.");
+        nb.Print("Script waiting on game.");
+        var hack = await nb.Server.HackAsync(threads: 1);
+        nb.Print($"Script completed {hack.Hostname}.");
         """;
 
     private static readonly TimeSpan ScriptNotificationTimeout = TimeSpan.FromSeconds(30);
