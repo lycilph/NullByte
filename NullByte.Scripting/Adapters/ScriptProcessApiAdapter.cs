@@ -21,7 +21,7 @@ internal sealed class ScriptProcessApiAdapter(ScriptApiAdapter core) : IScriptPr
 
         core.RequireCapability(UnlockIds.ScriptsExecute);
         var runtime = RequireRuntime();
-        var host = core.ProcessHostname ?? core.Game.Current.Player.CurrentServer;
+        var host = await core.ResolveDefaultHostnameAsync().ConfigureAwait(false);
         var pid = await runtime.StartChildProcessAsync(
             core.Actor,
             core.Game,

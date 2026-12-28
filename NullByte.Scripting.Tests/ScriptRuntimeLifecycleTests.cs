@@ -367,6 +367,104 @@ public sealed class ScriptRuntimeLifecycleTests
     }
 
     [Fact]
+    public async Task Prestige_DeferredCompletion_DoesNotCancelScriptsStartedAfterReset()
+    {
+        using var game = TestRuntime.Create(new FakeTimeProvider());
+        using var delayed = new SelectiveEventGame(game, static gameEvent => gameEvent is PrestigeCompleted);
+        using var runtime = new ScriptRuntime(delayed);
+        using var notifications = new ScriptNotificationCollector(runtime);
+        await ScriptTestHelpers.WriteFileAsync(
+            delayed,
+            TestSetup.HomeId,
+            "scripts/new-prestige.cs",
+            """
+            nb.Print("new-up");
+            await nb.SleepAsync(TimeSpan.FromMinutes(1));
+            """,
+            Cancellation);
+        Assert.True((await delayed.SendAsync(
+            new JoinFactionCommand("test-lab"),
+            Actor.Terminal,
+            Cancellation)).IsSuccess);
+        await ScriptTestHelpers.EarnMoneyAsync(delayed, 2_000m, Cancellation);
+        Assert.True((await delayed.SendAsync(
+            new PurchaseAugmentationCommand("synaptic-bridge"),
+            Actor.Terminal,
+            Cancellation)).IsSuccess);
+        Assert.True((await delayed.SendAsync(
+            new InstallAugmentationsCommand(),
+            Actor.Terminal,
+            Cancellation)).IsSuccess);
+
+        var newStart = await runtime.StartAsync("home", "scripts/new-prestige.cs", [], 1, Cancellation);
+
+        Assert.True(newStart.Succeeded, newStart.FailureMessage);
+        await notifications.WaitForOutputAsync("new-up", Cancellation);
+
+        delayed.ReleaseDeferred();
+
+        Assert.Contains(runtime.ProcessesRunning("home"), process => process.Pid == newStart.Pid);
+        Assert.DoesNotContain(
+            notifications.All.OfType<ScriptCanceledNotification>(),
+            item => item.Filename == "scripts/new-prestige.cs");
+        var active = await delayed.QueryAsync(new GetScriptProcessesQuery(TestSetup.HomeId), Cancellation);
+        Assert.Single(active, process => process.Pid == newStart.Pid);
+        await runtime.SuspendAsync(Cancellation);
+    }
+
+    [Fact]
+    public async Task SuspendedKillEvent_DoesNotCancelNewProcessAfterSessionReplace()
+    {
+        var time = new FakeTimeProvider();
+        using var game = TestRuntime.Create(time);
+        using var delayed = new SelectiveEventGame(game, static gameEvent => gameEvent is ScriptKillRequested);
+        using var session = new GameSession(delayed);
+        using var runtime = new ScriptRuntime(session);
+        using var notifications = new ScriptNotificationCollector(runtime);
+        await ScriptTestHelpers.WriteFileAsync(
+            delayed,
+            TestSetup.HomeId,
+            "scripts/old-kill.cs",
+            "await nb.SleepAsync(TimeSpan.FromMinutes(1));",
+            Cancellation);
+        var oldStart = await runtime.StartAsync("home", "scripts/old-kill.cs", [], 1, Cancellation);
+        Assert.True(oldStart.Succeeded, oldStart.FailureMessage);
+        Assert.Equal(1, oldStart.Pid);
+        var killed = await session.SendAsync(
+            new KillScriptProcessCommand(oldStart.Pid),
+            Actor.Terminal,
+            Cancellation);
+        Assert.True(killed.IsSuccess && killed.Value);
+        await runtime.SuspendAsync(Cancellation);
+
+        delayed.ReleaseDeferred();
+
+        using var nextGame = TestRuntime.Create(time);
+        using var nextDelayed = new SelectiveEventGame(nextGame);
+        session.Replace(nextDelayed);
+        await ScriptTestHelpers.WriteFileAsync(
+            nextDelayed,
+            TestSetup.HomeId,
+            "scripts/new-kill.cs",
+            """
+            nb.Print("new-up");
+            await nb.SleepAsync(TimeSpan.FromMinutes(1));
+            """,
+            Cancellation);
+        var newStart = await runtime.StartAsync("home", "scripts/new-kill.cs", [], 1, Cancellation);
+
+        Assert.True(newStart.Succeeded, newStart.FailureMessage);
+        Assert.Equal(1, newStart.Pid);
+        await notifications.WaitForOutputAsync("new-up", Cancellation);
+        Assert.DoesNotContain(
+            notifications.All.OfType<ScriptCanceledNotification>(),
+            item => item.Filename == "scripts/new-kill.cs");
+        var active = await nextDelayed.QueryAsync(new GetScriptProcessesQuery(TestSetup.HomeId), Cancellation);
+        Assert.Single(active, process => process.Pid == newStart.Pid);
+        await runtime.SuspendAsync(Cancellation);
+    }
+
+    [Fact]
     public async Task MeasureRamAsync_ReportsFileAndIncludeCostsAndDiagnostics()
     {
         using var game = TestRuntime.Create(new FakeTimeProvider());

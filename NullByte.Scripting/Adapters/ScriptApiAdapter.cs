@@ -46,7 +46,8 @@ internal sealed class ScriptApiAdapter : IScriptApi
         IReadOnlyList<int>? ancestorPids = null,
         int? processId = null,
         IDictionary<string, object?>? storage = null,
-        IReadOnlyList<string>? args = null)
+        IReadOnlyList<string>? args = null,
+        ServerId? hostServerId = null)
     {
         this.game = game ?? throw new ArgumentNullException(nameof(game));
         this.actor = actor;
@@ -55,6 +56,7 @@ internal sealed class ScriptApiAdapter : IScriptApi
         this.operationWaiter = operationWaiter ?? throw new ArgumentNullException(nameof(operationWaiter));
         Runtime = runtime;
         ProcessHostname = string.IsNullOrWhiteSpace(hostHostname) ? null : hostHostname.Trim();
+        ProcessHostServerId = hostServerId;
         ProcessThreads = Math.Max(1, processThreads);
         AncestorPids = ancestorPids ?? [];
         ProcessId = processId;
@@ -121,17 +123,34 @@ internal sealed class ScriptApiAdapter : IScriptApi
 
     internal string? ProcessHostname { get; }
 
+    internal ServerId? ProcessHostServerId { get; }
+
     internal int ProcessThreads { get; }
 
     internal IReadOnlyList<int> AncestorPids { get; }
 
     internal int? ProcessId { get; }
 
-    internal string? TargetOrNull(string? hostname)
+    internal async Task<string?> ResolveTargetOrNullAsync(string? hostname)
     {
         if (!string.IsNullOrWhiteSpace(hostname))
             return hostname.Trim();
-        return ProcessHostname;
+        if (ProcessHostServerId is null)
+            return ProcessHostname;
+
+        var details = await ResolveProcessHostAsync().ConfigureAwait(false);
+        return details.Hostname;
+    }
+
+    internal async Task<string> ResolveDefaultHostnameAsync()
+    {
+        if (ProcessHostServerId is { } serverId)
+        {
+            var details = await ResolveProcessHostAsync().ConfigureAwait(false);
+            return details.Hostname;
+        }
+
+        return ProcessHostname ?? game.Current.Player.CurrentServer;
     }
 
     internal int EffectiveThreads(int threads)
@@ -166,6 +185,9 @@ internal sealed class ScriptApiAdapter : IScriptApi
         if (requiredCapability is not null)
             RequireCapability(requiredCapability);
 
+        if (string.IsNullOrWhiteSpace(hostname) && ProcessHostServerId is not null)
+            return await ResolveProcessHostAsync().ConfigureAwait(false);
+
         var target = string.IsNullOrWhiteSpace(hostname)
             ? ProcessHostname ?? game.Current.Player.CurrentServer
             : hostname.Trim();
@@ -176,6 +198,20 @@ internal sealed class ScriptApiAdapter : IScriptApi
         return details ?? throw new ScriptApiException(
             "server-not-found",
             $"Server '{target}' does not exist or has not been discovered.");
+    }
+
+    private async Task<ServerDetailsQueryResult> ResolveProcessHostAsync()
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var serverId = ProcessHostServerId
+            ?? throw new InvalidOperationException("This script has no pinned host server.");
+        var details = await game
+            .QueryAsync(new GetServerDetailsByIdQuery(serverId), cancellationToken)
+            .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return details ?? throw new ScriptApiException(
+            "server-not-found",
+            "The server hosting this script is no longer available.");
     }
 
     internal async Task<TResult> QueryAsync<TResult>(

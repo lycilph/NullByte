@@ -187,6 +187,10 @@ public sealed class TargetedGameplayTests
 
         Assert.NotNull(details);
         Assert.Equal(TestSetup.N00dlesId, details.ServerId);
+        var byId = engine.ExecuteQuery(new GetServerDetailsByIdQuery(TestSetup.N00dlesId));
+        Assert.NotNull(byId);
+        Assert.Equal("n00dles", byId.Hostname);
+        Assert.Null(engine.ExecuteQuery(new GetServerDetailsByIdQuery(TestSetup.MissingId)));
         var summary = Assert.Single(overview.Servers, server => server.Hostname == "n00dles");
         Assert.Equal(TestSetup.N00dlesId, summary.ServerId);
     }

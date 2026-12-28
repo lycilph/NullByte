@@ -56,6 +56,15 @@ internal sealed class ScriptState
     private readonly List<PersistedScriptProcess> pendingRestarts = [];
     private int nextPid = 1;
 
+    public int NextPid => nextPid;
+
+    public void ContinuePidSequence(int nextPid)
+    {
+        if (nextPid < 1)
+            throw new ArgumentOutOfRangeException(nameof(nextPid));
+        this.nextPid = nextPid;
+    }
+
     public ScriptProcessRecord AddProcess(
         ServerId hostServerId,
         string filename,

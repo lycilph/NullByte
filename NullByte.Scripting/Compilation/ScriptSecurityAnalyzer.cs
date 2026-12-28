@@ -156,13 +156,15 @@ internal static class ScriptSecurityAnalyzer
         ForEachVariableStatementSyntax;
 
     /// <summary>
-    /// Whether the loop has no built-in end. A <c>foreach</c> or a <c>for</c> with a condition walks a
-    /// finite range in ordinary code, so only <c>while</c>, <c>do</c> and condition-less or constant-true
-    /// <c>for</c> loops need to yield. This is a syntactic judgement, not a termination proof.
+    /// Whether the loop has no built-in end. A <c>foreach</c>, a <c>for</c> with a condition or a
+    /// <c>do/while</c> with a condition walks a finite range in ordinary code, so only <c>while</c>,
+    /// condition-less or constant-true <c>for</c> and constant-true <c>do/while</c> loops need to
+    /// yield. This is a syntactic judgement, not a termination proof.
     /// </summary>
     private static bool CanRunWithoutEnding(StatementSyntax loop, SemanticModel model) => loop switch
     {
-        WhileStatementSyntax or DoStatementSyntax => true,
+        WhileStatementSyntax => true,
+        DoStatementSyntax { Condition: { } condition } => model.GetConstantValue(condition).Value is true,
         ForStatementSyntax { Condition: null } => true,
         ForStatementSyntax { Condition: { } condition } => model.GetConstantValue(condition).Value is true,
         _ => false

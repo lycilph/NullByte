@@ -181,6 +181,26 @@ public sealed class ScriptCompilerTests
         Assert.True(result.Succeeded, Describe(result));
     }
 
+    [Theory]
+    [InlineData("""do { nb.Print("once"); } while (false);""")]
+    [InlineData("""var i = 0; do { i++; } while (i < 3);""")]
+    public async Task CompileAsync_BoundedDoWhileWithoutAwait_Succeeds(string source)
+    {
+        var result = await CompileAsync(source);
+
+        Assert.True(result.Succeeded, Describe(result));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Id == "NB1009");
+    }
+
+    [Fact]
+    public async Task CompileAsync_DoWhileTrueWithoutAwait_IsRejectedAsNonCooperativeLoop()
+    {
+        var result = await CompileAsync("""do { } while (true);""");
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "NB1009");
+    }
+
     [Fact]
     public async Task CompileAsync_ReflectionAccess_IsRejected()
     {

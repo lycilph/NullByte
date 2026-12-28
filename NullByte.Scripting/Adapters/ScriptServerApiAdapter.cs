@@ -8,9 +8,12 @@ namespace NullByte.Scripting.Adapters;
 
 internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptServerApi
 {
-    public Task<ScriptHackResult> HackAsync(string hostname = "", int threads = 1) =>
-        core.RunOperationAsync(
-            new HackCommand(core.EffectiveThreads(threads), core.TargetOrNull(hostname)),
+    public async Task<ScriptHackResult> HackAsync(string hostname = "", int threads = 1)
+    {
+        var effectiveThreads = core.EffectiveThreads(threads);
+        var target = await core.ResolveTargetOrNullAsync(hostname).ConfigureAwait(false);
+        return await core.RunOperationAsync(
+            new HackCommand(effectiveThreads, target),
             static (_, gameEvent) =>
             {
                 var hack = (HackCompleted)gameEvent;
@@ -19,20 +22,28 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
                     hack.MoneyStolen,
                     hack.SecurityAfter,
                     hack.TargetHostname);
-            });
+            }).ConfigureAwait(false);
+    }
 
-    public Task<ScriptGrowResult> GrowAsync(string hostname = "", int threads = 1) =>
-        core.RunOperationAsync(
-            new GrowCommand(core.EffectiveThreads(threads), core.TargetOrNull(hostname)),
+    public async Task<ScriptGrowResult> GrowAsync(string hostname = "", int threads = 1)
+    {
+        var effectiveThreads = core.EffectiveThreads(threads);
+        var target = await core.ResolveTargetOrNullAsync(hostname).ConfigureAwait(false);
+        return await core.RunOperationAsync(
+            new GrowCommand(effectiveThreads, target),
             static (_, gameEvent) =>
             {
                 var grow = (GrowCompleted)gameEvent;
                 return new ScriptGrowResult(grow.MoneyGrown, grow.SecurityAfter, grow.TargetHostname);
-            });
+            }).ConfigureAwait(false);
+    }
 
-    public Task<ScriptWeakenResult> WeakenAsync(string hostname = "", int threads = 1) =>
-        core.RunOperationAsync(
-            new WeakenCommand(core.EffectiveThreads(threads), core.TargetOrNull(hostname)),
+    public async Task<ScriptWeakenResult> WeakenAsync(string hostname = "", int threads = 1)
+    {
+        var effectiveThreads = core.EffectiveThreads(threads);
+        var target = await core.ResolveTargetOrNullAsync(hostname).ConfigureAwait(false);
+        return await core.RunOperationAsync(
+            new WeakenCommand(effectiveThreads, target),
             static (_, gameEvent) =>
             {
                 var weaken = (WeakenCompleted)gameEvent;
@@ -40,21 +51,26 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
                     weaken.SecurityReduced,
                     weaken.SecurityAfter,
                     weaken.TargetHostname);
-            });
+            }).ConfigureAwait(false);
+    }
 
-    public Task<ScriptBackdoorResult> BackdoorAsync(string hostname = "") =>
-        core.RunOperationAsync(
-            new BackdoorCommand(core.TargetOrNull(hostname)),
+    public async Task<ScriptBackdoorResult> BackdoorAsync(string hostname = "")
+    {
+        var target = await core.ResolveTargetOrNullAsync(hostname).ConfigureAwait(false);
+        return await core.RunOperationAsync(
+            new BackdoorCommand(target),
             static (_, gameEvent) =>
             {
                 var backdoor = (BackdoorCompleted)gameEvent;
                 return new ScriptBackdoorResult(backdoor.TargetHostname);
-            });
+            }).ConfigureAwait(false);
+    }
 
     public async Task<ScriptNukeResult> NukeAsync(string hostname = "")
     {
+        var target = await core.ResolveTargetOrNullAsync(hostname).ConfigureAwait(false);
         var result = await core.SendCommandAsync(
-            new NukeCommand(core.TargetOrNull(hostname)),
+            new NukeCommand(target),
             "The nuke command could not be completed.").ConfigureAwait(false);
         return new ScriptNukeResult(result.Hostname);
     }
@@ -64,8 +80,9 @@ internal sealed class ScriptServerApiAdapter(ScriptApiAdapter core) : IScriptSer
         if (!TryParsePort(port, out var parsed))
             throw new ScriptApiException("unknown-port", $"Unknown port '{port}'.");
 
+        var target = await core.ResolveTargetOrNullAsync(hostname).ConfigureAwait(false);
         var result = await core.SendCommandAsync(
-            new OpenServerPortCommand(parsed, core.TargetOrNull(hostname)),
+            new OpenServerPortCommand(parsed, target),
             "The open-port command could not be completed.").ConfigureAwait(false);
         return new ScriptOpenPortResult(
             result.Hostname,

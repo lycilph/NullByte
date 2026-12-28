@@ -474,6 +474,11 @@ public sealed class ScriptProcessStateTests
         Assert.Null(engine.ExecuteQuery(new GetScriptStorageQuery(pid, ScriptActors.ForProcess(pid))));
         Assert.Empty(engine.ExecuteQuery(new GetPendingScriptRestartsQuery()));
         Assert.Empty(TestGame.ExecuteSuccess(engine, new ClaimPendingScriptRestartsCommand(), Actor.System));
+        var next = TestGame.ExecuteSuccess(
+            engine,
+            new StartScriptProcessCommand("home", "scripts/hello.cs", RamCost: 0d),
+            Actor.System);
+        Assert.Equal(pid + 1, next);
     }
 
     private static void AssertRejected(GameEngine engine, StartScriptProcessCommand command, string expectedCode)

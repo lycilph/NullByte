@@ -30,4 +30,4 @@ public sealed record AugmentationInstalled(
     string AugmentationId,
     int Level) : GameEvent;
 
-public sealed record PrestigeCompleted(int InstallCount) : GameEvent;
+public sealed record PrestigeCompleted(int InstallCount, int ScriptNextPid = 0) : GameEvent;

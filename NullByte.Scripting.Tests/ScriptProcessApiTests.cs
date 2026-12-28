@@ -1,4 +1,6 @@
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.CloudServers;
+using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Scripting;
@@ -169,6 +171,68 @@ public sealed class ScriptProcessApiTests
             Cancellation,
             "grow process completion");
         Assert.Equal(0d, await game.QueryAsync(new GetServerUsedRamQuery(TestSetup.HomeId), Cancellation));
+    }
+
+    [Fact]
+    public async Task StartAsync_CloudHostRename_KeepsDefaultTargetingAndProcessQueries()
+    {
+        var time = new FakeTimeProvider();
+        using var game = TestRuntime.Create(time);
+        using var runtime = new ScriptRuntime(game);
+        using var notifications = new ScriptNotificationCollector(runtime);
+        await ScriptTestHelpers.EarnMoneyAsync(game, 500_000m, Cancellation);
+        var purchase = await game.SendAsync(
+            new PurchaseCloudServerCommand("cloud-one", 8),
+            Actor.System,
+            Cancellation);
+        Assert.True(purchase.IsSuccess, purchase.Message);
+        var cloudId = purchase.Value!.ServerId;
+        Assert.True((await game.SendAsync(
+            new WriteServerFileCommand(
+                cloudId,
+                "scripts/rename.cs",
+                """
+                var renamed = await nb.Cloud.RenameAsync("cloud-one", "cloud-two");
+                nb.Print($"rename:{renamed.Succeeded}:{renamed.Server?.Hostname}");
+                nb.Print($"ram:{await nb.Server.GetServerMaxRamAsync()}");
+                try { await nb.Server.HackAsync(); }
+                catch (ScriptApiException exception) { nb.Print($"hack:{exception.Code}"); }
+                var files = await nb.Files.ListAsync();
+                nb.Print($"self:{files.Contains("scripts/rename.cs")}");
+                var processes = await nb.Process.PsAsync();
+                nb.Print($"ps:{processes.Any(item => item.Filename == "scripts/rename.cs")}");
+                var child = await nb.Process.RunAsync("scripts/child.cs");
+                nb.Print($"child:{child > 0}");
+                await nb.SleepAsync(TimeSpan.FromMinutes(1));
+                """),
+            Actor.System,
+            Cancellation)).IsSuccess);
+        Assert.True((await game.SendAsync(
+            new WriteServerFileCommand(
+                cloudId,
+                "scripts/child.cs",
+                "await nb.SleepAsync(TimeSpan.FromMinutes(1));"),
+            Actor.System,
+            Cancellation)).IsSuccess);
+
+        var started = await runtime.StartAsync("cloud-one", "scripts/rename.cs", [], 1, Cancellation);
+
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await notifications.WaitForOutputAsync("rename:True:cloud-two", Cancellation);
+        await notifications.WaitForOutputAsync("ram:8", Cancellation);
+        await notifications.WaitForOutputAsync("hack:server-not-hackable", Cancellation);
+        await notifications.WaitForOutputAsync("self:True", Cancellation);
+        await notifications.WaitForOutputAsync("ps:True", Cancellation);
+        await notifications.WaitForOutputAsync("child:True", Cancellation);
+        await ScriptTestHelpers.WaitUntilAsync(
+            () => runtime.ProcessesRunning("cloud-two").Count == 2,
+            Cancellation,
+            "renamed cloud server process info");
+        Assert.Empty(runtime.ProcessesRunning("cloud-one"));
+        Assert.True(runtime.GetUsedRam("cloud-two") > 0d);
+        Assert.Equal(0d, runtime.GetUsedRam("cloud-one"));
+
+        await runtime.SuspendAsync(Cancellation);
     }
 
     [Fact]

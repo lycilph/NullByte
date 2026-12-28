@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
@@ -33,7 +34,6 @@ public sealed class ScriptRuntime : IDisposable
     private readonly CancellationTokenSource lifetime = new();
     private readonly Lock gate = new();
     private readonly Dictionary<int, ProcessHandle> handles = [];
-    private readonly HashSet<int> pendingCancels = [];
     private readonly List<RestartOperation> restartOperations = [];
     private Task prestigeCleanup = Task.CompletedTask;
     private int restartEpoch;
@@ -256,7 +256,6 @@ public sealed class ScriptRuntime : IDisposable
             ProcessHandle[] snapshot;
             lock (gate)
             {
-                pendingCancels.Clear();
                 snapshot = handles.Values.OrderBy(handle => handle.Pid).ToArray();
                 foreach (var handle in snapshot)
                 {
@@ -371,7 +370,6 @@ public sealed class ScriptRuntime : IDisposable
         ProcessHandle[] snapshot;
         lock (gate)
         {
-            pendingCancels.Clear();
             snapshot = handles.Values.ToArray();
             foreach (var handle in snapshot)
             {
@@ -567,18 +565,9 @@ public sealed class ScriptRuntime : IDisposable
         lock (gate)
         {
             if (Volatile.Read(ref disposed) != 0)
-            {
                 shouldCancel = true;
-            }
             else
-            {
                 handles.Add(pid, handle);
-                if (pendingCancels.Remove(pid))
-                {
-                    handle.MarkKilled();
-                    shouldCancel = true;
-                }
-            }
         }
 
         if (Volatile.Read(ref disposed) != 0)
@@ -589,7 +578,21 @@ public sealed class ScriptRuntime : IDisposable
             return ScriptStartResult.Failure("The script runtime is shutting down.");
         }
 
-        if (cancellationToken.IsCancellationRequested)
+        bool processActive;
+        try
+        {
+            processActive = await IsCoreProcessRunningAsync(launchGame, pid).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            RemoveHandle(handle);
+            cancellation.Dispose();
+            return ScriptStartResult.Failure(
+                "The active game changed while the script was being prepared.",
+                rejectionCode: "game-changed");
+        }
+
+        if (cancellationToken.IsCancellationRequested || !processActive)
         {
             handle.MarkKilled();
             shouldCancel = true;
@@ -611,7 +614,8 @@ public sealed class ScriptRuntime : IDisposable
             ancestors,
             pid,
             storage,
-            argsArray);
+            argsArray,
+            hostServerId: details.ServerId);
 
         PublishNotification(new ScriptStartedNotification(
             pid,
@@ -832,7 +836,7 @@ public sealed class ScriptRuntime : IDisposable
             finalState = completed.State;
 
         handle.SetFinalState(finalState);
-        RemoveHandle(handle.Pid);
+        RemoveHandle(handle);
         var info = handle.ToInfo();
         if (finalState == ScriptProcessState.Killed)
         {
@@ -891,6 +895,14 @@ public sealed class ScriptRuntime : IDisposable
         ScriptApiException apiException => $"{apiException.Code}: {apiException.Message}",
         _ => failure.Message
     };
+
+    private static async Task<bool> IsCoreProcessRunningAsync(IGame game, int pid)
+    {
+        var process = await game
+            .QueryAsync(new GetScriptProcessQuery(pid), CancellationToken.None)
+            .ConfigureAwait(false);
+        return process is { State: ScriptProcessState.Running };
+    }
 
     private static async Task CancelOwnedOperationsAndSignalAsync(
         IGame launchGame,
@@ -1073,12 +1085,15 @@ public sealed class ScriptRuntime : IDisposable
                 foreach (var pid in killed.Pids)
                     RequestKill(pid);
                 break;
-            case PrestigeCompleted:
+            case CloudServerRenamed renamed:
+                UpdateHandleHostname(renamed.ServerId, renamed.Hostname);
+                break;
+            case PrestigeCompleted prestige:
                 {
                     lock (gate)
                         restartEpoch++;
                     var restartTasks = CancelPendingRestarts();
-                    var handlesCleanup = CancelAllHandles(clearPending: true);
+                    var handlesCleanup = CancelPrestigeHandles(prestige.ScriptNextPid);
                     Volatile.Write(
                         ref prestigeCleanup,
                         AwaitCleanupAsync([.. restartTasks, handlesCleanup]));
@@ -1093,10 +1108,7 @@ public sealed class ScriptRuntime : IDisposable
         lock (gate)
         {
             if (!handles.TryGetValue(pid, out handle))
-            {
-                pendingCancels.Add(pid);
                 return;
-            }
 
             handle.MarkKilled();
         }
@@ -1110,14 +1122,27 @@ public sealed class ScriptRuntime : IDisposable
         }
     }
 
-    private Task CancelAllHandles(bool clearPending)
+    private void UpdateHandleHostname(ServerId serverId, string hostname)
+    {
+        lock (gate)
+        {
+            foreach (var handle in handles.Values)
+            {
+                if (handle.HostServerId == serverId)
+                    handle.UpdateHostname(hostname);
+            }
+        }
+    }
+
+    private Task CancelPrestigeHandles(int scriptNextPid)
     {
         ProcessHandle[] snapshot;
         lock (gate)
         {
-            if (clearPending)
-                pendingCancels.Clear();
-            snapshot = handles.Values.ToArray();
+            snapshot = handles.Values
+                .Where(handle => scriptNextPid <= 0 || handle.Pid < scriptNextPid)
+                .OrderBy(handle => handle.Pid)
+                .ToArray();
             foreach (var handle in snapshot)
             {
                 handle.MarkKilled();
@@ -1130,18 +1155,15 @@ public sealed class ScriptRuntime : IDisposable
             : Task.WhenAll(snapshot.Select(handle => handle.Execution ?? Task.CompletedTask));
     }
 
-    private void RemoveHandle(int pid)
+    private void RemoveHandle(ProcessHandle handle)
     {
-        ProcessHandle? removed = null;
         lock (gate)
         {
-            if (handles.Remove(pid, out var handle))
-                removed = handle;
-        }
-
-        if (removed?.Execution?.IsCompleted == false)
-        {
-            // The execution task is this method's caller; nothing to await here.
+            if (handles.TryGetValue(handle.Pid, out var current) &&
+                ReferenceEquals(current, handle))
+            {
+                handles.Remove(handle.Pid);
+            }
         }
     }
 
@@ -1240,7 +1262,7 @@ public sealed class ScriptRuntime : IDisposable
     private sealed class ProcessHandle(
         int pid,
         ServerId hostServerId,
-        string hostname,
+        string hostHostname,
         string filename,
         ImmutableArray<string> args,
         int threads,
@@ -1250,12 +1272,13 @@ public sealed class ScriptRuntime : IDisposable
         CancellationTokenSource cancellation)
     {
         private int state = (int)ScriptProcessState.Running;
+        private string hostname = hostHostname;
 
         public int Pid { get; } = pid;
 
         public ServerId HostServerId { get; } = hostServerId;
 
-        public string Hostname { get; } = hostname;
+        public string Hostname => Volatile.Read(ref hostname);
 
         public string Filename { get; } = filename;
 
@@ -1276,6 +1299,8 @@ public sealed class ScriptRuntime : IDisposable
         public Task? Execution { get; set; }
 
         public ScriptProcessState State => (ScriptProcessState)Volatile.Read(ref state);
+
+        public void UpdateHostname(string value) => Volatile.Write(ref hostname, value);
 
         public void MarkKilled() => Volatile.Write(ref state, (int)ScriptProcessState.Killed);
 

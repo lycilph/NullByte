@@ -32,6 +32,8 @@ public sealed record GetNetworkOverviewQuery : IQuery<NetworkOverviewQueryResult
 
 public sealed record GetServerDetailsQuery(string Hostname) : IQuery<ServerDetailsQueryResult?>;
 
+public sealed record GetServerDetailsByIdQuery(ServerId ServerId) : IQuery<ServerDetailsQueryResult?>;
+
 public sealed record ServersDiscovered(ImmutableArray<string> Servers) : GameEvent;
 
 public sealed record ServerConnected(string Hostname, string PreviousHostname) : GameEvent;

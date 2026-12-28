@@ -52,6 +52,7 @@ internal static class RunReset
             .ToArray();
         var homeServerId = current.Player.HomeServerId;
         var (homeFiles, homeDirectories) = current.Files.CaptureHost(homeServerId);
+        var nextScriptPid = current.Scripts.NextPid;
 
         var installedLevels = current.Augmentations.Installed.ToDictionary(
             pair => pair.Key,
@@ -90,6 +91,7 @@ internal static class RunReset
             new SimulationSettings(current.Speed, current.IsPaused),
             current.Mode,
             bootstrap: false);
+        nextState.Scripts.ContinuePidSequence(nextScriptPid);
         ApplyPermanent(nextState, permanent);
         BootstrapRun(nextState);
         var invitations = nextState.Factions.InviteEligible(RequirementRules.From(nextState));
@@ -99,7 +101,7 @@ internal static class RunReset
         foreach (var (id, type, targetHostname, owner) in activeOperations)
             events.Add(new OperationCanceled(id, OperationNames.Get(type), targetHostname, owner));
         events.AddRange(installedEvents);
-        events.Add(new PrestigeCompleted(installCount));
+        events.Add(new PrestigeCompleted(installCount, nextState.Scripts.NextPid));
         foreach (var factionId in invitations)
             events.Add(new FactionInvited(factionId));
 
