@@ -1225,7 +1225,7 @@
                       "content":  "SYSTEM: NB-0001 initialized.\nOperator connection established."
                   },
                   {
-                      "serverId":  "5840a14e-5081-3c77-e3aa-ce786aeef7f4",
+                      "serverId":  "34ec737d-6ee1-bf5d-bcfd-44d4f29d1744",
                       "path":  "scripts/hello.cs",
                       "content":  "using NullByte.ScriptApi;\n\nvar skills = await nb.Player.GetSkillsAsync();\nnb.Print($\"Hello from home: ${nb.Player.Money:0}, hacking level {skills.Hacking.Level}.\");\n\ntry\n{\n    var hack = await nb.Server.HackAsync();\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.Hostname} for ${hack.MoneyTransferred:0}.\"\n        : $\"Hack failed on {hack.Hostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
                   },
