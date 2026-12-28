@@ -12,6 +12,14 @@ public sealed record MakeDirectoryCommand(string Path) : ICommand<string>;
 
 public sealed record DeletePathCommand(string Path, bool Recursive = false) : ICommand<string>;
 
+public sealed record MovePathCommand(string Source, string Destination) : ICommand<string>;
+
+public sealed record CopyFileCommand(string Source, string Destination) : ICommand<string>;
+
+public sealed record RemoveDirectoryCommand(string Path) : ICommand<string>;
+
+public sealed record CopyToServerCommand(ImmutableArray<string> Paths, string Hostname) : ICommand<ImmutableArray<string>>;
+
 public sealed record ReadFileCommand(string Path) : ICommand<FileContentResult>;
 
 public sealed record GetDirectoryListingQuery(string Hostname, string Directory) : IQuery<DirectoryListingQueryResult?>;

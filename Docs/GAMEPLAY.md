@@ -93,6 +93,13 @@
 - Rule effects apply in order (unlock grants before the milestone/narrative message), then scene eligibility evaluation queues/announces newly eligible scenes (notice emitted once and `Announced` stored).
 - `TemplateRenderer` renders all legacy placeholders into exact legacy wording; unknown placeholders are preserved. The harvested `system.initialization` and journal guide prose live in `Content/narrative.json`; guides retained from `v0.8.5` are adapted to current commands and omit process inspection/control guides.
 
+## Terminal file management
+
+- `mv <source> <destination>` moves or renames a file or directory. Existing destinations, moves into the source tree and moves of the working directory or its ancestors are rejected. Missing destination parents are created.
+- `copy <source> <destination>` and `cp` copy a file locally. An existing destination directory retains the source filename. Existing destination files are rejected.
+- `scp <file...> <hostname>` copies files to a discovered server, preserving their root-relative paths and overwriting destination files. All paths and destinations are validated before copying.
+- `rmdir <path>` deletes an empty directory. Files, root and nonempty directories are rejected. These commands require `files.manage` in Tutorial mode and resolve paths relative to the working directory unless prefixed with `/`.
+
 ## Discoveries, narrative journal and dialogue
 
 - Reading a discovery file through player-facing `ReadFileCommand` records its discovery permanently on first read (`DiscoveryRecorded`). In Tutorial it appends the legacy discovery message once; Freeplay records it without the tutorial message. Files remain readable, failed/query/internal reads never record discoveries.

@@ -319,6 +319,29 @@ public sealed class CommandTerminalTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_FileTransfers_UseRelativePathsAndValidateArguments()
+    {
+        using var runtime = CreateRuntime();
+        using var terminal = new CommandTerminal(runtime, new ScriptRuntime(runtime));
+
+        await terminal.ExecuteAsync("scan", TestCancellation);
+        await terminal.ExecuteAsync("cd notes", TestCancellation);
+        var copy = await terminal.ExecuteAsync("cp /readme.txt .", TestCancellation);
+        Assert.Contains(copy, entry => entry.Text == "Copied to /notes/readme.txt.");
+        var move = await terminal.ExecuteAsync("mv readme.txt renamed.txt", TestCancellation);
+        Assert.Contains(move, entry => entry.Text == "Moved to /notes/renamed.txt.");
+        var read = await terminal.ExecuteAsync("cat renamed.txt", TestCancellation);
+        Assert.Contains(read, entry => entry.Text.Contains("NullByte starter node", StringComparison.Ordinal));
+        var scp = await terminal.ExecuteAsync("scp renamed.txt boot.txt n00dles", TestCancellation);
+        Assert.Contains(scp, entry => entry.Text.Contains("copied to n00dles", StringComparison.Ordinal));
+        await terminal.ExecuteAsync("mkdir empty", TestCancellation);
+        var remove = await terminal.ExecuteAsync("rmdir empty", TestCancellation);
+        Assert.Contains(remove, entry => entry.Text == "Deleted directory /notes/empty.");
+        var invalid = await terminal.ExecuteAsync("mv only-one", TestCancellation);
+        Assert.Contains(invalid, entry => entry.Kind == TerminalEntryKind.Error && entry.Text.Contains("Usage", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ExecuteAsync_HackCancelAndSimulationCommands_ReportCoreResults()
     {
         using var runtime = CreateRuntime();

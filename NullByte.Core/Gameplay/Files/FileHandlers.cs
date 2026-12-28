@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Files;
 
-internal static class FileHandlers
+internal static partial class FileHandlers
 {
     public static CommandResult<string> Handle(
         ChangeDirectoryCommand command,

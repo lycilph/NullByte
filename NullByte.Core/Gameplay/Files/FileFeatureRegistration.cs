@@ -17,6 +17,14 @@ internal static class FileFeatureRegistration
             new DelegateCommandHandler<MakeDirectoryCommand, string>(FileHandlers.Handle));
         registry.RegisterCommand<DeletePathCommand, string>(
             new DelegateCommandHandler<DeletePathCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<RemoveDirectoryCommand, string>(
+            new DelegateCommandHandler<RemoveDirectoryCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<MovePathCommand, string>(
+            new DelegateCommandHandler<MovePathCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<CopyFileCommand, string>(
+            new DelegateCommandHandler<CopyFileCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<CopyToServerCommand, ImmutableArray<string>>(
+            new DelegateCommandHandler<CopyToServerCommand, ImmutableArray<string>>(FileHandlers.Handle));
         registry.RegisterQuery<GetDirectoryListingQuery, DirectoryListingQueryResult?>(
             new DelegateQueryHandler<GetDirectoryListingQuery, DirectoryListingQueryResult?>(FileHandlers.Handle));
         registry.RegisterQuery<GetFileContentQuery, FileContentQueryResult?>(
