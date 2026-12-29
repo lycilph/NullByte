@@ -134,7 +134,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
 
         IsBlocking = activity.Mode == ActivityMode.Focused;
         IsBackground = !IsBlocking;
-        Heading = ActivityDisplay.Heading(activity.Target);
+        Heading = ActivityDisplay.Heading(activity.Target, activity.Mode);
         ActivityLabel = ActivityDisplay.Label(activity);
         Details = ActivityDisplay.Details(activity);
 

@@ -70,6 +70,7 @@ public sealed class EnhancedStatsViewModelTests
         Assert.Same(activityPresenter, viewModel.Activity);
         Assert.True(viewModel.Activity.HasActivity);
         Assert.True(viewModel.Activity.IsBackground);
+        Assert.Equal("BACKGROUND · STUDY", viewModel.Activity.Heading);
         Assert.Equal("Algorithms at Rothman University", viewModel.Activity.ActivityLabel);
         Assert.Equal("01:05 elapsed · $12.50 tuition · 3.25 Hacking XP", viewModel.Activity.Details);
         Assert.True(viewModel.Activity.FocusCommand.CanExecute(null));
@@ -82,6 +83,7 @@ public sealed class EnhancedStatsViewModelTests
             },
             activity: activity with { Mode = ActivityMode.Focused }));
         Assert.False(viewModel.Activity.IsBackground);
+        Assert.Equal("FOCUSED · STUDY", viewModel.Activity.Heading);
         Assert.False(viewModel.Activity.FocusCommand.CanExecute(null));
         Assert.True(viewModel.Activity.StopCommand.CanExecute(null));
         Assert.Same(strength, viewModel.Skills[1]);
