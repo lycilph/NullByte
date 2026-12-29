@@ -117,9 +117,9 @@
                 <ColumnDefinition Width="260" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
+                <RowDefinition Height="*" MinHeight="50"/>
                 <RowDefinition Height="5" />
-                <RowDefinition x:Name="BottomPanelRow" Height="200" />
+                <RowDefinition x:Name="BottomPanelRow" Height="140" />
             </Grid.RowDefinitions>
 
             <!-- Explorer and File Info -->
