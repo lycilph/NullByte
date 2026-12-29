@@ -7,4 +7,6 @@ public sealed record PresentationSettings
     public bool AutosaveEnabled { get; init; } = true;
 
     public bool SaveOnCloseAndLoadOnStart { get; init; } = true;
+
+    public bool SkipStartupAnimation { get; init; }
 }

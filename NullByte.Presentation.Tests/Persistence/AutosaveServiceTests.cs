@@ -324,18 +324,22 @@ public sealed class AutosaveServiceTests
 
         public bool SaveOnCloseAndLoadOnStart { get; set; } = true;
 
+        public bool SkipStartupAnimation { get; set; }
+
         public event Action? Changed;
 
         public PresentationSettings Load() => new()
         {
             AutosaveEnabled = AutosaveEnabled,
-            SaveOnCloseAndLoadOnStart = SaveOnCloseAndLoadOnStart
+            SaveOnCloseAndLoadOnStart = SaveOnCloseAndLoadOnStart,
+            SkipStartupAnimation = SkipStartupAnimation
         };
 
         public void Save(PresentationSettings settings)
         {
             AutosaveEnabled = settings.AutosaveEnabled;
             SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart;
+            SkipStartupAnimation = settings.SkipStartupAnimation;
         }
 
         public PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update)
@@ -360,6 +364,13 @@ public sealed class AutosaveServiceTests
         public Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled)
         {
             SaveOnCloseAndLoadOnStart = enabled;
+            Changed?.Invoke();
+            return Task.CompletedTask;
+        }
+
+        public Task SetSkipStartupAnimationAsync(bool enabled)
+        {
+            SkipStartupAnimation = enabled;
             Changed?.Invoke();
             return Task.CompletedTask;
         }

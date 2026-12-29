@@ -30,6 +30,7 @@ public sealed class SettingsServiceTests
         Assert.Equal(InterfaceKinds.Classic, settings.Interface);
         Assert.True(settings.AutosaveEnabled);
         Assert.True(settings.SaveOnCloseAndLoadOnStart);
+        Assert.False(settings.SkipStartupAnimation);
     }
 
     [Theory]
@@ -95,6 +96,7 @@ public sealed class SettingsServiceTests
         Assert.Equal(InterfaceKinds.Enhanced, settings.Interface);
         Assert.True(settings.AutosaveEnabled);
         Assert.True(settings.SaveOnCloseAndLoadOnStart);
+        Assert.False(settings.SkipStartupAnimation);
     }
 
     [Fact]
@@ -155,6 +157,39 @@ public sealed class SettingsServiceTests
         var reloadedBoth = new SettingsService(path).Load();
         Assert.False(reloadedBoth.AutosaveEnabled);
         Assert.False(reloadedBoth.SaveOnCloseAndLoadOnStart);
+    }
+
+    [Fact]
+    public async Task SetSkipStartupAnimationAsync_PersistsWithoutChangingOtherSettings()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "settings.json");
+        var service = new SettingsService(path);
+        service.Save(new PresentationSettings
+        {
+            Interface = InterfaceKinds.Enhanced,
+            AutosaveEnabled = false,
+            SaveOnCloseAndLoadOnStart = false
+        });
+        var changes = 0;
+        service.Changed += () => changes++;
+
+        await service.SetSkipStartupAnimationAsync(true);
+
+        Assert.True(service.SkipStartupAnimation);
+        Assert.False(service.AutosaveEnabled);
+        Assert.False(service.SaveOnCloseAndLoadOnStart);
+        Assert.Equal(InterfaceKinds.Enhanced, service.Load().Interface);
+        Assert.Equal(1, changes);
+        var reloaded = new SettingsService(path).Load();
+        Assert.True(reloaded.SkipStartupAnimation);
+        Assert.False(reloaded.AutosaveEnabled);
+        Assert.False(reloaded.SaveOnCloseAndLoadOnStart);
+        Assert.Equal(InterfaceKinds.Enhanced, reloaded.Interface);
+
+        await service.SetSkipStartupAnimationAsync(false);
+
+        Assert.False(new SettingsService(path).Load().SkipStartupAnimation);
     }
 
     [Fact]

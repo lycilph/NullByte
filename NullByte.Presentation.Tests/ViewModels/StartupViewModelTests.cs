@@ -142,6 +142,17 @@ public sealed class StartupViewModelTests
     }
 
     [Fact]
+    public void InitialState_WithoutAnimation_StartsInBootPhase()
+    {
+        var viewModel = CreateViewModel(startWithAnimation: false);
+
+        Assert.Equal(StartupPhase.Boot, viewModel.Phase);
+        Assert.False(viewModel.IsAnimationVisible);
+        Assert.True(viewModel.IsBootVisible);
+        Assert.True(viewModel.IsHintVisible);
+    }
+
+    [Fact]
     public void InitialState_WithAnimation_ShowsAnimationAndIgnoresBootAdvance()
     {
         var viewModel = CreateViewModel(startWithAnimation: true);

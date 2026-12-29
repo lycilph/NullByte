@@ -57,6 +57,15 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
+    public bool SkipStartupAnimation
+    {
+        get
+        {
+            lock (gate)
+                return current.SkipStartupAnimation;
+        }
+    }
+
     public event Action? Changed;
 
     public PresentationSettings Load()
@@ -100,6 +109,9 @@ public sealed class SettingsService : ISettingsService
 
     public Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled) =>
         EnqueueUpdate(settings => settings with { SaveOnCloseAndLoadOnStart = enabled });
+
+    public Task SetSkipStartupAnimationAsync(bool enabled) =>
+        EnqueueUpdate(settings => settings with { SkipStartupAnimation = enabled });
 
     private Task EnqueueUpdate(Func<PresentationSettings, PresentationSettings> update)
     {
@@ -158,7 +170,8 @@ public sealed class SettingsService : ISettingsService
     {
         Interface = InterfaceKinds.ToPreference(InterfaceKinds.ParseOrDefault(settings.Interface)),
         AutosaveEnabled = settings.AutosaveEnabled,
-        SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart
+        SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart,
+        SkipStartupAnimation = settings.SkipStartupAnimation
     };
 
     private void RaiseChanged() => Changed?.Invoke();
