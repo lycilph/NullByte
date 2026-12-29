@@ -179,8 +179,7 @@
                 <TextBlock Text="{Binding Terminal.Prompt}"
                            FontFamily="Consolas"
                            FontSize="14"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource AccentBrush}"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
                            VerticalAlignment="Center" />
                 <TextBox x:Name="InputBox"
                          Grid.Column="1"
@@ -189,40 +188,23 @@
                          PreviewKeyDown="OnInputPreviewKeyDown"
                          PreviewTextInput="OnInputPreviewTextInput"
                          SelectionChanged="OnInputSelectionChanged"
-                         Background="{DynamicResource TerminalInputBackgroundBrush}"
+                         Background="Transparent"
                          Foreground="{DynamicResource PrimaryTextBrush}"
-                         CaretBrush="{DynamicResource PrimaryTextBrush}"
+                         CaretBrush="{DynamicResource AccentBrush}"
                          SelectionBrush="{DynamicResource TerminalSelectionBrush}"
-                         BorderBrush="{DynamicResource PanelBorderBrush}"
-                         BorderThickness="1"
+                         BorderThickness="0"
                          FontFamily="Consolas"
                          FontSize="14"
-                         Padding="8,6"
+                         Padding="0"
+                         VerticalContentAlignment="Center"
                          FocusVisualStyle="{x:Null}">
                     <TextBox.Template>
                         <ControlTemplate TargetType="TextBox">
-                            <Border x:Name="InputBorder"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="2"
-                                    Padding="{TemplateBinding Padding}"
-                                    SnapsToDevicePixels="True">
-                                <ScrollViewer x:Name="PART_ContentHost"
-                                              Focusable="False"
-                                              HorizontalScrollBarVisibility="Hidden"
-                                              VerticalScrollBarVisibility="Hidden" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="InputBorder"
-                                            Property="BorderBrush"
-                                            Value="{DynamicResource AccentBrush}" />
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Opacity" Value="0.5" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Focusable="False"
+                                          Background="{TemplateBinding Background}"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden" />
                         </ControlTemplate>
                     </TextBox.Template>
                     <TextBox.InputBindings>

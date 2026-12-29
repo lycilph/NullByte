@@ -16,6 +16,8 @@ The WPF shell was scaffolded in stage 1, gained the first playable terminal UI i
 
 ## Terminal prompt
 
+The prompt and input use the same primary text brush and Consolas size. The input has a transparent background, no border and zero padding, so the command begins immediately after the prompt's trailing space.
+
 The shared terminal surface displays a prompt before the input and includes it in submitted command echoes. `TerminalViewModel` projects the current player's server, root access and directory through `ViewProjection`, including after session replacement. The prompt uses `guest` or `root`, omits the directory suffix at the server root, and otherwise appends `:/<directory>` before ` $ `. Command echoes retain the prompt visible at submission time.
 
 ## Rules
