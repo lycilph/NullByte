@@ -16,6 +16,33 @@ namespace NullByte.Presentation.Tests.ViewModels;
 
 public sealed class EnhancedShellViewModelTests
 {
+    [Fact]
+    public async Task ShowSystem_WhenNavigationAvailable_OpensFullWindowAndReturnsToPreviousPage()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame
+        {
+            QueryHandler = query => query is GetDialogueEntriesQuery
+                ? new DialogueEntriesQueryResult([])
+                : throw new NotSupportedException()
+        };
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            shell.ShowCloudServersCommand.Execute(null);
+            await shell.ShowSystemCommand.ExecuteAsync(null);
+            Assert.Equal(EnhancedPage.System, shell.SelectedPage);
+            Assert.False(shell.IsShellContentVisible);
+            await shell.CloseSystemCommand.ExecuteAsync(null);
+            Assert.Equal(EnhancedPage.CloudServers, shell.SelectedPage);
+            Assert.True(shell.IsShellContentVisible);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
     private static (EnhancedShellViewModel Shell, IInterfaceSelection Selection, IDisposable[] Disposables)
         Create(FakeGame game, TemporaryDirectory directory)
     {

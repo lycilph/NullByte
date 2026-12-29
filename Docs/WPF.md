@@ -21,6 +21,14 @@ The prompt and input use the same primary text brush and Consolas size. The inpu
 
 The shared terminal surface displays a prompt before the input and includes it in submitted command echoes. `TerminalViewModel` projects the current player's server, root access and directory through `ViewProjection`, including after session replacement. The prompt uses `guest` or `root`, omits the directory suffix at the server root, and otherwise appends `:/<directory>` before ` $ `. Command echoes retain the prompt visible at submission time.
 
+## Enhanced System channel
+
+The Enhanced shell opens System as a full-window page from the left navigation. Back or Escape returns to the previous page. Focused activities dismiss System and return to the Workspace terminal. Classic and the terminal `system` commands remain available as before.
+
+`SystemChannelViewModel` queries available dialogue entries and conversations through the active game. It opens the first pending transmission on entry, displays conditional additions and reply options, and submits `CompleteDialogueEntryCommand` as `Actor.Ui` when a path finishes. Completed scenes can be replayed without recording them again. Switching entries or leaving the page discards the tentative path. Session replacement clears the conversation and reloads available entries.
+
+`SystemChannelView` follows the legacy channel list and transmission layout. The original `Content/images/AI_agents_communicating.jpg` is embedded as a Presentation resource and displayed with the act and pending labels.
+
 ## Rules
 
 - Never launch the WPF app or any other UI to inspect visuals without the user's explicit approval. Visual inspection is performed by the user.
