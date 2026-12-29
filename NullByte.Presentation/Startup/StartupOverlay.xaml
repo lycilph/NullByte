@@ -48,6 +48,23 @@
     </UserControl.Resources>
 
     <Grid UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+        <Grid x:Name="AnimationLayer"
+              Background="Black"
+              Visibility="{Binding IsAnimationVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <MediaElement x:Name="TitleAnimation"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          Stretch="Uniform"
+                          LoadedBehavior="Manual"
+                          UnloadedBehavior="Stop"
+                          IsMuted="False"
+                          Volume="1"
+                          MediaEnded="OnTitleAnimationEnded"
+                          MediaFailed="OnTitleAnimationFailed" />
+        </Grid>
+
+        <Grid x:Name="BootLayer"
+              Visibility="{Binding IsBootVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
         <!-- Rain configuration: RainColor is #RRGGBB; Density is the fraction of columns with streams (0-1); StreamsPerColumn is the stream count per active column (>= 1). -->
         <startup:MatrixRainElement x:Name="Rain"
                                    RainColor="#00FF5E"
@@ -180,6 +197,7 @@
                 </Grid>
             </Grid>
         </Border>
+        </Grid>
 
         <Border VerticalAlignment="Bottom"
                 Background="#CC020804"

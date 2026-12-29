@@ -10,16 +10,26 @@ public sealed partial class StartupViewModel : ObservableObject
 {
     private readonly Func<BootSequence> sequenceFactory;
     private BootSequence sequence;
+    private StartupPhase phase;
 
-    public StartupViewModel() : this(BootSequence.CreateDefault)
+    public StartupViewModel() : this(BootSequence.CreateDefault, startWithAnimation: true)
     {
     }
 
-    public StartupViewModel(Func<BootSequence> sequenceFactory)
+    public StartupViewModel(bool startWithAnimation) : this(BootSequence.CreateDefault, startWithAnimation)
+    {
+    }
+
+    public StartupViewModel(Func<BootSequence> sequenceFactory) : this(sequenceFactory, startWithAnimation: true)
+    {
+    }
+
+    public StartupViewModel(Func<BootSequence> sequenceFactory, bool startWithAnimation)
     {
         ArgumentNullException.ThrowIfNull(sequenceFactory);
         this.sequenceFactory = sequenceFactory;
         sequence = sequenceFactory();
+        phase = startWithAnimation ? StartupPhase.Animation : StartupPhase.Boot;
     }
 
     public event EventHandler? RevealRequested;
@@ -27,6 +37,10 @@ public sealed partial class StartupViewModel : ObservableObject
     public event EventHandler? Dismissed;
 
     public event EventHandler? Restarted;
+
+    public event EventHandler? BootStarted;
+
+    public StartupPhase Phase => phase;
 
     public ObservableCollection<BootLine> Lines { get; } = [];
 
@@ -43,6 +57,7 @@ public sealed partial class StartupViewModel : ObservableObject
     public partial bool IsShellVisible { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAnimationVisible), nameof(IsBootVisible))]
     [NotifyCanExecuteChangedFor(nameof(SkipCommand))]
     [NotifyCanExecuteChangedFor(nameof(RestartCommand))]
     public partial bool IsOverlayVisible { get; set; } = true;
@@ -51,9 +66,13 @@ public sealed partial class StartupViewModel : ObservableObject
 
     public bool IsHintVisible => !IsShellVisible;
 
+    public bool IsAnimationVisible => IsOverlayVisible && phase == StartupPhase.Animation;
+
+    public bool IsBootVisible => IsOverlayVisible && phase == StartupPhase.Boot;
+
     public void Advance(TimeSpan delta)
     {
-        if (!IsOverlayVisible || IsShellVisible)
+        if (!IsOverlayVisible || IsShellVisible || phase != StartupPhase.Boot)
             return;
 
         foreach (var line in sequence.AdvanceBy(delta))
@@ -65,11 +84,26 @@ public sealed partial class StartupViewModel : ObservableObject
             BeginReveal(skipped: false);
     }
 
+    public void CompleteAnimation()
+    {
+        if (phase != StartupPhase.Animation || !IsOverlayVisible || IsShellVisible)
+            return;
+
+        SetPhase(StartupPhase.Boot);
+        BootStarted?.Invoke(this, EventArgs.Empty);
+    }
+
     [RelayCommand(CanExecute = nameof(CanSkip))]
     public void Skip()
     {
         if (!CanSkip())
             return;
+
+        if (phase == StartupPhase.Animation)
+        {
+            CompleteAnimation();
+            return;
+        }
 
         sequence.Skip();
         Progress = sequence.Progress;
@@ -86,6 +120,7 @@ public sealed partial class StartupViewModel : ObservableObject
         Lines.Clear();
         Progress = 0d;
         StatusText = "INITIALIZING NB-0001";
+        SetPhase(StartupPhase.Boot);
         IsShellVisible = false;
         IsOverlayVisible = true;
         Restarted?.Invoke(this, EventArgs.Empty);
@@ -103,6 +138,17 @@ public sealed partial class StartupViewModel : ObservableObject
     private bool CanSkip() => IsOverlayVisible && !IsShellVisible;
 
     private bool CanRestart() => !IsOverlayVisible;
+
+    private void SetPhase(StartupPhase next)
+    {
+        if (phase == next)
+            return;
+
+        phase = next;
+        OnPropertyChanged(nameof(Phase));
+        OnPropertyChanged(nameof(IsAnimationVisible));
+        OnPropertyChanged(nameof(IsBootVisible));
+    }
 
     private void BeginReveal(bool skipped)
     {

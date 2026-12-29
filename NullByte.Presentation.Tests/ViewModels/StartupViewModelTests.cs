@@ -12,8 +12,8 @@ public sealed class StartupViewModelTests
         new(TimeSpan.FromSeconds(2), "third", BootLineKind.Ready)
     ];
 
-    private static StartupViewModel CreateViewModel() =>
-        new(() => new BootSequence(TestLines, TimeSpan.FromSeconds(3)));
+    private static StartupViewModel CreateViewModel(bool startWithAnimation = false) =>
+        new(() => new BootSequence(TestLines, TimeSpan.FromSeconds(3)), startWithAnimation);
 
     [Fact]
     public void Advance_WhenLinesAreDue_RevealsLinesAndUpdatesProgress()
@@ -139,5 +139,91 @@ public sealed class StartupViewModelTests
 
         Assert.Single(viewModel.Lines);
         Assert.False(viewModel.RestartCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void InitialState_WithAnimation_ShowsAnimationAndIgnoresBootAdvance()
+    {
+        var viewModel = CreateViewModel(startWithAnimation: true);
+
+        Assert.Equal(StartupPhase.Animation, viewModel.Phase);
+        Assert.True(viewModel.IsAnimationVisible);
+        Assert.False(viewModel.IsBootVisible);
+        Assert.True(viewModel.IsHintVisible);
+
+        viewModel.Advance(TimeSpan.Zero);
+        viewModel.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Empty(viewModel.Lines);
+        Assert.Equal(0d, viewModel.Progress);
+        Assert.False(viewModel.IsShellVisible);
+    }
+
+    [Fact]
+    public void CompleteAnimation_DuringAnimation_StartsBootWithoutRevealingShell()
+    {
+        var viewModel = CreateViewModel(startWithAnimation: true);
+        var bootStartedCount = 0;
+        var revealCount = 0;
+        viewModel.BootStarted += (_, _) => bootStartedCount++;
+        viewModel.RevealRequested += (_, _) => revealCount++;
+
+        viewModel.CompleteAnimation();
+        viewModel.CompleteAnimation();
+
+        Assert.Equal(StartupPhase.Boot, viewModel.Phase);
+        Assert.False(viewModel.IsAnimationVisible);
+        Assert.True(viewModel.IsBootVisible);
+        Assert.False(viewModel.IsShellVisible);
+        Assert.True(viewModel.IsHintVisible);
+        Assert.Equal(1, bootStartedCount);
+        Assert.Equal(0, revealCount);
+
+        viewModel.Advance(TimeSpan.Zero);
+
+        Assert.Equal(["first"], viewModel.Lines.Select(line => line.Text));
+    }
+
+    [Fact]
+    public void Skip_DuringAnimation_StartsBootWithoutRevealingShell()
+    {
+        var viewModel = CreateViewModel(startWithAnimation: true);
+        var bootStartedCount = 0;
+        var revealCount = 0;
+        viewModel.BootStarted += (_, _) => bootStartedCount++;
+        viewModel.RevealRequested += (_, _) => revealCount++;
+
+        viewModel.Skip();
+
+        Assert.Equal(StartupPhase.Boot, viewModel.Phase);
+        Assert.False(viewModel.IsShellVisible);
+        Assert.Equal(0d, viewModel.Progress);
+        Assert.Equal(1, bootStartedCount);
+        Assert.Equal(0, revealCount);
+
+        viewModel.Skip();
+
+        Assert.True(viewModel.IsShellVisible);
+        Assert.Equal("MANUAL OVERRIDE // ENTERING TERMINAL", viewModel.StatusText);
+        Assert.Equal(1, revealCount);
+    }
+
+    [Fact]
+    public void Restart_AfterDismiss_StartsBootWithoutReplayingAnimation()
+    {
+        var viewModel = CreateViewModel(startWithAnimation: true);
+        viewModel.Skip();
+        viewModel.Skip();
+        viewModel.Dismiss();
+        var restartedCount = 0;
+        viewModel.Restarted += (_, _) => restartedCount++;
+
+        viewModel.Restart();
+
+        Assert.Equal(StartupPhase.Boot, viewModel.Phase);
+        Assert.False(viewModel.IsAnimationVisible);
+        Assert.True(viewModel.IsBootVisible);
+        Assert.True(viewModel.IsHintVisible);
+        Assert.Equal(1, restartedCount);
     }
 }
