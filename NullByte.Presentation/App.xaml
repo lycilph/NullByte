@@ -8,9 +8,10 @@
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/WindowCommands.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/WindowButtonCommands.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/Dialogs/BaseMetroDialog.xaml" />
-                <ResourceDictionary Source="Resources/ClassicTheme.xaml" />
-                <ResourceDictionary Source="Resources/DialogStyles.xaml" />
-                <ResourceDictionary Source="Resources/DialogTemplates.xaml" />
+                <ResourceDictionary Source="Interfaces/Classic/Resources/ClassicTheme.xaml" />
+                <ResourceDictionary Source="Shared/Resources/DialogStyles.xaml" />
+                <ResourceDictionary Source="Shared/Resources/DialogTemplates.xaml" />
+                <ResourceDictionary Source="Interfaces/Enhanced/Resources/EditorDialogTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         </ResourceDictionary>

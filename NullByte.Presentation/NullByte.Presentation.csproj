@@ -25,9 +25,9 @@
 
   <ItemGroup>
     <Resource Include="Resources/nullbyte.ico" />
-    <Resource Include="Resources/nullbyte.classic.ico" />
-    <Resource Include="Resources/nullbyte.enhanced.ico" />
-    <Resource Include="../Content/images/AI_agents_communicating.jpg" Link="Resources/SystemCommunication.jpg" />
+    <Resource Include="Interfaces/Classic/Resources/nullbyte.classic.ico" />
+    <Resource Include="Interfaces/Enhanced/Resources/nullbyte.enhanced.ico" />
+    <Resource Include="../Content/images/AI_agents_communicating.jpg" Link="Interfaces/Enhanced/Resources/SystemCommunication.jpg" />
   </ItemGroup>
 
   <ItemGroup>

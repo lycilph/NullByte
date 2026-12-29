@@ -1,10 +1,10 @@
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
+using NullByte.Presentation.Application.Interface;
 
 namespace NullByte.Presentation.Tests.Interface;
 

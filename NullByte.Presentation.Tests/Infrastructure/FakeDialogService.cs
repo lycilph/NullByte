@@ -1,5 +1,5 @@
 using NullByte.Core.Gameplay;
-using NullByte.Presentation.Dialogs;
+using NullByte.Presentation.Shared.Dialogs;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
 

@@ -1,7 +1,7 @@
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
-using NullByte.Presentation.Projection;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Presentation.Shared.Infrastructure;
 
 namespace NullByte.Presentation.Tests.Projection;
 

@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay.Files;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Presentation.Application.Interface;
 
 namespace NullByte.Presentation.Tests.Terminal;
 

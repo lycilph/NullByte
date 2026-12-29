@@ -3,23 +3,24 @@ using MahApps.Metro.Controls.Dialogs;
 using MahApps.Metro.Theming;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Content;
-using NullByte.Presentation.Dialogs;
-using NullByte.Presentation.Editor;
-using NullByte.Presentation.Infrastructure;
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
-using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using NullByte.Presentation.Startup;
+using NullByte.Presentation.ViewModels;
+using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Interfaces.Enhanced.Editor;
+using NullByte.Presentation.Shared.Dialogs;
+using NullByte.Presentation.Shared.Infrastructure;
 
 namespace NullByte.Presentation;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     private GameSession? session;
     private CommandTerminal? terminal;

@@ -1,17 +1,21 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
-using NullByte.Presentation.Activities;
-using NullByte.Presentation.Dialogs;
-using NullByte.Presentation.Editor;
-using NullByte.Presentation.Infrastructure;
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Scripting;
 using System.ComponentModel;
 using System.Reactive.Disposables;
+using NullByte.Presentation.Startup;
+using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Interfaces.Classic.ViewModels;
+using NullByte.Presentation.Interfaces.Enhanced.Editor;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
+using NullByte.Presentation.Shared.Activities;
+using NullByte.Presentation.Shared.Dialogs;
+using NullByte.Presentation.Shared.Infrastructure;
+using NullByte.Presentation.Shared.ViewModels;
 
 namespace NullByte.Presentation.ViewModels;
 

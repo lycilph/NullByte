@@ -5,8 +5,8 @@ using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using System.Collections.Immutable;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

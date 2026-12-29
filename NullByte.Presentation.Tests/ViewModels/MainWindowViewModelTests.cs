@@ -1,13 +1,14 @@
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using System.IO;
+using NullByte.Presentation.Startup;
+using NullByte.Presentation.ViewModels;
+using NullByte.Presentation.Application.Interface;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

@@ -1,7 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Settings;
+using NullByte.Presentation.Application.Interface;
 
 namespace NullByte.Presentation.Terminal.Commands;
 

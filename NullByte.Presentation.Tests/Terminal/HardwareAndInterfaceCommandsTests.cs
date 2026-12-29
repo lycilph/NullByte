@@ -7,6 +7,7 @@ using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
+using NullByte.Presentation.Application.Interface;
 
 namespace NullByte.Presentation.Tests.Terminal;
 

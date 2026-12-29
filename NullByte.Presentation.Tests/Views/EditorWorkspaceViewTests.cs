@@ -1,11 +1,11 @@
 using MahApps.Metro.IconPacks;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.Views.Editor;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media.Animation;
+using NullByte.Presentation.Interfaces.Enhanced.Views.Editor;
 
 namespace NullByte.Presentation.Tests.Views;
 

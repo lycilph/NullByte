@@ -1,18 +1,19 @@
 using MahApps.Metro.Controls;
-using NullByte.Presentation.ViewModels;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using NullByte.Presentation.ViewModels;
+using NullByte.Presentation.Shared.Controls;
 
 namespace NullByte.Presentation;
 
 public partial class ShellWindow : MetroWindow
 {
-    private static readonly Uri ClassicThemeUri = new("/NullByte;component/Resources/ClassicTheme.xaml", UriKind.Relative);
-    private static readonly Uri EnhancedThemeUri = new("/NullByte;component/Resources/EnhancedTheme.xaml", UriKind.Relative);
-    private static readonly Uri ClassicIconUri = new("pack://application:,,,/NullByte;component/Resources/nullbyte.classic.ico", UriKind.Absolute);
-    private static readonly Uri EnhancedIconUri = new("pack://application:,,,/NullByte;component/Resources/nullbyte.enhanced.ico", UriKind.Absolute);
+    private static readonly Uri ClassicThemeUri = new("/NullByte;component/Interfaces/Classic/Resources/ClassicTheme.xaml", UriKind.Relative);
+    private static readonly Uri EnhancedThemeUri = new("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", UriKind.Relative);
+    private static readonly Uri ClassicIconUri = new("pack://application:,,,/NullByte;component/Interfaces/Classic/Resources/nullbyte.classic.ico", UriKind.Absolute);
+    private static readonly Uri EnhancedIconUri = new("pack://application:,,,/NullByte;component/Interfaces/Enhanced/Resources/nullbyte.enhanced.ico", UriKind.Absolute);
 
     private MainWindowViewModel? viewModel;
     private ResourceDictionary? activeTheme;

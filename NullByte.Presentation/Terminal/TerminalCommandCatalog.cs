@@ -1,8 +1,8 @@
 using NullByte.Core.Contracts;
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal.Commands;
 using NullByte.Scripting;
+using NullByte.Presentation.Application.Interface;
 
 namespace NullByte.Presentation.Terminal;
 

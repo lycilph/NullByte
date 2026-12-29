@@ -1,12 +1,12 @@
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Views;
-using NullByte.Presentation.Activities;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
-using NullByte.Presentation.Views;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
+using NullByte.Presentation.Interfaces.Enhanced.Views;
+using NullByte.Presentation.Shared.Activities;
 
 namespace NullByte.Presentation.Tests.Views;
 

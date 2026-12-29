@@ -5,8 +5,8 @@ using NullByte.Core.Gameplay.Operations;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using System.IO;
+using NullByte.Presentation.Shared.ViewModels;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

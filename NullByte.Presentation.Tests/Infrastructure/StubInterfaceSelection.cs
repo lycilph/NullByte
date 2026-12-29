@@ -1,5 +1,5 @@
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Settings;
+using NullByte.Presentation.Application.Interface;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
 

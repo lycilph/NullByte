@@ -2,12 +2,14 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Scripting;
-using NullByte.Presentation.Editor;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Scripting;
 using NullByte.Scripting.Compilation;
 using NullByte.Scripting.Language;
 using System.Collections.Immutable;
+
+
+using NullByte.Presentation.Interfaces.Enhanced.Editor;
 
 namespace NullByte.Presentation.Tests.Editor;
 

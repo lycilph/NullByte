@@ -3,7 +3,7 @@ using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

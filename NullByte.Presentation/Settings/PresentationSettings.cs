@@ -1,3 +1,6 @@
+
+using NullByte.Presentation.Application.Interface;
+
 namespace NullByte.Presentation.Settings;
 
 public sealed record PresentationSettings

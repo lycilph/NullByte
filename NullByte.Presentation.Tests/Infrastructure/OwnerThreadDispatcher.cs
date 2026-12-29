@@ -1,5 +1,5 @@
-using NullByte.Presentation.Infrastructure;
 using System.Collections.Concurrent;
+using NullByte.Presentation.Shared.Infrastructure;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
 
