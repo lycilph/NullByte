@@ -16,6 +16,7 @@ internal sealed class GameEngine
 {
     private readonly GameLoopOptions options;
     private readonly GameSetup setup;
+    private readonly TimeProvider timeProvider;
     private readonly TimeSpan maxAccumulatedTime;
     private readonly GameCommandDispatcher dispatcher;
     private readonly GameUpdatePipeline updatePipeline;
@@ -27,23 +28,44 @@ internal sealed class GameEngine
     private long eventSequence;
 
     public GameEngine(GameLoopOptions options, GameSetup setup)
-        : this(options, setup, null, false)
+        : this(options, setup, null, false, TimeProvider.System)
+    {
+    }
+
+    internal GameEngine(GameLoopOptions options, GameSetup setup, TimeProvider timeProvider)
+        : this(options, setup, null, false, timeProvider)
     {
     }
 
     internal GameEngine(GameLoopOptions options, GameSetup setup, GameSnapshot snapshot)
-        : this(options, setup, snapshot, true)
+        : this(options, setup, snapshot, true, TimeProvider.System)
     {
     }
 
-    private GameEngine(GameLoopOptions options, GameSetup setup, GameSnapshot? snapshot, bool restore)
+    internal GameEngine(
+        GameLoopOptions options,
+        GameSetup setup,
+        GameSnapshot snapshot,
+        TimeProvider timeProvider)
+        : this(options, setup, snapshot, true, timeProvider)
+    {
+    }
+
+    private GameEngine(
+        GameLoopOptions options,
+        GameSetup setup,
+        GameSnapshot? snapshot,
+        bool restore,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(setup);
+        ArgumentNullException.ThrowIfNull(timeProvider);
         options.Validate();
         setup.Validate();
         this.options = options;
         this.setup = setup;
+        this.timeProvider = timeProvider;
         maxAccumulatedTime = TimeSpan.FromTicks(options.FixedStep.Ticks * options.MaxStepsPerIteration);
 
         var registry = new GameHandlerRegistry();
@@ -54,12 +76,12 @@ internal sealed class GameEngine
         if (restore)
         {
             var restored = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
-            state = new GameState(setup, restored);
+            state = new GameState(setup, restored, timeProvider);
             elapsedTime = restored.Clock.Elapsed;
         }
         else
         {
-            state = RunReset.CreateFresh(setup).State;
+            state = RunReset.CreateFresh(setup, timeProvider).State;
         }
         Current = GameProjection.Create(state);
     }
@@ -171,7 +193,7 @@ internal sealed class GameEngine
 
     private PrestigeResetResult Prestige()
     {
-        var reset = RunReset.Prestige(state, setup);
+        var reset = RunReset.Prestige(state, setup, timeProvider);
         state = reset.State;
         return reset;
     }

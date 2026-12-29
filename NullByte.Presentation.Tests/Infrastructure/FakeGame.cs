@@ -39,6 +39,8 @@ public sealed class FakeGame : IGame
         views.OnNext(view);
     }
 
+    public void Emit(GameEvent gameEvent) => events.OnNext(gameEvent);
+
     public async Task<CommandResult<TResult>> SendAsync<TResult>(
         ICommand<TResult> command,
         Actor actor,

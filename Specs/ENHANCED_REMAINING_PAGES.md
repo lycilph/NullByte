@@ -1,6 +1,7 @@
 # Enhanced Shell Remaining Pages
 
 **Status:** Draft — awaiting approval
+**Editor supersession:** All Editor-specific scope, dependencies and acceptance criteria in this draft are superseded by `Specs/ENHANCED_BUILT_IN_EDITOR.md`; the remaining pages are unaffected.
 **Owning project:** `NullByte.Presentation`
 **Scope:** Restore the ten pages missing compared with `v0.8.5` as first-class Enhanced shell pages on top of one shared Presentation page infrastructure, without changing Core gameplay, content, saves or the Classic shell.
 
@@ -184,6 +185,8 @@ All pages keep the shell's right `Overview` panel visible, preserve drafts/selec
 
 ### 5.9 Editor
 
+> **Superseded:** The full legacy-parity, full-shell Editor is specified in `ENHANCED_BUILT_IN_EDITOR.md`. The reduced section below is retained as draft context only and is not an implementation requirement.
+
 - Rail page visible always; works against the current server (`GameView.Player.CurrentServer`). Uses AvalonEdit (`AvalonEdit` 6.3.1.120 package added to `NullByte.Presentation`) for line numbers, undo/redo and C# syntax highlighting (`.cs`), plain text for other files. No Roslyn completion/language service.
 - Explorer shows the current server's directory tree lazily via `GetDirectoryListingQuery`; expanding a directory loads its children; it refreshes on activation, `FileCreated`/`FileModified`/`FileDeleted`/`WorkingDirectoryChanged`, current server changes and runtime replacement, preserving expanded nodes that still exist where practical.
 - Opening a file creates or activates a tab using `GetFileContentQuery` (not `ReadFileCommand`, so browsing in the Editor does not emit `FileRead` or record discoveries; reading for discovery remains the terminal/read command path). Documents are keyed by hostname + path; multiple tabs are supported; text editing is in-memory until Save; dirty state is content differing from the loaded/saved baseline; UTF-8 byte size and language/file info update from the buffer.
@@ -222,7 +225,7 @@ All pages keep the shell's right `Overview` panel visible, preserve drafts/selec
 - **AC-11 (Augmentations):** Installed, queued, offer details, seller names and availability render; Buy submits `PurchaseAugmentationCommand`; Install preview shows levels and favor conversion, requires confirm/cancel, cancels scripts before submitting `InstallAugmentationsCommand`, and handles success/reset/rejection.
 - **AC-12 (SYSTEM):** Pending badge counts queued scenes; entries/statuses render; replies advance the tentative path and automatic completion submits once for terminal turns; completed scenes replay read-only; stale conversation results are discarded; entry switch/runtime replacement discard tentative paths; no change mutates state before successful completion.
 - **AC-13 (Network Map):** Overview counts/graph/list reflect discovered servers/current/root/backdoor/ports; search/filters/sort/hops behave per §5.8; selection persists across refresh; inspector loads selected details with stale protection; Connect enablement/reasons match §5.8 and submits `ConnectCommand`; empty states show for zero discovered/matches.
-- **AC-14 (Editor):** Explorer lists/expands current server directories and refreshes on file events; files open by query without `FileRead` side effects; tabs/dirty tracking/save/save-as/close confirmation behave per §5.9; cross-server documents stay read-only; Save/Run respect `files.manage`/`scripts.execute`; Run saves first (aborting on failure) then starts via `IScriptControl`; runtime replacement closes documents with notice.
+- **AC-14 (Editor — superseded):** Replaced by the acceptance criteria in `ENHANCED_BUILT_IN_EDITOR.md`; the reduced §5.9 criterion does not apply.
 - **AC-15 (disposal and session safety):** Disposing the shell disposes every new page, stopping projections/event subscriptions/loads; late query/command continuations after disposal or replacement change no exposed state.
 - **AC-16 (no regression):** Existing Enhanced Workspace/Journal/Botnet/Cloud servers/Settings/Overview behaviors, Classic shell behavior, terminal commands, Core tests and save/load/new-game/prestige flows remain unchanged against the existing suite.
 
@@ -237,8 +240,8 @@ All pages keep the shell's right `Overview` panel visible, preserve drafts/selec
 
 ## 10. Open questions and risks
 
-- **Editor scope (open):** This spec proposes the reduced editor in §5.9 (Explorer, multi-tab edit/save/save-as, script run via existing runner, no Problems/RAM/search/language service) because the rewrite has no script RAM model or public Roslyn validation surface. Confirm this scope or request a follow-up spec/API work for richer diagnostics.
+- **Editor scope (resolved):** `ENHANCED_BUILT_IN_EDITOR.md` replaces the reduced §5.9 proposal with full legacy parity and the full-shell Enhanced destination; no open Editor scope question remains in this draft.
 - **Rail grouping visuals (open):** The group names/order in §3.1 are proposed; icons, captions and scroll behaviour need approval/visual verification against the Enhanced style.
 - **Risk — event-triggered catalog freshness:** Catalog pages do not tick reputation live. If players expect live reputation/favor freshness while a page is open during background work, either add a later view section or an explicit refresh policy; this spec keeps queries event/action/activation-driven.
-- **Risk — Editor side effects:** Opening via `GetFileContentQuery` deliberately avoids `FileRead`/discovery events; saving remains gated by Core `WriteFileCommand`. Confirm that discoveries should remain terminal/read-command-only.
+- **Risk — Editor side effects (resolved):** The replacement editor specification keeps Explorer/language-service reads free of `FileRead`/discovery events and keeps discoveries on the terminal/read-command path; it defines its own guarded save contract.
 - **Risk — `IScriptControl` wiring:** Adding the interface touches `App`/`MainWindowViewModel.AttachGame` signatures and existing tests; keep it optional and behavior-neutral for existing pages.

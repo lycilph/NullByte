@@ -21,7 +21,7 @@ public sealed class TerminalCommandCatalogTests
                 "hack", "grow", "weaken", "backdoor", "cancel", "ops",
                 "programs", "openport",
                 "study", "train", "company", "crime", "focus", "activity", "stop",
-                "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "rmdir", "mv", "copy", "cp", "scp",
+                "ls", "cd", "pwd", "cat", "mkdir", "rm", "write", "edit", "rmdir", "mv", "copy", "cp", "scp",
                 "run", "mem", "free", "ps", "kill", "killall",
                 "journal", "guide", "system",
                 "factions", "augmentations", "install", "hardware", "botnet", "cloud", "interface",

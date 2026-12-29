@@ -1,17 +1,27 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Gameplay.Network;
+using NullByte.Presentation.Interface;
+using NullByte.Presentation.Settings;
 
 namespace NullByte.Presentation.Terminal.Commands;
 
 public sealed class FileCommands
 {
     private readonly IGame game;
+    private readonly IInterfaceSelection? interfaceSelection;
+    private readonly Action<string>? openEditor;
 
-    public FileCommands(IGame game)
+    public FileCommands(
+        IGame game,
+        IInterfaceSelection? interfaceSelection = null,
+        Action<string>? openEditor = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
+        this.interfaceSelection = interfaceSelection;
+        this.openEditor = openEditor;
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(TerminalCompletionComponents components) =>
@@ -61,6 +71,13 @@ public sealed class FileCommands
             "  write <path> [text]  Create or replace a file",
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
             WriteFileAsync,
+            [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
+        new(
+            "edit",
+            "  edit <path>          Open a file in the Enhanced editor",
+            () => interfaceSelection?.EffectiveInterface == InterfaceKind.Enhanced &&
+                  TerminalCapabilities.IsUnlocked(game, UnlockIds.FilesManage),
+            EditAsync,
             [new TerminalArgumentCompletion(components.FilesAndDirectoriesPaths)]),
         new(
             "rmdir",
@@ -196,6 +213,44 @@ public sealed class FileCommands
         return result.IsSuccess
             ? [new($"Wrote {TerminalFormat.Path(result.Value!)}.", TerminalEntryKind.Output)]
             : [TerminalFormat.Error(result.Message ?? "Unable to write file.")];
+    }
+
+    public async Task<IReadOnlyList<TerminalEntry>> EditAsync(
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 2)
+            return [TerminalFormat.Error("Usage: edit <path>")];
+        if (openEditor is null)
+            return [TerminalFormat.Error("The editor is available in the Enhanced interface.")];
+
+        var player = game.Current.Player;
+        if (!VirtualPath.TryResolveFile(player.CurrentDirectory, arguments[1], out var normalized, out var error))
+            return [TerminalFormat.Error(error)];
+
+        var details = await game
+            .QueryAsync(new GetServerDetailsQuery(player.CurrentServer), cancellationToken)
+            .ConfigureAwait(false);
+        if (details is null)
+            return [TerminalFormat.Error($"Server '{player.CurrentServer}' is unavailable.")];
+
+        var existing = await game
+            .QueryAsync(new GetServerFileContentQuery(details.ServerId, normalized), cancellationToken)
+            .ConfigureAwait(false);
+        if (existing is null)
+        {
+            var created = await game
+                .SendAsync(
+                    new SaveServerFileCommand(details.ServerId, normalized, string.Empty, CreateParents: true),
+                    Actor.Terminal,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (!created.IsSuccess)
+                return [TerminalFormat.Error(created.Message ?? "Unable to create the file.")];
+        }
+
+        openEditor("/" + normalized);
+        return [];
     }
 
     private static bool IsRecursiveOption(string argument) => argument is "-r" or "--recursive";

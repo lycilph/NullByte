@@ -77,8 +77,8 @@ public sealed class GameRuntime : IGame, IDisposable
         this.options = options;
         this.timeProvider = timeProvider;
         engine = restore
-            ? new GameEngine(options, setup, snapshot ?? throw new ArgumentNullException(nameof(snapshot)))
-            : new GameEngine(options, setup);
+            ? new GameEngine(options, setup, snapshot ?? throw new ArgumentNullException(nameof(snapshot)), timeProvider)
+            : new GameEngine(options, setup, timeProvider);
         views = viewSubject.ObserveOn(scheduler);
         events = eventSubject.ObserveOn(scheduler);
         currentView = engine.Current;

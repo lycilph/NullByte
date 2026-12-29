@@ -28,6 +28,13 @@ public sealed record GetFileContentQuery(string Hostname, string Path) : IQuery<
 
 public sealed record WriteServerFileCommand(ServerId ServerId, string Path, string Content) : ICommand<string>;
 
+public sealed record SaveServerFileCommand(
+    ServerId ServerId,
+    string Path,
+    string Content,
+    FileRevision? ExpectedRevision = null,
+    bool CreateParents = true) : ICommand<FileWriteResult>;
+
 public sealed record DeleteServerFileCommand(ServerId ServerId, string Path) : ICommand<string>;
 
 public sealed record MoveServerFileCommand(ServerId ServerId, string Path, string DestinationPath) : ICommand<string>;

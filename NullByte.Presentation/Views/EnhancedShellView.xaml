@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:views="clr-namespace:NullByte.Presentation.Views"
+             xmlns:editor="clr-namespace:NullByte.Presentation.Views.Editor"
              xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:EnhancedShellViewModel}">
@@ -19,6 +20,7 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid Visibility="{Binding IsShellContentVisible, Converter={StaticResource BoolToVisibilityConverter}}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220" />
             <ColumnDefinition Width="*" />
@@ -79,6 +81,17 @@
                                                           Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                 <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </views:NavigationTabButton>
+                        <views:NavigationTabButton Command="{Binding OpenEditorCommand}"
+                                                   IsSelected="False"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Code"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Editor" VerticalAlignment="Center" />
                             </StackPanel>
                         </views:NavigationTabButton>
                     </StackPanel>
@@ -144,5 +157,9 @@
         <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
             <views:EnhancedStatsView DataContext="{Binding Stats}" />
         </Border>
+        </Grid>
+        <editor:EditorWorkspaceView x:Name="EditorView"
+                                    DataContext="{Binding Editor}"
+                                    Visibility="{Binding DataContext.IsEditorActive, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
     </Grid>
 </UserControl>

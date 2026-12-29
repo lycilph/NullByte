@@ -21,7 +21,8 @@ public sealed class CommandTerminal : ITerminal, IDisposable
         ISaveGameService? saveService = null,
         Action? exitApplication = null,
         IInterfaceSelection? interfaceSelection = null,
-        INewGameService? newGames = null)
+        INewGameService? newGames = null,
+        Action<string>? editRequested = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scriptRuntime);
@@ -32,7 +33,8 @@ public sealed class CommandTerminal : ITerminal, IDisposable
             saveService,
             exitApplication,
             interfaceSelection,
-            newGames);
+            newGames,
+            editRequested);
         dispatcher = new TerminalCommandDispatcher(Catalog);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)

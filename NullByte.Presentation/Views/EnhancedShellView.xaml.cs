@@ -12,7 +12,9 @@ public partial class EnhancedShellView : UserControl
 
     public void FocusActiveSurface()
     {
-        if (DataContext is EnhancedShellViewModel { IsWorkspacePage: true })
+        if (DataContext is EnhancedShellViewModel { IsEditorActive: true })
+            EditorView.FocusActiveSurface();
+        else if (DataContext is EnhancedShellViewModel { IsWorkspacePage: true })
             WorkspaceView.FocusActiveSurface();
     }
 }

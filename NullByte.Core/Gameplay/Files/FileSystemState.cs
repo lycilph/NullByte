@@ -13,24 +13,36 @@ internal enum FileSystemEntryKind
 
 internal readonly record struct FileSystemEntry(string Name, FileSystemEntryKind Kind);
 
+internal readonly record struct FileWriteOutcome(bool Created, FileRevision Revision, DateTimeOffset ModifiedAt);
+
 /// <summary>In-memory per-server files and directories. Never touches the host file system.</summary>
 internal sealed class FileSystemState : IFileSystemStateView
 {
+    private sealed record StoredFile(string Content, FileRevision Revision, DateTimeOffset ModifiedAt);
+
     private sealed class ServerFiles
     {
-        public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, StoredFile> Files { get; } = new(StringComparer.Ordinal);
 
         public HashSet<string> Directories { get; } = new(StringComparer.Ordinal);
     }
 
+    private static long nextRevision;
+
     private readonly Dictionary<ServerId, ServerFiles> servers = [];
+    private readonly TimeProvider timeProvider;
+
+    public FileSystemState(TimeProvider? timeProvider = null)
+    {
+        this.timeProvider = timeProvider ?? TimeProvider.System;
+    }
 
     public void WriteInitialFile(ServerId serverId, string path, string content)
     {
         var normalized = VirtualPath.NormalizeFile(path);
         var server = GetOrCreate(serverId);
         EnsureParentDirectories(server, normalized);
-        server.Files[normalized] = content;
+        server.Files[normalized] = NewStoredFile(content);
     }
 
     public bool FileExists(ServerId serverId, string path) =>
@@ -54,11 +66,25 @@ internal sealed class FileSystemState : IFileSystemStateView
     {
         if (Find(serverId) is { } server && server.Files.TryGetValue(path, out var stored))
         {
-            content = stored;
+            content = stored.Content;
             return true;
         }
 
         content = string.Empty;
+        return false;
+    }
+
+    public bool TryGetFileMetadata(ServerId serverId, string path, out FileRevision revision, out DateTimeOffset modifiedAt)
+    {
+        if (Find(serverId) is { } server && server.Files.TryGetValue(path, out var stored))
+        {
+            revision = stored.Revision;
+            modifiedAt = stored.ModifiedAt;
+            return true;
+        }
+
+        revision = default;
+        modifiedAt = default;
         return false;
     }
 
@@ -88,12 +114,13 @@ internal sealed class FileSystemState : IFileSystemStateView
         return true;
     }
 
-    public bool WriteFile(ServerId serverId, string path, string content)
+    public FileWriteOutcome WriteFile(ServerId serverId, string path, string content)
     {
         var server = GetOrCreate(serverId);
         var created = !server.Files.ContainsKey(path);
-        server.Files[path] = content;
-        return created;
+        var stored = NewStoredFile(content);
+        server.Files[path] = stored;
+        return new FileWriteOutcome(created, stored.Revision, stored.ModifiedAt);
     }
 
     public void CreateDirectory(ServerId serverId, string path)
@@ -122,7 +149,7 @@ internal sealed class FileSystemState : IFileSystemStateView
         foreach (var directory in directories)
             server.Directories.Add(destination + directory[source.Length..]);
         foreach (var file in files)
-            server.Files.Add(destination + file.Key[source.Length..], file.Value);
+            server.Files.Add(destination + file.Key[source.Length..], NewStoredFile(file.Value.Content));
     }
 
     public bool HasChildren(ServerId serverId, string directory)
@@ -219,7 +246,7 @@ internal sealed class FileSystemState : IFileSystemStateView
             .OrderBy(pair => pair.Key.Value)
             .SelectMany(pair => pair.Value.Files
                 .OrderBy(file => file.Key, StringComparer.Ordinal)
-                .Select(file => new SnapshotFile(pair.Key, file.Key, file.Value)))
+                .Select(file => new SnapshotFile(pair.Key, file.Key, file.Value.Content)))
             .ToImmutableArray();
 
     public ImmutableArray<SnapshotDirectory> CaptureDirectories() =>
@@ -238,7 +265,7 @@ internal sealed class FileSystemState : IFileSystemStateView
         return (
             server.Files
                 .OrderBy(file => file.Key, StringComparer.Ordinal)
-                .Select(file => new SnapshotFile(serverId, file.Key, file.Value))
+                .Select(file => new SnapshotFile(serverId, file.Key, file.Value.Content))
                 .ToImmutableArray(),
             server.Directories
                 .OrderBy(directory => directory, StringComparer.Ordinal)
@@ -265,7 +292,7 @@ internal sealed class FileSystemState : IFileSystemStateView
         foreach (var file in files)
         {
             EnsureParentDirectories(server, file.Path);
-            server.Files[file.Path] = file.Content;
+            server.Files[file.Path] = NewStoredFile(file.Content);
         }
     }
 
@@ -282,9 +309,12 @@ internal sealed class FileSystemState : IFileSystemStateView
         {
             var server = GetOrCreate(file.ServerId);
             EnsureParentDirectories(server, file.Path);
-            server.Files[file.Path] = file.Content;
+            server.Files[file.Path] = NewStoredFile(file.Content);
         }
     }
+
+    private StoredFile NewStoredFile(string content) =>
+        new(content, new FileRevision(Interlocked.Increment(ref nextRevision)), timeProvider.GetUtcNow());
 
     private ServerFiles? Find(ServerId serverId) =>
         servers.TryGetValue(serverId, out var server) ? server : null;

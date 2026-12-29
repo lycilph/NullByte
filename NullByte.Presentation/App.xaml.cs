@@ -2,6 +2,7 @@ using ControlzEx.Theming;
 using MahApps.Metro.Theming;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Content;
+using NullByte.Presentation.Editor;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
@@ -116,7 +117,8 @@ public partial class App : Application
             saves,
             () => Dispatcher.BeginInvoke(new Action(() => MainWindow?.Close())),
             interfaceSelection,
-            newGames);
+            newGames,
+            path => Dispatcher.BeginInvoke(new Action(() => _ = viewModel?.OpenInEditorAsync(path))));
         var startupNotice = restore.Error is null
             ? null
             : $"Autosave could not be loaded: {restore.Error.Message} " +
@@ -129,7 +131,9 @@ public partial class App : Application
             interfaceSelection,
             loadedSettings,
             startupNotice,
-            newGames);
+            newGames,
+            scriptRuntime,
+            new WpfEditorDialogs());
         await scriptRuntime.RestartPendingAsync();
         autosave.Start();
     }
@@ -150,19 +154,25 @@ public partial class App : Application
     private async Task CompleteShutdownAsync()
     {
         string? error = null;
+        if (startupTask is not null)
+        {
+            try
+            {
+                await startupTask;
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        if (viewModel is not null && !await viewModel.ConfirmEditorCloseAsync())
+        {
+            shutdownStarted = false;
+            return;
+        }
+
         try
         {
-            if (startupTask is not null)
-            {
-                try
-                {
-                    await startupTask;
-                }
-                catch (Exception)
-                {
-                }
-            }
-
             if (autosave is not null)
                 error = await autosave.ShutdownAsync();
         }
@@ -170,20 +180,18 @@ public partial class App : Application
         {
             error = exception.Message;
         }
-        finally
-        {
-            if (error is not null)
-            {
-                MessageBox.Show(
-                    "The game could not be saved while closing. " +
-                    $"Your most recent autosave may be older than your current progress.\n\n{error}",
-                    "Autosave failed",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
 
-            shutdownCompleted = true;
-            _ = Dispatcher.BeginInvoke(new Action(() => MainWindow?.Close()));
+        if (error is not null)
+        {
+            MessageBox.Show(
+                "The game could not be saved while closing. " +
+                $"Your most recent autosave may be older than your current progress.\n\n{error}",
+                "Autosave failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
+
+        shutdownCompleted = true;
+        _ = Dispatcher.BeginInvoke(new Action(() => MainWindow?.Close()));
     }
 }
