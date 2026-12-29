@@ -163,6 +163,58 @@ public sealed class EnhancedSettingsViewModelTests
     }
 
     [Fact]
+    public async Task StartupToggle_PersistsSkipStartupAnimationWithoutChangingOtherSettings()
+    {
+        using var directory = new TemporaryDirectory();
+        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
+        settings.Save(new PresentationSettings
+        {
+            Interface = InterfaceKinds.Enhanced,
+            AutosaveEnabled = false,
+            SaveOnCloseAndLoadOnStart = false
+        });
+        using var viewModel = new EnhancedSettingsViewModel(new StubInterfaceSelection(), settings);
+
+        Assert.False(viewModel.SkipStartupAnimation);
+        Assert.True(viewModel.CanEditStartup);
+        Assert.True(viewModel.ToggleSkipStartupAnimationCommand.CanExecute(null));
+
+        await viewModel.ToggleSkipStartupAnimationCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.SkipStartupAnimation);
+        Assert.False(viewModel.AutosaveEnabled);
+        Assert.False(viewModel.SaveOnCloseAndLoadOnStart);
+        var saved = settings.Load();
+        Assert.True(saved.SkipStartupAnimation);
+        Assert.False(saved.AutosaveEnabled);
+        Assert.False(saved.SaveOnCloseAndLoadOnStart);
+        Assert.Equal(InterfaceKinds.Enhanced, saved.Interface);
+
+        await viewModel.ToggleSkipStartupAnimationCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.SkipStartupAnimation);
+        Assert.False(settings.Load().SkipStartupAnimation);
+    }
+
+    [Fact]
+    public async Task StartupToggle_WhenRejected_ShowsStatusAndKeepsValue()
+    {
+        var settings = new StubSettingsService
+        {
+            ThrowOnStartupUpdate = true
+        };
+        using var viewModel = new EnhancedSettingsViewModel(new StubInterfaceSelection(), settings);
+
+        await viewModel.ToggleSkipStartupAnimationCommand.ExecuteAsync(null);
+
+        Assert.Contains("Unable to save startup settings", viewModel.Status, StringComparison.Ordinal);
+        Assert.False(viewModel.SkipStartupAnimation);
+        Assert.False(viewModel.IsBusy);
+        Assert.True(viewModel.ToggleSkipStartupAnimationCommand.CanExecute(null));
+        Assert.Equal([true], settings.SkipStartupRequests);
+    }
+
+    [Fact]
     public async Task NewGameCard_ShowsCurrentModeAndRequiresConfirmationBeforeCallingService()
     {
         var selection = new StubInterfaceSelection();
@@ -295,9 +347,15 @@ public sealed class EnhancedSettingsViewModelTests
 
         public bool SaveOnCloseAndLoadOnStart { get; set; } = true;
 
+        public bool SkipStartupAnimation { get; set; }
+
         public bool ThrowOnAutosaveUpdate { get; init; }
 
+        public bool ThrowOnStartupUpdate { get; init; }
+
         public List<bool> AutosaveRequests { get; } = [];
+
+        public List<bool> SkipStartupRequests { get; } = [];
 
         public event Action? Changed
         {
@@ -308,13 +366,15 @@ public sealed class EnhancedSettingsViewModelTests
         public PresentationSettings Load() => new()
         {
             AutosaveEnabled = AutosaveEnabled,
-            SaveOnCloseAndLoadOnStart = SaveOnCloseAndLoadOnStart
+            SaveOnCloseAndLoadOnStart = SaveOnCloseAndLoadOnStart,
+            SkipStartupAnimation = SkipStartupAnimation
         };
 
         public void Save(PresentationSettings settings)
         {
             AutosaveEnabled = settings.AutosaveEnabled;
             SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart;
+            SkipStartupAnimation = settings.SkipStartupAnimation;
         }
 
         public PresentationSettings Update(Func<PresentationSettings, PresentationSettings> update)
@@ -337,6 +397,16 @@ public sealed class EnhancedSettingsViewModelTests
         public Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled)
         {
             SaveOnCloseAndLoadOnStart = enabled;
+            return Task.CompletedTask;
+        }
+
+        public Task SetSkipStartupAnimationAsync(bool enabled)
+        {
+            SkipStartupRequests.Add(enabled);
+            if (ThrowOnStartupUpdate)
+                return Task.FromException(new IOException("Settings are read-only."));
+
+            SkipStartupAnimation = enabled;
             return Task.CompletedTask;
         }
     }

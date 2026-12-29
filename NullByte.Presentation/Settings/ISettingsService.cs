@@ -12,9 +12,13 @@ public interface ISettingsService
 
     bool SaveOnCloseAndLoadOnStart { get; }
 
+    bool SkipStartupAnimation { get; }
+
     event Action? Changed;
 
     Task SetAutosaveEnabledAsync(bool enabled);
 
     Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled);
+
+    Task SetSkipStartupAnimationAsync(bool enabled);
 }

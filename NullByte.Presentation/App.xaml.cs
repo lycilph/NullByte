@@ -40,14 +40,18 @@ public partial class App : Application
         ThemeManager.Current.RegisterLibraryThemeProvider(MahAppsLibraryThemeProvider.DefaultInstance);
         ThemeManager.Current.ChangeTheme(this, "Dark.Green");
         settings = new SettingsService();
-        initialInterfacePreference = settings.Load().Interface;
+        var initialSettings = settings.Load();
+        initialInterfacePreference = initialSettings.Interface;
         uiDispatcher = new UIDispatcher(Dispatcher);
         var startup = new StartupViewModel();
         viewModel = new MainWindowViewModel(startup, uiDispatcher);
         startup.RevealRequested += OnStartupRevealRequested;
-        var window = new ShellWindow { DataContext = viewModel };
+        var window = new ShellWindow();
         window.Closing += OnMainWindowClosing;
         MainWindow = window;
+        if (initialSettings.SkipStartupAnimation)
+            startup.SkipStartup();
+        window.DataContext = viewModel;
         window.Show();
     }
 

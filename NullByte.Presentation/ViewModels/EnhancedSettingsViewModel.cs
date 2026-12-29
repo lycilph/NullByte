@@ -75,7 +75,11 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     public bool SaveOnCloseAndLoadOnStart => settings?.SaveOnCloseAndLoadOnStart == true;
 
+    public bool SkipStartupAnimation => settings?.SkipStartupAnimation == true;
+
     public bool CanEditAutosave => !IsBusy && settings is not null;
+
+    public bool CanEditStartup => !IsBusy && settings is not null;
 
     public bool CanRequestNewGame => !IsBusy && newGames is not null && !IsConfirmingNewGame;
 
@@ -109,6 +113,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     {
         OnPropertyChanged(nameof(IsClassicOptionEnabled));
         OnPropertyChanged(nameof(IsEnhancedOptionEnabled));
+        OnPropertyChanged(nameof(CanEditStartup));
         RefreshCommands();
     }
 
@@ -131,6 +136,12 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         settings is null
             ? Task.CompletedTask
             : SetAutosaveAsync(() => settings.SetSaveOnCloseAndLoadOnStartAsync(!settings.SaveOnCloseAndLoadOnStart));
+
+    [RelayCommand(CanExecute = nameof(CanEditStartup))]
+    private Task ToggleSkipStartupAnimationAsync() =>
+        settings is null
+            ? Task.CompletedTask
+            : SetStartupAsync(() => settings.SetSkipStartupAnimationAsync(!settings.SkipStartupAnimation));
 
     [RelayCommand(CanExecute = nameof(CanRequestNewGame))]
     private void RequestNewTutorialGame() => RequestNewGame(GameMode.Tutorial);
@@ -199,7 +210,11 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     private static string ModeDisplay(GameMode mode) =>
         mode == GameMode.Freeplay ? "Freeplay" : "Tutorial";
 
-    private async Task SetAutosaveAsync(Func<Task> set)
+    private Task SetAutosaveAsync(Func<Task> set) => SetSettingAsync(set, "autosave settings");
+
+    private Task SetStartupAsync(Func<Task> set) => SetSettingAsync(set, "startup settings");
+
+    private async Task SetSettingAsync(Func<Task> set, string settingLabel)
     {
         if (IsBusy || settings is null)
             return;
@@ -212,12 +227,12 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         }
         catch (Exception exception)
         {
-            Status = $"Unable to save autosave settings: {exception.Message}";
+            Status = $"Unable to save {settingLabel}: {exception.Message}";
         }
         finally
         {
             IsBusy = false;
-            RefreshAutosave();
+            RefreshSettings();
         }
     }
 
@@ -263,10 +278,11 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         RefreshCommands();
     }
 
-    private void RefreshAutosave()
+    private void RefreshSettings()
     {
         OnPropertyChanged(nameof(AutosaveEnabled));
         OnPropertyChanged(nameof(SaveOnCloseAndLoadOnStart));
+        OnPropertyChanged(nameof(SkipStartupAnimation));
         RefreshCommands();
     }
 
@@ -275,6 +291,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         OnPropertyChanged(nameof(CanSelectClassic));
         OnPropertyChanged(nameof(CanSelectEnhanced));
         OnPropertyChanged(nameof(CanEditAutosave));
+        OnPropertyChanged(nameof(CanEditStartup));
         OnPropertyChanged(nameof(CanRequestNewGame));
         OnPropertyChanged(nameof(CanConfirmNewGame));
         OnPropertyChanged(nameof(CanCancelNewGame));
@@ -282,6 +299,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         SelectEnhancedCommand.NotifyCanExecuteChanged();
         ToggleAutosaveCommand.NotifyCanExecuteChanged();
         ToggleSaveOnCloseAndLoadOnStartCommand.NotifyCanExecuteChanged();
+        ToggleSkipStartupAnimationCommand.NotifyCanExecuteChanged();
         RequestNewTutorialGameCommand.NotifyCanExecuteChanged();
         RequestNewFreeplayGameCommand.NotifyCanExecuteChanged();
         ConfirmNewGameCommand.NotifyCanExecuteChanged();

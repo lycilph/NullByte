@@ -296,6 +296,8 @@ public sealed class InterfaceSelectionServiceTests
 
         public bool SaveOnCloseAndLoadOnStart => true;
 
+        public bool SkipStartupAnimation => false;
+
         public event Action? Changed
         {
             add { }
@@ -305,6 +307,8 @@ public sealed class InterfaceSelectionServiceTests
         public Task SetAutosaveEnabledAsync(bool enabled) => Task.CompletedTask;
 
         public Task SetSaveOnCloseAndLoadOnStartAsync(bool enabled) => Task.CompletedTask;
+
+        public Task SetSkipStartupAnimationAsync(bool enabled) => Task.CompletedTask;
 
         public void Save(PresentationSettings settings)
         {

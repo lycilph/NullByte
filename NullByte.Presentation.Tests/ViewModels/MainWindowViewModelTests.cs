@@ -164,7 +164,7 @@ public sealed class MainWindowViewModelTests
             game,
             settings,
             new ImmediateDispatcher());
-        var startup = new StartupViewModel();
+        var startup = new StartupViewModel(startWithAnimation: false);
         startup.Skip();
         startup.Dismiss();
         using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
@@ -243,7 +243,7 @@ public sealed class MainWindowViewModelTests
     public void ToggleDebugPanel_AfterStartupDismisses_TogglesPanel()
     {
         var game = new FakeGame();
-        var startup = new StartupViewModel();
+        var startup = new StartupViewModel(startWithAnimation: false);
         startup.Skip();
         startup.Dismiss();
         using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
@@ -260,7 +260,7 @@ public sealed class MainWindowViewModelTests
     public void StartupRestart_WhenDebugPanelOpen_HidesPanelAndDisablesToggle()
     {
         var game = new FakeGame();
-        var startup = new StartupViewModel();
+        var startup = new StartupViewModel(startWithAnimation: false);
         startup.Skip();
         startup.Dismiss();
         using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
