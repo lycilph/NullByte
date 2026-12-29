@@ -63,6 +63,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     private bool disposed;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BreadcrumbDisplay))]
     public partial string CurrentServer { get; private set; } = "home";
 
     [ObservableProperty]
@@ -88,6 +89,8 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveDocument))]
+    [NotifyPropertyChangedFor(nameof(BreadcrumbDisplay))]
+    [NotifyPropertyChangedFor(nameof(ProblemsCount))]
     [NotifyPropertyChangedFor(nameof(CanSaveActive))]
     [NotifyPropertyChangedFor(nameof(CanRunActive))]
     [NotifyPropertyChangedFor(nameof(CanSaveAsActive))]
@@ -125,6 +128,14 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     public bool HasActiveDocument => ActiveDocument is not null;
 
     public bool HasProblems => ActiveDocument?.Diagnostics.Count > 0;
+
+    public string BreadcrumbDisplay => ActiveDocument is { } document
+        ? document.IsUntitled
+            ? $"{document.Hostname} › {document.FileName}"
+            : $"{document.Hostname} › /{document.Path}"
+        : CurrentServer;
+
+    public int ProblemsCount => ActiveDocument?.Diagnostics.Count ?? 0;
 
     public string ProblemsTitle => $"Problems {ActiveDocument?.Diagnostics.Count ?? 0}";
 
@@ -748,6 +759,20 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     [RelayCommand]
     private Task RunOrStop() => RunOrStopAsync();
 
+    [RelayCommand]
+    private void DecreaseThreads() => AdjustThreads(-1);
+
+    [RelayCommand]
+    private void IncreaseThreads() => AdjustThreads(1);
+
+    private void AdjustThreads(int delta)
+    {
+        if (ActiveDocument is not { } document)
+            return;
+        var current = document.TryGetRunThreads(out var parsed) ? parsed : 1;
+        document.RunThreadsText = Math.Clamp(current + delta, 1, 999).ToString(CultureInfo.InvariantCulture);
+    }
+
     private async Task StopDocumentAsync(
         EditorDocumentViewModel document,
         int pid,
@@ -1048,7 +1073,9 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         if (document.IsActive)
         {
             OnPropertyChanged(nameof(ActiveDocument));
+            OnPropertyChanged(nameof(BreadcrumbDisplay));
             OnPropertyChanged(nameof(HasProblems));
+            OnPropertyChanged(nameof(ProblemsCount));
             OnPropertyChanged(nameof(ProblemsTitle));
             OnPropertyChanged(nameof(ActiveDocumentCaretDisplay));
             NotifyDocumentStateChanged();
@@ -1340,6 +1367,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         OnPropertyChanged(nameof(CanSaveAsActive));
         OnPropertyChanged(nameof(CanRunActive));
         OnPropertyChanged(nameof(HasProblems));
+        OnPropertyChanged(nameof(ProblemsCount));
         OnPropertyChanged(nameof(ProblemsTitle));
         OnPropertyChanged(nameof(ScriptMemoryTitle));
         OnPropertyChanged(nameof(HasDirtyDocuments));

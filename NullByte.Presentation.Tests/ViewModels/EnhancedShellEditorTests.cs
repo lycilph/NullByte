@@ -25,6 +25,7 @@ public sealed class EnhancedShellEditorTests
             _ => null
         };
         var terminal = new TerminalViewModel(
+            game,
             new FakeTerminal(),
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),

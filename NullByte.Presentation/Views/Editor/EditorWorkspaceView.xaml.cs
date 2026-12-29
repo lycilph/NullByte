@@ -54,7 +54,7 @@ public partial class EditorWorkspaceView : UserControl
     private EditorWorkspaceViewModel? viewModel;
     private EditorDocumentViewModel? activeDocument;
     private bool syncing;
-    private double expandedPanelHeight = 180;
+    private double expandedPanelHeight = 200;
     private CancellationTokenSource? completionCancellation;
     private CancellationTokenSource? signatureCancellation;
     private CancellationTokenSource? hoverCancellation;
@@ -145,9 +145,9 @@ public partial class EditorWorkspaceView : UserControl
             return;
         if (viewModel.IsBottomPanelCollapsed)
         {
-            if (BottomPanelRow.ActualHeight > 31)
+            if (BottomPanelRow.ActualHeight > 41)
                 expandedPanelHeight = BottomPanelRow.ActualHeight;
-            BottomPanelRow.Height = new GridLength(30);
+            BottomPanelRow.Height = new GridLength(40);
         }
         else
         {
