@@ -419,7 +419,7 @@ public sealed class ContentLoaderTests
         Assert.Contains("Unknown hardware effect kind", exception.Message, StringComparison.Ordinal);
     }
 
-    public static TheoryData<string> PathEscapeCases => new()
+    public static TheoryData<string> PathEscapeCases() => new()
     {
         "../outside.json",
         "nested/../../outside.json",

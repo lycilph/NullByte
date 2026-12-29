@@ -37,6 +37,6 @@ internal static class TestSetup
 
     public static GameSetup CheckedIn => new ContentLoader().LoadDefault();
 
-    public static HardwareView UnlockedHardware =>
+    public static HardwareView UnlockedHardware { get; } =
         new(["kestrel-ix"], [PresentationUnlockIds.EnhancedInterface]);
 }
