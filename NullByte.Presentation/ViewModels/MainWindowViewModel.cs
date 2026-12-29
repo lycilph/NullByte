@@ -1,51 +1,30 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using NullByte.Core.Contracts;
-using NullByte.Presentation.Persistence;
-using NullByte.Presentation.Settings;
-using NullByte.Presentation.Terminal;
-using NullByte.Scripting;
-using System.ComponentModel;
-using System.Reactive.Disposables;
-using NullByte.Presentation.Startup;
+using NullByte.Presentation.Application.Composition;
 using NullByte.Presentation.Application.Interface;
-using NullByte.Presentation.Interfaces.Classic.ViewModels;
-using NullByte.Presentation.Interfaces.Enhanced.Editor;
-using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
-using NullByte.Presentation.Shared.Activities;
-using NullByte.Presentation.Shared.Dialogs;
-using NullByte.Presentation.Shared.Infrastructure;
 using NullByte.Presentation.Shared.ViewModels;
+using NullByte.Presentation.Startup;
+using System.ComponentModel;
 
 namespace NullByte.Presentation.ViewModels;
 
+/// <summary>
+/// Host shell view model. It selects the active interface root and owns only
+/// shell-level startup/debug behavior; interface composition lives elsewhere.
+/// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
-    private readonly IDispatcher dispatcher;
-    private readonly CompositeDisposable subscriptions = [];
+    private readonly Dictionary<InterfaceKind, IInterfacePresentation> interfaces = [];
+    private IInterfaceSelection? interfaceSelection;
 
-    public MainWindowViewModel(StartupViewModel startup, IDispatcher dispatcher)
+    public MainWindowViewModel(StartupViewModel startup)
     {
         ArgumentNullException.ThrowIfNull(startup);
-        ArgumentNullException.ThrowIfNull(dispatcher);
         Startup = startup;
-        this.dispatcher = dispatcher;
         Startup.PropertyChanged += OnStartupPropertyChanged;
     }
 
     public StartupViewModel Startup { get; }
-
-    [ObservableProperty]
-    public partial StatusBarViewModel? Status { get; set; }
-
-    [ObservableProperty]
-    public partial OperationsViewModel? Operations { get; set; }
-
-    [ObservableProperty]
-    public partial ActivityPresenter? Activity { get; set; }
-
-    [ObservableProperty]
-    public partial TerminalViewModel? Terminal { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleDebugPanelCommand))]
@@ -54,109 +33,48 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsClassicShell))]
     [NotifyPropertyChangedFor(nameof(IsEnhancedShell))]
+    [NotifyPropertyChangedFor(nameof(ActiveRoot))]
     public partial InterfaceKind ActiveInterface { get; set; } = InterfaceKind.Classic;
 
-    [ObservableProperty]
-    public partial EnhancedShellViewModel? Enhanced { get; set; }
+    public object? ActiveRoot =>
+        interfaces.TryGetValue(ActiveInterface, out var presentation)
+            ? presentation.RootViewModel
+            : null;
 
     public bool IsClassicShell => ActiveInterface == InterfaceKind.Classic;
 
     public bool IsEnhancedShell => ActiveInterface == InterfaceKind.Enhanced;
 
-    public IInterfaceSelection? InterfaceSelection { get; private set; }
-
-    public void AttachGame(
-        IGame game,
-        ITerminal terminal,
-        TerminalCommandCatalog catalog,
-        ISaveGameService? saveService = null,
-        IInterfaceSelection? interfaceSelection = null,
-        ISettingsService? settings = null,
-        string? startupNotice = null,
-        INewGameService? newGames = null,
-        ScriptRuntime? scripts = null,
-        IDialogService? dialogService = null)
+    public void AttachPresentation(
+        IInterfaceSelection interfaceSelection,
+        DebugViewModel debug,
+        IEnumerable<IInterfacePresentation> presentations)
     {
-        ArgumentNullException.ThrowIfNull(game);
-        ArgumentNullException.ThrowIfNull(terminal);
-        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(interfaceSelection);
+        ArgumentNullException.ThrowIfNull(debug);
+        ArgumentNullException.ThrowIfNull(presentations);
 
-        if (Terminal is not null)
-            throw new InvalidOperationException("A game is already attached.");
+        if (this.interfaceSelection is not null)
+            throw new InvalidOperationException("Presentation is already attached.");
 
-        Status = new StatusBarViewModel(game, dispatcher);
-        subscriptions.Add(Status);
-        Operations = new OperationsViewModel(game, dispatcher);
-        subscriptions.Add(Operations);
-        var activity = new ActivityPresenter(game, dispatcher);
-        Activity = activity;
-        activity.PropertyChanged += OnActivityPropertyChanged;
-        subscriptions.Add(activity);
-        Terminal = new TerminalViewModel(
-            game,
-            terminal,
-            dispatcher,
-            catalog,
-            new TerminalCompletionContext(game, saveService),
-            newGames)
+        foreach (var presentation in presentations)
         {
-            IsBlocked = activity.IsBlocking
-        };
-        if (!string.IsNullOrWhiteSpace(startupNotice))
-            Terminal.Lines.Add(new TerminalEntry(startupNotice, TerminalEntryKind.System));
-        subscriptions.Add(Terminal);
-        Debug = new DebugViewModel(game, dispatcher);
-        subscriptions.Add(Debug);
-
-        if (interfaceSelection is not null)
-        {
-            InterfaceSelection = interfaceSelection;
-            interfaceSelection.Changed += OnInterfaceSelectionChanged;
-            ActiveInterface = interfaceSelection.EffectiveInterface;
-            EditorScriptService? editorScripts = null;
-            if (scripts is not null)
-            {
-                editorScripts = new EditorScriptService(scripts);
-                subscriptions.Add(editorScripts);
-            }
-
-            Enhanced = new EnhancedShellViewModel(
-                game,
-                Terminal,
-                activity,
-                interfaceSelection,
-                saveService,
-                dispatcher,
-                settings,
-                newGames,
-                editorScripts,
-                dialogService);
-            subscriptions.Add(Enhanced);
+            ArgumentNullException.ThrowIfNull(presentation);
+            interfaces.Add(presentation.Kind, presentation);
         }
-    }
 
-    public async Task OpenInEditorAsync(string path)
-    {
-        if (Enhanced is null)
-            return;
-        await Enhanced.OpenEditorPathAsync(path);
-    }
-
-    public async Task<bool> ConfirmEditorCloseAsync()
-    {
-        if (Enhanced is null)
-            return true;
-        return await Enhanced.ConfirmEditorCloseAsync();
+        this.interfaceSelection = interfaceSelection;
+        interfaceSelection.Changed += OnInterfaceSelectionChanged;
+        Debug = debug;
+        ActiveInterface = interfaceSelection.EffectiveInterface;
     }
 
     public void Dispose()
     {
         Startup.PropertyChanged -= OnStartupPropertyChanged;
-        if (InterfaceSelection is not null)
-            InterfaceSelection.Changed -= OnInterfaceSelectionChanged;
-        if (Activity is not null)
-            Activity.PropertyChanged -= OnActivityPropertyChanged;
-        subscriptions.Dispose();
+        if (interfaceSelection is not null)
+            interfaceSelection.Changed -= OnInterfaceSelectionChanged;
+        interfaces.Clear();
     }
 
     private bool CanToggleDebugPanel() => Debug is not null && !Startup.IsOverlayVisible;
@@ -179,14 +97,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ToggleDebugPanelCommand.NotifyCanExecuteChanged();
     }
 
-    private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName != nameof(ActivityPresenter.IsBlocking))
-            return;
-        if (Terminal is not null)
-            Terminal.IsBlocked = Activity?.IsBlocking == true;
-    }
-
     private void OnInterfaceSelectionChanged() =>
-        ActiveInterface = InterfaceSelection?.EffectiveInterface ?? InterfaceKind.Classic;
+        ActiveInterface = interfaceSelection?.EffectiveInterface ?? InterfaceKind.Classic;
 }

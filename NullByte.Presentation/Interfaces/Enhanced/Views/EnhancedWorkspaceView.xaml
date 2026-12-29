@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:views="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views"
              xmlns:sharedControls="clr-namespace:NullByte.Presentation.Shared.Controls"
+             xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
              xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:EnhancedWorkspaceViewModel}">
@@ -119,8 +120,11 @@
             <sharedControls:TerminalSurface x:Name="TerminalSurface"
                                    Visibility="{Binding IsTerminalTabActive, Converter={StaticResource BoolToVisibilityConverter}}"
                                    Terminal="{Binding Terminal}"
-                                   Activity="{Binding Activity}"
-                                   Operation="{Binding Operation}" />
+                                   Activity="{Binding Activity}">
+                <sharedControls:TerminalSurface.Overlay>
+                    <controls:TerminalOperationPanel Operation="{Binding Operation}" />
+                </sharedControls:TerminalSurface.Overlay>
+            </sharedControls:TerminalSurface>
             <Grid Visibility="{Binding IsJournalTabActive, Converter={StaticResource BoolToVisibilityConverter}}">
                 <views:EnhancedJournalView DataContext="{Binding Journal}" />
             </Grid>

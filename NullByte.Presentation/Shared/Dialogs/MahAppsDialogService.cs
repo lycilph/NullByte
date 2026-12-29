@@ -3,21 +3,20 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using NullByte.Presentation.ViewModels;
 
 namespace NullByte.Presentation.Shared.Dialogs;
 
 public sealed class MahAppsDialogService : IDialogService
 {
     private readonly IDialogCoordinator coordinator;
-    private readonly Func<MainWindowViewModel?> hostAccessor;
+    private readonly Func<object?> hostAccessor;
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly object activeLock = new();
     private IDialogViewModel? activeDialog;
 
     public MahAppsDialogService(
         IDialogCoordinator coordinator,
-        Func<MainWindowViewModel?> hostAccessor)
+        Func<object?> hostAccessor)
     {
         ArgumentNullException.ThrowIfNull(coordinator);
         ArgumentNullException.ThrowIfNull(hostAccessor);

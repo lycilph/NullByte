@@ -5,4 +5,6 @@ public interface IDialogService
     Task<TResult> ShowAsync<TResult>(
         DialogViewModel<TResult> dialog,
         CancellationToken cancellationToken = default);
+
+    void CancelActive();
 }

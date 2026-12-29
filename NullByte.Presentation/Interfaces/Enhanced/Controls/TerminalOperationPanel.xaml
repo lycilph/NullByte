@@ -1,0 +1,116 @@
+<UserControl x:Class="NullByte.Presentation.Interfaces.Enhanced.Controls.TerminalOperationPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels"
+             x:Name="Root"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:TerminalOperationViewModel}"
+             Focusable="False">
+    <Border x:Name="OperationPanel"
+            VerticalAlignment="Bottom"
+            Margin="12,0,12,12"
+            Padding="14,12"
+            Background="{DynamicResource PanelBackgroundBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="5"
+            ClipToBounds="True">
+        <Border.RenderTransform>
+            <TranslateTransform Y="10" />
+        </Border.RenderTransform>
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="MaxHeight" Value="0" />
+                <Setter Property="Opacity" Value="0" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Operation.IsActive, ElementName=Root}" Value="True">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetProperty="MaxHeight"
+                                                     To="116" Duration="0:0:0.22" />
+                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                     To="1" Duration="0:0:0.18" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                     To="0" Duration="0:0:0.22" />
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                        <DataTrigger.ExitActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetProperty="MaxHeight"
+                                                     To="0" Duration="0:0:0.18" />
+                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                     To="0" Duration="0:0:0.14" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                     To="10" Duration="0:0:0.18" />
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.ExitActions>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <StackPanel>
+            <DockPanel Margin="0,0,0,8">
+                <TextBlock DockPanel.Dock="Right" Text="RUNNING"
+                           Foreground="{DynamicResource AccentBrush}"
+                           FontFamily="Consolas"
+                           FontSize="10"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Operation.Heading, ElementName=Root}"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           FontFamily="Consolas"
+                           FontSize="12"
+                           FontWeight="Bold" />
+            </DockPanel>
+            <DockPanel Margin="0,0,0,8">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Operation.ProgressPercent, ElementName=Root, StringFormat={}{0:0}%}"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           FontFamily="Consolas"
+                           FontSize="11"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Operation.Description, ElementName=Root}"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           FontFamily="Consolas"
+                           FontSize="11"
+                           FontWeight="Normal" />
+            </DockPanel>
+            <ProgressBar Minimum="0"
+                         Maximum="100"
+                         Value="{Binding Operation.ProgressPercent, ElementName=Root, Mode=OneWay}"
+                         Height="7"
+                         Foreground="{DynamicResource AccentBrush}"
+                         Background="{DynamicResource PanelBorderBrush}">
+                <ProgressBar.Template>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Border x:Name="PART_Track"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4">
+                            <Border x:Name="PART_Indicator"
+                                    HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}"
+                                    CornerRadius="4" />
+                        </Border>
+                    </ControlTemplate>
+                </ProgressBar.Template>
+            </ProgressBar>
+            <DockPanel Margin="0,9,0,0">
+                <TextBlock DockPanel.Dock="Right" Text="CTRL+C TO CANCEL"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           FontFamily="Consolas"
+                           FontSize="9"
+                           FontWeight="Normal" />
+                <TextBlock Text="OPERATION ACTIVE"
+                           Foreground="{DynamicResource AccentBrush}"
+                           FontFamily="Consolas"
+                           FontSize="9"
+                           FontWeight="SemiBold" />
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

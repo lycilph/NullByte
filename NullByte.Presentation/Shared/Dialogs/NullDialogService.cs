@@ -6,4 +6,8 @@ public sealed class NullDialogService : IDialogService
         DialogViewModel<TResult> dialog,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(default(TResult)!);
+
+    public void CancelActive()
+    {
+    }
 }

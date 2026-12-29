@@ -7,7 +7,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
-using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.ViewModels;
 
@@ -27,9 +26,9 @@ public partial class TerminalSurface : UserControl
         typeof(TerminalSurface),
         new PropertyMetadata(null, OnActivityChanged));
 
-    public static readonly DependencyProperty OperationProperty = DependencyProperty.Register(
-        nameof(Operation),
-        typeof(TerminalOperationViewModel),
+    public static readonly DependencyProperty OverlayProperty = DependencyProperty.Register(
+        nameof(Overlay),
+        typeof(object),
         typeof(TerminalSurface),
         new PropertyMetadata(null));
 
@@ -57,10 +56,10 @@ public partial class TerminalSurface : UserControl
         set => SetValue(ActivityProperty, value);
     }
 
-    public TerminalOperationViewModel? Operation
+    public object? Overlay
     {
-        get => (TerminalOperationViewModel?)GetValue(OperationProperty);
-        set => SetValue(OperationProperty, value);
+        get => GetValue(OverlayProperty);
+        set => SetValue(OverlayProperty, value);
     }
 
     public void FocusActiveSurface()
@@ -97,7 +96,6 @@ public partial class TerminalSurface : UserControl
             if (hookedWindow is not null)
             {
                 hookedWindow.Activated += OnWindowActivated;
-                hookedWindow.PreviewKeyDown += OnWindowPreviewKeyDown;
                 hookedWindow.PreviewMouseLeftButtonUp += OnWindowPreviewMouseLeftButtonUp;
             }
         }
@@ -152,27 +150,11 @@ public partial class TerminalSurface : UserControl
                 ? VisualTreeHelper.GetParent(child)
                 : LogicalTreeHelper.GetParent(child);
 
-    // Handled on the window because the input box is disabled while an operation runs.
-    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.C || Keyboard.Modifiers != ModifierKeys.Control)
-            return;
-        if (!IsVisible || Operation is not { IsActive: true } operation)
-            return;
-        // Leave Ctrl+C as copy when text is selected, e.g. in the debug panel.
-        if (Keyboard.FocusedElement is TextBox { SelectionLength: > 0 })
-            return;
-
-        e.Handled = true;
-        operation.CancelCommand.Execute(null);
-    }
-
     private void UnhookWindow()
     {
         if (hookedWindow is null)
             return;
         hookedWindow.Activated -= OnWindowActivated;
-        hookedWindow.PreviewKeyDown -= OnWindowPreviewKeyDown;
         hookedWindow.PreviewMouseLeftButtonUp -= OnWindowPreviewMouseLeftButtonUp;
         hookedWindow = null;
     }

@@ -2,6 +2,7 @@ using MahApps.Metro.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using NullByte.Presentation.ViewModels;
 using NullByte.Presentation.Shared.Controls;
@@ -60,7 +61,7 @@ public partial class ShellWindow : MetroWindow
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(MainWindowViewModel.ActiveInterface) or nameof(MainWindowViewModel.Enhanced)))
+        if (e.PropertyName is not (nameof(MainWindowViewModel.ActiveInterface) or nameof(MainWindowViewModel.ActiveRoot)))
             return;
 
         UpdateActiveTheme();
@@ -111,10 +112,36 @@ public partial class ShellWindow : MetroWindow
             return;
         }
 
-        if (viewModel?.IsEnhancedShell == true)
-            EnhancedShell.FocusActiveSurface();
-        else
-            ClassicShell.FocusActiveSurface();
+        ShellContent.ApplyTemplate();
+        ShellContent.UpdateLayout();
+        FindFocusableShell(ShellContent)?.FocusActiveSurface();
+    }
+
+    private static IFocusableShell? FindFocusableShell(DependencyObject root)
+    {
+        if (root is IFocusableShell shell)
+            return shell;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < count; index++)
+        {
+            if (VisualTreeHelper.GetChild(root, index) is { } child &&
+                FindFocusableShell(child) is { } found)
+            {
+                return found;
+            }
+        }
+
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is DependencyObject dependency &&
+                FindFocusableShell(dependency) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void OnStartupPreviewKeyDown(object sender, KeyEventArgs e)

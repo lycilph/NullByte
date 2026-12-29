@@ -3,7 +3,9 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:classicViews="clr-namespace:NullByte.Presentation.Interfaces.Classic.Views"
+                 xmlns:classicVm="clr-namespace:NullByte.Presentation.Interfaces.Classic.ViewModels"
                  xmlns:enhancedViews="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views"
+                 xmlns:enhancedVm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels"
                  xmlns:sharedControls="clr-namespace:NullByte.Presentation.Shared.Controls"
                  xmlns:startup="clr-namespace:NullByte.Presentation.Startup"
                  xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
@@ -28,6 +30,14 @@
                  Foreground="{DynamicResource PrimaryTextBrush}"
                  BorderBrush="{DynamicResource PanelBorderBrush}"
                  BorderThickness="1">
+    <mah:MetroWindow.Resources>
+        <DataTemplate DataType="{x:Type classicVm:ClassicShellViewModel}">
+            <classicViews:ClassicShellView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type enhancedVm:EnhancedShellViewModel}">
+            <enhancedViews:EnhancedShellView />
+        </DataTemplate>
+    </mah:MetroWindow.Resources>
     <mah:MetroWindow.Style>
         <Style TargetType="mah:MetroWindow">
             <Setter Property="Width" Value="980" />
@@ -62,11 +72,9 @@
     <Grid>
         <Grid Visibility="{Binding Startup.IsShellVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
               IsHitTestVisible="{Binding Startup.IsShellVisible}">
-            <classicViews:ClassicShellView x:Name="ClassicShell"
-                                 Visibility="{Binding IsClassicShell, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <Grid Visibility="{Binding IsEnhancedShell, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <enhancedViews:EnhancedShellView x:Name="EnhancedShell" DataContext="{Binding Enhanced}" />
-            </Grid>
+            <ContentControl x:Name="ShellContent"
+                            Content="{Binding ActiveRoot}"
+                            Focusable="False" />
             <sharedControls:DebugPanel x:Name="DebugPanel" DataContext="{Binding Debug}" />
         </Grid>
 

@@ -223,7 +223,10 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         await Editor.OpenPathFromTerminalAsync(path, createIfMissing: true);
     }
 
-    public async Task<bool> ConfirmEditorCloseAsync() => await Editor.ConfirmCloseForShutdownAsync();
+    public Task WarmUpLanguageAsync(CancellationToken cancellationToken = default) =>
+        Editor.WarmUpLanguageAsync(cancellationToken);
+
+    public Task<bool> ConfirmShutdownAsync() => Editor.ConfirmCloseForShutdownAsync();
 
     private void CloseEditor() => IsEditorActive = false;
 

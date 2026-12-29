@@ -17,6 +17,10 @@ internal sealed class FakeDialogService : IDialogService
 
     public object? LastDialog { get; private set; }
 
+    public void CancelActive()
+    {
+    }
+
     public Task<TResult> ShowAsync<TResult>(
         DialogViewModel<TResult> dialog,
         CancellationToken cancellationToken = default)
