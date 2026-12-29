@@ -123,7 +123,7 @@
             </Grid.RowDefinitions>
 
             <!-- Explorer and File Info -->
-            <Border Grid.Column="0" Grid.Row="1" Grid.RowSpan="3" Style="{StaticResource PanelBorderStyle}" Padding="16">
+            <Border x:Name="LeftPanel" Grid.Column="0" Grid.Row="0" Grid.RowSpan="3" Style="{StaticResource PanelBorderStyle}" Padding="16">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
@@ -232,7 +232,7 @@
             </Border>
 
             <!-- Centre: tabs, breadcrumbs, save-as bar, editor surface -->
-            <Border Grid.Column="2" Grid.Row="1" Style="{StaticResource PanelBorderStyle}" Padding="14,12,14,14">
+            <Border x:Name="CenterPanel" Grid.Column="2" Grid.Row="0" Style="{StaticResource PanelBorderStyle}" Padding="14,12,14,14">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -402,7 +402,7 @@
             </Border>
 
             <!-- Right column: RAM Usage and Quick Actions -->
-            <Border Grid.Column="4" Grid.Row="1" Style="{StaticResource PanelBorderStyle}" Padding="16,14,16,14">
+            <Border x:Name="RightPanel" Grid.Column="4" Grid.Row="0" Style="{StaticResource PanelBorderStyle}" Padding="16,14,16,14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <TextBlock Text="RAM Usage" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
@@ -522,21 +522,21 @@
             </Border>
 
             <!-- Column splitters -->
-            <GridSplitter Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" HorizontalAlignment="Stretch"
+            <GridSplitter Grid.Column="1" Grid.Row="0" Grid.RowSpan="3" HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
                           Cursor="SizeWE" Background="Transparent" />
-            <GridSplitter Grid.Column="3" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+            <GridSplitter Grid.Column="3" Grid.Row="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Cursor="SizeWE"
                           Background="Transparent" />
 
             <!-- Bottom row splitter -->
-            <GridSplitter Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" HorizontalAlignment="Stretch"
+            <GridSplitter Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch" ResizeDirection="Rows" Background="Transparent"
                           Visibility="{Binding IsBottomPanelExpanded, Converter={StaticResource BoolToVisibility}}"
                           DragCompleted="BottomSplitter_DragCompleted" />
 
             <!-- Problems / Output panel -->
-            <Border Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="3" Background="{DynamicResource PanelBackgroundBrush}"
+            <Border x:Name="BottomPanel" Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Background="{DynamicResource PanelBackgroundBrush}"
                     BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Padding="14,2,14,2">
                 <Grid>
                     <Grid.RowDefinitions>

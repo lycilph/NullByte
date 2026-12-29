@@ -1,0 +1,36 @@
+using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Presentation.Views.Editor;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace NullByte.Presentation.Tests.Views;
+
+public sealed class EditorWorkspaceViewTests
+{
+    [Fact]
+    public void Layout_EditorHeaderPanels_OccupyTheMainContentRow()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EditorWorkspaceView();
+
+            var left = Assert.IsType<Border>(view.FindName("LeftPanel"));
+            var center = Assert.IsType<Border>(view.FindName("CenterPanel"));
+            var right = Assert.IsType<Border>(view.FindName("RightPanel"));
+            var bottom = Assert.IsType<Border>(view.FindName("BottomPanel"));
+            var editor = Assert.IsType<ICSharpCode.AvalonEdit.TextEditor>(view.FindName("Editor"));
+
+            Assert.Equal(0, Grid.GetRow(left));
+            Assert.Equal(3, Grid.GetRowSpan(left));
+            Assert.Equal(0, Grid.GetColumn(left));
+            Assert.Equal(0, Grid.GetRow(center));
+            Assert.Equal(2, Grid.GetColumn(center));
+            Assert.Equal(0, Grid.GetRow(right));
+            Assert.Equal(4, Grid.GetColumn(right));
+            Assert.Equal(2, Grid.GetRow(bottom));
+            Assert.Equal(2, Grid.GetColumn(bottom));
+            Assert.Equal(3, Grid.GetColumnSpan(bottom));
+            Assert.True(center.IsAncestorOf(editor));
+        });
+    }
+}
