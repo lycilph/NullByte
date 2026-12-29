@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Network;
 
+[DebuggerDisplay("{Hostname} ({Id}), money = {Money}, security = {Security}, root = {HasRootAccess}")]
 internal sealed class ServerState : IServerStateView
 {
     private readonly HashSet<ServerPort> openPorts = [];

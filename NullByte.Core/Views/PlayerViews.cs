@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Views;
 
+[DebuggerDisplay("{CurrentServer}, money = {Money}, hacking = {HackingLevel}")]
 public sealed record PlayerView(
     decimal Money,
     string CurrentServer,

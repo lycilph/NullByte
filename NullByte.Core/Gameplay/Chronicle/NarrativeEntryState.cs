@@ -1,5 +1,8 @@
+using System.Diagnostics;
+
 namespace NullByte.Core.Gameplay.Chronicle;
 
+[DebuggerDisplay("#{Id} {DefinitionId}, lifetime = {Lifetime}, seen = {Seen}")]
 internal sealed class NarrativeEntryState(
     long id,
     string definitionId,

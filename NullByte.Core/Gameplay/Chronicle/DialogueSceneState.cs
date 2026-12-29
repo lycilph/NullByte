@@ -1,5 +1,8 @@
+using System.Diagnostics;
+
 namespace NullByte.Core.Gameplay.Chronicle;
 
+[DebuggerDisplay("{EntryId}, node = {NodeId}, announced = {Announced}")]
 internal sealed class DialogueSceneState(string entryId, string nodeId, bool announced = false)
 {
     public string EntryId { get; } = entryId;

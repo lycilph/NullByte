@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Network;
 
@@ -13,6 +14,7 @@ internal enum OperationType
     Sleep
 }
 
+[DebuggerDisplay("#{Id} {Type}, target = {TargetServerId}, threads = {Threads}, progress = {Progress}")]
 internal sealed class OperationState
 {
     public const string GameTimeTarget = "game time";

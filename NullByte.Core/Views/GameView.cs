@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using NullByte.Core.Gameplay;
 
 namespace NullByte.Core.Views;
 
+[DebuggerDisplay("Mode = {Mode}, server = {Player.CurrentServer}, money = {Player.Money}")]
 public sealed record GameView(
     PlayerView Player,
     OperationsView Operations,
