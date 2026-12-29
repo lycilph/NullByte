@@ -4,21 +4,6 @@ using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Editor;
 
-public interface IEditorDialogs
-{
-    Task<bool> ConfirmAsync(
-        string title,
-        string message,
-        string confirmLabel,
-        string cancelLabel,
-        CancellationToken cancellationToken = default);
-
-    Task ShowInformationAsync(
-        string title,
-        string message,
-        CancellationToken cancellationToken = default);
-}
-
 public interface IEditorScriptService
 {
     Task<ScriptRamResult> MeasureRamAsync(

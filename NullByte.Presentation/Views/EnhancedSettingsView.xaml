@@ -73,63 +73,23 @@
 
             <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,16,0,0">
                 <StackPanel>
-                    <TextBlock Text="New game"
+                    <TextBlock Text="Start a new game"
                                Style="{StaticResource HeadingTextStyle}"
                                Margin="0,0,0,4" />
                     <TextBlock Text="{Binding CurrentModeDisplay, StringFormat=Current mode: {0}}"
                                Style="{StaticResource SecondaryTextStyle}"
                                TextWrapping="Wrap"
                                Margin="0,0,0,8" />
-                    <TextBlock Text="A new game carries nothing over: no permanent augmentations, programs, hardware, discoveries or home files. Manual save slots are untouched."
+                    <TextBlock Text="Start a fresh run in Tutorial or Freeplay mode. Your current progress and autosave will be replaced; manual saves are kept."
                                Style="{StaticResource SecondaryTextStyle}"
                                TextWrapping="Wrap"
                                Margin="0,0,0,16" />
 
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="New Tutorial game"
-                                Command="{Binding RequestNewTutorialGameCommand}"
-                                Style="{StaticResource AccentButtonStyle}"
-                                Margin="0,0,10,0" />
-                        <Button Content="New Freeplay game"
-                                Command="{Binding RequestNewFreeplayGameCommand}"
-                                Style="{StaticResource AccentButtonStyle}" />
-                    </StackPanel>
-
-                    <Border Padding="12"
-                            Margin="0,14,0,0"
-                            Background="{DynamicResource PanelBackgroundBrush}"
-                            BorderBrush="{DynamicResource PanelBorderBrush}"
-                            BorderThickness="1">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsConfirmingNewGame}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <StackPanel>
-                            <TextBlock Text="{Binding NewGameConfirmPrompt}"
-                                       Foreground="{DynamicResource PrimaryTextBrush}"
-                                       FontFamily="Consolas"
-                                       FontSize="13"
-                                       TextWrapping="Wrap"
-                                       Margin="0,0,0,12" />
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Confirm"
-                                        Command="{Binding ConfirmNewGameCommand}"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        Margin="0,0,10,0" />
-                                <Button Content="Cancel"
-                                        Command="{Binding CancelNewGameCommand}"
-                                        Foreground="{DynamicResource PrimaryTextBrush}"
-                                        FontFamily="Consolas"
-                                        FontSize="13" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+                    <Button Content="Start new game"
+                            Command="{Binding StartNewGameCommand}"
+                            Style="{StaticResource AccentButtonStyle}"
+                            HorizontalAlignment="Left"
+                            MinWidth="130" />
 
                     <TextBlock Text="{Binding NewGameStatus}"
                                Foreground="{DynamicResource PrimaryTextBrush}"

@@ -9,6 +9,7 @@
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                  d:DataContext="{d:DesignInstance Type=vm:MainWindowViewModel}"
+                 mah:DialogParticipation.Register="{Binding}"
                  mc:Ignorable="d"
                  Title="An Incremental by Ly Cilph"
                  TitleCharacterCasing="Normal"

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
+using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
@@ -16,8 +17,8 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     private readonly ISettingsService? settings;
     private readonly INewGameService? newGames;
     private readonly IGame? game;
+    private readonly IDialogService? dialogs;
     private readonly ViewProjection? modeProjection;
-    private GameMode? pendingNewGameMode;
     private int disposed;
 
     [ObservableProperty]
@@ -32,24 +33,20 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     [ObservableProperty]
     public partial string NewGameStatus { get; set; } = string.Empty;
 
-    [ObservableProperty]
-    public partial bool IsConfirmingNewGame { get; set; }
-
-    [ObservableProperty]
-    public partial string NewGameConfirmPrompt { get; set; } = string.Empty;
-
     public EnhancedSettingsViewModel(
         IInterfaceSelection selection,
         ISettingsService? settings = null,
         INewGameService? newGames = null,
         IGame? game = null,
-        IDispatcher? dispatcher = null)
+        IDispatcher? dispatcher = null,
+        IDialogService? dialogs = null)
     {
         ArgumentNullException.ThrowIfNull(selection);
         this.selection = selection;
         this.settings = settings;
         this.newGames = newGames;
         this.game = game;
+        this.dialogs = dialogs;
         selection.Changed += OnSelectionChanged;
         if (game is not null)
         {
@@ -81,11 +78,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     public bool CanEditStartup => !IsBusy && settings is not null;
 
-    public bool CanRequestNewGame => !IsBusy && newGames is not null && !IsConfirmingNewGame;
-
-    public bool CanConfirmNewGame => !IsBusy && IsConfirmingNewGame && pendingNewGameMode is not null;
-
-    public bool CanCancelNewGame => !IsBusy && IsConfirmingNewGame;
+    public bool CanStartNewGame => !IsBusy && newGames is not null && dialogs is not null;
 
     public bool CanOpenSettings => !IsBusy;
 
@@ -117,8 +110,6 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         RefreshCommands();
     }
 
-    partial void OnIsConfirmingNewGameChanged(bool value) => RefreshCommands();
-
     [RelayCommand(CanExecute = nameof(CanSelectClassic))]
     private Task SelectClassicAsync() => SelectAsync(InterfaceKind.Classic);
 
@@ -143,16 +134,16 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
             ? Task.CompletedTask
             : SetStartupAsync(() => settings.SetSkipStartupAnimationAsync(!settings.SkipStartupAnimation));
 
-    [RelayCommand(CanExecute = nameof(CanRequestNewGame))]
-    private void RequestNewTutorialGame() => RequestNewGame(GameMode.Tutorial);
-
-    [RelayCommand(CanExecute = nameof(CanRequestNewGame))]
-    private void RequestNewFreeplayGame() => RequestNewGame(GameMode.Freeplay);
-
-    [RelayCommand(CanExecute = nameof(CanConfirmNewGame))]
-    private async Task ConfirmNewGameAsync()
+    [RelayCommand(CanExecute = nameof(CanStartNewGame))]
+    private async Task StartNewGameAsync()
     {
-        if (IsBusy || pendingNewGameMode is not { } mode || newGames is null)
+        if (IsBusy || newGames is null || dialogs is null)
+            return;
+
+        var mode = await dialogs.SelectNewGameModeAsync(
+            "Start new game",
+            "Your current game progress and autosave will be replaced. Manual save slots will be kept.");
+        if (mode is not { } selectedMode)
             return;
 
         IsBusy = true;
@@ -160,51 +151,25 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         NewGameStatus = string.Empty;
         try
         {
-            var result = await newGames.StartNewGameAsync(mode);
+            var result = await newGames.StartNewGameAsync(selectedMode);
             if (!result.IsSuccess)
             {
-                Status = $"Unable to start a new {ModeDisplay(mode)} game: {result.Message ?? "unknown error"}";
+                Status = $"Unable to start a new {ModeDisplay(selectedMode)} game: {result.Message ?? "unknown error"}";
             }
             else
             {
-                NewGameStatus = $"Started a new {ModeDisplay(mode)} game.";
+                NewGameStatus = $"Started a new {ModeDisplay(selectedMode)} game.";
             }
         }
         catch (Exception exception)
         {
-            Status = $"Unable to start a new {ModeDisplay(mode)} game: {exception.Message}";
+            Status = $"Unable to start a new {ModeDisplay(selectedMode)} game: {exception.Message}";
         }
         finally
         {
-            IsConfirmingNewGame = false;
-            pendingNewGameMode = null;
-            NewGameConfirmPrompt = string.Empty;
             IsBusy = false;
             RefreshCommands();
         }
-    }
-
-    [RelayCommand(CanExecute = nameof(CanCancelNewGame))]
-    private void CancelNewGame()
-    {
-        if (IsBusy)
-            return;
-        IsConfirmingNewGame = false;
-        pendingNewGameMode = null;
-        NewGameConfirmPrompt = string.Empty;
-        RefreshCommands();
-    }
-
-    private void RequestNewGame(GameMode mode)
-    {
-        if (IsBusy || newGames is null)
-            return;
-        pendingNewGameMode = mode;
-        NewGameConfirmPrompt =
-            $"Start a new {ModeDisplay(mode)} game? Unsaved progress is lost and the autosave will be overwritten.";
-        IsConfirmingNewGame = true;
-        NewGameStatus = string.Empty;
-        RefreshCommands();
     }
 
     private static string ModeDisplay(GameMode mode) =>
@@ -292,17 +257,12 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         OnPropertyChanged(nameof(CanSelectEnhanced));
         OnPropertyChanged(nameof(CanEditAutosave));
         OnPropertyChanged(nameof(CanEditStartup));
-        OnPropertyChanged(nameof(CanRequestNewGame));
-        OnPropertyChanged(nameof(CanConfirmNewGame));
-        OnPropertyChanged(nameof(CanCancelNewGame));
+        OnPropertyChanged(nameof(CanStartNewGame));
         SelectClassicCommand.NotifyCanExecuteChanged();
         SelectEnhancedCommand.NotifyCanExecuteChanged();
         ToggleAutosaveCommand.NotifyCanExecuteChanged();
         ToggleSaveOnCloseAndLoadOnStartCommand.NotifyCanExecuteChanged();
         ToggleSkipStartupAnimationCommand.NotifyCanExecuteChanged();
-        RequestNewTutorialGameCommand.NotifyCanExecuteChanged();
-        RequestNewFreeplayGameCommand.NotifyCanExecuteChanged();
-        ConfirmNewGameCommand.NotifyCanExecuteChanged();
-        CancelNewGameCommand.NotifyCanExecuteChanged();
+        StartNewGameCommand.NotifyCanExecuteChanged();
     }
 }
