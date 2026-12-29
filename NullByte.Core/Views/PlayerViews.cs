@@ -12,7 +12,8 @@ public sealed record PlayerView(
     double HackingLevelStartExperience = 0d,
     double HackingExperienceForNextLevel = 0d,
     int DiscoveredServerCount = 0,
-    ImmutableArray<SkillView> Skills = default)
+    ImmutableArray<SkillView> Skills = default,
+    bool HasRootAccess = false)
 {
     public bool Equals(PlayerView? other) =>
         other is not null &&
@@ -20,6 +21,7 @@ public sealed record PlayerView(
         CurrentServer == other.CurrentServer &&
         HomeServer == other.HomeServer &&
         CurrentDirectory == other.CurrentDirectory &&
+        HasRootAccess == other.HasRootAccess &&
         HackingLevel == other.HackingLevel &&
         HackingExperience.Equals(other.HackingExperience) &&
         HackingLevelStartExperience.Equals(other.HackingLevelStartExperience) &&
@@ -34,6 +36,7 @@ public sealed record PlayerView(
         hash.Add(CurrentServer);
         hash.Add(HomeServer);
         hash.Add(CurrentDirectory);
+        hash.Add(HasRootAccess);
         hash.Add(HackingLevel);
         hash.Add(HackingExperience);
         hash.Add(HackingLevelStartExperience);

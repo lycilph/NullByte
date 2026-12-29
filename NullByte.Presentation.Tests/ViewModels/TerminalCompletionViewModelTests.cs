@@ -440,6 +440,7 @@ public sealed class TerminalCompletionViewModelTests
                 [new TerminalArgumentCompletion(provider)])
         ]);
         return new TerminalViewModel(
+            new FakeGame(),
             terminal,
             new ImmediateDispatcher(),
             catalog,

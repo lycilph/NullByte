@@ -172,11 +172,18 @@
                     </Style>
                 </Grid.Style>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Terminal.Prompt}"
+                           FontFamily="Consolas"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}"
+                           VerticalAlignment="Center" />
                 <TextBox x:Name="InputBox"
-                         Grid.Column="0"
+                         Grid.Column="1"
                          IsEnabled="{Binding Terminal.IsInputEnabled}"
                          Text="{Binding Terminal.Input, UpdateSourceTrigger=PropertyChanged}"
                          PreviewKeyDown="OnInputPreviewKeyDown"
@@ -222,7 +229,7 @@
                         <KeyBinding Key="Enter" Command="{Binding Terminal.SubmitCommand}" />
                     </TextBox.InputBindings>
                 </TextBox>
-                <Button Grid.Column="1"
+                <Button Grid.Column="2"
                         Margin="8,0,0,0"
                         Padding="16,6"
                         Content="Run"

@@ -389,6 +389,8 @@ public sealed class PersistenceTests
         Assert.Equal(50m, session.Current.Player.Money);
         Assert.Contains(50m, views);
 
+        first.PublishEvent(new MoneyEarned(1m, 11m, "old game", Actor.System));
+        Assert.Empty(events);
         second.PublishEvent(new MoneyEarned(5m, 55m, "test", Actor.System));
         Assert.Contains(events, gameEvent => gameEvent is MoneyEarned);
         Assert.Equal(50m, await session.QueryAsync(new GetMoneyQuery(), TestContext.Current.CancellationToken));

@@ -22,8 +22,8 @@ public sealed class GameSession : IGameSession, IDisposable
         ArgumentNullException.ThrowIfNull(initial);
 
         active = new BehaviorSubject<IGame>(initial);
-        views = active.SelectMany(game => game.Views.StartWith(game.Current));
-        events = active.SelectMany(game => game.Events);
+        views = active.Select(game => game.Views.StartWith(game.Current)).Switch();
+        events = active.Select(game => game.Events).Switch();
     }
 
     public IGame Active => active.Value;
