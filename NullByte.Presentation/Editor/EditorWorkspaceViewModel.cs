@@ -87,6 +87,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     public partial bool IsBlocked { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveDocument))]
     [NotifyPropertyChangedFor(nameof(CanSaveActive))]
     [NotifyPropertyChangedFor(nameof(CanRunActive))]
     [NotifyPropertyChangedFor(nameof(CanSaveAsActive))]

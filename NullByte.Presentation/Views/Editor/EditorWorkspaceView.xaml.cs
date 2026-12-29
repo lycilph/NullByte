@@ -109,9 +109,9 @@ public partial class EditorWorkspaceView : UserControl
             return;
         if (viewModel.IsBottomPanelCollapsed)
         {
-            if (BottomPanelRow.ActualHeight > 1)
+            if (BottomPanelRow.ActualHeight > 31)
                 expandedPanelHeight = BottomPanelRow.ActualHeight;
-            BottomPanelRow.Height = new GridLength(0);
+            BottomPanelRow.Height = new GridLength(30);
         }
         else
         {
@@ -173,6 +173,8 @@ public partial class EditorWorkspaceView : UserControl
         CancelCompletion();
         CancelSignatureHelp();
         SignaturePanel.Visibility = Visibility.Collapsed;
+        if (activeDocument is not null)
+            activeDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
         syncing = true;
         try
         {
@@ -183,6 +185,7 @@ public partial class EditorWorkspaceView : UserControl
                 return;
             }
 
+            next.PropertyChanged += OnActiveDocumentPropertyChanged;
             if (!documents.TryGetValue(next, out var document))
             {
                 document = new TextDocument(next.Text);
@@ -191,7 +194,8 @@ public partial class EditorWorkspaceView : UserControl
 
             Editor.Document = document;
             ApplyHighlighting(next);
-            Editor.Text = next.Text;
+            if (!string.Equals(Editor.Text, next.Text, StringComparison.Ordinal))
+                Editor.Text = next.Text;
             var line = document.GetLineByNumber(Math.Clamp(next.CaretLine, 1, document.LineCount));
             var offset = line.Offset + Math.Clamp(next.CaretColumn - 1, 0, line.Length);
             Editor.CaretOffset = offset;
@@ -204,6 +208,28 @@ public partial class EditorWorkspaceView : UserControl
 
         if (viewModel.IsBlocked == false)
             FocusEditor();
+    }
+
+    private void OnActiveDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(EditorDocumentViewModel.Text) ||
+            syncing ||
+            activeDocument is null ||
+            Editor.Document is null ||
+            string.Equals(Editor.Text, activeDocument.Text, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        syncing = true;
+        try
+        {
+            Editor.Text = activeDocument.Text;
+        }
+        finally
+        {
+            syncing = false;
+        }
     }
 
     private void ApplyHighlighting(EditorDocumentViewModel document)

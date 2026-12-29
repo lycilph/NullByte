@@ -404,6 +404,40 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task OpenFile_NotifiesHasActiveDocumentSoEditorSurfaceBecomesVisible()
+    {
+        using var host = new EditorTestHost();
+        host.AddFile("scripts/hello.cs", "content");
+        await host.Workspace.ActivateAsync();
+        var changed = new List<string?>();
+        host.Workspace.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        var document = await host.Workspace.OpenFileAsync("scripts/hello.cs", false, false);
+
+        Assert.NotNull(document);
+        Assert.True(host.Workspace.HasActiveDocument);
+        Assert.Contains(nameof(EditorWorkspaceViewModel.HasActiveDocument), changed);
+        Assert.Contains(nameof(EditorWorkspaceViewModel.ActiveDocument), changed);
+    }
+
+    [Fact]
+    public void ToggleBottomPanel_CollapsedStrip_TogglesBackToExpanded()
+    {
+        using var host = new EditorTestHost();
+        var changed = new List<string?>();
+        host.Workspace.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        host.Workspace.ToggleBottomPanelCommand.Execute(null);
+        Assert.True(host.Workspace.IsBottomPanelCollapsed);
+        Assert.False(host.Workspace.IsBottomPanelExpanded);
+
+        host.Workspace.ToggleBottomPanelCommand.Execute(null);
+        Assert.False(host.Workspace.IsBottomPanelCollapsed);
+        Assert.True(host.Workspace.IsBottomPanelExpanded);
+        Assert.Contains(nameof(EditorWorkspaceViewModel.IsBottomPanelExpanded), changed);
+    }
+
+    [Fact]
     public async Task ConfirmCloseForShutdownAsync_DirtyDocument_UsesDialog()
     {
         using var host = new EditorTestHost();
