@@ -9,6 +9,7 @@ using NullByte.Core.Runtime;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
 using System.IO;
 using System.Reactive.Concurrency;
@@ -207,6 +208,51 @@ public sealed class ResetNewGameTests
         Assert.Contains("Runtime creation failed.", error.Text, StringComparison.Ordinal);
         Assert.Same(current, session.Active);
         Assert.Equal(1_050m, session.Current.Player.Money);
+    }
+
+    [Fact]
+    public async Task NewGame_ClearsTerminalTranscriptAndKeepsResetConfirmation()
+    {
+        using var directory = new TemporaryDirectory();
+        var time = new FakeTimeProvider();
+        var baseSetup = TestSetup.Starter with
+        {
+            RandomSeed = 0,
+            Balance = TestSetup.Starter.Balance with { StartingMoney = 1_000m }
+        };
+        GameRuntime CreateRuntime(GameMode mode) =>
+            new(baseSetup with { Mode = mode }, StepOptions, time, TaskPoolScheduler.Default);
+        using var runtime = CreateRuntime(GameMode.Freeplay);
+        using var session = new GameSession(runtime);
+        var saves = new SaveGameService(directory.Path, snapshot => CreateRuntime(snapshot.Mode));
+        using var scriptRuntime = new ScriptRuntime(session);
+        var newGames = new NewGameService(session, scriptRuntime, saves, CreateRuntime);
+        using var terminal = new CommandTerminal(session, scriptRuntime, saves, newGames: newGames);
+        using var viewModel = new TerminalViewModel(
+            session,
+            terminal,
+            new ImmediateDispatcher(),
+            terminal.Catalog,
+            new TerminalCompletionContext(session, saves),
+            newGames);
+        viewModel.Input = "status";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.Contains(viewModel.Lines, line => line.Text.StartsWith("Money:", StringComparison.Ordinal));
+
+        viewModel.Input = "reset tutorial --confirm";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+
+        var confirmation = Assert.Single(viewModel.Lines);
+        Assert.Equal("Started a new Tutorial game.", confirmation.Text);
+
+        viewModel.Input = "status";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.True(viewModel.Lines.Count > 1);
+
+        var result = await newGames.StartNewGameAsync(GameMode.Freeplay, TestCancellation);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(viewModel.Lines);
     }
 
     private static async Task WaitForActiveOperationAsync(IGame game, CancellationToken cancellationToken)

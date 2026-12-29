@@ -6,6 +6,7 @@ using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Presentation.ViewModels;
 using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Tests.Terminal;
@@ -20,6 +21,38 @@ public sealed class SystemCommandTests
     };
 
     private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task ClearCommand_WithAlias_ClearsTranscriptAndRejectsArguments()
+    {
+        using var host = TerminalTestHost.Create(mode: GameMode.Freeplay);
+        using var viewModel = host.CreateViewModel();
+        viewModel.Input = "status";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.NotEmpty(viewModel.Lines);
+
+        viewModel.Input = "clear extra";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        var usage = viewModel.Lines[^1];
+        Assert.Equal(TerminalEntryKind.Error, usage.Kind);
+        Assert.Equal("Usage: clear", usage.Text);
+
+        viewModel.Input = "clear";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.Empty(viewModel.Lines);
+
+        await SubmitAsync(viewModel, "status");
+        Assert.NotEmpty(viewModel.Lines);
+
+        viewModel.Input = "cls";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.Empty(viewModel.Lines);
+
+        Assert.NotNull(host.Catalog.FindAvailable("clear"));
+        Assert.NotNull(host.Catalog.FindAvailable("cls"));
+        Assert.Contains("clear", host.Catalog.GetCompletionCommandNames());
+        Assert.Contains("cls", host.Catalog.GetCompletionCommandNames());
+    }
 
     [Fact]
     public async Task Dialogue_IsRetiredAndSystem_IsUnlockedWithSystemDialogAndShowsHelpLine()
@@ -185,6 +218,12 @@ public sealed class SystemCommandTests
         var scene = Assert.Single(snapshot.Chronicle.QueuedDialogueScenes);
         Assert.Equal("scene.baseline", scene.EntryId);
         Assert.True(scene.Announced);
+    }
+
+    private static async Task SubmitAsync(TerminalViewModel viewModel, string input)
+    {
+        viewModel.Input = input;
+        await viewModel.SubmitCommand.ExecuteAsync(null);
     }
 
     private static async Task<IReadOnlyList<string>> CandidatesAsync(

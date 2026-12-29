@@ -26,7 +26,7 @@ public sealed class TerminalCapabilityGatingTests
         Assert.NotNull(host.Catalog.FindAvailable("reset"));
         foreach (var locked in new[]
                  {
-                     "help", "exit", "scan", "analyze", "connect", "home", "nuke", "programs", "openport",
+                     "help", "clear", "cls", "exit", "scan", "analyze", "connect", "home", "nuke", "programs", "openport",
                      "hack", "grow", "weaken", "backdoor", "study", "train", "company", "crime",
                      "ls", "cd", "pwd", "cat", "write", "mkdir", "rm", "run", "mem", "free", "ps", "kill", "killall", "journal", "guide",
                      "system", "factions", "augmentations", "install", "hardware", "botnet", "cloud",
@@ -43,6 +43,8 @@ public sealed class TerminalCapabilityGatingTests
 
     [Theory]
     [InlineData(UnlockIds.HostControls, "help")]
+    [InlineData(UnlockIds.HostControls, "clear")]
+    [InlineData(UnlockIds.HostControls, "cls")]
     [InlineData(UnlockIds.HostControls, "journal")]
     [InlineData(UnlockIds.HostControls, "guide")]
     [InlineData(UnlockIds.HostControls, "programs")]

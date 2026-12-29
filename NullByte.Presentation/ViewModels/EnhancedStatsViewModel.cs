@@ -13,10 +13,16 @@ namespace NullByte.Presentation.ViewModels;
 
 public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposable
 {
+    public static readonly TimeSpan QuickSaveStatusDuration = TimeSpan.FromSeconds(3);
+
     private readonly IGame game;
     private readonly ISaveGameService? saves;
+    private readonly IDispatcher dispatcher;
+    private readonly Func<TimeSpan, CancellationToken, Task> delayAsync;
     private readonly ViewProjection projection;
     private readonly Dictionary<string, EnhancedSkillViewModel> skillsById;
+    private CancellationTokenSource? quickSaveStatusCancellation;
+    private bool disposed;
 
     [ObservableProperty]
     public partial string MoneyDisplay { get; set; } = "$0.00";
@@ -35,7 +41,8 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
         IGame game,
         ActivityPresenter activity,
         IDispatcher dispatcher,
-        ISaveGameService? saves = null)
+        ISaveGameService? saves = null,
+        Func<TimeSpan, CancellationToken, Task>? delayAsync = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(activity);
@@ -43,6 +50,8 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
 
         this.game = game;
         this.saves = saves;
+        this.dispatcher = dispatcher;
+        this.delayAsync = delayAsync ?? Task.Delay;
         Activity = activity;
         Skills = SkillIds.All
             .Select(skillId => new EnhancedSkillViewModel(skillId))
@@ -55,7 +64,12 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
 
     public IReadOnlyList<EnhancedSkillViewModel> Skills { get; }
 
-    public void Dispose() => projection.Dispose();
+    public void Dispose()
+    {
+        disposed = true;
+        CancelQuickSaveStatus();
+        projection.Dispose();
+    }
 
     private bool CanQuickSave() => !IsQuickSaving && saves is not null;
 
@@ -66,20 +80,66 @@ public sealed partial class EnhancedStatsViewModel : ObservableObject, IDisposab
             return;
 
         IsQuickSaving = true;
-        QuickSaveStatus = string.Empty;
+        SetQuickSaveStatus(string.Empty);
         try
         {
             await saves.SaveAsync(game, SaveGameService.DefaultSlot);
-            QuickSaveStatus = "Quick saved.";
+            SetQuickSaveStatus("Quick saved.");
         }
         catch (Exception exception)
         {
-            QuickSaveStatus = $"Quick save failed: {exception.Message}";
+            SetQuickSaveStatus($"Quick save failed: {exception.Message}");
         }
         finally
         {
             IsQuickSaving = false;
         }
+    }
+
+    private void SetQuickSaveStatus(string status)
+    {
+        CancelQuickSaveStatus();
+        if (disposed)
+            return;
+
+        QuickSaveStatus = status;
+        if (status.Length == 0)
+            return;
+
+        var cancellation = new CancellationTokenSource();
+        quickSaveStatusCancellation = cancellation;
+        _ = ClearQuickSaveStatusAsync(cancellation);
+    }
+
+    private async Task ClearQuickSaveStatusAsync(CancellationTokenSource cancellation)
+    {
+        try
+        {
+            await delayAsync(QuickSaveStatusDuration, cancellation.Token).ConfigureAwait(false);
+            if (cancellation.IsCancellationRequested)
+                return;
+
+            dispatcher.Post(() =>
+            {
+                if (ReferenceEquals(quickSaveStatusCancellation, cancellation))
+                    QuickSaveStatus = string.Empty;
+            });
+        }
+        catch (Exception)
+        {
+            // Cancellation or disposal ends the pending status clear.
+        }
+    }
+
+    private void CancelQuickSaveStatus()
+    {
+        var cancellation = quickSaveStatusCancellation;
+        quickSaveStatusCancellation = null;
+        if (cancellation is null)
+            return;
+
+        cancellation.Cancel();
+        cancellation.Dispose();
     }
 
     private void Apply(GameView view)

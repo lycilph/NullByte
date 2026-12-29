@@ -73,12 +73,13 @@ public sealed class TerminalCommandCatalog
         Action? exitApplication = null,
         IInterfaceSelection? interfaceSelection = null,
         INewGameService? newGames = null,
-        Action<string>? editRequested = null)
+        Action<string>? editRequested = null,
+        Action? clearRequested = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
 
-        var system = new SystemCommands(game, scripts, exitApplication, newGames);
+        var system = new SystemCommands(game, scripts, exitApplication, newGames, clearRequested);
         var network = new NetworkCommands(game);
         var hacking = new HackingCommands(game);
         var programs = new ProgramCommands(game);

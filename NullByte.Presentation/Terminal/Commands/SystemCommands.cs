@@ -16,12 +16,14 @@ public sealed class SystemCommands
     private readonly ScriptRuntime scripts;
     private readonly Action? exitApplication;
     private readonly INewGameService? newGames;
+    private readonly Action? clearRequested;
 
     public SystemCommands(
         IGame game,
         ScriptRuntime scripts,
         Action? exitApplication = null,
-        INewGameService? newGames = null)
+        INewGameService? newGames = null,
+        Action? clearRequested = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
@@ -29,6 +31,7 @@ public sealed class SystemCommands
         this.scripts = scripts;
         this.exitApplication = exitApplication;
         this.newGames = newGames;
+        this.clearRequested = clearRequested;
     }
 
     public IReadOnlyList<TerminalCommandDescriptor> CreateDescriptors(
@@ -59,8 +62,29 @@ public sealed class SystemCommands
                 new TerminalArgumentCompletion(
                     new StaticCompletionProvider(["--confirm"]),
                     static preceding => preceding.Count == 1)
-            ])
+            ]),
+        new(
+            "clear",
+            "  clear, cls           Clear the terminal",
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.HostControls),
+            ClearAsync),
+        new(
+            "cls",
+            "  clear, cls           Clear the terminal",
+            () => TerminalCapabilities.IsUnlocked(game, UnlockIds.HostControls),
+            ClearAsync)
     ];
+
+    private Task<IReadOnlyList<TerminalEntry>> ClearAsync(
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken)
+    {
+        if (arguments.Count != 1)
+            return Task.FromResult<IReadOnlyList<TerminalEntry>>([TerminalFormat.Error("Usage: clear")]);
+
+        clearRequested?.Invoke();
+        return Task.FromResult<IReadOnlyList<TerminalEntry>>([]);
+    }
 
     public async Task<IReadOnlyList<TerminalEntry>> ResetAsync(
         IReadOnlyList<string> arguments,

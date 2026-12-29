@@ -34,7 +34,8 @@ public sealed class CommandTerminal : ITerminal, IDisposable
             exitApplication,
             interfaceSelection,
             newGames,
-            editRequested);
+            editRequested,
+            () => ClearRequested?.Invoke());
         dispatcher = new TerminalCommandDispatcher(Catalog);
         Notifications = game.Events
             .Select(TerminalFormat.Notification)
@@ -48,6 +49,8 @@ public sealed class CommandTerminal : ITerminal, IDisposable
     public TerminalHistory History { get; } = new();
 
     public IObservable<TerminalEntry> Notifications { get; }
+
+    public event Action? ClearRequested;
 
     public Task<IReadOnlyList<TerminalEntry>> ExecuteAsync(
         string input,
