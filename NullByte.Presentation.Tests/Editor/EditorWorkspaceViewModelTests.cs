@@ -377,6 +377,33 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task ActivateAsync_ReenterWithPlainDocument_MutatesBoundCollectionsOnDispatcherThread()
+    {
+        using var dispatcher = new OwnerThreadDispatcher();
+        using var host = new EditorTestHost(dispatcher: dispatcher, forceAsyncQueries: true);
+        var initial = host.Workspace.ActivateAsync();
+        dispatcher.PumpUntil(() => initial.IsCompleted, TimeSpan.FromSeconds(5));
+        await initial;
+        host.AddFile("notes.txt", "plain text");
+
+        var open = Task.Run(async () =>
+            await host.Workspace.OpenFileAsync("notes.txt", createIfMissing: false, relativeToWorkingDirectory: false));
+        dispatcher.PumpUntil(
+            () => open.IsCompleted && host.Workspace.Documents.Count == 1 && host.Workspace.ActiveDocument is not null,
+            TimeSpan.FromSeconds(5));
+        var document = (await open)!;
+        var changeThreads = new List<int>();
+        document.Diagnostics.CollectionChanged += (_, _) => changeThreads.Add(Environment.CurrentManagedThreadId);
+
+        var reenter = Task.Run(async () => await host.Workspace.ActivateAsync());
+        dispatcher.PumpUntil(() => reenter.IsCompleted && changeThreads.Count > 0, TimeSpan.FromSeconds(5));
+        await reenter;
+
+        Assert.NotEmpty(changeThreads);
+        Assert.All(changeThreads, threadId => Assert.Equal(dispatcher.OwnerThreadId, threadId));
+    }
+
+    [Fact]
     public async Task ConfirmCloseForShutdownAsync_DirtyDocument_UsesDialog()
     {
         using var host = new EditorTestHost();

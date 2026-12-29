@@ -145,24 +145,39 @@ internal sealed class EditorTestHost : IDisposable
         bool useSession = false,
         FakeEditorScriptService? scripts = null,
         FakeEditorDialogs? dialogs = null,
-        FakeScriptLanguageService? language = null)
+        FakeScriptLanguageService? language = null,
+        NullByte.Presentation.Infrastructure.IDispatcher? dispatcher = null,
+        bool forceAsyncQueries = false)
     {
         Game = new FakeGame();
         Session = useSession ? new NullByte.Core.Runtime.GameSession(Game) : null;
         Scripts = scripts ?? new FakeEditorScriptService();
         Dialogs = dialogs ?? new FakeEditorDialogs();
         Language = language ?? new FakeScriptLanguageService();
+        if (forceAsyncQueries)
+        {
+            Game.AsyncQueryHandler = async (query, cancellationToken) =>
+            {
+                await Task.Yield();
+                cancellationToken.ThrowIfCancellationRequested();
+                return HandleQuery(query);
+            };
+        }
+        else
+        {
+            Game.QueryHandler = HandleQuery;
+        }
+
+        Game.SendHandler = HandleSend;
         Workspace = new EditorWorkspaceViewModel(
             Session ?? (IGame)Game,
-            new ImmediateDispatcher(),
+            dispatcher ?? new ImmediateDispatcher(),
             Scripts,
             Dialogs,
             () => BackCount++,
             () => SettingsCount++,
             TimeSpan.Zero,
             Language);
-        Game.QueryHandler = HandleQuery;
-        Game.SendHandler = HandleSend;
         Game.Publish(CreateView(currentHost: "home"));
     }
 

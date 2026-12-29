@@ -223,8 +223,11 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
             return;
         await RefreshExplorerAsync(cancellationToken).ConfigureAwait(false);
         await RefreshServerInfoAsync(activeRuntime, currentHostname, cancellationToken).ConfigureAwait(false);
-        if (ActiveDocument is not null)
-            await ScheduleMeasurementAsync(ActiveDocument, cancellationToken).ConfigureAwait(false);
+        await PostAsync(() =>
+        {
+            if (!disposed && ActiveDocument is not null)
+                _ = ScheduleMeasurementAsync(ActiveDocument, cancellationToken);
+        }).ConfigureAwait(false);
     }
 
     [RelayCommand]
@@ -304,7 +307,11 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         var existing = FindDocument(runtime, serverId, normalized);
         if (existing is not null)
         {
-            ActivateDocument(existing);
+            Post(() =>
+            {
+                if (!disposed && IsCurrent(runtime) && Documents.Contains(existing))
+                    ActivateDocument(existing);
+            });
             return existing;
         }
 
@@ -625,26 +632,31 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
                 $"Discard unsaved changes in {document.TabTitle}?",
                 "Discard",
                 "Cancel");
-            if (!confirmed || disposed || !Documents.Contains(document))
+            if (!confirmed)
                 return;
         }
 
-        var index = Documents.IndexOf(document);
-        Documents.RemoveAt(index);
-        DetachDocument(document);
-        if (ReferenceEquals(ActiveDocument, document))
+        await PostAsync(() =>
         {
-            var next = Documents.Count == 0
-                ? null
-                : Documents[Math.Min(index, Documents.Count - 1)];
-            ActiveDocument = next;
-            if (next is not null)
-                ActivateDocument(next);
-        }
+            if (disposed || !Documents.Contains(document))
+                return;
+            var index = Documents.IndexOf(document);
+            Documents.RemoveAt(index);
+            DetachDocument(document);
+            if (ReferenceEquals(ActiveDocument, document))
+            {
+                var next = Documents.Count == 0
+                    ? null
+                    : Documents[Math.Min(index, Documents.Count - 1)];
+                ActiveDocument = next;
+                if (next is not null)
+                    ActivateDocument(next);
+            }
 
-        OnPropertyChanged(nameof(HasDirtyDocuments));
-        OnPropertyChanged(nameof(DirtyDocumentCount));
-        NotifyDocumentStateChanged();
+            OnPropertyChanged(nameof(HasDirtyDocuments));
+            OnPropertyChanged(nameof(DirtyDocumentCount));
+            NotifyDocumentStateChanged();
+        }).ConfigureAwait(false);
     }
 
     [RelayCommand]
@@ -1082,7 +1094,6 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
                 await Task.Delay(measurementDebounce, token).ConfigureAwait(false);
             if (token.IsCancellationRequested || discarded())
                 return;
-            document.IsMeasuring = true;
             var source = document.Text;
             var measured = await scripts
                 .MeasureRamAsync(document.Hostname, document.Path!, source, token)
@@ -1091,7 +1102,6 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
             {
                 if (disposed || token.IsCancellationRequested || discarded())
                     return;
-                document.IsMeasuring = false;
                 if (IsBlocked || document.Version != version || !Documents.Contains(document))
                     return;
                 lastMeasurementKey = key;
@@ -1108,7 +1118,6 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         }
         catch (OperationCanceledException)
         {
-            document.IsMeasuring = false;
         }
         finally
         {
@@ -1388,7 +1397,13 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
                 .ConfigureAwait(false);
         if (target is null)
             return null;
-        RequestNavigation(target, result.Line, result.Column);
+        await PostAsync(() =>
+        {
+            if (disposed || !Documents.Contains(target))
+                return;
+            ActivateDocument(target);
+            RequestNavigation(target, result.Line, result.Column);
+        }).ConfigureAwait(false);
         return new EditorDefinitionTarget(target, result.Line, result.Column);
     }
 
@@ -1500,6 +1515,23 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     {
         if (!disposed)
             dispatcher.Post(action);
+    }
+
+    private Task PostAsync(Action action)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        dispatcher.Post(() =>
+        {
+            try
+            {
+                action();
+            }
+            finally
+            {
+                completion.TrySetResult();
+            }
+        });
+        return completion.Task;
     }
 
     private static string RuntimeIdentity(IGame runtime) =>
