@@ -39,9 +39,16 @@ public sealed class MainWindowViewModelTests
         using var debug = new DebugViewModel(game, new ImmediateDispatcher());
         var selection = new StubInterfaceSelection(InterfaceKind.Classic);
         using var host = new MainWindowViewModel(startup);
+        var activeRootChanged = false;
+        host.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.ActiveRoot))
+                activeRootChanged = true;
+        };
 
         host.AttachPresentation(selection, debug, [classic]);
 
+        Assert.True(activeRootChanged);
         Assert.Same(classic.Root, host.ActiveRoot);
         Assert.True(host.IsClassicShell);
         Assert.Same(debug, host.Debug);

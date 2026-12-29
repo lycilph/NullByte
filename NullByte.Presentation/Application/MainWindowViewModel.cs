@@ -67,6 +67,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         interfaceSelection.Changed += OnInterfaceSelectionChanged;
         Debug = debug;
         ActiveInterface = interfaceSelection.EffectiveInterface;
+        OnPropertyChanged(nameof(ActiveRoot));
     }
 
     public void Dispose()
