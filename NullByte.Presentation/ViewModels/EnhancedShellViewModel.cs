@@ -51,7 +51,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Botnet = new BotnetViewModel(game, dispatcher);
         Cloud = new CloudServersViewModel(game, dispatcher);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
-        Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher);
+        Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
         Editor = new EditorWorkspaceViewModel(
             game,
             dispatcher,

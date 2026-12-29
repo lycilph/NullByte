@@ -1,3 +1,5 @@
+using NullByte.Core.Gameplay;
+
 namespace NullByte.Presentation.Dialogs;
 
 public static class DialogServiceExtensions
@@ -42,6 +44,18 @@ public static class DialogServiceExtensions
                 DialogMessageKind.Confirmation,
                 confirmLabel,
                 cancelLabel),
+            cancellationToken);
+    }
+
+    public static Task<GameMode?> SelectNewGameModeAsync(
+        this IDialogService dialogs,
+        string title,
+        string message,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dialogs);
+        return dialogs.ShowAsync(
+            new NewGameDialogViewModel(title, message),
             cancellationToken);
     }
 }

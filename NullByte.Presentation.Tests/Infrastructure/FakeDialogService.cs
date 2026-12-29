@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay;
 using NullByte.Presentation.Dialogs;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
@@ -5,6 +6,8 @@ namespace NullByte.Presentation.Tests.Infrastructure;
 internal sealed class FakeDialogService : IDialogService
 {
     public Queue<bool> Results { get; } = new();
+
+    public Queue<GameMode?> NewGameModes { get; } = new();
 
     public int Calls { get; private set; }
 
@@ -24,6 +27,17 @@ internal sealed class FakeDialogService : IDialogService
         {
             LastTitle = message.Title;
             LastMessage = message.Message;
+        }
+        else if (dialog is NewGameDialogViewModel newGame)
+        {
+            LastTitle = newGame.Title;
+            LastMessage = newGame.Message;
+        }
+
+        if (typeof(TResult) == typeof(GameMode?))
+        {
+            var mode = NewGameModes.Count > 0 ? NewGameModes.Dequeue() : null;
+            return Task.FromResult((TResult)(object?)mode!);
         }
 
         var result = Results.Count > 0 ? Results.Dequeue() : default;

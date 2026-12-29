@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay;
 using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Tests.Infrastructure;
 
@@ -41,5 +42,24 @@ public sealed class DialogServiceExtensionsTests
         Assert.Equal("Editor shortcuts", dialog.Title);
         Assert.Equal("Ctrl+S  Save", dialog.Message);
         Assert.Equal(DialogMessageKind.Information, dialog.Kind);
+    }
+
+    [Fact]
+    public async Task SelectNewGameModeAsync_Called_BuildsNewGameDialogAndReturnsChoice()
+    {
+        var dialogs = new FakeDialogService();
+        dialogs.NewGameModes.Enqueue(GameMode.Freeplay);
+
+        var result = await dialogs.SelectNewGameModeAsync(
+            "Start new game",
+            "Your current game progress and autosave will be replaced. Manual save slots will be kept.",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(GameMode.Freeplay, result);
+        var dialog = Assert.IsType<NewGameDialogViewModel>(dialogs.LastDialog);
+        Assert.Equal("Start new game", dialog.Title);
+        Assert.Equal(
+            "Your current game progress and autosave will be replaced. Manual save slots will be kept.",
+            dialog.Message);
     }
 }

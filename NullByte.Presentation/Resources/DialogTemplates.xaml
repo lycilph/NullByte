@@ -7,6 +7,9 @@
     <DataTemplate DataType="{x:Type dialogs:MessageDialogViewModel}">
         <views:MessageDialogView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type dialogs:NewGameDialogViewModel}">
+        <views:NewGameDialogView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type editor:EditorShortcutsDialogViewModel}">
         <editorViews:EditorShortcutsDialogView />
     </DataTemplate>

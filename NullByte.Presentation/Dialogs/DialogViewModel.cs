@@ -1,6 +1,8 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace NullByte.Presentation.Dialogs;
 
-public abstract class DialogViewModel<TResult> : IDialogViewModel
+public abstract class DialogViewModel<TResult> : ObservableObject, IDialogViewModel
 {
     private readonly TaskCompletionSource<TResult> completion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
