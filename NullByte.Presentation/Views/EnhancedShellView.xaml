@@ -9,6 +9,9 @@
              xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:EnhancedShellViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseSystemCommand}" />
+    </UserControl.InputBindings>
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -81,6 +84,17 @@
                                                           Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                 <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </views:NavigationTabButton>
+                        <views:NavigationTabButton Command="{Binding ShowSystemCommand}"
+                                                   IsSelected="{Binding IsSystemPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="MessagesSquare"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="System" VerticalAlignment="Center" />
                             </StackPanel>
                         </views:NavigationTabButton>
                         <views:NavigationTabButton Command="{Binding OpenEditorCommand}"
@@ -161,5 +175,7 @@
         <editor:EditorWorkspaceView x:Name="EditorView"
                                     DataContext="{Binding Editor}"
                                     Visibility="{Binding DataContext.IsEditorActive, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
+        <views:SystemChannelView DataContext="{Binding System}"
+                                 Visibility="{Binding DataContext.IsSystemPage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
     </Grid>
 </UserControl>

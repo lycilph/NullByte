@@ -1,0 +1,205 @@
+<UserControl x:Class="NullByte.Presentation.Views.SystemChannelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:NullByte.Presentation.Views">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <views:DialogueSelectionConverter x:Key="DialogueSelection" />
+        <Style x:Key="ChannelButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="EntryButton" TargetType="Button" BasedOn="{StaticResource ChannelButton}">
+            <Style.Triggers>
+                <DataTrigger Value="True">
+                    <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource DialogueSelection}">
+                            <Binding />
+                            <Binding Path="DataContext.SelectedEntry" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                        </MultiBinding>
+                    </DataTrigger.Binding>
+                    <Setter Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Padding="12,8" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="‹  Back" Padding="12,6"
+                            Command="{Binding DataContext.CloseSystemCommand, RelativeSource={RelativeSource AncestorType=views:EnhancedShellView}}" />
+                    <TextBlock Text="›" Margin="10,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryTextBrush}" />
+                    <TextBlock Text="SYSTEM" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Foreground="{DynamicResource AccentBrush}" />
+                </StackPanel>
+                <TextBlock Text="// SECURE CHANNEL" FontFamily="Consolas" FontSize="10"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="{DynamicResource SecondaryTextBrush}" />
+            </Grid>
+        </Border>
+        <Grid Grid.Row="1" Margin="28,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250" />
+                <ColumnDefinition Width="32" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="AVAILABLE CHANNELS" FontFamily="Consolas" FontSize="11"
+                           Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,14" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource EntryButton}" Margin="0,0,0,6"
+                                        Command="{Binding DataContext.OpenEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                            <TextBlock Text="{Binding Category}" FontSize="10"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                                            <TextBlock Text="  /  PENDING" FontSize="10"
+                                                       Foreground="{DynamicResource AccentBrush}"
+                                                       Visibility="{Binding IsPending, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="  /  COMPLETED" FontSize="10"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+            <Border Grid.Column="1" Width="1" HorizontalAlignment="Center"
+                    Background="{DynamicResource PanelBorderBrush}" />
+            <Grid Grid.Column="2">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Visibility="{Binding IsConversationVisible, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel MaxWidth="640" HorizontalAlignment="Center">
+                        <Grid Margin="0,0,0,24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="280" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0" TextElement.FontFamily="Consolas">
+                                <TextBlock Text="INCOMING TRANSMISSION" FontSize="11" Margin="0,0,0,12"
+                                           Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{Binding SelectedEntry.Title}" FontSize="22" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                <TextBlock Text="{Binding SelectedEntry.Category, StringFormat='CHANNEL / {0}'}"
+                                           FontSize="10" Margin="0,10,0,0"
+                                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Height="190" ClipToBounds="True"
+                                    BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1">
+                                <Grid>
+                                    <Image Source="/NullByte;component/Resources/SystemCommunication.jpg"
+                                           AutomationProperties.Name="Two artificial agents communicating across a network."
+                                           Stretch="UniformToFill" />
+                                    <Border VerticalAlignment="Bottom" Background="#CC07110D" Padding="12,9">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding SelectedEntry.Act, StringFormat='ACT / {0}'}"
+                                                       FontFamily="Consolas" FontSize="10" FontWeight="SemiBold"
+                                                       Foreground="#E8F4EA" />
+                                            <TextBlock Text="PENDING QUERY" FontFamily="Consolas" FontSize="9"
+                                                       FontWeight="SemiBold" Margin="0,4,0,0"
+                                                       Foreground="{DynamicResource AccentBrush}"
+                                                       Visibility="{Binding SelectedEntry.IsPending, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                        <Border Padding="24,22" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1">
+                            <TextBlock Text="{Binding Conversation.Text}" FontFamily="Consolas" FontSize="15"
+                                       LineHeight="24" TextWrapping="Wrap" Foreground="{DynamicResource PrimaryTextBrush}" />
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Conversation.Additions}" Margin="0,14,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2,0,0,0"
+                                            Padding="16,8" Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="13" LineHeight="21"
+                                                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Conversation.Replies}" Margin="0,22,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource ChannelButton}" Padding="16,12" Margin="0,0,0,8"
+                                            Command="{Binding DataContext.SelectReplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}">
+                                        <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource AccentBrush}" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Status}" FontFamily="Consolas" FontSize="10" Margin="0,14,0,0"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsConversationVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="SYSTEM CHANNEL" FontFamily="Consolas" FontSize="24" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource PrimaryTextBrush}" />
+                    <TextBlock Text="{Binding Status}" FontFamily="Consolas" FontSize="13" Margin="0,14,0,0"
+                               Foreground="{DynamicResource SecondaryTextBrush}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

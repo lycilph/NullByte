@@ -18,6 +18,7 @@ public enum EnhancedPage
     Workspace,
     Botnet,
     CloudServers,
+    System,
     Settings
 }
 
@@ -51,6 +52,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Botnet = new BotnetViewModel(game, dispatcher);
         Cloud = new CloudServersViewModel(game, dispatcher);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
+        System = new SystemChannelViewModel(game, dispatcher);
         Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
         Editor = new EditorWorkspaceViewModel(
             game,
@@ -81,12 +83,14 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public EditorWorkspaceViewModel Editor { get; }
 
+    public SystemChannelViewModel System { get; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
     [NotifyPropertyChangedFor(nameof(CanOpenEditor))]
     public partial bool IsEditorActive { get; private set; }
 
-    public bool IsShellContentVisible => !IsEditorActive;
+    public bool IsShellContentVisible => !IsEditorActive && !IsSystemPage;
 
     public bool CanOpenEditor => !activity.IsBlocking && interfaces.EffectiveInterface == InterfaceKind.Enhanced;
 
@@ -95,6 +99,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [NotifyPropertyChangedFor(nameof(IsBotnetPage))]
     [NotifyPropertyChangedFor(nameof(IsCloudServersPage))]
     [NotifyPropertyChangedFor(nameof(IsSettingsPage))]
+    [NotifyPropertyChangedFor(nameof(IsSystemPage))]
+    [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
     public partial EnhancedPage SelectedPage { get; set; } = EnhancedPage.Workspace;
 
     public bool IsWorkspacePage => SelectedPage == EnhancedPage.Workspace;
@@ -104,6 +110,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     public bool IsCloudServersPage => SelectedPage == EnhancedPage.CloudServers;
 
     public bool IsSettingsPage => SelectedPage == EnhancedPage.Settings;
+
+    public bool IsSystemPage => SelectedPage == EnhancedPage.System;
+
+    private EnhancedPage pageBeforeSystem = EnhancedPage.Workspace;
+
+    partial void OnSelectedPageChanged(EnhancedPage value) => CloseSystemCommand.NotifyCanExecuteChanged();
 
     public bool CanNavigate => !activity.IsBlocking;
 
@@ -116,6 +128,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         activity.PropertyChanged -= OnActivityPropertyChanged;
         interfaces.Changed -= OnInterfaceChanged;
         Editor.Dispose();
+        System.Dispose();
         Workspace.Dispose();
         Botnet.Dispose();
         Cloud.Dispose();
@@ -125,6 +138,27 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     [RelayCommand]
     private void ShowWorkspace() => NavigateTo(EnhancedPage.Workspace);
+
+    [RelayCommand(CanExecute = nameof(CanNavigate))]
+    private async Task ShowSystemAsync()
+    {
+        if (!CanNavigate || IsSystemPage || IsEditorActive)
+            return;
+        pageBeforeSystem = SelectedPage;
+        NavigateTo(EnhancedPage.System);
+        await System.ActivateAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsSystemPage))]
+    private async Task CloseSystemAsync()
+    {
+        if (!IsSystemPage)
+            return;
+        System.Deactivate();
+        NavigateTo(pageBeforeSystem);
+        if (SelectedPage == EnhancedPage.Botnet)
+            await Botnet.ActivateAsync();
+    }
 
     [RelayCommand(CanExecute = nameof(CanNavigate))]
     private async Task ShowBotnetAsync()
@@ -193,6 +227,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     {
         if (interfaces.EffectiveInterface != InterfaceKind.Enhanced && IsEditorActive)
             IsEditorActive = false;
+        if (interfaces.EffectiveInterface != InterfaceKind.Enhanced && IsSystemPage)
+        {
+            System.Deactivate();
+            NavigateTo(EnhancedPage.Workspace);
+        }
         OnPropertyChanged(nameof(CanOpenEditor));
         OpenEditorCommand.NotifyCanExecuteChanged();
     }
@@ -213,6 +252,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         if (activity.IsBlocking)
         {
             Botnet.Deactivate();
+            System.Deactivate();
             IsEditorActive = false;
             SelectedPage = EnhancedPage.Workspace;
         }
@@ -222,6 +262,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ShowBotnetCommand.NotifyCanExecuteChanged();
         ShowCloudServersCommand.NotifyCanExecuteChanged();
         ShowSettingsCommand.NotifyCanExecuteChanged();
+        ShowSystemCommand.NotifyCanExecuteChanged();
         OpenEditorCommand.NotifyCanExecuteChanged();
     }
 }
