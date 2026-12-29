@@ -75,19 +75,6 @@ public sealed class EditorWorkspaceViewTests
     }
 
     [Fact]
-    public void CompletionPopup_IsPositionedRelativeToTheEditor()
-    {
-        StaTestRunner.Run(() =>
-        {
-            var view = new EditorWorkspaceView();
-            var popup = Assert.IsType<Popup>(view.FindName("CompletionPopup"));
-
-            Assert.Equal(PlacementMode.RelativePoint, popup.Placement);
-            Assert.False(popup.StaysOpen);
-        });
-    }
-
-    [Fact]
     public void ScriptMemorySpinner_AnimatesWhileActiveDocumentIsMeasuring()
     {
         StaTestRunner.Run(() =>

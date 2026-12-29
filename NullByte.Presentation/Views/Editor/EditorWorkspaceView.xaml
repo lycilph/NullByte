@@ -449,17 +449,6 @@
                                                TextWrapping="Wrap" />
                                 </Border>
                             </Popup>
-
-                            <Popup x:Name="CompletionPopup" PlacementTarget="{Binding ElementName=Editor}"
-                                   Placement="RelativePoint" StaysOpen="False" AllowsTransparency="True">
-                                <Border Background="{DynamicResource PanelBackgroundBrush}"
-                                        BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
-                                        CornerRadius="4" Padding="2" MaxHeight="220">
-                                    <ListBox x:Name="CompletionList" Width="330" Background="Transparent"
-                                             Foreground="{DynamicResource PrimaryTextBrush}" BorderThickness="0"
-                                             MouseDoubleClick="CompletionList_MouseDoubleClick" />
-                                </Border>
-                            </Popup>
                         </Grid>
                     </Border>
                 </Grid>

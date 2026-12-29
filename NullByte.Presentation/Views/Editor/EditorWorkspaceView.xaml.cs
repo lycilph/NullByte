@@ -1,4 +1,6 @@
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Rendering;
 using NullByte.Presentation.Editor;
@@ -56,12 +58,10 @@ public partial class EditorWorkspaceView : UserControl
     private EditorDocumentViewModel? activeDocument;
     private bool syncing;
     private double expandedPanelHeight;
+    private CompletionWindow? completionWindow;
     private CancellationTokenSource? completionCancellation;
     private CancellationTokenSource? signatureCancellation;
     private CancellationTokenSource? hoverCancellation;
-    private IReadOnlyList<ScriptCompletionItem> completionItems = [];
-    private string? completionDocumentId;
-    private long completionDocumentVersion;
     private int completionGeneration;
     private LanguageInfoKind languageInfoKind;
 
@@ -81,6 +81,7 @@ public partial class EditorWorkspaceView : UserControl
         Focusable = true;
         Editor.TextChanged += OnEditorTextChanged;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
+        Editor.TextArea.TextEntering += OnTextEntering;
         Editor.TextArea.TextEntered += OnTextEntered;
         Editor.TextArea.TextView.MouseHover += OnEditorMouseHover;
         Editor.TextArea.TextView.MouseHoverStopped += OnEditorMouseHoverStopped;
@@ -179,8 +180,27 @@ public partial class EditorWorkspaceView : UserControl
         if (activeDocument is null)
             return;
         activeDocument.Text = Editor.Text;
-        CancelCompletion();
+        CancelCompletionRequest();
         CancelLanguageInfo();
+    }
+
+    private void OnTextEntering(object? sender, TextCompositionEventArgs e)
+    {
+        if (e.Text.Length > 0
+            && completionWindow is not null
+            && !char.IsLetterOrDigit(e.Text[0])
+            && e.Text[0] != '_')
+        {
+            // Commit the selected item before inserting punctuation, because
+            // Roslyn can include the commit character in its text changes.
+            if (completionWindow.CompletionList.SelectedItem is ScriptCompletionData selected
+                && selected.IncludesCommitCharacter)
+            {
+                e.Handled = true;
+            }
+
+            completionWindow.CompletionList.RequestInsertion(e);
+        }
     }
 
     private void OnTextEntered(object? sender, TextCompositionEventArgs e)
@@ -217,6 +237,7 @@ public partial class EditorWorkspaceView : UserControl
     {
         if (syncing || activeDocument is null)
             return;
+        CancelCompletionRequest();
         CancelLanguageInfo();
         activeDocument.SetCaret(Editor.TextArea.Caret.Line, Editor.TextArea.Caret.Column);
     }
@@ -322,10 +343,7 @@ public partial class EditorWorkspaceView : UserControl
     private void ApplyTheme()
     {
         if (TryFindResource("EditorBackgroundBrush") is Brush background)
-        {
             Editor.Background = background;
-            CompletionList.Background = Brushes.Transparent;
-        }
         if (TryFindResource("EditorForegroundBrush") is Brush foreground)
             Editor.Foreground = foreground;
         if (TryFindResource("EditorLineNumberBrush") is Brush lineNumber)
@@ -344,6 +362,8 @@ public partial class EditorWorkspaceView : UserControl
         }
 
         Editor.TextArea.TextView.Redraw();
+        if (completionWindow is not null)
+            ConfigureCompletionWindow(completionWindow);
     }
 
     public void FocusActiveSurface() => FocusEditor();
@@ -358,35 +378,9 @@ public partial class EditorWorkspaceView : UserControl
     {
         if (viewModel is null)
             return;
-        if (CompletionPopup.IsOpen)
-        {
-            if (e.Key == Key.Down)
-            {
-                SelectCompletionIndex(CompletionList.SelectedIndex + 1);
-                e.Handled = true;
-                return;
-            }
-            if (e.Key == Key.Up)
-            {
-                SelectCompletionIndex(CompletionList.SelectedIndex - 1);
-                e.Handled = true;
-                return;
-            }
-            if (e.Key is Key.Tab or Key.Enter)
-            {
-                CommitCompletion();
-                e.Handled = true;
-                return;
-            }
-            if (e.Key == Key.Escape)
-            {
-                CancelCompletion();
-                e.Handled = true;
-                return;
-            }
-        }
-
-        if (e.KeyboardDevice.Modifiers.HasFlag(ModifierKeys.Control) && e.Key == Key.Space)
+        if (e.KeyboardDevice.Modifiers.HasFlag(ModifierKeys.Control)
+            && e.Key == Key.Space
+            && completionWindow is null)
         {
             _ = RequestCompletionAsync(triggerCharacter: null);
             e.Handled = true;
@@ -634,17 +628,11 @@ public partial class EditorWorkspaceView : UserControl
         }));
     }
 
-    private void CompletionList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        CommitCompletion();
-        e.Handled = true;
-    }
-
     private async Task RequestCompletionAsync(char? triggerCharacter)
     {
         if (viewModel is null || activeDocument is null || !activeDocument.IsScript || activeDocument.IsDetached || viewModel.IsBlocked)
             return;
-        CancelCompletion();
+        CancelCompletionRequest();
         var document = activeDocument;
         var version = document.Version;
         var caret = Editor.CaretOffset;
@@ -655,31 +643,31 @@ public partial class EditorWorkspaceView : UserControl
         {
             var result = await viewModel
                 .GetCompletionsAsync(caret, triggerCharacter, cancellation.Token)
-                .ConfigureAwait(true);
+                .ConfigureAwait(false);
             if (cancellation.IsCancellationRequested ||
                 generation != completionGeneration ||
-                result is null ||
-                !ReferenceEquals(viewModel.ActiveDocument, document) ||
-                document.Version != version ||
-                result.DocumentVersion != version ||
-                !string.Equals(result.DocumentId, document.Id, StringComparison.Ordinal))
+                result is null)
             {
                 return;
             }
 
-            completionItems = result.Items;
-            completionDocumentId = result.DocumentId;
-            completionDocumentVersion = result.DocumentVersion;
-            CompletionList.ItemsSource = result.Items.Select(item => item.DisplayText).ToArray();
-            if (completionItems.Count == 0)
+            await Dispatcher.InvokeAsync(() =>
             {
-                CompletionPopup.IsOpen = false;
-                return;
-            }
+                if (cancellation.IsCancellationRequested ||
+                    generation != completionGeneration ||
+                    !ReferenceEquals(viewModel.ActiveDocument, document) ||
+                    !ReferenceEquals(activeDocument, document) ||
+                    document.Version != version ||
+                    Editor.CaretOffset != caret ||
+                    result.DocumentVersion != version ||
+                    result.CaretOffset != caret ||
+                    !string.Equals(result.DocumentId, document.Id, StringComparison.Ordinal))
+                {
+                    return;
+                }
 
-            PositionCompletionPopup();
-            CompletionPopup.IsOpen = true;
-            SelectCompletionIndex(0);
+                ShowCompletionWindow(result);
+            });
         }
         catch (OperationCanceledException)
         {
@@ -695,93 +683,130 @@ public partial class EditorWorkspaceView : UserControl
         }
     }
 
-    private void CommitCompletion()
+    private void ShowCompletionWindow(ScriptCompletionResult result)
     {
-        CompletionPopup.IsOpen = false;
-        if (viewModel?.ActiveDocument is not { } document ||
-            completionItems.Count == 0 ||
-            CompletionList.SelectedIndex < 0 ||
-            CompletionList.SelectedIndex >= completionItems.Count ||
-            !string.Equals(completionDocumentId, document.Id, StringComparison.Ordinal) ||
-            completionDocumentVersion != document.Version ||
-            Editor.Document is not { } textDocument)
-        {
+        CloseCompletionWindow();
+        if (result.Items.Count == 0 || result.Items[0].Changes.Count == 0)
             return;
-        }
 
-        var item = completionItems[CompletionList.SelectedIndex];
-        var caret = item.NewCaretOffset;
-        foreach (var change in item.Changes.OrderByDescending(change => change.Start))
+        var primaryChange = result.Items[0].Changes[0];
+        var startOffset = Math.Clamp(primaryChange.Start, 0, Editor.Document.TextLength);
+        var endOffset = Math.Clamp(
+            primaryChange.Start + primaryChange.Length,
+            startOffset,
+            Editor.Document.TextLength);
+        var window = new CompletionWindow(Editor.TextArea)
         {
-            if (change.Start < 0 || change.Length < 0 || change.Start + change.Length > textDocument.TextLength)
-                continue;
-            textDocument.Replace(change.Start, change.Length, change.NewText);
-            if (change.Start < caret)
-                caret += change.NewText.Length - change.Length;
-        }
+            StartOffset = startOffset,
+            EndOffset = endOffset,
+        };
 
-        Editor.CaretOffset = Math.Clamp(caret, 0, textDocument.TextLength);
-        completionItems = [];
-        completionDocumentId = null;
-        FocusEditor();
+        foreach (var item in result.Items)
+            window.CompletionList.CompletionData.Add(new ScriptCompletionData(item));
+
+        ConfigureCompletionWindow(window);
+
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(completionWindow, window))
+                completionWindow = null;
+        };
+
+        completionWindow = window;
+        window.Show();
     }
 
-    private void CancelCompletion()
+    private void ConfigureCompletionWindow(CompletionWindow window)
+    {
+        window.Background = GetBrush("PanelBackgroundBrush");
+        window.Foreground = GetBrush("EditorForegroundBrush");
+        window.BorderBrush = GetBrush("EditorBorderBrush");
+        window.BorderThickness = new Thickness(1);
+        window.SizeToContent = SizeToContent.WidthAndHeight;
+        window.MinWidth = 240;
+        window.MaxWidth = 640;
+
+        var completionList = window.CompletionList;
+        completionList.Background = GetBrush("PanelBackgroundBrush");
+        completionList.Foreground = GetBrush("EditorForegroundBrush");
+
+        // CompletionList hosts its own ListBox; style it explicitly because the
+        // default item template does not inherit the editor theme brushes.
+        completionList.ApplyTemplate();
+        var listBox = FindVisualChild<ListBox>(completionList);
+        if (listBox is null)
+            return;
+
+        listBox.Background = GetBrush("PanelBackgroundBrush");
+        listBox.Foreground = GetBrush("EditorForegroundBrush");
+        listBox.BorderThickness = new Thickness(0);
+        ScrollViewer.SetHorizontalScrollBarVisibility(listBox, ScrollBarVisibility.Disabled);
+
+        var itemStyle = new Style(typeof(ListBoxItem))
+        {
+            BasedOn = TryFindResource(typeof(ListBoxItem)) as Style
+                ?? Application.Current?.TryFindResource(typeof(ListBoxItem)) as Style
+        };
+        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, GetBrush("EditorForegroundBrush")));
+        itemStyle.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(5, 2, 8, 2)));
+        itemStyle.Triggers.Add(new Trigger
+        {
+            Property = ListBoxItem.IsMouseOverProperty,
+            Value = true,
+            Setters = { new Setter(Control.BackgroundProperty, GetBrush("NavigationHoverBrush")) }
+        });
+        itemStyle.Triggers.Add(new Trigger
+        {
+            Property = ListBoxItem.IsSelectedProperty,
+            Value = true,
+            Setters =
+            {
+                new Setter(Control.BackgroundProperty, GetBrush("EditorSelectionBrush")),
+                new Setter(Control.ForegroundProperty, GetBrush("EditorSelectionForegroundBrush"))
+            }
+        });
+        listBox.ItemContainerStyle = itemStyle;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+                return match;
+
+            var descendant = FindVisualChild<T>(child);
+            if (descendant is not null)
+                return descendant;
+        }
+
+        return null;
+    }
+
+    private Brush GetBrush(string resourceKey) =>
+        TryFindResource(resourceKey) as Brush ?? Brushes.Transparent;
+
+    private void CancelCompletionRequest()
     {
         completionGeneration++;
         completionCancellation?.Cancel();
         completionCancellation?.Dispose();
         completionCancellation = null;
-        CompletionPopup.IsOpen = false;
-        completionItems = [];
-        completionDocumentId = null;
     }
 
-    private void SelectCompletionIndex(int index)
+    private void CloseCompletionWindow()
     {
-        if (CompletionList.Items.Count == 0)
-        {
-            CompletionList.SelectedIndex = -1;
-            return;
-        }
-
-        var next = Math.Clamp(index, 0, CompletionList.Items.Count - 1);
-        CompletionList.SelectedIndex = next;
-        CompletionList.ScrollIntoView(CompletionList.Items[next]);
+        var window = completionWindow;
+        completionWindow = null;
+        window?.Close();
     }
 
-    private void PositionCompletionPopup()
+    private void CancelCompletion()
     {
-        var caret = GetCaretRectInEditor();
-        if (caret.IsEmpty)
-        {
-            CompletionPopup.HorizontalOffset = 12;
-            CompletionPopup.VerticalOffset = 24;
-            return;
-        }
-
-        var width = 0d;
-        var height = 0d;
-        if (CompletionPopup.Child is FrameworkElement child)
-        {
-            child.Measure(new Size(336, 220));
-            width = child.DesiredSize.Width;
-            height = child.DesiredSize.Height;
-        }
-
-        var x = caret.Left;
-        if (Editor.ActualWidth > 0 && width > 0 && x + width > Editor.ActualWidth)
-            x = Math.Max(0, Editor.ActualWidth - width);
-        var y = caret.Bottom + 2;
-        if (Editor.ActualHeight > 0 && height > 0 && y + height > Editor.ActualHeight)
-        {
-            var above = caret.Top - height - 2;
-            if (above >= 0)
-                y = above;
-        }
-
-        CompletionPopup.HorizontalOffset = Math.Max(0, x);
-        CompletionPopup.VerticalOffset = Math.Max(0, y);
+        CancelCompletionRequest();
+        CloseCompletionWindow();
     }
 
     private async Task RequestSignatureHelpAsync()
@@ -954,6 +979,68 @@ public partial class EditorWorkspaceView : UserControl
             new Point(caret.Left - textView.ScrollOffset.X, caret.Top - textView.ScrollOffset.Y),
             Editor);
         return new Rect(topLeft, caret.Size);
+    }
+
+    private sealed class ScriptCompletionData(ScriptCompletionItem item) : ICompletionData
+    {
+        public ImageSource Image => null!;
+
+        public string Text => item.DisplayText;
+
+        public object Content => item.DisplayText;
+
+        public object Description => item.Detail ?? item.Documentation ?? null!;
+
+        public double Priority => 0;
+
+        public bool IncludesCommitCharacter => item.IncludesCommitCharacter;
+
+        public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
+        {
+            var document = textArea.Document;
+            if (item.Changes.Count == 0)
+            {
+                document.Replace(completionSegment, Text);
+                return;
+            }
+
+            var primary = item.Changes[0];
+            var filterDelta = completionSegment.Length - primary.Length;
+            var additionalChanges = item.Changes.Skip(1).ToArray();
+            var edits = additionalChanges
+                .Select(change => (
+                    Offset: change.Start >= primary.Start + primary.Length
+                        ? change.Start + filterDelta
+                        : change.Start,
+                    change.Length,
+                    change.NewText))
+                .Append((Offset: completionSegment.Offset, Length: completionSegment.Length, NewText: primary.NewText))
+                .OrderByDescending(change => change.Offset)
+                .ToArray();
+
+            using (document.RunUpdate())
+            {
+                foreach (var edit in edits)
+                {
+                    if (edit.Offset < 0 || edit.Length < 0 || edit.Offset + edit.Length > document.TextLength)
+                        continue;
+
+                    document.Replace(edit.Offset, edit.Length, edit.NewText);
+                }
+            }
+
+            var caretOffset = item.NewCaretOffset;
+            foreach (var additional in additionalChanges)
+            {
+                var isBeforePrimary = additional.Start < primary.Start;
+                var isBeforeCaretAfterPrimary = additional.Start >= primary.Start + primary.Length
+                    && additional.Start < item.NewCaretOffset;
+                if (isBeforePrimary || isBeforeCaretAfterPrimary)
+                    caretOffset += additional.NewText.Length - additional.Length;
+            }
+
+            textArea.Caret.Offset = Math.Clamp(caretOffset, 0, document.TextLength);
+        }
     }
 
     private sealed class ThemeHighlightingColorizer(

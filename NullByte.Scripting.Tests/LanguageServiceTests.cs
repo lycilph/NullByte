@@ -95,4 +95,54 @@ public sealed class LanguageServiceTests
         Assert.Equal(1, result.Line);
         Assert.True(result.Column > 0);
     }
+
+    [Fact]
+    public async Task GetIncludedSourcesAsync_NoDirectives_DoesNotReadFiles()
+    {
+        var readPaths = new List<string>();
+        var provider = new ScriptIncludeSnapshotProvider();
+
+        var result = await provider.GetIncludedSourcesAsync(
+            "scripts/main.cs",
+            "nb.Print(1);",
+            [],
+            (path, _) =>
+            {
+                readPaths.Add(path);
+                return Task.FromResult<string?>(null);
+            },
+            TestCancellation);
+
+        Assert.Empty(result);
+        Assert.Empty(readPaths);
+    }
+
+    [Fact]
+    public async Task GetIncludedSourcesAsync_RecursiveIncludes_ReadsOnlyReachableFilesAndPrefersOpenBuffers()
+    {
+        var files = new Dictionary<string, string>
+        {
+            ["lib/a.cs"] = "#include \"lib/b.cs\"\n",
+            ["lib/b.cs"] = "disk b",
+            ["lib/unused.cs"] = "unused",
+        };
+        var readPaths = new List<string>();
+        var provider = new ScriptIncludeSnapshotProvider();
+
+        var result = await provider.GetIncludedSourcesAsync(
+            "scripts/main.cs",
+            "#include \"lib/a.cs\"\nnb.Print(1);",
+            [new ScriptSourceFile("lib/b.cs", "unsaved b")],
+            (path, _) =>
+            {
+                readPaths.Add(path);
+                return Task.FromResult<string?>(files.GetValueOrDefault(path));
+            },
+            TestCancellation);
+
+        Assert.Equal(["lib/a.cs"], readPaths);
+        Assert.Contains(result, file => file.Path == "lib/a.cs" && file.SourceText == files["lib/a.cs"]);
+        Assert.Contains(result, file => file.Path == "lib/b.cs" && file.SourceText == "unsaved b");
+        Assert.DoesNotContain(result, file => file.Path == "lib/unused.cs");
+    }
 }

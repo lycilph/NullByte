@@ -134,8 +134,22 @@ public partial class App : Application
             newGames,
             scriptRuntime,
             new WpfEditorDialogs());
+        if (viewModel?.Enhanced?.Editor is { } editor)
+            _ = WarmUpLanguageServiceAsync(editor);
         await scriptRuntime.RestartPendingAsync();
         autosave.Start();
+    }
+
+    private static async Task WarmUpLanguageServiceAsync(EditorWorkspaceViewModel editor)
+    {
+        try
+        {
+            await editor.WarmUpLanguageAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Roslyn language-service warm-up failed: {0}", exception);
+        }
     }
 
     private void OnMainWindowClosing(object? sender, CancelEventArgs e)

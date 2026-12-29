@@ -306,7 +306,51 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
-    public async Task GetCompletionsAsync_UnsavedScript_RequestsUnsavedSourceAndServerIncludes()
+    public async Task GetCompletionsAsync_UnsavedScript_RequestsUnsavedSourceAndIncludedFilesOnly()
+    {
+        using var host = new EditorTestHost();
+        host.AddFile("scripts/main.cs", "old");
+        host.AddFile("scripts/leaf.cs", "leaf");
+        host.AddFile("lib/shared.cs", "using System;");
+        host.AddFile("lib/unused.cs", "unused");
+        await host.Workspace.ActivateAsync();
+        var document = (await host.Workspace.OpenFileAsync("scripts/main.cs", false, false))!;
+        const string source = "#include \"scripts/leaf.cs\"\n#include \"lib/shared.cs\"\nnb.";
+        document.Text = source;
+        var readPaths = new List<string>();
+        host.ContentInterceptor = query =>
+        {
+            readPaths.Add(query.Path);
+            return null;
+        };
+        host.Language.CompletionHandler = request => new ScriptCompletionResult(
+            request.DocumentId,
+            request.DocumentVersion,
+            request.CaretOffset,
+            [new ScriptCompletionItem("Print", "Method", "Print", [new ScriptTextChange(0, 0, "nb.")], 3)]);
+
+        var result = await host.Workspace.GetCompletionsAsync(source.Length, '.');
+
+        Assert.NotNull(result);
+        Assert.Single(result.Items);
+        var request = host.Language.LastRequest;
+        Assert.NotNull(request);
+        Assert.Equal(source, request.SourceText);
+        Assert.Equal(source.Length, request.CaretOffset);
+        Assert.Equal(document.Version, request.DocumentVersion);
+        Assert.Contains(request.IncludedFiles, file => file.Path == "scripts/leaf.cs" && file.SourceText == "leaf");
+        Assert.Contains(request.IncludedFiles, file => file.Path == "lib/shared.cs" && file.SourceText == "using System;");
+        Assert.DoesNotContain(request.IncludedFiles, file => file.Path == "lib/unused.cs");
+        Assert.DoesNotContain(request.IncludedFiles, file => file.Path == "scripts/main.cs");
+        Assert.Equal(2, readPaths.Count);
+        Assert.Contains("scripts/leaf.cs", readPaths);
+        Assert.Contains("lib/shared.cs", readPaths);
+        Assert.DoesNotContain("lib/unused.cs", readPaths);
+        Assert.Equal(ScriptCompletionTriggerKind.Insertion, request.TriggerKind);
+    }
+
+    [Fact]
+    public async Task GetCompletionsAsync_NoIncludes_DoesNotReadServerFiles()
     {
         using var host = new EditorTestHost();
         host.AddFile("scripts/main.cs", "old");
@@ -314,6 +358,12 @@ public sealed class EditorWorkspaceViewModelTests
         await host.Workspace.ActivateAsync();
         var document = (await host.Workspace.OpenFileAsync("scripts/main.cs", false, false))!;
         document.Text = "nb.";
+        var readPaths = new List<string>();
+        host.ContentInterceptor = query =>
+        {
+            readPaths.Add(query.Path);
+            return null;
+        };
         host.Language.CompletionHandler = request => new ScriptCompletionResult(
             request.DocumentId,
             request.DocumentVersion,
@@ -323,14 +373,42 @@ public sealed class EditorWorkspaceViewModelTests
         var result = await host.Workspace.GetCompletionsAsync(3, '.');
 
         Assert.NotNull(result);
-        Assert.Single(result.Items);
         var request = host.Language.LastRequest;
         Assert.NotNull(request);
-        Assert.Equal("nb.", request.SourceText);
-        Assert.Equal(document.Version, request.DocumentVersion);
-        Assert.Contains(request.IncludedFiles, file => file.Path == "lib/shared.cs");
-        Assert.DoesNotContain(request.IncludedFiles, file => file.Path == "scripts/main.cs");
-        Assert.Equal(ScriptCompletionTriggerKind.Insertion, request.TriggerKind);
+        Assert.Empty(request.IncludedFiles);
+        Assert.Empty(readPaths);
+    }
+
+    [Fact]
+    public async Task GetCompletionsAsync_OpenIncludedBuffer_OverridesDiskContent()
+    {
+        using var host = new EditorTestHost();
+        host.AddFile("scripts/main.cs", "old");
+        host.AddFile("lib/shared.cs", "disk content");
+        await host.Workspace.ActivateAsync();
+        var main = (await host.Workspace.OpenFileAsync("scripts/main.cs", false, false))!;
+        var shared = (await host.Workspace.OpenFileAsync("lib/shared.cs", false, false))!;
+        shared.Text = "unsaved buffer content";
+        host.Workspace.ActivateDocument(main);
+        main.Text = "#include \"lib/shared.cs\"\nnb.";
+        var readPaths = new List<string>();
+        host.ContentInterceptor = query =>
+        {
+            readPaths.Add(query.Path);
+            return null;
+        };
+        host.Language.CompletionHandler = request => new ScriptCompletionResult(
+            request.DocumentId,
+            request.DocumentVersion,
+            request.CaretOffset, []);
+
+        await host.Workspace.GetCompletionsAsync(main.Text.Length, '.');
+
+        var request = host.Language.LastRequest;
+        Assert.NotNull(request);
+        var included = Assert.Single(request.IncludedFiles, file => file.Path == "lib/shared.cs");
+        Assert.Equal("unsaved buffer content", included.SourceText);
+        Assert.DoesNotContain("lib/shared.cs", readPaths);
     }
 
     [Fact]

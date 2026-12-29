@@ -38,6 +38,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     private readonly IEditorScriptService scripts;
     private readonly IEditorDialogs dialogs;
     private readonly IScriptLanguageService language;
+    private readonly ScriptIncludeSnapshotProvider includeSnapshots = new();
     private readonly bool ownsLanguage;
     private readonly ViewProjection shellProjection;
     private readonly IDisposable eventSubscription;
@@ -1563,6 +1564,11 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         OnPropertyChanged(nameof(DirtyDocumentCount));
     }
 
+    public Task WarmUpLanguageAsync(CancellationToken cancellationToken = default) =>
+        language is ScriptLanguageService roslyn
+            ? roslyn.WarmUpAsync(cancellationToken)
+            : Task.CompletedTask;
+
     public async Task<ScriptCompletionResult?> GetCompletionsAsync(
         int caretOffset,
         char? triggerCharacter,
@@ -1647,27 +1653,37 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         var serverId = document.ServerId;
         var path = document.Path!;
         var source = document.Text;
-        var files = await runtime
-            .QueryAsync(new GetServerFilesQuery(serverId), cancellationToken)
+        var openDocuments = Documents
+            .Where(other =>
+                !ReferenceEquals(other, document) &&
+                !other.IsDetached &&
+                other.IsIdentified &&
+                other.IsScript &&
+                ReferenceEquals(other.Runtime, runtime) &&
+                other.ServerId == serverId)
+            .Select(other => new ScriptSourceFile(other.Path!, other.Text))
+            .ToArray();
+        var includes = await includeSnapshots
+            .GetIncludedSourcesAsync(
+                path,
+                source,
+                openDocuments,
+                async (includePath, token) =>
+                {
+                    var content = await runtime
+                        .QueryAsync(new GetServerFileContentQuery(serverId, includePath), token)
+                        .ConfigureAwait(false);
+                    return content?.Content;
+                },
+                cancellationToken)
             .ConfigureAwait(false);
-        var includes = new List<ScriptSourceFile>();
-        if (files is not null)
-        {
-            foreach (var includePath in files.Files.Where(candidate =>
-                         !string.Equals(candidate, path, StringComparison.Ordinal)))
-            {
-                var content = await runtime
-                    .QueryAsync(new GetServerFileContentQuery(serverId, includePath), cancellationToken)
-                    .ConfigureAwait(false);
-                if (content is not null)
-                    includes.Add(new ScriptSourceFile(includePath, content.Content));
-            }
-        }
 
         if (disposed ||
             !IsCurrent(runtime) ||
             document.Version != version ||
             document.IsDetached ||
+            document.ServerId != serverId ||
+            !string.Equals(document.Path, path, StringComparison.Ordinal) ||
             !ReferenceEquals(ActiveDocument, document))
         {
             return null;
