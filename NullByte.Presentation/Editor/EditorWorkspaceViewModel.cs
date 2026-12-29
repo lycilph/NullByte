@@ -45,6 +45,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     private readonly Dictionary<EditorDocumentViewModel, CancellationTokenSource> measurementCancellations = [];
     private readonly HashSet<string> pendingSaveSnapshots = new(StringComparer.Ordinal);
     private readonly Dictionary<EditorDocumentViewModel, long> scheduledMeasurements = [];
+    private readonly Dictionary<ServerId, (double UsedGb, double TotalGb)> serverRam = [];
     private readonly TimeSpan measurementDebounce;
 
     private IGame activeRuntime;
@@ -79,6 +80,13 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     public partial string RamPillTooltip { get; private set; } = "RAM usage unavailable.";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRunActive))]
+    public partial bool IsRunRamExceeded { get; private set; }
+
+    [ObservableProperty]
+    public partial string RunToolTipText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
     public partial string PageStatus { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -87,6 +95,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSaveActive))]
     [NotifyPropertyChangedFor(nameof(CanRunActive))]
+    [NotifyPropertyChangedFor(nameof(CanEditRunSettings))]
     [NotifyPropertyChangedFor(nameof(CanSaveAsActive))]
     public partial bool IsBlocked { get; set; }
 
@@ -96,6 +105,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     [NotifyPropertyChangedFor(nameof(ProblemsCount))]
     [NotifyPropertyChangedFor(nameof(CanSaveActive))]
     [NotifyPropertyChangedFor(nameof(CanRunActive))]
+    [NotifyPropertyChangedFor(nameof(CanEditRunSettings))]
     [NotifyPropertyChangedFor(nameof(CanSaveAsActive))]
     [NotifyPropertyChangedFor(nameof(ScriptMemoryTitle))]
     [NotifyPropertyChangedFor(nameof(RunArgumentsLabel))]
@@ -155,10 +165,14 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
     public bool CanSaveAsActive => ActiveDocument is not null && filesManage && !IsBlocked;
 
-    public bool CanRunActive =>
-        ActiveDocument is { IsScript: true, IsDetached: false } &&
+    public bool CanEditRunSettings =>
+        ActiveDocument is { IsScript: true, IsIdentified: true, IsDetached: false } &&
         scriptsExecute &&
         !IsBlocked;
+
+    public bool CanRunActive =>
+        CanEditRunSettings &&
+        (ActiveDocument?.RunningPid is not null || !IsRunRamExceeded);
 
     public bool HasDirtyDocuments => Documents.Any(document => document.IsDirty);
 
@@ -212,6 +226,13 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
     public RelayCommand OpenSettingsCommand { get; }
 
+    partial void OnActiveDocumentChanged(EditorDocumentViewModel? value)
+    {
+        RefreshRunState();
+        if (value is not null)
+            _ = RefreshActiveDocumentRamAsync(value);
+    }
+
     public void Dispose()
     {
         if (disposed)
@@ -238,6 +259,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
             return;
         await RefreshExplorerAsync(cancellationToken).ConfigureAwait(false);
         await RefreshServerInfoAsync(activeRuntime, currentHostname, cancellationToken).ConfigureAwait(false);
+        await RefreshActiveDocumentRamAsync(ActiveDocument).ConfigureAwait(false);
         await PostAsync(() =>
         {
             if (!disposed && ActiveDocument is not null)
@@ -690,6 +712,12 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
             return;
         }
 
+        if (IsRunRamExceeded)
+        {
+            SetPageError(RunToolTipText);
+            return;
+        }
+
         if (!scriptsExecute)
         {
             SetPageError("Running scripts requires the 'scripts.execute' capability.");
@@ -755,6 +783,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
             AppendOutput($"Running /{path} (PID {result.Pid}, {threads} thread{(threads == 1 ? "" : "s")}).");
             SetPageStatus($"Running /{path} (PID {result.Pid}).");
             _ = RefreshServerInfoAsync(activeRuntime, currentHostname, CancellationToken.None);
+            _ = RefreshActiveDocumentRamAsync(document);
             NotifyDocumentStateChanged();
         });
     }
@@ -1023,6 +1052,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
         measurementCancellations.Clear();
         pendingSaveSnapshots.Clear();
+        serverRam.Clear();
         lastMeasurementKey = null;
         foreach (var document in Documents.ToArray())
         {
@@ -1207,6 +1237,8 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
                 RamPercent = percent;
                 RamPercentDisplay = string.Create(CultureInfo.InvariantCulture, $"{percent:0}%");
                 RamPillTooltip = BuildRamPillTooltip(used, total, details.Hostname, processes);
+                serverRam[details.ServerId] = (used, total);
+                RefreshRunState();
                 foreach (var document in Documents.Where(document => document.ServerId == details.ServerId))
                     document.UpdateServerName(details.Hostname);
             });
@@ -1217,6 +1249,85 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         catch (Exception)
         {
         }
+    }
+
+    private async Task RefreshActiveDocumentRamAsync(EditorDocumentViewModel? document)
+    {
+        if (disposed || document is null || document.IsDetached || document.IsUntitled || !document.IsScript)
+            return;
+        var runtime = document.Runtime;
+        if (!IsCurrent(runtime))
+            return;
+        var serverId = document.ServerId;
+        var hostname = document.Hostname;
+        try
+        {
+            var details = await runtime
+                .QueryAsync(new GetServerDetailsQuery(hostname), CancellationToken.None)
+                .ConfigureAwait(false);
+            if (details is null)
+                return;
+            var used = await runtime
+                .QueryAsync(new GetServerUsedRamQuery(serverId), CancellationToken.None)
+                .ConfigureAwait(false);
+            Post(() =>
+            {
+                if (disposed || !IsCurrent(runtime))
+                    return;
+                serverRam[serverId] = (used, details.RamGb);
+                RefreshRunState();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    private void RefreshRunState()
+    {
+        var document = ActiveDocument;
+        var exceeded = false;
+        var tooltip = string.Empty;
+        if (document is not null)
+        {
+            if (document.IsDetached)
+            {
+                tooltip = "Save this document into the current game before running";
+            }
+            else if (!document.IsScript || !document.IsIdentified)
+            {
+                tooltip = "Only .cs/.cx scripts can be run";
+            }
+            else if (IsBlocked)
+            {
+                tooltip = "The editor is blocked by a focused activity";
+            }
+            else if (!scriptsExecute)
+            {
+                tooltip = "Running scripts requires the 'scripts.execute' capability.";
+            }
+            else if (document.RunningPid is null &&
+                     document.RequiredRunRamGb is { } required &&
+                     serverRam.TryGetValue(document.ServerId, out var server))
+            {
+                var available = Math.Max(0d, server.TotalGb - server.UsedGb);
+                if (required > available + 0.000001d)
+                {
+                    exceeded = true;
+                    tooltip = string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"Not enough RAM on {document.Hostname}: needs {required:N2} GB, {available:N2} GB available.");
+                }
+            }
+        }
+
+        IsRunRamExceeded = exceeded;
+        RunToolTipText = tooltip;
+        OnPropertyChanged(nameof(CanRunActive));
+        OnPropertyChanged(nameof(CanEditRunSettings));
     }
 
     private static string BuildRamPillTooltip(
@@ -1384,6 +1495,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
             AppendOutput($"Script process {process.Pid} on {process.Hostname} terminated ({process.State}).");
             _ = RefreshServerInfoAsync(activeRuntime, currentHostname, CancellationToken.None);
+            _ = RefreshActiveDocumentRamAsync(ActiveDocument);
             NotifyDocumentStateChanged();
         });
     }
@@ -1395,9 +1507,11 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
     private void NotifyDocumentStateChanged()
     {
+        RefreshRunState();
         OnPropertyChanged(nameof(CanSaveActive));
         OnPropertyChanged(nameof(CanSaveAsActive));
         OnPropertyChanged(nameof(CanRunActive));
+        OnPropertyChanged(nameof(CanEditRunSettings));
         OnPropertyChanged(nameof(HasProblems));
         OnPropertyChanged(nameof(ProblemsCount));
         OnPropertyChanged(nameof(ProblemsTitle));

@@ -451,6 +451,42 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task RunOrStopAsync_RequiredRamExceedsAvailable_DisablesRunAndExplains()
+    {
+        using var host = new EditorTestHost();
+        host.AddFile("scripts/ram.cs", "nb.Print(\"x\");");
+        host.Scripts.MeasureHandler = (_, _, _) =>
+            ScriptRamResult.Success(3.0, breakdown: [new ScriptRamComponent("Base", 1.6)]);
+        await host.Workspace.ActivateAsync();
+        var document = (await host.Workspace.OpenFileAsync("scripts/ram.cs", false, false))!;
+        await host.Workspace.MeasureActiveAsync();
+
+        Assert.Equal(3.0, document.RequiredRunRamGb);
+        Assert.False(host.Workspace.IsRunRamExceeded);
+        Assert.True(host.Workspace.CanRunActive);
+
+        document.RunThreadsText = "2";
+
+        Assert.Equal(6.0, document.RequiredRunRamGb);
+        Assert.True(host.Workspace.IsRunRamExceeded);
+        Assert.False(host.Workspace.CanRunActive);
+        Assert.True(host.Workspace.CanEditRunSettings);
+        Assert.Equal(
+            "Not enough RAM on home: needs 6.00 GB, 5.50 GB available.",
+            host.Workspace.RunToolTipText);
+
+        await host.Workspace.RunOrStopAsync();
+        Assert.Empty(host.Scripts.Starts);
+        Assert.True(host.Workspace.PageStatusIsError);
+
+        document.RunThreadsText = "1";
+
+        Assert.False(host.Workspace.IsRunRamExceeded);
+        Assert.True(host.Workspace.CanRunActive);
+        Assert.Equal(string.Empty, host.Workspace.RunToolTipText);
+    }
+
+    [Fact]
     public async Task ActivateAsync_RamPillTooltip_ListsUsageProcessesAndAvailableRam()
     {
         using var host = new EditorTestHost();

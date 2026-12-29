@@ -162,6 +162,10 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
 
     public bool CanRun => IsScript && !IsDetached;
 
+    public double? RequiredRunRamGb => ramPerThreadGb is { } perThread
+        ? perThread * (TryGetRunThreads(out var threads) ? threads : 1)
+        : null;
+
     public string RunActionLabel => RunningPid is not null ? "Stop Script" : "Run Script";
 
     public event Action<EditorDocumentViewModel>? Changed;
@@ -179,7 +183,11 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
         RaiseDerived();
     }
 
-    partial void OnRunThreadsTextChanged(string value) => UpdateScriptMemoryPresentation();
+    partial void OnRunThreadsTextChanged(string value)
+    {
+        UpdateScriptMemoryPresentation();
+        Changed?.Invoke(this);
+    }
 
     partial void OnCaretLineChanged(int value) => OnPropertyChanged(nameof(CaretDisplay));
 

@@ -35,6 +35,22 @@ public sealed class EditorWorkspaceViewTests
     }
 
     [Fact]
+    public void ToolTipStyle_IsLegacyDarkBoxWithThinBorderAndCompactPadding()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EditorWorkspaceView();
+            var style = Assert.IsType<Style>(view.FindResource(typeof(ToolTip)));
+            var setters = style.Setters.OfType<Setter>().ToDictionary(setter => setter.Property);
+
+            Assert.Equal(new Thickness(1), setters[Control.BorderThicknessProperty].Value);
+            Assert.Equal(new Thickness(6, 3, 6, 3), setters[Control.PaddingProperty].Value);
+            Assert.Equal(false, setters[ToolTip.HasDropShadowProperty].Value);
+            Assert.NotNull(setters[Control.TemplateProperty].Value);
+        });
+    }
+
+    [Fact]
     public void QuickActionStyle_Buttons_LeftAlignTheirContent()
     {
         StaTestRunner.Run(() =>
