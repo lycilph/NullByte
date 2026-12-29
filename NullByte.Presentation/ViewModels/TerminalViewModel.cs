@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.Contracts;
+using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Projection;
 using NullByte.Presentation.Terminal;
 using System.Collections.ObjectModel;
 
@@ -12,11 +15,15 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     private readonly TerminalCommandCatalog catalog;
     private readonly TerminalCompletionContext completionContext;
     private readonly IDisposable subscription;
+    private readonly ViewProjection projection;
     private CancellationTokenSource? completionCancellation;
     private long completionVersion;
 
     [ObservableProperty]
     public partial string Input { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Prompt { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsInputEnabled))]
@@ -38,11 +45,13 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     public bool IsInputEnabled => !IsSubmitting && !IsBlocked;
 
     public TerminalViewModel(
+        IGame game,
         ITerminal terminal,
         IDispatcher dispatcher,
         TerminalCommandCatalog catalog,
         TerminalCompletionContext completionContext)
     {
+        ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -54,6 +63,7 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
         Lines.Add(new TerminalEntry("NullByte terminal ready. Type 'help' for commands.", TerminalEntryKind.System));
         subscription = terminal.Notifications.Subscribe(entry => dispatcher.Post(() => Lines.Add(entry)));
+        projection = ViewProjection.Bind(game, dispatcher, static view => view.Player, ApplyPlayer);
     }
 
     public ObservableCollection<TerminalEntry> Lines { get; } = [];
@@ -90,7 +100,17 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         InvalidatePendingCompletion();
+        projection.Dispose();
         subscription.Dispose();
+    }
+
+    private void ApplyPlayer(PlayerView player)
+    {
+        var user = player.HasRootAccess ? "root" : "guest";
+        var directory = string.IsNullOrEmpty(player.CurrentDirectory)
+            ? string.Empty
+            : $":/{player.CurrentDirectory}";
+        Prompt = $"{user}@{player.CurrentServer}{directory} $ ";
     }
 
     public async Task<bool> CompleteAsync()
@@ -239,11 +259,12 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(text))
             return;
 
+        var prompt = Prompt;
         IsSubmitting = true;
         try
         {
             Input = string.Empty;
-            Lines.Add(new TerminalEntry($"> {text}", TerminalEntryKind.Input));
+            Lines.Add(new TerminalEntry($"{prompt}{text}", TerminalEntryKind.Input));
             var entries = await terminal.ExecuteAsync(text);
             foreach (var entry in entries)
                 Lines.Add(entry);

@@ -16,6 +16,7 @@ public sealed class EnhancedWorkspaceViewModelTests
         FakeGame game)
     {
         var terminal = new TerminalViewModel(
+            game,
             new FakeTerminal(),
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),

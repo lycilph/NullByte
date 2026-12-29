@@ -88,6 +88,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         activity.PropertyChanged += OnActivityPropertyChanged;
         subscriptions.Add(activity);
         Terminal = new TerminalViewModel(
+            game,
             terminal,
             dispatcher,
             catalog,

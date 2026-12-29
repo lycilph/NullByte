@@ -24,7 +24,8 @@ internal static class GameProjection
             hacking.LevelStartExperience,
             hacking.ExperienceForNextLevel,
             state.Player.DiscoveredServers.Count,
-            skillViews);
+            skillViews,
+            state.Network.Get(state.Player.CurrentServerId).HasRootAccess);
 
         var operations = state.Operations.Active
             .Select(operation => new OperationView(
