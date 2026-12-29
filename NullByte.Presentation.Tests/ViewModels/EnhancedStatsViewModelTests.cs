@@ -103,30 +103,13 @@ public sealed class EnhancedStatsViewModelTests
     [Fact]
     public async Task QuickSave_SavesToDefaultSlotThroughSaveServiceAndReportsStatus()
     {
-        using var directory = new TemporaryDirectory();
-        var time = new FakeTimeProvider();
-        using var runtime = new GameRuntime(
-            TestSetup.Starter with { RandomSeed = 0 },
-            new GameLoopOptions
-            {
-                FixedStep = TimeSpan.FromSeconds(1),
-                MaxStepsPerIteration = 1,
-                MaxBatchSize = 32
-            },
-            time,
-            TaskPoolScheduler.Default);
-        using var session = new GameSession(runtime);
-        var saves = new SaveGameService(
-            directory.Path,
-            _ => throw new NotSupportedException("Load is not used by quick-save tests."));
-        using var activity = new ActivityPresenter(session, new ImmediateDispatcher());
-        using var viewModel = new EnhancedStatsViewModel(session, activity, new ImmediateDispatcher(), saves);
+        using var host = new QuickSaveHost();
 
-        await viewModel.QuickSaveCommand.ExecuteAsync(null);
+        await host.ViewModel.QuickSaveCommand.ExecuteAsync(null);
 
-        Assert.Equal("Quick saved.", viewModel.QuickSaveStatus);
-        Assert.True(File.Exists(Path.Combine(directory.Path, "default.json")));
-        Assert.False(viewModel.IsQuickSaving);
+        Assert.Equal("Quick saved.", host.ViewModel.QuickSaveStatus);
+        Assert.True(File.Exists(Path.Combine(host.SaveDirectory, "default.json")));
+        Assert.False(host.ViewModel.IsQuickSaving);
     }
 
     [Fact]
@@ -206,6 +189,7 @@ public sealed class EnhancedStatsViewModelTests
         private readonly TemporaryDirectory directory = new();
         private readonly GameRuntime runtime;
         private readonly GameSession session;
+        private readonly ActivityPresenter activity;
 
         public QuickSaveHost(Func<TimeSpan, CancellationToken, Task>? delayAsync = null)
         {
@@ -224,18 +208,18 @@ public sealed class EnhancedStatsViewModelTests
                 directory.Path,
                 _ => throw new NotSupportedException("Load is not used by quick-save tests."));
             var dispatcher = new ImmediateDispatcher();
-            Activity = new ActivityPresenter(session, dispatcher);
-            ViewModel = new EnhancedStatsViewModel(session, Activity, dispatcher, saves, delayAsync);
+            activity = new ActivityPresenter(session, dispatcher);
+            ViewModel = new EnhancedStatsViewModel(session, activity, dispatcher, saves, delayAsync);
         }
 
-        public ActivityPresenter Activity { get; }
+        public string SaveDirectory => directory.Path;
 
         public EnhancedStatsViewModel ViewModel { get; }
 
         public void Dispose()
         {
             ViewModel.Dispose();
-            Activity.Dispose();
+            activity.Dispose();
             session.Dispose();
             runtime.Dispose();
             directory.Dispose();

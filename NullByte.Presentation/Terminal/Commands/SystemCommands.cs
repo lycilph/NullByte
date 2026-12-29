@@ -12,6 +12,7 @@ namespace NullByte.Presentation.Terminal.Commands;
 public sealed class SystemCommands
 {
     private const string ResetUsage = "Usage: reset <tutorial|freeplay> [--confirm]";
+    private const string ClearHelp = "  clear, cls           Clear the terminal";
     private readonly IGame game;
     private readonly ScriptRuntime scripts;
     private readonly Action? exitApplication;
@@ -65,12 +66,12 @@ public sealed class SystemCommands
             ]),
         new(
             "clear",
-            "  clear, cls           Clear the terminal",
+            ClearHelp,
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.HostControls),
             ClearAsync),
         new(
             "cls",
-            "  clear, cls           Clear the terminal",
+            ClearHelp,
             () => TerminalCapabilities.IsUnlocked(game, UnlockIds.HostControls),
             ClearAsync)
     ];

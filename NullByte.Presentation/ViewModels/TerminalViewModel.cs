@@ -70,9 +70,9 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
         Lines.Add(new TerminalEntry("NullByte terminal ready. Type 'help' for commands.", TerminalEntryKind.System));
         subscription = terminal.Notifications.Subscribe(entry => dispatcher.Post(() => Lines.Add(entry)));
-        terminal.ClearRequested += OnClearRequested;
+        terminal.ClearRequested += OnClearTranscriptRequested;
         if (newGames is not null)
-            newGames.GameStarted += OnGameStarted;
+            newGames.GameStarted += OnClearTranscriptRequested;
         projection = ViewProjection.Bind(game, dispatcher, static view => view.Player, ApplyPlayer);
     }
 
@@ -110,17 +110,15 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         disposed = true;
-        terminal.ClearRequested -= OnClearRequested;
+        terminal.ClearRequested -= OnClearTranscriptRequested;
         if (newGames is not null)
-            newGames.GameStarted -= OnGameStarted;
+            newGames.GameStarted -= OnClearTranscriptRequested;
         InvalidatePendingCompletion();
         projection.Dispose();
         subscription.Dispose();
     }
 
-    private void OnClearRequested() => dispatcher.Post(Clear);
-
-    private void OnGameStarted() => dispatcher.Post(Clear);
+    private void OnClearTranscriptRequested() => dispatcher.Post(Clear);
 
     private void Clear()
     {

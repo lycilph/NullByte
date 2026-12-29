@@ -27,25 +27,21 @@ public sealed class SystemCommandTests
     {
         using var host = TerminalTestHost.Create(mode: GameMode.Freeplay);
         using var viewModel = host.CreateViewModel();
-        viewModel.Input = "status";
-        await viewModel.SubmitCommand.ExecuteAsync(null);
+        await SubmitAsync(viewModel, "status");
         Assert.NotEmpty(viewModel.Lines);
 
-        viewModel.Input = "clear extra";
-        await viewModel.SubmitCommand.ExecuteAsync(null);
+        await SubmitAsync(viewModel, "clear extra");
         var usage = viewModel.Lines[^1];
         Assert.Equal(TerminalEntryKind.Error, usage.Kind);
         Assert.Equal("Usage: clear", usage.Text);
 
-        viewModel.Input = "clear";
-        await viewModel.SubmitCommand.ExecuteAsync(null);
+        await SubmitAsync(viewModel, "clear");
         Assert.Empty(viewModel.Lines);
 
         await SubmitAsync(viewModel, "status");
         Assert.NotEmpty(viewModel.Lines);
 
-        viewModel.Input = "cls";
-        await viewModel.SubmitCommand.ExecuteAsync(null);
+        await SubmitAsync(viewModel, "cls");
         Assert.Empty(viewModel.Lines);
 
         Assert.NotNull(host.Catalog.FindAvailable("clear"));
