@@ -93,7 +93,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             terminal,
             dispatcher,
             catalog,
-            new TerminalCompletionContext(game, saveService))
+            new TerminalCompletionContext(game, saveService),
+            newGames)
         {
             IsBlocked = activity.IsBlocking
         };

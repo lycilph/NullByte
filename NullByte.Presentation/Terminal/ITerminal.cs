@@ -6,5 +6,7 @@ public interface ITerminal
 
     IObservable<TerminalEntry> Notifications { get; }
 
+    event Action? ClearRequested;
+
     Task<IReadOnlyList<TerminalEntry>> ExecuteAsync(string input, CancellationToken cancellationToken = default);
 }

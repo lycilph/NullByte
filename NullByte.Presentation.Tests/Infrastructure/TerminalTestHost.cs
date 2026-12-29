@@ -25,6 +25,7 @@ internal sealed class TerminalTestHost : IDisposable
     private readonly CommandTerminal terminal;
     private readonly IDisposable gameOwner;
     private readonly ISaveGameService? saves;
+    private readonly INewGameService? newGames;
     private readonly IDisposable? interfaceOwner;
 
     private TerminalTestHost(
@@ -35,7 +36,8 @@ internal sealed class TerminalTestHost : IDisposable
         IDisposable gameOwner,
         ISaveGameService? saves,
         IInterfaceSelection? interfaceSelection,
-        IDisposable? interfaceOwner)
+        IDisposable? interfaceOwner,
+        INewGameService? newGames)
     {
         Game = game;
         Time = time;
@@ -46,6 +48,7 @@ internal sealed class TerminalTestHost : IDisposable
         Context = new TerminalCompletionContext(game, saves);
         InterfaceSelection = interfaceSelection;
         this.interfaceOwner = interfaceOwner;
+        this.newGames = newGames;
     }
 
     public IGame Game { get; }
@@ -149,11 +152,12 @@ internal sealed class TerminalTestHost : IDisposable
             gameOwner,
             saves,
             interfaceSelection,
-            interfaceOwner);
+            interfaceOwner,
+            newGames);
     }
 
     public TerminalViewModel CreateViewModel() =>
-        new(Game, terminal, new ImmediateDispatcher(), terminal.Catalog, Context);
+        new(Game, terminal, new ImmediateDispatcher(), terminal.Catalog, Context, newGames);
 
     public async Task<IReadOnlyList<string>> CandidatesAsync(
         string command,

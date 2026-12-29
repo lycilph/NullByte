@@ -13,6 +13,8 @@ public sealed record NewGameResult(bool IsSuccess, string? Message = null)
 
 public interface INewGameService
 {
+    event Action? GameStarted;
+
     Task<NewGameResult> StartNewGameAsync(
         GameMode mode,
         CancellationToken cancellationToken = default);
@@ -28,6 +30,8 @@ public sealed class NewGameService : INewGameService
     private readonly ScriptRuntime scripts;
     private readonly ISaveGameService saves;
     private readonly Func<GameMode, IGame> createGame;
+
+    public event Action? GameStarted;
 
     public NewGameService(
         IGameSession session,
@@ -60,6 +64,7 @@ public sealed class NewGameService : INewGameService
                 _ => scripts.SuspendAsync(),
                 replacement => session.Replace(replacement),
                 cancellationToken).ConfigureAwait(false);
+            GameStarted?.Invoke();
             return NewGameResult.Success();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

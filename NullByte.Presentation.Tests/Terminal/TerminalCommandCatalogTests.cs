@@ -17,7 +17,7 @@ public sealed class TerminalCommandCatalogTests
 
         Assert.Equal(
             [
-                "help", "exit", "status", "reset", "scan", "analyze", "connect", "home", "nuke",
+                "help", "exit", "status", "reset", "clear", "cls", "scan", "analyze", "connect", "home", "nuke",
                 "hack", "grow", "weaken", "backdoor", "cancel", "ops",
                 "programs", "openport",
                 "study", "train", "company", "crime", "focus", "activity", "stop",
@@ -50,6 +50,7 @@ public sealed class TerminalCommandCatalogTests
                 "  cancel [id]          Cancel one owned operation, or all when no id is given",
                 "  cat <path>           Print a file",
                 "  cd [path]            Change the working directory",
+                "  clear, cls           Clear the terminal",
                 "  cloud [buy <hostname> <ramGb> | upgrade <hostname> | rename <hostname> <newHostname>] Manage cloud servers",
                 "  company [apply|work] [company] [career]  List companies or work for one",
                 "  connect <server>     Connect to a discovered adjacent server",

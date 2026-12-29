@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Core.Views;
 using NullByte.Presentation.Infrastructure;
+using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Projection;
 using NullByte.Presentation.Terminal;
 using System.Collections.ObjectModel;
@@ -12,12 +13,15 @@ namespace NullByte.Presentation.ViewModels;
 public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 {
     private readonly ITerminal terminal;
+    private readonly IDispatcher dispatcher;
+    private readonly INewGameService? newGames;
     private readonly TerminalCommandCatalog catalog;
     private readonly TerminalCompletionContext completionContext;
     private readonly IDisposable subscription;
     private readonly ViewProjection projection;
     private CancellationTokenSource? completionCancellation;
     private long completionVersion;
+    private bool disposed;
 
     [ObservableProperty]
     public partial string Input { get; set; } = string.Empty;
@@ -49,7 +53,8 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         ITerminal terminal,
         IDispatcher dispatcher,
         TerminalCommandCatalog catalog,
-        TerminalCompletionContext completionContext)
+        TerminalCompletionContext completionContext,
+        INewGameService? newGames = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -58,11 +63,16 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(completionContext);
 
         this.terminal = terminal;
+        this.dispatcher = dispatcher;
+        this.newGames = newGames;
         this.catalog = catalog;
         this.completionContext = completionContext;
 
         Lines.Add(new TerminalEntry("NullByte terminal ready. Type 'help' for commands.", TerminalEntryKind.System));
         subscription = terminal.Notifications.Subscribe(entry => dispatcher.Post(() => Lines.Add(entry)));
+        terminal.ClearRequested += OnClearRequested;
+        if (newGames is not null)
+            newGames.GameStarted += OnGameStarted;
         projection = ViewProjection.Bind(game, dispatcher, static view => view.Player, ApplyPlayer);
     }
 
@@ -99,9 +109,23 @@ public sealed partial class TerminalViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        disposed = true;
+        terminal.ClearRequested -= OnClearRequested;
+        if (newGames is not null)
+            newGames.GameStarted -= OnGameStarted;
         InvalidatePendingCompletion();
         projection.Dispose();
         subscription.Dispose();
+    }
+
+    private void OnClearRequested() => dispatcher.Post(Clear);
+
+    private void OnGameStarted() => dispatcher.Post(Clear);
+
+    private void Clear()
+    {
+        if (!disposed)
+            Lines.Clear();
     }
 
     private void ApplyPlayer(PlayerView player)

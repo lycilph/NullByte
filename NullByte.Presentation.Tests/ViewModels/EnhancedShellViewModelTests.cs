@@ -6,6 +6,7 @@ using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
 using NullByte.Presentation.Activities;
 using NullByte.Presentation.Interface;
+using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -44,7 +45,7 @@ public sealed class EnhancedShellViewModelTests
     }
 
     private static (EnhancedShellViewModel Shell, IInterfaceSelection Selection, IDisposable[] Disposables)
-        Create(FakeGame game, TemporaryDirectory directory)
+        Create(FakeGame game, TemporaryDirectory directory, INewGameService? newGames = null)
     {
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
         var selection = new InterfaceSelectionService(
@@ -64,7 +65,8 @@ public sealed class EnhancedShellViewModelTests
             activity,
             selection,
             saves: null,
-            new ImmediateDispatcher());
+            new ImmediateDispatcher(),
+            newGames: newGames);
         return (shell, selection, [shell, selection, terminalViewModel, activity]);
     }
 
@@ -172,6 +174,33 @@ public sealed class EnhancedShellViewModelTests
             Assert.False(shell.IsBotnetPage);
             Assert.False(shell.IsCloudServersPage);
             Assert.False(shell.IsSettingsPage);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Fact]
+    public async Task NewGameStarted_ReturnsToWorkspaceTerminal()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame();
+        var newGames = new FakeNewGameService();
+        var (shell, _, disposables) = Create(game, directory, newGames);
+        try
+        {
+            await shell.Workspace.ShowJournalTabCommand.ExecuteAsync(null);
+            shell.ShowSettingsCommand.Execute(null);
+            Assert.True(shell.IsSettingsPage);
+            Assert.True(shell.Workspace.IsJournalTabActive);
+
+            newGames.RaiseGameStarted();
+
+            Assert.Equal(EnhancedPage.Workspace, shell.SelectedPage);
+            Assert.True(shell.IsWorkspacePage);
+            Assert.True(shell.Workspace.IsTerminalTabActive);
+            Assert.False(shell.Workspace.IsJournalTabActive);
         }
         finally
         {
@@ -451,5 +480,20 @@ public sealed class EnhancedShellViewModelTests
         Assert.Equal(cloudMoney, shell.Cloud.MoneyDisplay);
         Assert.Equal(statsMoney, shell.Stats.MoneyDisplay);
         Assert.Equal(journalCount, shell.Workspace.Journal.EntryCount);
+    }
+
+    private sealed class FakeNewGameService : INewGameService
+    {
+        public event Action? GameStarted;
+
+        public Task<NewGameResult> StartNewGameAsync(
+            GameMode mode,
+            CancellationToken cancellationToken = default)
+        {
+            GameStarted?.Invoke();
+            return Task.FromResult(NewGameResult.Success());
+        }
+
+        public void RaiseGameStarted() => GameStarted?.Invoke();
     }
 }

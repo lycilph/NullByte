@@ -301,6 +301,8 @@ public sealed class EnhancedSettingsViewModelTests
 
     private sealed class StubNewGameService : INewGameService
     {
+        public event Action? GameStarted;
+
         public List<GameMode> Requests { get; } = [];
 
         public NewGameResult Result { get; init; } = NewGameResult.Success();
@@ -310,6 +312,8 @@ public sealed class EnhancedSettingsViewModelTests
             CancellationToken cancellationToken = default)
         {
             Requests.Add(mode);
+            if (Result.IsSuccess)
+                GameStarted?.Invoke();
             return Task.FromResult(Result);
         }
     }

@@ -24,9 +24,12 @@ public enum EnhancedPage
 
 public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposable
 {
+    private readonly IDispatcher dispatcher;
     private readonly ActivityPresenter activity;
     private readonly IInterfaceSelection interfaces;
+    private readonly INewGameService? newGames;
     private readonly ViewProjection elapsedProjection;
+    private bool disposed;
 
     public EnhancedShellViewModel(
         IGame game,
@@ -46,8 +49,10 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ArgumentNullException.ThrowIfNull(interfaces);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
+        this.dispatcher = dispatcher;
         this.activity = activity;
         this.interfaces = interfaces;
+        this.newGames = newGames;
         Workspace = new EnhancedWorkspaceViewModel(game, terminal, activity, dispatcher);
         Botnet = new BotnetViewModel(game, dispatcher);
         Cloud = new CloudServersViewModel(game, dispatcher);
@@ -69,6 +74,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             elapsed => ElapsedTimeDisplay = ActivityDisplay.Elapsed(elapsed));
         activity.PropertyChanged += OnActivityPropertyChanged;
         interfaces.Changed += OnInterfaceChanged;
+        if (newGames is not null)
+            newGames.GameStarted += OnGameStarted;
     }
 
     public EnhancedWorkspaceViewModel Workspace { get; }
@@ -124,6 +131,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public void Dispose()
     {
+        disposed = true;
+        if (newGames is not null)
+            newGames.GameStarted -= OnGameStarted;
         elapsedProjection.Dispose();
         activity.PropertyChanged -= OnActivityPropertyChanged;
         interfaces.Changed -= OnInterfaceChanged;
@@ -221,6 +231,18 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     {
         IsEditorActive = false;
         NavigateTo(EnhancedPage.Settings);
+    }
+
+    private void OnGameStarted()
+    {
+        dispatcher.Post(() =>
+        {
+            if (disposed)
+                return;
+            IsEditorActive = false;
+            NavigateTo(EnhancedPage.Workspace);
+            Workspace.IsTerminalTabActive = true;
+        });
     }
 
     private void OnInterfaceChanged()

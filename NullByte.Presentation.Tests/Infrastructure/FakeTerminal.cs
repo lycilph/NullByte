@@ -12,6 +12,8 @@ public sealed class FakeTerminal : ITerminal
 
     public IObservable<TerminalEntry> Notifications => notifications;
 
+    public event Action? ClearRequested;
+
     public IReadOnlyList<string> ExecutedInputs => executedInputs;
 
     public Func<string, CancellationToken, Task<IReadOnlyList<TerminalEntry>>> ExecuteHandler { get; set; } =
@@ -27,4 +29,6 @@ public sealed class FakeTerminal : ITerminal
     }
 
     public void PublishNotification(TerminalEntry entry) => notifications.OnNext(entry);
+
+    public void RequestClear() => ClearRequested?.Invoke();
 }
