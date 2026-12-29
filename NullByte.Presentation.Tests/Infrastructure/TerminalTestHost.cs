@@ -43,6 +43,7 @@ internal sealed class TerminalTestHost : IDisposable
         this.terminal = terminal;
         this.gameOwner = gameOwner;
         this.saves = saves;
+        Context = new TerminalCompletionContext(game, saves);
         InterfaceSelection = interfaceSelection;
         this.interfaceOwner = interfaceOwner;
     }
@@ -59,7 +60,7 @@ internal sealed class TerminalTestHost : IDisposable
 
     public IInterfaceSelection? InterfaceSelection { get; }
 
-    public TerminalCompletionContext Context => new(Game, saves);
+    public TerminalCompletionContext Context { get; }
 
     public static TerminalTestHost Create(
         FakeTimeProvider? time = null,
@@ -74,7 +75,8 @@ internal sealed class TerminalTestHost : IDisposable
         bool useRules = false,
         GameMode? mode = null,
         IReadOnlyList<string>? initialUnlocks = null,
-        INewGameService? newGames = null)
+        INewGameService? newGames = null,
+        Action<string>? editRequested = null)
     {
         _ = useRules;
         time ??= new FakeTimeProvider();
@@ -137,7 +139,8 @@ internal sealed class TerminalTestHost : IDisposable
             saves,
             exitApplication,
             interfaceSelection,
-            newGames);
+            newGames,
+            editRequested);
         return new TerminalTestHost(
             game,
             time,

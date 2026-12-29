@@ -24,21 +24,27 @@ internal sealed record PrestigeResetResult(
 
 internal static class RunReset
 {
-    public static FreshRun CreateFresh(GameSetup setup) =>
-        CreateFresh(setup, new SimulationSettings(1d, false));
+    public static FreshRun CreateFresh(GameSetup setup, TimeProvider? timeProvider = null) =>
+        CreateFresh(setup, new SimulationSettings(1d, false), timeProvider);
 
-    public static FreshRun CreateFresh(GameSetup setup, SimulationSettings settings)
+    public static FreshRun CreateFresh(
+        GameSetup setup,
+        SimulationSettings settings,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(setup);
 
-        var state = CreateFreshState(setup, settings);
+        var state = CreateFreshState(setup, settings, timeProvider: timeProvider);
         var invitations = state.Factions.InviteEligible(RequirementRules.From(state))
             .Select(factionId => new FactionInvited(factionId))
             .ToImmutableArray();
         return new FreshRun(state, invitations);
     }
 
-    public static PrestigeResetResult Prestige(GameState current, GameSetup setup)
+    public static PrestigeResetResult Prestige(
+        GameState current,
+        GameSetup setup,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(setup);
@@ -90,7 +96,8 @@ internal static class RunReset
             setup,
             new SimulationSettings(current.Speed, current.IsPaused),
             current.Mode,
-            bootstrap: false);
+            bootstrap: false,
+            timeProvider);
         nextState.Scripts.ContinuePidSequence(nextScriptPid);
         ApplyPermanent(nextState, permanent);
         BootstrapRun(nextState);
@@ -116,9 +123,10 @@ internal static class RunReset
         GameSetup setup,
         SimulationSettings settings,
         GameMode? mode = null,
-        bool bootstrap = true)
+        bool bootstrap = true,
+        TimeProvider? timeProvider = null)
     {
-        var state = new GameState(setup, mode ?? setup.Mode)
+        var state = new GameState(setup, mode ?? setup.Mode, timeProvider)
         {
             Speed = settings.Speed,
             IsPaused = settings.IsPaused

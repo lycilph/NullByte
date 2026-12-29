@@ -20,12 +20,12 @@ namespace NullByte.Core.Runtime;
 
 internal sealed class GameState
 {
-    public GameState(GameSetup setup)
-        : this(setup, setup?.Mode ?? GameMode.Tutorial)
+    public GameState(GameSetup setup, TimeProvider? timeProvider = null)
+        : this(setup, setup?.Mode ?? GameMode.Tutorial, timeProvider)
     {
     }
 
-    public GameState(GameSetup setup, GameMode mode)
+    public GameState(GameSetup setup, GameMode mode, TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(setup);
         if (!Enum.IsDefined(mode))
@@ -40,7 +40,7 @@ internal sealed class GameState
             setup.StartingDirectory,
             setup.StartingHackingExperience,
             setup.Balance.StartingMoney);
-        Files = new FileSystemState();
+        Files = new FileSystemState(timeProvider);
         foreach (var file in setup.Files)
             Files.WriteInitialFile(file.ServerId, file.Path, file.Content);
         if (setup.StartingDirectory.Length > 0)
@@ -60,7 +60,7 @@ internal sealed class GameState
         Random = new DeterministicRandom(setup.RandomSeed);
     }
 
-    public GameState(GameSetup setup, GameSnapshot snapshot)
+    public GameState(GameSetup setup, GameSnapshot snapshot, TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -73,7 +73,7 @@ internal sealed class GameState
         Network.Restore(snapshot.Servers);
         Player = new PlayerState(setup.HomeServerId, setup.StartingDirectory, setup.StartingHackingExperience);
         Player.Restore(snapshot.Player);
-        Files = new FileSystemState();
+        Files = new FileSystemState(timeProvider);
         Files.Restore(snapshot.Directories, snapshot.Files);
         Operations = new OperationsState();
         Activities = new ActivityState();

@@ -72,7 +72,8 @@ public sealed class TerminalCommandCatalog
         ISaveGameService? saveService = null,
         Action? exitApplication = null,
         IInterfaceSelection? interfaceSelection = null,
-        INewGameService? newGames = null)
+        INewGameService? newGames = null,
+        Action<string>? editRequested = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(scripts);
@@ -82,7 +83,7 @@ public sealed class TerminalCommandCatalog
         var hacking = new HackingCommands(game);
         var programs = new ProgramCommands(game);
         var activities = new ActivityCommands(game);
-        var files = new FileCommands(game);
+        var files = new FileCommands(game, interfaceSelection, editRequested);
         var script = new ScriptCommands(game, scripts);
         var narrative = new NarrativeCommands(game);
         var factions = new FactionCommands(game);

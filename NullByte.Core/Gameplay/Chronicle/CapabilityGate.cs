@@ -31,8 +31,8 @@ internal static class CapabilityGate
         ReadFileCommand => UnlockIds.FilesRead,
         WriteFileCommand or MakeDirectoryCommand or DeletePathCommand or RemoveDirectoryCommand or
             MovePathCommand or CopyFileCommand or CopyToServerCommand => UnlockIds.FilesManage,
-        WriteServerFileCommand or DeleteServerFileCommand or MoveServerFileCommand or CopyServerFilesCommand =>
-            UnlockIds.FilesManage,
+        WriteServerFileCommand or SaveServerFileCommand or DeleteServerFileCommand or MoveServerFileCommand or
+            CopyServerFilesCommand => UnlockIds.FilesManage,
         StartStudyCommand or StartTrainingCommand => UnlockIds.ActivitiesLearn,
         StartCrimeCommand => UnlockIds.ActivitiesCrime,
         ApplyForCompanyCommand or StartCompanyWorkCommand => UnlockIds.ActivitiesWork,

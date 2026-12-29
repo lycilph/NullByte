@@ -72,8 +72,8 @@ internal static partial class FileHandlers
         if (parent.Length > 0 && !context.Files.DirectoryExists(serverId, parent))
             return CommandResult<string>.Rejected("directory-not-found", $"Directory '{parent}' does not exist.");
 
-        var created = context.Files.WriteFile(serverId, resolved, command.Content);
-        context.Emit(created
+        var written = context.Files.WriteFile(serverId, resolved, command.Content);
+        context.Emit(written.Created
             ? new FileCreated(server.Hostname, resolved, false)
             : new FileModified(server.Hostname, resolved));
         return CommandResult<string>.Success(resolved);
@@ -196,10 +196,17 @@ internal static partial class FileHandlers
             return null;
         if (!VirtualPath.TryNormalizeFile(query.Path, out var path, out _))
             return null;
-        if (!context.Files.TryReadFile(server.Id, path, out var content))
+        if (!context.Files.TryReadFile(server.Id, path, out var content) ||
+            !context.Files.TryGetFileMetadata(server.Id, path, out var revision, out var modifiedAt))
+        {
             return null;
+        }
 
-        return new FileContentQueryResult(server.Hostname, path, content);
+        return new FileContentQueryResult(server.Hostname, path, content)
+        {
+            Revision = revision,
+            ModifiedAt = modifiedAt
+        };
     }
 
     public static CommandResult<string> Handle(
@@ -227,11 +234,74 @@ internal static partial class FileHandlers
             return CommandResult<string>.Rejected("file-operation-failed", "A parent path component is a file.");
 
         EnsureParentDirectoriesCreated(context, server, path);
-        var created = context.Files.WriteFile(server.Id, path, command.Content);
-        context.Emit(created
+        var written = context.Files.WriteFile(server.Id, path, command.Content);
+        context.Emit(written.Created
             ? new FileCreated(server.Hostname, path, false)
             : new FileModified(server.Hostname, path));
         return CommandResult<string>.Success(path);
+    }
+
+    public static CommandResult<FileWriteResult> Handle(
+        SaveServerFileCommand command,
+        Actor actor,
+        IGameContext context)
+    {
+        if (!ServerTargetResolver.TryResolveById(
+                context,
+                command.ServerId,
+                out var server,
+                out var rejectionCode,
+                out var rejectionMessage))
+        {
+            return CommandResult<FileWriteResult>.Rejected(rejectionCode, rejectionMessage);
+        }
+
+        if (!VirtualPath.TryNormalizeFile(command.Path, out var path, out var error))
+            return CommandResult<FileWriteResult>.Rejected("invalid-file-path", error);
+        if (command.Content is null)
+            return CommandResult<FileWriteResult>.Rejected("missing-file-content", "File content cannot be null.");
+        if (context.Files.DirectoryExists(server.Id, path))
+            return CommandResult<FileWriteResult>.Rejected("path-is-directory", $"'{path}' is a directory.");
+        if (context.Files.HasFileAncestor(server.Id, path))
+        {
+            return CommandResult<FileWriteResult>.Rejected(
+                "file-operation-failed",
+                "A parent path component is a file.");
+        }
+
+        var parent = VirtualPath.Parent(path) ?? string.Empty;
+        if (parent.Length > 0 && !context.Files.DirectoryExists(server.Id, parent))
+        {
+            if (!command.CreateParents)
+            {
+                return CommandResult<FileWriteResult>.Rejected(
+                    "directory-not-found",
+                    $"Directory '{parent}' does not exist.");
+            }
+        }
+
+        var exists = context.Files.TryGetFileMetadata(server.Id, path, out var currentRevision, out _);
+        if (command.ExpectedRevision is { } expected)
+        {
+            if (!exists)
+                return CommandResult<FileWriteResult>.Rejected("file-deleted", $"File '{path}' no longer exists.");
+            if (expected != currentRevision)
+            {
+                return CommandResult<FileWriteResult>.Rejected(
+                    "file-changed",
+                    $"File '{path}' changed since it was opened. Reload it or use Save As.");
+            }
+        }
+
+        if (command.CreateParents)
+            EnsureParentDirectoriesCreated(context, server, path);
+
+        var written = context.Files.WriteFile(server.Id, path, command.Content);
+        context.Emit(written.Created
+            ? new FileCreated(server.Hostname, path, false)
+            : new FileModified(server.Hostname, path));
+        return CommandResult<FileWriteResult>.Success(
+            new FileWriteResult(server.Id, server.Hostname, path, written.Revision, written.ModifiedAt));
     }
 
     public static CommandResult<string> Handle(
@@ -380,8 +450,8 @@ internal static partial class FileHandlers
         {
             context.Files.TryReadFile(sourceServer.Id, path, out var content);
             EnsureParentDirectoriesCreated(context, destinationServer, path);
-            var created = context.Files.WriteFile(destinationServer.Id, path, content);
-            context.Emit(created
+            var written = context.Files.WriteFile(destinationServer.Id, path, content);
+            context.Emit(written.Created
                 ? new FileCreated(destinationServer.Hostname, path, false)
                 : new FileModified(destinationServer.Hostname, path));
         }
@@ -406,10 +476,17 @@ internal static partial class FileHandlers
             return null;
         if (!VirtualPath.TryNormalizeFile(query.Path, out var path, out _))
             return null;
-        if (!context.Files.TryReadFile(server.Id, path, out var content))
+        if (!context.Files.TryReadFile(server.Id, path, out var content) ||
+            !context.Files.TryGetFileMetadata(server.Id, path, out var revision, out var modifiedAt))
+        {
             return null;
+        }
 
-        return new ServerFileContentQueryResult(server.Id, server.Hostname, path, content);
+        return new ServerFileContentQueryResult(server.Id, server.Hostname, path, content)
+        {
+            Revision = revision,
+            ModifiedAt = modifiedAt
+        };
     }
 
     private static void EnsureParentDirectoriesCreated(IGameContext context, ServerState server, string path)

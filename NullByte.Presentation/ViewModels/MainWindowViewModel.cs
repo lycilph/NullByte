@@ -2,11 +2,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Activities;
+using NullByte.Presentation.Editor;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
+using NullByte.Scripting;
 using System.ComponentModel;
 using System.Reactive.Disposables;
 
@@ -66,7 +68,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IInterfaceSelection? interfaceSelection = null,
         ISettingsService? settings = null,
         string? startupNotice = null,
-        INewGameService? newGames = null)
+        INewGameService? newGames = null,
+        ScriptRuntime? scripts = null,
+        IEditorDialogs? editorDialogs = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -103,6 +107,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             InterfaceSelection = interfaceSelection;
             interfaceSelection.Changed += OnInterfaceSelectionChanged;
             ActiveInterface = interfaceSelection.EffectiveInterface;
+            EditorScriptService? editorScripts = null;
+            if (scripts is not null)
+            {
+                editorScripts = new EditorScriptService(scripts);
+                subscriptions.Add(editorScripts);
+            }
+
             Enhanced = new EnhancedShellViewModel(
                 game,
                 Terminal,
@@ -111,9 +122,25 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 saveService,
                 dispatcher,
                 settings,
-                newGames);
+                newGames,
+                editorScripts,
+                editorDialogs);
             subscriptions.Add(Enhanced);
         }
+    }
+
+    public async Task OpenInEditorAsync(string path)
+    {
+        if (Enhanced is null)
+            return;
+        await Enhanced.OpenEditorPathAsync(path);
+    }
+
+    public async Task<bool> ConfirmEditorCloseAsync()
+    {
+        if (Enhanced is null)
+            return true;
+        return await Enhanced.ConfirmEditorCloseAsync();
     }
 
     public void Dispose()

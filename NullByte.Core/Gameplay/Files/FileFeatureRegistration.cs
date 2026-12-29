@@ -31,6 +31,8 @@ internal static class FileFeatureRegistration
             new DelegateQueryHandler<GetFileContentQuery, FileContentQueryResult?>(FileHandlers.Handle));
         registry.RegisterCommand<WriteServerFileCommand, string>(
             new DelegateCommandHandler<WriteServerFileCommand, string>(FileHandlers.Handle));
+        registry.RegisterCommand<SaveServerFileCommand, FileWriteResult>(
+            new DelegateCommandHandler<SaveServerFileCommand, FileWriteResult>(FileHandlers.Handle));
         registry.RegisterCommand<DeleteServerFileCommand, string>(
             new DelegateCommandHandler<DeleteServerFileCommand, string>(FileHandlers.Handle));
         registry.RegisterCommand<MoveServerFileCommand, string>(
