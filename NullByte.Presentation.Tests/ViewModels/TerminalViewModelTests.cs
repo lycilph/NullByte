@@ -1,3 +1,4 @@
+using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.ViewModels;
@@ -6,6 +7,47 @@ namespace NullByte.Presentation.Tests.ViewModels;
 
 public sealed class TerminalViewModelTests
 {
+    [Fact]
+    public async Task Prompt_WhenLocationAccessAndSessionChange_UpdatesAndEchoesSubmissionSnapshot()
+    {
+        var first = new FakeGame();
+        var terminal = new FakeTerminal();
+        using var session = new GameSession(first);
+        using var viewModel = new TerminalViewModel(
+            session, terminal, new ImmediateDispatcher(), new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(session));
+
+        Assert.Equal("guest@home $ ", viewModel.Prompt);
+        first.Publish(FakeGame.CreateView(first.Current.Player with
+        {
+            CurrentServer = "remote",
+            CurrentDirectory = "scripts"
+        }));
+        Assert.Equal("guest@remote:/scripts $ ", viewModel.Prompt);
+        first.Publish(FakeGame.CreateView(first.Current.Player with { HasRootAccess = true }));
+        Assert.Equal("root@remote:/scripts $ ", viewModel.Prompt);
+
+        terminal.ExecuteHandler = (_, _) =>
+        {
+            first.Publish(FakeGame.CreateView(first.Current.Player with
+            {
+                CurrentServer = "home",
+                CurrentDirectory = string.Empty
+            }));
+            return Task.FromResult<IReadOnlyList<TerminalEntry>>([]);
+        };
+        viewModel.Input = "home";
+        await viewModel.SubmitCommand.ExecuteAsync(null);
+        Assert.Equal("root@remote:/scripts $ home", viewModel.Lines.Last().Text);
+        Assert.Equal("root@home $ ", viewModel.Prompt);
+
+        var second = new FakeGame();
+        session.Replace(second);
+        Assert.Equal("guest@home $ ", viewModel.Prompt);
+        first.Publish(FakeGame.CreateView(first.Current.Player with { CurrentServer = "stale" }));
+        Assert.Equal("guest@home $ ", viewModel.Prompt);
+    }
+
     [Fact]
     public async Task SubmitAsync_WithInput_AppendsInputAndEntriesAndClearsInput()
     {
@@ -22,7 +64,7 @@ public sealed class TerminalViewModelTests
         Assert.Equal(string.Empty, viewModel.Input);
         Assert.True(viewModel.IsInputEnabled);
         Assert.Equal(
-            ["NullByte terminal ready. Type 'help' for commands.", "> status", "result"],
+            ["NullByte terminal ready. Type 'help' for commands.", "guest@home $ status", "result"],
             viewModel.Lines.Select(line => line.Text));
         Assert.Equal(
             [TerminalEntryKind.System, TerminalEntryKind.Input, TerminalEntryKind.Output],
@@ -248,6 +290,7 @@ public sealed class TerminalViewModelTests
             new TerminalCommandDescriptor("scan", "scan", () => true, (_, _) => Task.FromResult<IReadOnlyList<TerminalEntry>>([]))
         ]);
         using var viewModel = new TerminalViewModel(
+            new FakeGame(),
             terminal,
             new ImmediateDispatcher(),
             catalog,
@@ -288,6 +331,7 @@ public sealed class TerminalViewModelTests
 
     private static TerminalViewModel CreateViewModel(ITerminal terminal) =>
         new(
+            new FakeGame(),
             terminal,
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),

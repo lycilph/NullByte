@@ -25,6 +25,7 @@ public sealed class EnhancedShellViewModelTests
             settings,
             new ImmediateDispatcher());
         var terminalViewModel = new TerminalViewModel(
+            game,
             new FakeTerminal(),
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),

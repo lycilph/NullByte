@@ -473,11 +473,12 @@ public sealed class NetworkServerModelTests
         Assert.Empty(engine.Commit().Events);
 
         TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh), Actor.Terminal);
-        engine.Commit();
+        Assert.False(engine.Commit().View.Player.HasRootAccess);
         var nuked = TestGame.ExecuteSuccess(engine, new NukeCommand(), Actor.Terminal);
         Assert.Equal("kiosk-04", nuked.Hostname);
         var publication = engine.Commit();
         var rooted = Assert.IsType<RootAccessGranted>(Assert.Single(publication.Events));
+        Assert.True(publication.View.Player.HasRootAccess);
         Assert.Equal("kiosk-04", rooted.Hostname);
         var details = engine.ExecuteQuery(new GetServerDetailsQuery("kiosk-04"));
         Assert.NotNull(details);

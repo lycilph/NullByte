@@ -150,7 +150,7 @@ internal sealed class TerminalTestHost : IDisposable
     }
 
     public TerminalViewModel CreateViewModel() =>
-        new(terminal, new ImmediateDispatcher(), terminal.Catalog, Context);
+        new(Game, terminal, new ImmediateDispatcher(), terminal.Catalog, Context);
 
     public async Task<IReadOnlyList<string>> CandidatesAsync(
         string command,
