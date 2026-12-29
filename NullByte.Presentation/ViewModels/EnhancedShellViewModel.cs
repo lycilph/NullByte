@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Activities;
+using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Editor;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Interface;
@@ -36,7 +37,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ISettingsService? settings = null,
         INewGameService? newGames = null,
         IEditorScriptService? editorScripts = null,
-        IEditorDialogs? editorDialogs = null)
+        IDialogService? dialogService = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -50,12 +51,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Botnet = new BotnetViewModel(game, dispatcher);
         Cloud = new CloudServersViewModel(game, dispatcher);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
-        Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher);
+        Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
         Editor = new EditorWorkspaceViewModel(
             game,
             dispatcher,
             editorScripts,
-            editorDialogs,
+            dialogService,
             () => CloseEditor(),
             OpenSettingsFromEditor);
         Editor.SetBlocked(activity.IsBlocking);

@@ -71,33 +71,6 @@ internal sealed class FakeEditorScriptService : IEditorScriptService
     public void Terminate(ScriptProcessInfo process) => ProcessTerminated?.Invoke(process);
 }
 
-internal sealed class FakeEditorDialogs : IEditorDialogs
-{
-    public Queue<bool> Results { get; } = new();
-
-    public int Calls { get; private set; }
-
-    public string LastMessage { get; private set; } = string.Empty;
-
-    public Task<bool> ConfirmAsync(
-        string title,
-        string message,
-        string confirmLabel,
-        string cancelLabel,
-        CancellationToken cancellationToken = default)
-    {
-        Calls++;
-        LastMessage = message;
-        return Task.FromResult(Results.Count > 0 && Results.Dequeue());
-    }
-
-    public Task ShowInformationAsync(
-        string title,
-        string message,
-        CancellationToken cancellationToken = default) =>
-        Task.CompletedTask;
-}
-
 internal sealed class FakeScriptLanguageService : IScriptLanguageService
 {
     public ScriptLanguageRequest? LastRequest { get; private set; }
@@ -155,7 +128,7 @@ internal sealed class EditorTestHost : IDisposable
     public EditorTestHost(
         bool useSession = false,
         FakeEditorScriptService? scripts = null,
-        FakeEditorDialogs? dialogs = null,
+        FakeDialogService? dialogs = null,
         FakeScriptLanguageService? language = null,
         NullByte.Presentation.Infrastructure.IDispatcher? dispatcher = null,
         bool forceAsyncQueries = false,
@@ -164,7 +137,7 @@ internal sealed class EditorTestHost : IDisposable
         Game = new FakeGame();
         Session = useSession ? new NullByte.Core.Runtime.GameSession(Game) : null;
         Scripts = scripts ?? new FakeEditorScriptService();
-        Dialogs = dialogs ?? new FakeEditorDialogs();
+        Dialogs = dialogs ?? new FakeDialogService();
         Language = language ?? new FakeScriptLanguageService();
         if (forceAsyncQueries)
         {
@@ -200,7 +173,7 @@ internal sealed class EditorTestHost : IDisposable
 
     public FakeEditorScriptService Scripts { get; }
 
-    public FakeEditorDialogs Dialogs { get; }
+    public FakeDialogService Dialogs { get; }
 
     public FakeScriptLanguageService Language { get; }
 
