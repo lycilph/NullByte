@@ -36,6 +36,8 @@ public interface IEditorScriptService
 
     Task<bool> KillAsync(int pid, CancellationToken cancellationToken = default);
 
+    IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname);
+
     event Action<ScriptProcessInfo>? ProcessTerminated;
 }
 
@@ -70,6 +72,9 @@ public sealed class EditorScriptService : IEditorScriptService, IDisposable
     public Task<bool> KillAsync(int pid, CancellationToken cancellationToken = default) =>
         runtime.KillAsync(pid, cancellationToken);
 
+    public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
+        runtime.ProcessesRunning(hostname);
+
     public void Dispose() => runtime.ProcessTerminated -= OnProcessTerminated;
 
     private void OnProcessTerminated(ScriptProcessInfo process) => ProcessTerminated?.Invoke(process);
@@ -100,4 +105,6 @@ public sealed class NullEditorScriptService : IEditorScriptService
 
     public Task<bool> KillAsync(int pid, CancellationToken cancellationToken = default) =>
         Task.FromResult(false);
+
+    public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => [];
 }

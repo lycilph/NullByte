@@ -76,6 +76,9 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     public partial double RamPercent { get; private set; }
 
     [ObservableProperty]
+    public partial string RamPillTooltip { get; private set; } = "RAM usage unavailable.";
+
+    [ObservableProperty]
     public partial string PageStatus { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -1042,6 +1045,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         RamUsageDisplay = "—";
         RamPercentDisplay = "0%";
         RamPercent = 0;
+        RamPillTooltip = "RAM usage unavailable.";
         AppendOutput("The game session changed. Clean documents were closed; unsaved documents are detached.");
         SetPageStatus("The game session changed. Unsaved documents can be saved with Save As.");
         OnPropertyChanged(nameof(HasDirtyDocuments));
@@ -1180,6 +1184,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
                     RamUsageDisplay = "—";
                     RamPercentDisplay = "0%";
                     RamPercent = 0;
+                    RamPillTooltip = $"Server '{hostname}' is unavailable.";
                 });
                 return;
             }
@@ -1187,6 +1192,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
             var used = await runtime
                 .QueryAsync(new GetServerUsedRamQuery(details.ServerId), cancellationToken)
                 .ConfigureAwait(false);
+            var processes = scripts.ProcessesRunning(hostname);
             Post(() =>
             {
                 if (disposed || !IsCurrent(runtime) || !string.Equals(currentHostname, hostname, StringComparison.OrdinalIgnoreCase))
@@ -1200,6 +1206,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
                     $"{used:0.0} / {total:0.0} GB");
                 RamPercent = percent;
                 RamPercentDisplay = string.Create(CultureInfo.InvariantCulture, $"{percent:0}%");
+                RamPillTooltip = BuildRamPillTooltip(used, total, details.Hostname, processes);
                 foreach (var document in Documents.Where(document => document.ServerId == details.ServerId))
                     document.UpdateServerName(details.Hostname);
             });
@@ -1210,6 +1217,31 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         catch (Exception)
         {
         }
+    }
+
+    private static string BuildRamPillTooltip(
+        double usedGb,
+        double totalGb,
+        string hostname,
+        IReadOnlyList<ScriptProcessInfo> processes)
+    {
+        var lines = new List<string>
+        {
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"Used: {usedGb:N2} GB of {totalGb:N2} GB{(hostname.Length > 0 ? $" on {hostname}" : string.Empty)}")
+        };
+        foreach (var process in processes.OrderBy(process => process.Filename, StringComparer.Ordinal))
+        {
+            lines.Add(string.Create(
+                CultureInfo.InvariantCulture,
+                $"\u2022 {process.Filename} ({process.Threads} thread(s)) \u2014 {process.RamCost:N2} GB"));
+        }
+
+        if (processes.Count == 0)
+            lines.Add("No scripts running.");
+        lines.Add(string.Create(CultureInfo.InvariantCulture, $"Available: {Math.Max(0d, totalGb - usedGb):N2} GB"));
+        return string.Join("\n", lines);
     }
 
     private async Task HandleFileEventAsync(

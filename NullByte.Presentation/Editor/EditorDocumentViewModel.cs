@@ -166,15 +166,20 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
 
     public event Action<EditorDocumentViewModel>? Changed;
 
+    private double? ramPerThreadGb;
+    private IReadOnlyList<ScriptRamComponent> ramBreakdown = [];
+    private string scriptMemoryUnavailable = "Not a script";
+
     partial void OnTextChanged(string value)
     {
         Version++;
         Diagnostics.Clear();
         OnPropertyChanged(nameof(ProblemCount));
-        ScriptMemoryDisplay = "—";
-        ScriptMemoryTooltip = IsScript ? "Measurement pending" : "Not a script";
+        ResetRamMeasurement(IsScript ? "Measuring current editor buffer..." : "Not a script");
         RaiseDerived();
     }
+
+    partial void OnRunThreadsTextChanged(string value) => UpdateScriptMemoryPresentation();
 
     partial void OnCaretLineChanged(int value) => OnPropertyChanged(nameof(CaretDisplay));
 
@@ -228,6 +233,7 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(ModifiedDisplay));
         OnPropertyChanged(nameof(SizeDisplay));
         OnPropertyChanged(nameof(CanRun));
+        ResetRamMeasurement(IsScript ? "Measuring current editor buffer..." : "Not a script");
         Changed?.Invoke(this);
     }
 
@@ -241,8 +247,7 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
 
         RunningPid = null;
         Diagnostics.Clear();
-        ScriptMemoryDisplay = "—";
-        ScriptMemoryTooltip = "Previous session document";
+        ResetRamMeasurement("Previous session document");
         SetStatus("The game session changed. Save As into the current session to keep this document.", true);
     }
 
@@ -314,27 +319,68 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
             SetDiagnostics(result.Diagnostics);
         if (!result.Succeeded)
         {
-            ScriptMemoryDisplay = "—";
-            ScriptMemoryTooltip = result.FailureMessage ?? "Unable to measure script.";
+            ResetRamMeasurement(result.FailureMessage ?? "Unable to measure script.");
             return;
         }
 
-        ScriptMemoryDisplay = string.Create(CultureInfo.InvariantCulture, $"{result.RamCost:0.00} GB");
-        var includes = result.Breakdown
-            .Where(component => component.Label.Contains("include", StringComparison.OrdinalIgnoreCase))
-            .Sum(component => component.CostGb);
-        ScriptMemoryTooltip = string.Create(
-            CultureInfo.InvariantCulture,
-            $"Static per-thread cost: 1.60 GB base, includes {includes:0.00} GB, {result.RamCost:0.00} GB total. Measured from the current editor buffer.");
+        ramPerThreadGb = result.RamCost;
+        ramBreakdown = result.Breakdown.ToArray();
+        scriptMemoryUnavailable = string.Empty;
+        UpdateScriptMemoryPresentation();
         Changed?.Invoke(this);
     }
 
     public void ClearMeasurement(string tooltip)
     {
-        ScriptMemoryDisplay = "—";
-        ScriptMemoryTooltip = tooltip;
+        ResetRamMeasurement(tooltip);
         Diagnostics.Clear();
         OnPropertyChanged(nameof(ProblemCount));
+    }
+
+    private void ResetRamMeasurement(string tooltip)
+    {
+        ramPerThreadGb = null;
+        ramBreakdown = [];
+        scriptMemoryUnavailable = tooltip;
+        UpdateScriptMemoryPresentation();
+    }
+
+    private void UpdateScriptMemoryPresentation()
+    {
+        if (!IsScript)
+        {
+            ScriptMemoryDisplay = "—";
+            ScriptMemoryTooltip = "Not a script";
+            return;
+        }
+
+        if (ramPerThreadGb is not { } perThread)
+        {
+            ScriptMemoryDisplay = "—";
+            ScriptMemoryTooltip = scriptMemoryUnavailable;
+            return;
+        }
+
+        var threads = TryGetRunThreads(out var parsedThreads) ? parsedThreads : 1;
+        var total = perThread * threads;
+        ScriptMemoryDisplay = string.Create(CultureInfo.InvariantCulture, $"{total:N2} GB");
+
+        var lines = new List<string>
+        {
+            "Script RAM breakdown (current editor buffer):"
+        };
+        foreach (var component in ramBreakdown)
+        {
+            lines.Add(string.Create(
+                CultureInfo.InvariantCulture,
+                $"\u2022 {component.Label} \u2014 {component.CostGb:N2} GB"));
+        }
+
+        lines.Add(string.Create(CultureInfo.InvariantCulture, $"Per thread: {perThread:N2} GB"));
+        lines.Add(string.Create(
+            CultureInfo.InvariantCulture,
+            $"\u00D7 {threads} thread(s) = {total:N2} GB"));
+        ScriptMemoryTooltip = string.Join("\n", lines);
     }
 
     public void SetStatus(string status, bool isError = false)

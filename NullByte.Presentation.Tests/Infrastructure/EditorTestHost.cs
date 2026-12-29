@@ -20,6 +20,8 @@ internal sealed class FakeEditorScriptService : IEditorScriptService
 
     public List<int> Killed { get; } = [];
 
+    public List<ScriptProcessInfo> RunningProcesses { get; } = [];
+
     public Func<string, string, string, ScriptRamResult>? MeasureHandler { get; set; }
 
     public Func<string, string, IReadOnlyList<string>, int, ScriptStartResult>? StartHandler { get; set; }
@@ -56,6 +58,11 @@ internal sealed class FakeEditorScriptService : IEditorScriptService
         Killed.Add(pid);
         return Task.FromResult(true);
     }
+
+    public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
+        RunningProcesses
+            .Where(process => string.Equals(process.Hostname, hostname, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
 
     public void Terminate(ScriptProcessInfo process) => ProcessTerminated?.Invoke(process);
 }

@@ -54,7 +54,7 @@ public partial class EditorWorkspaceView : UserControl
     private EditorWorkspaceViewModel? viewModel;
     private EditorDocumentViewModel? activeDocument;
     private bool syncing;
-    private double expandedPanelHeight = 200;
+    private double expandedPanelHeight;
     private CancellationTokenSource? completionCancellation;
     private CancellationTokenSource? signatureCancellation;
     private CancellationTokenSource? hoverCancellation;
@@ -66,6 +66,7 @@ public partial class EditorWorkspaceView : UserControl
     public EditorWorkspaceView()
     {
         InitializeComponent();
+        expandedPanelHeight = BottomPanelRow.Height.IsAbsolute ? BottomPanelRow.Height.Value : 140;
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
         Focusable = true;

@@ -37,6 +37,7 @@
             </Style>
             <Style x:Key="EditorActionButton" TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
                 <Setter Property="Padding" Value="6,6" />
                 <Setter Property="Margin" Value="0,1" />
             </Style>
@@ -79,7 +80,7 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border CornerRadius="10" Padding="10,4" Margin="0,0,12,0"
                             Background="{DynamicResource NavigationHoverBrush}"
-                            ToolTip="{Binding RamUsageDisplay}">
+                            ToolTip="{Binding RamPillTooltip}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <iconPacks:PackIconLucide Kind="Cpu" Width="14" Height="14"
                                                       Foreground="{DynamicResource AccentBrush}"
@@ -153,6 +154,11 @@
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                                     <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
                                     <Setter Property="Background" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
@@ -407,11 +413,11 @@
                     <StackPanel>
                         <TextBlock Text="RAM Usage" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
                                    Margin="0,0,0,10" />
-                        <TextBlock Text="{Binding RamUsageDisplay}" Margin="0,0,0,2" />
+                        <TextBlock Text="{Binding RamUsageDisplay}" Margin="0,0,0,2" ToolTip="{Binding RamPillTooltip}" />
                         <TextBlock Text="{Binding RamPercentDisplay}" FontSize="28" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6" />
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6" ToolTip="{Binding RamPillTooltip}" />
                         <ProgressBar Height="8" Margin="0,0,0,16" Minimum="0" Maximum="100"
-                                     Value="{Binding RamPercent, Mode=OneWay}"
+                                     Value="{Binding RamPercent, Mode=OneWay}" ToolTip="{Binding RamPillTooltip}"
                                      Foreground="{DynamicResource AccentBrush}" />
 
                         <TextBlock Text="Script Memory" Margin="0,0,0,3" />

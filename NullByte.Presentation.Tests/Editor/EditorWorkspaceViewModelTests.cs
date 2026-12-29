@@ -171,6 +171,17 @@ public sealed class EditorWorkspaceViewModelTests
 
         Assert.Empty(document.Diagnostics);
         Assert.Equal("2.20 GB", document.ScriptMemoryDisplay);
+
+        document.RunThreadsText = "3";
+
+        Assert.Equal("6.60 GB", document.ScriptMemoryDisplay);
+        Assert.Contains("Per thread: 2.20 GB", document.ScriptMemoryTooltip);
+        Assert.Contains("\u00D7 3 thread(s) = 6.60 GB", document.ScriptMemoryTooltip);
+        Assert.Contains("Base", document.ScriptMemoryTooltip);
+
+        document.RunThreadsText = "2";
+
+        Assert.Equal("4.40 GB", document.ScriptMemoryDisplay);
     }
 
     [Fact]
@@ -362,9 +373,11 @@ public sealed class EditorWorkspaceViewModelTests
         Assert.NotNull(root);
         var scripts = Assert.Single(root.Children);
         Assert.True(scripts.IsDirectory);
-        Assert.Empty(scripts.Children);
+        var placeholder = Assert.Single(scripts.Children);
+        Assert.True(placeholder.IsPlaceholder);
         scripts.IsExpanded = true;
         await scripts.EnsureLoadedAsync();
+        Assert.DoesNotContain(scripts.Children, node => node.IsPlaceholder);
         Assert.Contains(scripts.Children, node => node.Path == "scripts/hello.cs");
 
         host.AddFile("scripts/new.cs", "new");
@@ -435,6 +448,32 @@ public sealed class EditorWorkspaceViewModelTests
         Assert.False(host.Workspace.IsBottomPanelCollapsed);
         Assert.True(host.Workspace.IsBottomPanelExpanded);
         Assert.Contains(nameof(EditorWorkspaceViewModel.IsBottomPanelExpanded), changed);
+    }
+
+    [Fact]
+    public async Task ActivateAsync_RamPillTooltip_ListsUsageProcessesAndAvailableRam()
+    {
+        using var host = new EditorTestHost();
+        await host.Workspace.ActivateAsync();
+
+        Assert.Contains("Used: 2.50 GB of 8.00 GB on home", host.Workspace.RamPillTooltip);
+        Assert.Contains("No scripts running.", host.Workspace.RamPillTooltip);
+        Assert.Contains("Available: 5.50 GB", host.Workspace.RamPillTooltip);
+
+        host.Scripts.RunningProcesses.Add(new ScriptProcessInfo(
+            42,
+            "scripts/run.cs",
+            [],
+            2,
+            EditorTestHost.HomeId,
+            "home",
+            ScriptProcessState.Running,
+            3.2,
+            []));
+        await host.Workspace.ActivateAsync();
+
+        Assert.Contains("scripts/run.cs (2 thread(s)) \u2014 3.20 GB", host.Workspace.RamPillTooltip);
+        Assert.DoesNotContain("No scripts running.", host.Workspace.RamPillTooltip);
     }
 
     [Fact]

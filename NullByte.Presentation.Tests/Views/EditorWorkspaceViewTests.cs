@@ -33,4 +33,19 @@ public sealed class EditorWorkspaceViewTests
             Assert.True(center.IsAncestorOf(editor));
         });
     }
+
+    [Fact]
+    public void QuickActionStyle_Buttons_LeftAlignTheirContent()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EditorWorkspaceView();
+            var style = Assert.IsType<Style>(view.FindResource("EditorActionButton"));
+
+            Assert.Contains(
+                style.Setters.OfType<Setter>(),
+                setter => setter.Property == Control.HorizontalContentAlignmentProperty &&
+                          Equals(setter.Value, HorizontalAlignment.Left));
+        });
+    }
 }

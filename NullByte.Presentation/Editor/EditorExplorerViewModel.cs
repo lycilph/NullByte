@@ -16,12 +16,14 @@ public sealed partial class EditorExplorerNodeViewModel : ObservableObject
         string name,
         string path,
         bool isDirectory,
-        Func<EditorExplorerNodeViewModel, Task> loadChildren)
+        Func<EditorExplorerNodeViewModel, Task> loadChildren,
+        bool isPlaceholder = false)
     {
         Hostname = hostname;
         Name = name;
         Path = path;
         IsDirectory = isDirectory;
+        IsPlaceholder = isPlaceholder;
         this.loadChildren = loadChildren;
     }
 
@@ -30,6 +32,8 @@ public sealed partial class EditorExplorerNodeViewModel : ObservableObject
     public string Name { get; }
 
     public string Path { get; }
+
+    public bool IsPlaceholder { get; }
 
     public bool IsDirectory { get; }
 
@@ -161,6 +165,7 @@ public sealed partial class EditorExplorerViewModel : ObservableObject, IDisposa
             Status = string.Empty;
             root = CreateNode(normalizedHost, normalizedHost, string.Empty, true);
             root.MarkLoaded();
+            root.Children.Clear();
             root.IsExpanded = false;
             foreach (var child in BuildChildren(normalizedHost, listing.Directory, listing.Entries, expanded))
                 root.Children.Add(child);
@@ -200,8 +205,22 @@ public sealed partial class EditorExplorerViewModel : ObservableObject, IDisposa
         return nodes;
     }
 
-    private EditorExplorerNodeViewModel CreateNode(string hostname, string name, string path, bool isDirectory) =>
-        new(hostname, name, path, isDirectory, LoadChildrenAsync);
+    private EditorExplorerNodeViewModel CreateNode(string hostname, string name, string path, bool isDirectory)
+    {
+        var node = new EditorExplorerNodeViewModel(hostname, name, path, isDirectory, LoadChildrenAsync);
+        if (isDirectory)
+        {
+            node.Children.Add(new EditorExplorerNodeViewModel(
+                hostname,
+                string.Empty,
+                string.Empty,
+                false,
+                static _ => Task.CompletedTask,
+                isPlaceholder: true));
+        }
+
+        return node;
+    }
 
     private async Task LoadChildrenAsync(EditorExplorerNodeViewModel node)
     {
@@ -212,8 +231,14 @@ public sealed partial class EditorExplorerViewModel : ObservableObject, IDisposa
             .ConfigureAwait(false);
         await PostAsync(() =>
         {
-            if (disposed || listing is null)
+            if (disposed)
                 return;
+            if (listing is null)
+            {
+                node.Children.Clear();
+                return;
+            }
+
             var expanded = CollectExpandedPaths(Root);
             var children = BuildChildren(node.Hostname, listing.Directory, listing.Entries, expanded);
             node.Children.Clear();
