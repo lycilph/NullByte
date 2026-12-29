@@ -15,6 +15,20 @@ namespace NullByte.Presentation.Tests.Content;
 public sealed class ContentLoaderTests
 {
     [Fact]
+    public void Load_CheckedInBalanceWithComments_ParsesValues()
+    {
+        var balanceText = File.ReadAllText(Path.Combine(ContentLoader.DefaultDirectory, "balance.json"));
+
+        Assert.Contains("// Hacking chance", balanceText, StringComparison.Ordinal);
+
+        var setup = new ContentLoader().LoadDefault();
+
+        Assert.Equal(240d, setup.Balance.HackBalanceFactor);
+        Assert.Equal(2d, setup.Balance.AnalyzeDurationSeconds);
+        Assert.Equal(1000m, setup.Balance.StartingMoney);
+    }
+
+    [Fact]
     public void Load_CheckedInContent_ParsesLegacyPackBalanceAndNetwork()
     {
         var setup = new ContentLoader().LoadDefault();

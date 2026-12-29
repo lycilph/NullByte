@@ -44,17 +44,26 @@ function Get-StableServerId([string]$hostname) {
 
 if (-not (Test-Path $OutputPath)) { New-Item -ItemType Directory -Path $OutputPath | Out-Null }
 
-# Balance: all old values verbatim, plus analyzeDurationSeconds and startingMoney.
-$legacyBalance = ConvertFrom-JsonWithComments (Get-LegacyFile "balance.json")
-$currentBalance = Get-Content (Join-Path $OutputPath "balance.json") -Raw | ConvertFrom-Json
-$balance = [ordered]@{}
-foreach ($property in $legacyBalance.PSObject.Properties) {
-    if ($property.Name -eq "_comment") { continue }
-    $balance[$property.Name] = $property.Value
-}
-$balance["analyzeDurationSeconds"] = $currentBalance.analyzeDurationSeconds
-$balance["startingMoney"] = 1000
-Write-JsonFile "balance.json" ([pscustomobject]$balance)
+# Balance: keep the legacy comments and verbatim values, plus analyzeDurationSeconds and startingMoney.
+$legacyBalanceText = Get-LegacyFile "balance.json"
+$currentBalance = ConvertFrom-JsonWithComments (Get-Content (Join-Path $OutputPath "balance.json") -Raw)
+$lastBrace = $legacyBalanceText.LastIndexOf('}')
+if ($lastBrace -lt 0) { throw "The legacy balance.json does not contain a JSON object." }
+$balanceBody = $legacyBalanceText.Substring(0, $lastBrace).TrimEnd()
+$analyzeDuration = ([double]$currentBalance.analyzeDurationSeconds).ToString(
+    "0.0###########",
+    [System.Globalization.CultureInfo]::InvariantCulture)
+$balanceExtras = @(
+    "",
+    "  // Server analysis",
+    "  // Duration of the server analysis operation in seconds.",
+    "  `"analyzeDurationSeconds`": $analyzeDuration,",
+    "",
+    "  // Starting resources",
+    "  // Money granted to a new game.",
+    "  `"startingMoney`": 1000"
+) -join "`n"
+Set-Content -Path (Join-Path $OutputPath "balance.json") -Encoding UTF8 -Value ($balanceBody + "`n" + $balanceExtras + "`n}")
 Write-JsonFile "manifest.json" ([ordered]@{
     formatVersion = 5
     narrative = "narrative.json"

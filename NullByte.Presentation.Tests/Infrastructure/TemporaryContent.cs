@@ -1,5 +1,6 @@
 using NullByte.Presentation.Content;
 using System.IO;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
@@ -31,7 +32,12 @@ internal sealed class TemporaryContent : IDisposable
     public void EditJson(string relativePath, Action<JsonObject> edit)
     {
         var path = FilePath(relativePath);
-        var json = JsonNode.Parse(File.ReadAllText(path))?.AsObject()
+        var json = JsonNode.Parse(
+            File.ReadAllText(path),
+            documentOptions: new JsonDocumentOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip
+            })?.AsObject()
             ?? throw new InvalidDataException($"'{relativePath}' is not a JSON object.");
         edit(json);
         File.WriteAllText(path, json.ToJsonString());
