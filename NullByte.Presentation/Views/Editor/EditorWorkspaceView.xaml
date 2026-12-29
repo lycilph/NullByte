@@ -165,7 +165,8 @@
                         </DockPanel>
                         <TreeView x:Name="ExplorerTree" ItemsSource="{Binding Explorer.Roots}"
                                   Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
-                                  BorderThickness="0" MouseDoubleClick="ExplorerTree_MouseDoubleClick">
+                                  BorderThickness="0"
+                                  PreviewMouseLeftButtonDown="ExplorerTree_PreviewMouseLeftButtonDown">
                             <TreeView.Resources>
                                 <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#40564B" />
                                 <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F1FFF4" />
@@ -402,21 +403,21 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border x:Name="SignaturePanel" Visibility="Collapsed" HorizontalAlignment="Center"
-                                    VerticalAlignment="Bottom" Margin="12" Padding="10,5" CornerRadius="4"
-                                    Background="{DynamicResource PanelBackgroundBrush}"
-                                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
-                                <StackPanel>
-                                    <TextBlock x:Name="SignatureText" Foreground="{DynamicResource AccentBrush}"
-                                               FontFamily="Consolas" />
-                                    <TextBlock x:Name="SignatureParameterText" Foreground="{DynamicResource SecondaryTextBrush}"
-                                               FontFamily="Consolas" />
-                                </StackPanel>
-                            </Border>
+                            <Popup x:Name="LanguageInfoPopup" PlacementTarget="{Binding ElementName=Editor}"
+                                   Placement="RelativePoint" StaysOpen="True" AllowsTransparency="True"
+                                   Focusable="False" IsHitTestVisible="False">
+                                <Border x:Name="LanguageInfoBorder"
+                                        Background="{DynamicResource WindowBackgroundBrush}"
+                                        BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                                        Padding="6,3" MaxWidth="560">
+                                    <TextBlock x:Name="LanguageInfoText" FontSize="12"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               TextWrapping="Wrap" />
+                                </Border>
+                            </Popup>
 
                             <Popup x:Name="CompletionPopup" PlacementTarget="{Binding ElementName=Editor}"
-                                   Placement="RelativePoint" HorizontalOffset="12" VerticalOffset="24"
-                                   StaysOpen="False" AllowsTransparency="True">
+                                   Placement="RelativePoint" StaysOpen="False" AllowsTransparency="True">
                                 <Border Background="{DynamicResource PanelBackgroundBrush}"
                                         BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
                                         CornerRadius="4" Padding="2" MaxHeight="220">

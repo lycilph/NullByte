@@ -390,6 +390,27 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task OpenExplorerNodeAsync_Directory_TogglesExpansionWithoutOpeningDocument()
+    {
+        using var host = new EditorTestHost();
+        host.AddFile("scripts/hello.cs", "content");
+        await host.Workspace.ActivateAsync();
+        var scripts = Assert.Single(host.Workspace.Explorer.Root!.Children);
+
+        await host.Workspace.OpenExplorerNodeAsync(scripts);
+
+        Assert.True(scripts.IsExpanded);
+        await scripts.EnsureLoadedAsync();
+        Assert.Contains(scripts.Children, node => node.Path == "scripts/hello.cs");
+        Assert.Empty(host.Workspace.Documents);
+
+        await host.Workspace.OpenExplorerNodeAsync(scripts);
+
+        Assert.False(scripts.IsExpanded);
+        Assert.Empty(host.Workspace.Documents);
+    }
+
+    [Fact]
     public async Task ActivateAsync_ReenterWithPlainDocument_MutatesBoundCollectionsOnDispatcherThread()
     {
         using var dispatcher = new OwnerThreadDispatcher();

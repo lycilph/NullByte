@@ -2,6 +2,7 @@ using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Views.Editor;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 
 namespace NullByte.Presentation.Tests.Views;
 
@@ -47,6 +48,39 @@ public sealed class EditorWorkspaceViewTests
             Assert.Equal(new Thickness(6, 3, 6, 3), setters[Control.PaddingProperty].Value);
             Assert.Equal(false, setters[ToolTip.HasDropShadowProperty].Value);
             Assert.NotNull(setters[Control.TemplateProperty].Value);
+        });
+    }
+
+    [Fact]
+    public void LanguageInfoPopup_AnchorsHoverAndSignatureHelpBesideEditorText()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EditorWorkspaceView();
+            var popup = Assert.IsType<Popup>(view.FindName("LanguageInfoPopup"));
+            var border = Assert.IsType<Border>(view.FindName("LanguageInfoBorder"));
+            var text = Assert.IsType<TextBlock>(view.FindName("LanguageInfoText"));
+
+            Assert.Equal(PlacementMode.RelativePoint, popup.Placement);
+            Assert.True(popup.StaysOpen);
+            Assert.False(popup.IsHitTestVisible);
+            Assert.Null(view.FindName("SignaturePanel"));
+            Assert.Equal(new Thickness(1), border.BorderThickness);
+            Assert.Equal(new Thickness(6, 3, 6, 3), border.Padding);
+            Assert.Equal(TextWrapping.Wrap, text.TextWrapping);
+        });
+    }
+
+    [Fact]
+    public void CompletionPopup_IsPositionedRelativeToTheEditor()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EditorWorkspaceView();
+            var popup = Assert.IsType<Popup>(view.FindName("CompletionPopup"));
+
+            Assert.Equal(PlacementMode.RelativePoint, popup.Placement);
+            Assert.False(popup.StaysOpen);
         });
     }
 

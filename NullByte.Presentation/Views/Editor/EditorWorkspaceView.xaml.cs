@@ -5,6 +5,7 @@ using NullByte.Presentation.Editor;
 using NullByte.Scripting.Language;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -62,6 +63,14 @@ public partial class EditorWorkspaceView : UserControl
     private string? completionDocumentId;
     private long completionDocumentVersion;
     private int completionGeneration;
+    private LanguageInfoKind languageInfoKind;
+
+    private enum LanguageInfoKind
+    {
+        None,
+        Hover,
+        Signature
+    }
 
     public EditorWorkspaceView()
     {
@@ -73,7 +82,8 @@ public partial class EditorWorkspaceView : UserControl
         Editor.TextChanged += OnEditorTextChanged;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         Editor.TextArea.TextEntered += OnTextEntered;
-        Editor.MouseHover += OnEditorMouseHover;
+        Editor.TextArea.TextView.MouseHover += OnEditorMouseHover;
+        Editor.TextArea.TextView.MouseHoverStopped += OnEditorMouseHoverStopped;
         PreviewKeyDown += OnPreviewKeyDown;
         IsVisibleChanged += (_, args) =>
         {
@@ -82,6 +92,11 @@ public partial class EditorWorkspaceView : UserControl
                 ApplyTheme();
                 SyncActiveDocument();
                 FocusEditor();
+            }
+            else
+            {
+                CancelCompletion();
+                CancelLanguageInfo();
             }
         };
     }
@@ -165,8 +180,7 @@ public partial class EditorWorkspaceView : UserControl
             return;
         activeDocument.Text = Editor.Text;
         CancelCompletion();
-        CancelSignatureHelp();
-        SignaturePanel.Visibility = Visibility.Collapsed;
+        CancelLanguageInfo();
     }
 
     private void OnTextEntered(object? sender, TextCompositionEventArgs e)
@@ -181,15 +195,29 @@ public partial class EditorWorkspaceView : UserControl
 
     private void OnEditorMouseHover(object? sender, MouseEventArgs e)
     {
-        if (viewModel is null || activeDocument is null || !activeDocument.IsScript || activeDocument.IsDetached)
+        if (viewModel is null ||
+            activeDocument is null ||
+            !activeDocument.IsScript ||
+            activeDocument.IsDetached ||
+            viewModel.IsBlocked ||
+            Editor.Document is null)
+        {
             return;
-        _ = RequestHoverAsync();
+        }
+
+        var editorPoint = e.GetPosition(Editor);
+        if (Editor.GetPositionFromPoint(editorPoint) is not { } position)
+            return;
+        _ = RequestHoverAsync(Editor.Document.GetOffset(position.Location), editorPoint);
     }
+
+    private void OnEditorMouseHoverStopped(object? sender, MouseEventArgs e) => CancelHover();
 
     private void OnCaretPositionChanged(object? sender, EventArgs e)
     {
         if (syncing || activeDocument is null)
             return;
+        CancelLanguageInfo();
         activeDocument.SetCaret(Editor.TextArea.Caret.Line, Editor.TextArea.Caret.Column);
     }
 
@@ -208,8 +236,7 @@ public partial class EditorWorkspaceView : UserControl
         }
 
         CancelCompletion();
-        CancelSignatureHelp();
-        SignaturePanel.Visibility = Visibility.Collapsed;
+        CancelLanguageInfo();
         if (activeDocument is not null)
             activeDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
         syncing = true;
@@ -258,6 +285,8 @@ public partial class EditorWorkspaceView : UserControl
             return;
         }
 
+        CancelCompletion();
+        CancelLanguageInfo();
         syncing = true;
         try
         {
@@ -333,13 +362,13 @@ public partial class EditorWorkspaceView : UserControl
         {
             if (e.Key == Key.Down)
             {
-                CompletionList.SelectedIndex = Math.Min(CompletionList.Items.Count - 1, CompletionList.SelectedIndex + 1);
+                SelectCompletionIndex(CompletionList.SelectedIndex + 1);
                 e.Handled = true;
                 return;
             }
             if (e.Key == Key.Up)
             {
-                CompletionList.SelectedIndex = Math.Max(0, CompletionList.SelectedIndex - 1);
+                SelectCompletionIndex(CompletionList.SelectedIndex - 1);
                 e.Handled = true;
                 return;
             }
@@ -410,10 +439,7 @@ public partial class EditorWorkspaceView : UserControl
         }
 
         if (e.Key == Key.Escape)
-        {
-            CancelSignatureHelp();
-            SignaturePanel.Visibility = Visibility.Collapsed;
-        }
+            CancelLanguageInfo();
     }
 
     private void ShowFindPanel(bool replace)
@@ -560,10 +586,18 @@ public partial class EditorWorkspaceView : UserControl
             needle,
             MatchCaseBox.IsChecked == true ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
 
-    private void ExplorerTree_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void ExplorerTree_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (viewModel is null || ExplorerTree.SelectedItem is not EditorExplorerNodeViewModel node)
+        if (viewModel is null || e.ClickCount != 2 || e.OriginalSource is not DependencyObject source)
             return;
+        if (ItemsControl.ContainerFromElement(ExplorerTree, source) is not TreeViewItem
+            {
+                DataContext: EditorExplorerNodeViewModel node
+            })
+        {
+            return;
+        }
+
         _ = viewModel.OpenExplorerNodeAsync(node);
         e.Handled = true;
     }
@@ -634,8 +668,9 @@ public partial class EditorWorkspaceView : UserControl
                 return;
             }
 
-            CompletionList.SelectedIndex = 0;
+            PositionCompletionPopup();
             CompletionPopup.IsOpen = true;
+            SelectCompletionIndex(0);
         }
         catch (OperationCanceledException)
         {
@@ -693,10 +728,58 @@ public partial class EditorWorkspaceView : UserControl
         completionDocumentId = null;
     }
 
+    private void SelectCompletionIndex(int index)
+    {
+        if (CompletionList.Items.Count == 0)
+        {
+            CompletionList.SelectedIndex = -1;
+            return;
+        }
+
+        var next = Math.Clamp(index, 0, CompletionList.Items.Count - 1);
+        CompletionList.SelectedIndex = next;
+        CompletionList.ScrollIntoView(CompletionList.Items[next]);
+    }
+
+    private void PositionCompletionPopup()
+    {
+        var caret = GetCaretRectInEditor();
+        if (caret.IsEmpty)
+        {
+            CompletionPopup.HorizontalOffset = 12;
+            CompletionPopup.VerticalOffset = 24;
+            return;
+        }
+
+        var width = 0d;
+        var height = 0d;
+        if (CompletionPopup.Child is FrameworkElement child)
+        {
+            child.Measure(new Size(336, 220));
+            width = child.DesiredSize.Width;
+            height = child.DesiredSize.Height;
+        }
+
+        var x = caret.Left;
+        if (Editor.ActualWidth > 0 && width > 0 && x + width > Editor.ActualWidth)
+            x = Math.Max(0, Editor.ActualWidth - width);
+        var y = caret.Bottom + 2;
+        if (Editor.ActualHeight > 0 && height > 0 && y + height > Editor.ActualHeight)
+        {
+            var above = caret.Top - height - 2;
+            if (above >= 0)
+                y = above;
+        }
+
+        CompletionPopup.HorizontalOffset = Math.Max(0, x);
+        CompletionPopup.VerticalOffset = Math.Max(0, y);
+    }
+
     private async Task RequestSignatureHelpAsync()
     {
         if (viewModel is null || activeDocument is null || !activeDocument.IsScript || activeDocument.IsDetached || viewModel.IsBlocked)
             return;
+        CancelHover();
         CancelSignatureHelp();
         var document = activeDocument;
         var version = document.Version;
@@ -710,20 +793,29 @@ public partial class EditorWorkspaceView : UserControl
                 result is null ||
                 result.Signatures.Count == 0 ||
                 !ReferenceEquals(viewModel.ActiveDocument, document) ||
-                document.Version != version)
+                document.Version != version ||
+                Editor.CaretOffset != caret)
             {
                 return;
             }
 
             var signature = result.Signatures[Math.Clamp(result.ActiveSignature, 0, result.Signatures.Count - 1)];
-            SignatureText.Text = signature.Label;
             var active = signature.ActiveParameter >= 0 && signature.ActiveParameter < signature.Parameters.Count
                 ? signature.Parameters[signature.ActiveParameter]
                 : null;
-            SignatureParameterText.Text = active is null
+            var parameterText = active is null
                 ? signature.Documentation ?? string.Empty
                 : $"parameter {signature.ActiveParameter + 1}: {active.Label} — {active.Documentation ?? string.Empty}";
-            SignaturePanel.Visibility = Visibility.Visible;
+            var content = string.IsNullOrWhiteSpace(parameterText)
+                ? signature.Label
+                : signature.Label + Environment.NewLine + parameterText;
+            if (signature.RamCost is { } ramCost)
+                content += string.Create(CultureInfo.InvariantCulture, $"{Environment.NewLine}RAM: {ramCost:0.##} GB");
+            var anchor = GetCaretRectInEditor();
+            if (anchor.IsEmpty)
+                anchor = new Rect(8, 8, 0, 0);
+            languageInfoKind = LanguageInfoKind.Signature;
+            ShowLanguageInfo(content, anchor);
         }
         catch (OperationCanceledException)
         {
@@ -744,21 +836,23 @@ public partial class EditorWorkspaceView : UserControl
         signatureCancellation?.Cancel();
         signatureCancellation?.Dispose();
         signatureCancellation = null;
+        if (languageInfoKind == LanguageInfoKind.Signature)
+            HideLanguageInfo();
     }
 
-    private async Task RequestHoverAsync()
+    private async Task RequestHoverAsync(int offset, Point mousePosition)
     {
         if (viewModel is null || activeDocument is null || !activeDocument.IsScript || activeDocument.IsDetached || viewModel.IsBlocked)
             return;
-        hoverCancellation?.Cancel();
-        hoverCancellation?.Dispose();
+        CancelHover();
+        CancelSignatureHelp();
         var cancellation = new CancellationTokenSource();
         hoverCancellation = cancellation;
         var document = activeDocument;
         var version = document.Version;
         try
         {
-            var result = await viewModel.GetHoverAsync(Editor.CaretOffset, cancellation.Token).ConfigureAwait(true);
+            var result = await viewModel.GetHoverAsync(offset, cancellation.Token).ConfigureAwait(true);
             if (cancellation.IsCancellationRequested ||
                 result is null ||
                 !ReferenceEquals(viewModel.ActiveDocument, document) ||
@@ -767,9 +861,13 @@ public partial class EditorWorkspaceView : UserControl
                 return;
             }
 
-            Editor.ToolTip = string.IsNullOrWhiteSpace(result.Documentation)
-                ? result.Signature
-                : result.Signature + Environment.NewLine + Environment.NewLine + result.Documentation;
+            var content = result.Signature;
+            if (!string.IsNullOrWhiteSpace(result.Documentation))
+                content += Environment.NewLine + result.Documentation;
+            if (result.RamCost is { } ramCost)
+                content += string.Create(CultureInfo.InvariantCulture, $"{Environment.NewLine}RAM: {ramCost:0.##} GB");
+            languageInfoKind = LanguageInfoKind.Hover;
+            ShowLanguageInfo(content, new Rect(mousePosition, new Size(0, 0)));
         }
         catch (OperationCanceledException)
         {
@@ -783,6 +881,70 @@ public partial class EditorWorkspaceView : UserControl
                 hoverCancellation = null;
             cancellation.Dispose();
         }
+    }
+
+    private void CancelHover()
+    {
+        hoverCancellation?.Cancel();
+        hoverCancellation?.Dispose();
+        hoverCancellation = null;
+        if (languageInfoKind == LanguageInfoKind.Hover)
+            HideLanguageInfo();
+    }
+
+    private void CancelLanguageInfo()
+    {
+        CancelHover();
+        CancelSignatureHelp();
+        HideLanguageInfo();
+    }
+
+    private void ShowLanguageInfo(string content, Rect anchor)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            HideLanguageInfo();
+            return;
+        }
+
+        LanguageInfoText.Text = content;
+        LanguageInfoBorder.Measure(new Size(LanguageInfoBorder.MaxWidth, double.PositiveInfinity));
+        var size = LanguageInfoBorder.DesiredSize;
+        var boundsWidth = Editor.ActualWidth > 0 ? Editor.ActualWidth : double.PositiveInfinity;
+        var boundsHeight = Editor.ActualHeight > 0 ? Editor.ActualHeight : double.PositiveInfinity;
+        var hasLine = anchor.Height > 0;
+        var gap = hasLine ? 4 : 12;
+        var x = anchor.Right + (hasLine ? 6 : 12);
+        if (x + size.Width > boundsWidth)
+            x = Math.Max(4, anchor.Left - size.Width - 8);
+        var y = anchor.Bottom + gap;
+        if (y + size.Height > boundsHeight)
+        {
+            var above = anchor.Top - size.Height - gap;
+            y = above >= 0 ? above : Math.Max(0, boundsHeight - size.Height);
+        }
+
+        LanguageInfoPopup.HorizontalOffset = Math.Max(0, x);
+        LanguageInfoPopup.VerticalOffset = Math.Max(0, y);
+        LanguageInfoPopup.IsOpen = true;
+    }
+
+    private void HideLanguageInfo()
+    {
+        LanguageInfoPopup.IsOpen = false;
+        languageInfoKind = LanguageInfoKind.None;
+    }
+
+    private Rect GetCaretRectInEditor()
+    {
+        var caret = Editor.TextArea.Caret.CalculateCaretRectangle();
+        var textView = Editor.TextArea.TextView;
+        if (caret.IsEmpty || !textView.IsDescendantOf(Editor))
+            return Rect.Empty;
+        var topLeft = textView.TranslatePoint(
+            new Point(caret.Left - textView.ScrollOffset.X, caret.Top - textView.ScrollOffset.Y),
+            Editor);
+        return new Rect(topLeft, caret.Size);
     }
 
     private sealed class ThemeHighlightingColorizer(
