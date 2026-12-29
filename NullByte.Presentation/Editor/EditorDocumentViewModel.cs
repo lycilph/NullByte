@@ -189,6 +189,8 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
         Changed?.Invoke(this);
     }
 
+    partial void OnIsMeasuringChanged(bool value) => UpdateScriptMemoryPresentation();
+
     partial void OnCaretLineChanged(int value) => OnPropertyChanged(nameof(CaretDisplay));
 
     partial void OnCaretColumnChanged(int value) => OnPropertyChanged(nameof(CaretDisplay));
@@ -334,6 +336,7 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
         ramPerThreadGb = result.RamCost;
         ramBreakdown = result.Breakdown.ToArray();
         scriptMemoryUnavailable = string.Empty;
+        IsMeasuring = false;
         UpdateScriptMemoryPresentation();
         Changed?.Invoke(this);
     }
@@ -350,6 +353,7 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
         ramPerThreadGb = null;
         ramBreakdown = [];
         scriptMemoryUnavailable = tooltip;
+        IsMeasuring = false;
         UpdateScriptMemoryPresentation();
     }
 
@@ -359,6 +363,13 @@ public sealed partial class EditorDocumentViewModel : ObservableObject
         {
             ScriptMemoryDisplay = "—";
             ScriptMemoryTooltip = "Not a script";
+            return;
+        }
+
+        if (IsMeasuring)
+        {
+            ScriptMemoryDisplay = "Calculating\u2026";
+            ScriptMemoryTooltip = "Calculating script RAM from the current editor buffer\u2026";
             return;
         }
 

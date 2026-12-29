@@ -47,6 +47,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     private readonly Dictionary<EditorDocumentViewModel, long> scheduledMeasurements = [];
     private readonly Dictionary<ServerId, (double UsedGb, double TotalGb)> serverRam = [];
     private readonly TimeSpan measurementDebounce;
+    private readonly TimeSpan measurementPendingDelay;
 
     private IGame activeRuntime;
     private IGame? observedRuntime;
@@ -188,7 +189,8 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         Action? backRequested = null,
         Action? settingsRequested = null,
         TimeSpan? measurementDebounce = null,
-        IScriptLanguageService? language = null)
+        IScriptLanguageService? language = null,
+        TimeSpan? measurementPendingDelay = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(dispatcher);
@@ -197,6 +199,8 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         this.scripts = scripts ?? new NullEditorScriptService();
         this.dialogs = dialogs ?? new DenyEditorDialogs();
         this.measurementDebounce = measurementDebounce ?? TimeSpan.FromMilliseconds(300);
+        var pendingDelay = measurementPendingDelay ?? TimeSpan.FromMilliseconds(150);
+        this.measurementPendingDelay = pendingDelay > TimeSpan.Zero ? pendingDelay : TimeSpan.Zero;
         ownsLanguage = language is null;
         this.language = language ?? new ScriptLanguageService();
         activeRuntime = ActiveRuntime();
@@ -896,6 +900,8 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         {
             CancelSaveAs();
             lastMeasurementKey = null;
+            foreach (var document in Documents)
+                document.IsMeasuring = false;
         }
         else if (ActiveDocument is not null)
         {
@@ -1093,6 +1099,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     {
         document.Changed -= OnDocumentChanged;
         scheduledMeasurements.Remove(document);
+        document.IsMeasuring = false;
         if (measurementCancellations.Remove(document, out var cancellation))
         {
             cancellation.Cancel();
@@ -1150,6 +1157,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         measurementCancellations[document] = linked;
         var token = linked.Token;
         var runtime = document.Runtime;
+        _ = ShowMeasurementPendingAsync(document, linked, version, token);
         try
         {
             if (measurementDebounce > TimeSpan.Zero)
@@ -1191,6 +1199,41 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         bool discarded() => !IsCurrent(runtime) || !Documents.Contains(document) || document.IsDetached;
 
         void Post(Action action) => dispatcher.Post(action);
+    }
+
+    private async Task ShowMeasurementPendingAsync(
+        EditorDocumentViewModel document,
+        CancellationTokenSource measurement,
+        long version,
+        CancellationToken token)
+    {
+        try
+        {
+            if (measurementPendingDelay > TimeSpan.Zero)
+                await Task.Delay(measurementPendingDelay, token).ConfigureAwait(false);
+            if (token.IsCancellationRequested || disposed || IsBlocked)
+                return;
+            dispatcher.Post(() =>
+            {
+                if (disposed || token.IsCancellationRequested || IsBlocked || document.IsDetached)
+                    return;
+                if (document.Version != version || !Documents.Contains(document))
+                    return;
+                if (!measurementCancellations.TryGetValue(document, out var current) ||
+                    !ReferenceEquals(current, measurement))
+                {
+                    return;
+                }
+
+                document.IsMeasuring = true;
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private async Task RefreshServerInfoAsync(

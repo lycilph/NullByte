@@ -24,6 +24,8 @@ internal sealed class FakeEditorScriptService : IEditorScriptService
 
     public Func<string, string, string, ScriptRamResult>? MeasureHandler { get; set; }
 
+    public Func<string, string, string, CancellationToken, Task<ScriptRamResult>>? AsyncMeasureHandler { get; set; }
+
     public Func<string, string, IReadOnlyList<string>, int, ScriptStartResult>? StartHandler { get; set; }
 
     public event Action<ScriptProcessInfo>? ProcessTerminated;
@@ -35,6 +37,8 @@ internal sealed class FakeEditorScriptService : IEditorScriptService
         CancellationToken cancellationToken = default)
     {
         Measurements.Add((hostname, filename, sourceText));
+        if (AsyncMeasureHandler is not null)
+            return AsyncMeasureHandler(hostname, filename, sourceText, cancellationToken);
         return Task.FromResult(
             MeasureHandler?.Invoke(hostname, filename, sourceText) ??
             ScriptRamResult.Success(1.6, breakdown: [new ScriptRamComponent("Base", 1.6)]));
@@ -154,7 +158,8 @@ internal sealed class EditorTestHost : IDisposable
         FakeEditorDialogs? dialogs = null,
         FakeScriptLanguageService? language = null,
         NullByte.Presentation.Infrastructure.IDispatcher? dispatcher = null,
-        bool forceAsyncQueries = false)
+        bool forceAsyncQueries = false,
+        TimeSpan? measurementPendingDelay = null)
     {
         Game = new FakeGame();
         Session = useSession ? new NullByte.Core.Runtime.GameSession(Game) : null;
@@ -184,7 +189,8 @@ internal sealed class EditorTestHost : IDisposable
             () => BackCount++,
             () => SettingsCount++,
             TimeSpan.Zero,
-            Language);
+            Language,
+            measurementPendingDelay);
         Game.Publish(CreateView(currentHost: "home"));
     }
 

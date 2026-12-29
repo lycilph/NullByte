@@ -1,8 +1,11 @@
+using MahApps.Metro.IconPacks;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Views.Editor;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Media.Animation;
 
 namespace NullByte.Presentation.Tests.Views;
 
@@ -81,6 +84,30 @@ public sealed class EditorWorkspaceViewTests
 
             Assert.Equal(PlacementMode.RelativePoint, popup.Placement);
             Assert.False(popup.StaysOpen);
+        });
+    }
+
+    [Fact]
+    public void ScriptMemorySpinner_AnimatesWhileActiveDocumentIsMeasuring()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EditorWorkspaceView();
+            var spinner = Assert.IsType<PackIconLucide>(view.FindName("ScriptMemorySpinner"));
+            var style = Assert.IsType<Style>(view.FindResource("ScriptMemorySpinnerStyle"));
+            var trigger = Assert.Single(style.Triggers.OfType<DataTrigger>());
+            var binding = Assert.IsType<Binding>(trigger.Binding);
+
+            Assert.Same(style, spinner.Style);
+            Assert.Equal("True", trigger.Value?.ToString());
+            Assert.Equal("ActiveDocument.IsMeasuring", binding.Path.Path);
+            Assert.Equal(
+                Visibility.Collapsed,
+                style.Setters.OfType<Setter>()
+                    .Single(setter => setter.Property == UIElement.VisibilityProperty)
+                    .Value);
+            Assert.Contains(trigger.EnterActions.Cast<TriggerAction>(), action => action is BeginStoryboard);
+            Assert.Contains(trigger.ExitActions.Cast<TriggerAction>(), action => action is StopStoryboard);
         });
     }
 

@@ -164,6 +164,7 @@ public sealed class EditorWorkspaceViewModelTests
         Assert.Single(document.Diagnostics);
         Assert.Equal("broken", document.Diagnostics[0].Message);
         Assert.Equal("—", document.ScriptMemoryDisplay);
+        Assert.False(document.IsMeasuring);
         Assert.Equal("Problems 1", host.Workspace.ProblemsTitle);
 
         document.Text = "good";
@@ -182,6 +183,72 @@ public sealed class EditorWorkspaceViewModelTests
         document.RunThreadsText = "2";
 
         Assert.Equal("4.40 GB", document.ScriptMemoryDisplay);
+    }
+
+    [Fact]
+    public async Task Measurement_Pending_ShowsCalculatingUntilResultArrives()
+    {
+        using var dispatcher = new OwnerThreadDispatcher();
+        using var host = new EditorTestHost(
+            dispatcher: dispatcher,
+            measurementPendingDelay: TimeSpan.Zero);
+        host.AddFile("scripts/hello.cs", "nb.Print(1);");
+        await host.Workspace.ActivateAsync();
+        var gate = new TaskCompletionSource<ScriptRamResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Scripts.AsyncMeasureHandler = (_, _, _, _) => gate.Task;
+
+        var document = (await host.Workspace.OpenFileAsync("scripts/hello.cs", false, false))!;
+
+        Assert.True(document.IsMeasuring);
+        Assert.Equal("Calculating\u2026", document.ScriptMemoryDisplay);
+        Assert.Contains("Calculating script RAM", document.ScriptMemoryTooltip);
+
+        gate.SetResult(ScriptRamResult.Success(2.2, breakdown: [new ScriptRamComponent("Base", 1.6)]));
+        dispatcher.PumpUntil(
+            () => !document.IsMeasuring && document.ScriptMemoryDisplay == "2.20 GB",
+            TimeSpan.FromSeconds(5));
+
+        Assert.False(document.IsMeasuring);
+        Assert.Equal("2.20 GB", document.ScriptMemoryDisplay);
+        Assert.Contains("Per thread: 2.20 GB", document.ScriptMemoryTooltip);
+    }
+
+    [Fact]
+    public async Task Measurement_PendingFailure_ClearsCalculatingState()
+    {
+        using var dispatcher = new OwnerThreadDispatcher();
+        using var host = new EditorTestHost(
+            dispatcher: dispatcher,
+            measurementPendingDelay: TimeSpan.Zero);
+        host.AddFile("scripts/hello.cs", "broken");
+        await host.Workspace.ActivateAsync();
+        var gate = new TaskCompletionSource<ScriptRamResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Scripts.AsyncMeasureHandler = (_, _, _, _) => gate.Task;
+
+        var document = (await host.Workspace.OpenFileAsync("scripts/hello.cs", false, false))!;
+        Assert.True(document.IsMeasuring);
+
+        gate.SetResult(ScriptRamResult.Failure("Compilation failed."));
+        dispatcher.PumpUntil(() => !document.IsMeasuring, TimeSpan.FromSeconds(5));
+
+        Assert.False(document.IsMeasuring);
+        Assert.Equal("—", document.ScriptMemoryDisplay);
+        Assert.Equal("Compilation failed.", document.ScriptMemoryTooltip);
+    }
+
+    [Fact]
+    public async Task Measurement_CompletedBeforePendingDelay_DoesNotShowCalculating()
+    {
+        using var host = new EditorTestHost();
+        host.AddFile("scripts/hello.cs", "nb.Print(1);");
+        host.Scripts.MeasureHandler = (_, _, _) =>
+            ScriptRamResult.Success(2.2, breakdown: [new ScriptRamComponent("Base", 1.6)]);
+        await host.Workspace.ActivateAsync();
+
+        var document = (await host.Workspace.OpenFileAsync("scripts/hello.cs", false, false))!;
+
+        Assert.False(document.IsMeasuring);
+        Assert.Equal("2.20 GB", document.ScriptMemoryDisplay);
     }
 
     [Fact]
@@ -360,6 +427,7 @@ public sealed class EditorWorkspaceViewModelTests
         Assert.Empty(host.Scripts.Measurements);
         Assert.Empty(host.Scripts.Starts);
         Assert.Equal("—", document.ScriptMemoryDisplay);
+        Assert.False(document.IsMeasuring);
         Assert.False(host.Workspace.CanRunActive);
     }
 

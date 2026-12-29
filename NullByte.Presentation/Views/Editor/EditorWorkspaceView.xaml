@@ -64,6 +64,40 @@
                 <Setter Property="Padding" Value="6,6" />
                 <Setter Property="Margin" Value="0,1" />
             </Style>
+            <Style x:Key="ScriptMemorySpinnerStyle" TargetType="iconPacks:PackIconLucide">
+                <Setter Property="Kind" Value="RefreshCw" />
+                <Setter Property="Width" Value="13" />
+                <Setter Property="Height" Value="13" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+                <Setter Property="RenderTransform">
+                    <Setter.Value>
+                        <RotateTransform />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding ActiveDocument.IsMeasuring, FallbackValue=False}" Value="True">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard x:Name="ScriptMemorySpinStoryboard">
+                                <Storyboard>
+                                    <DoubleAnimation
+                                        Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                        From="0"
+                                        To="360"
+                                        Duration="0:0:0.9"
+                                        RepeatBehavior="Forever" />
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                        <DataTrigger.ExitActions>
+                            <StopStoryboard BeginStoryboardName="ScriptMemorySpinStoryboard" />
+                        </DataTrigger.ExitActions>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -444,7 +478,12 @@
                                      Value="{Binding RamPercent, Mode=OneWay}" ToolTip="{Binding RamPillTooltip}"
                                      Foreground="{DynamicResource AccentBrush}" />
 
-                        <TextBlock Text="Script Memory" Margin="0,0,0,3" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                            <TextBlock Text="Script Memory" VerticalAlignment="Center" />
+                            <iconPacks:PackIconLucide x:Name="ScriptMemorySpinner"
+                                                      Style="{StaticResource ScriptMemorySpinnerStyle}"
+                                                      Margin="6,0,0,0" />
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
                             <TextBlock Text="{Binding ActiveDocument.ScriptMemoryDisplay, FallbackValue=&#x2014;}"
                                        VerticalAlignment="Center"
