@@ -7,6 +7,7 @@
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.Buttons.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/WindowCommands.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/WindowButtonCommands.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/Dialogs/BaseMetroDialog.xaml" />
                 <ResourceDictionary Source="Resources/ClassicTheme.xaml" />
                 <ResourceDictionary Source="Resources/DialogStyles.xaml" />
                 <ResourceDictionary Source="Resources/DialogTemplates.xaml" />

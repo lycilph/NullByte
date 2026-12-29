@@ -2,7 +2,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Scripting;
-using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Editor;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Scripting;
@@ -681,19 +680,20 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
-    public async Task ShowHelpCommand_Invoked_ShowsEditorShortcutsInformationDialog()
+    public async Task ShowHelpCommand_Invoked_ShowsTwoColumnEditorShortcutsDialog()
     {
         using var host = new EditorTestHost();
         await host.Workspace.ActivateAsync();
 
         await host.Workspace.ShowHelpCommand.ExecuteAsync(null);
 
-        var dialog = Assert.IsType<MessageDialogViewModel>(host.Dialogs.LastDialog);
+        var dialog = Assert.IsType<EditorShortcutsDialogViewModel>(host.Dialogs.LastDialog);
         Assert.Equal("Editor shortcuts", dialog.Title);
-        Assert.Equal(DialogMessageKind.Information, dialog.Kind);
-        Assert.Contains("Ctrl+S", dialog.Message);
-        Assert.Contains("Ctrl+Space", dialog.Message);
-        Assert.Contains("F12", dialog.Message);
+        Assert.Contains(dialog.Shortcuts, entry => entry.Keys == "Ctrl+S" && entry.Action == "Save");
+        Assert.Contains(dialog.Shortcuts, entry => entry.Keys == "Ctrl+Space" && entry.Action == "Completion");
+        Assert.Contains(dialog.Shortcuts, entry => entry.Keys == "F12" && entry.Action == "Go to definition");
+        Assert.Contains(dialog.Notes, note => note.Text.Contains("Run saves the script first", StringComparison.Ordinal));
+        Assert.Contains(dialog.Notes, note => note.Text.Contains("Workspace > Terminal", StringComparison.Ordinal));
     }
 
     [Fact]

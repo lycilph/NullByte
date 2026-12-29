@@ -470,22 +470,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
     [RelayCommand]
     private Task ShowHelp() =>
-        dialogs.ShowInformationAsync(
-            "Editor shortcuts",
-            """
-            Ctrl+S    Save
-            Ctrl+W    Close tab
-            Ctrl+F    Find
-            Ctrl+H    Find and replace
-            F3        Next match (Shift+F3 previous)
-            Ctrl+Z/Y  Undo / redo
-            Ctrl+Space Completion
-            F12       Go to definition
-
-            Run saves the script first. Plain documents are never compiled or run.
-            RAM is measured from the current buffer and the origin server's includes.
-            Script output stays in Workspace > Terminal; editor Output is for editor notices.
-            """);
+        dialogs.ShowAsync(new EditorShortcutsDialogViewModel());
 
     [RelayCommand]
     private Task SaveActive() => SaveAsync();
