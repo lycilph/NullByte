@@ -588,18 +588,27 @@ public partial class EditorWorkspaceView : UserControl
 
     private void ExplorerTree_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (viewModel is null || e.ClickCount != 2 || e.OriginalSource is not DependencyObject source)
+        if (viewModel is null || e.ClickCount != 2)
             return;
-        if (ItemsControl.ContainerFromElement(ExplorerTree, source) is not TreeViewItem
-            {
-                DataContext: EditorExplorerNodeViewModel node
-            })
-        {
+        var item = FindTreeViewItem(e.OriginalSource as DependencyObject);
+        if (item?.DataContext is not EditorExplorerNodeViewModel node)
             return;
-        }
-
         _ = viewModel.OpenExplorerNodeAsync(node);
         e.Handled = true;
+    }
+
+    private static TreeViewItem? FindTreeViewItem(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is TreeViewItem item)
+                return item;
+            source = source is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+
+        return null;
     }
 
     private void BottomSplitter_DragCompleted(object sender, DragCompletedEventArgs e)
