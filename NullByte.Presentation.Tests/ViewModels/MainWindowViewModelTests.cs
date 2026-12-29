@@ -1,8 +1,9 @@
 using NullByte.Core.Views;
+using NullByte.Presentation.Application;
 using NullByte.Presentation.Application.Interface;
-using NullByte.Presentation.Interfaces.Classic.Composition;
+using NullByte.Presentation.Interfaces.Classic;
 using NullByte.Presentation.Interfaces.Classic.ViewModels;
-using NullByte.Presentation.Interfaces.Enhanced.Composition;
+using NullByte.Presentation.Interfaces.Enhanced;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Shared.Activities;
@@ -10,7 +11,6 @@ using NullByte.Presentation.Shared.ViewModels;
 using NullByte.Presentation.Startup;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using System.IO;
 
 namespace NullByte.Presentation.Tests.ViewModels;

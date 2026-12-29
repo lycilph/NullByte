@@ -1,8 +1,8 @@
+using NullByte.Presentation.Application;
 using NullByte.Presentation.Shared.Controls;
-using NullByte.Presentation.ViewModels;
 using System.Reflection;
 
-namespace NullByte.Presentation.Tests.Architecture;
+namespace NullByte.Presentation.Tests;
 
 public sealed class PresentationBoundaryTests
 {

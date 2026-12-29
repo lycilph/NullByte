@@ -1,5 +1,6 @@
 using ControlzEx.Theming;
 using MahApps.Metro.Theming;
+using NullByte.Presentation.Application;
 using NullByte.Presentation.Application.Composition;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Shared.Dialogs;

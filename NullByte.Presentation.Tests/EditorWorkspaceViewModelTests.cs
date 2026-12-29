@@ -11,7 +11,7 @@ using System.Collections.Immutable;
 
 using NullByte.Presentation.Interfaces.Enhanced.Editor;
 
-namespace NullByte.Presentation.Tests.Editor;
+namespace NullByte.Presentation.Tests;
 
 public sealed class EditorWorkspaceViewModelTests
 {

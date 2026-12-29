@@ -6,7 +6,7 @@ using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
 using NullByte.Presentation.Application.Interface;
 
-namespace NullByte.Presentation.Tests.Interface;
+namespace NullByte.Presentation.Tests;
 
 public sealed class InterfaceSelectionServiceTests
 {

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <ApplicationIcon>Resources/nullbyte.ico</ApplicationIcon>
+    <ApplicationIcon>nullbyte.ico</ApplicationIcon>
     <AssemblyName>NullByte</AssemblyName>
   </PropertyGroup>
 
@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Resources/nullbyte.ico" />
+    <Resource Include="nullbyte.ico" />
     <Resource Include="Interfaces/Classic/Resources/nullbyte.classic.ico" />
     <Resource Include="Interfaces/Enhanced/Resources/nullbyte.enhanced.ico" />
     <Resource Include="../Content/images/AI_agents_communicating.jpg" Link="Interfaces/Enhanced/Resources/SystemCommunication.jpg" />

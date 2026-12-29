@@ -3,7 +3,7 @@ using NullByte.Core.Views;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Shared.Infrastructure;
 
-namespace NullByte.Presentation.Tests.Projection;
+namespace NullByte.Presentation.Tests;
 
 public sealed class ViewProjectionTests
 {

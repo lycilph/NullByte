@@ -11,7 +11,7 @@ using NullByte.Presentation.Shared.Infrastructure;
 using NullByte.Presentation.Shared.ViewModels;
 using NullByte.Scripting;
 
-namespace NullByte.Presentation.Interfaces.Enhanced.Composition;
+namespace NullByte.Presentation.Interfaces.Enhanced;
 
 public sealed class EnhancedInterfaceComposition : IInterfacePresentation
 {

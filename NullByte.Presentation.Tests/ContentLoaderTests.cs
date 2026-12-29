@@ -10,7 +10,7 @@ using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
 using System.Text.Json.Nodes;
 
-namespace NullByte.Presentation.Tests.Content;
+namespace NullByte.Presentation.Tests;
 
 public sealed class ContentLoaderTests
 {

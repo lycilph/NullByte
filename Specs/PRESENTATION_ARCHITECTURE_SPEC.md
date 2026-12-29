@@ -79,29 +79,34 @@ NullByte.Presentation/
 ├── Application/
 │   ├── Composition/
 │   │   └── ApplicationComposition.cs
-│   └── Interface/
-│       ├── InterfaceKind.cs
-│       ├── IInterfaceSelection.cs
-│       └── InterfaceSelectionService.cs
+│   ├── Interface/
+│   │   ├── InterfaceKind.cs
+│   │   ├── IInterfaceSelection.cs
+│   │   └── InterfaceSelectionService.cs
+│   ├── ShellWindow.xaml
+│   ├── ShellWindow.xaml.cs
+│   └── MainWindowViewModel.cs
 │
 ├── Interfaces/
 │   ├── Classic/
+│   │   ├── ClassicInterfaceComposition.cs
 │   │   ├── Views/            Classic shell view
 │   │   ├── ViewModels/       status bar and operations strip
 │   │   ├── Controls/
 │   │   └── Resources/        ClassicTheme.xaml
 │   └── Enhanced/
+│       ├── EnhancedInterfaceComposition.cs
 │       ├── Views/            shell, pages and Editor views
 │       ├── ViewModels/       shell, pages, journal, stats, settings, botnet,
 │       │                     cloud, System and terminal-operation ViewModels
 │       ├── Editor/           editor services, document/explorer/shortcuts VMs
-│       ├── Controls/         NavigationTabButton
+│       ├── Controls/         NavigationTabButton, TerminalOperationPanel
 │       └── Resources/        EnhancedTheme.xaml, EnhancedStyles.xaml,
 │                             SystemCommunication.jpg
 │
 ├── Shared/
-│   ├── Activities/           ActivityPresenter, ActivityDisplay
-│   ├── Controls/             TerminalSurface
+│   ├── Activities/           ActivityPresenter, ActivityDisplay, ActivityBlockingBinding
+│   ├── Controls/             TerminalSurface, IFocusableShell
 │   ├── Dialogs/              dialog service, message/new-game dialog VMs/views
 │   ├── Infrastructure/       IDispatcher, UIDispatcher, ViewProjection
 │   ├── Resources/            DialogStyles.xaml, DialogTemplates.xaml
@@ -115,12 +120,7 @@ NullByte.Presentation/
 ├── Persistence/
 ├── Settings/
 ├── Content/
-├── Views/
-│   ├── ShellWindow.xaml
-│   └── ShellWindow.xaml.cs
-├── ViewModels/
-│   └── MainWindowViewModel.cs
-├── Resources/                application-wide resources/assets (e.g. nullbyte.ico)
+├── nullbyte.ico              application icon
 ├── App.xaml
 └── App.xaml.cs
 ```
@@ -129,15 +129,14 @@ This is a target organization, not a requirement to create empty folders or move
 
 Folder ownership:
 
-- `Application`: application composition and interface selection policy. `ApplicationComposition` constructs and disposes the shared session, runtime, services, terminal, dialogs and shared presentation state; interface selection policy lives in `Application/Interface`.
-- `Interfaces/Classic`: Classic-only shell, status bar/operations ViewModels, controls and resources.
-- `Interfaces/Enhanced`: Enhanced-only shell, navigation, pages, Editor, terminal-operation ViewModel, controls and resources.
+- `Application`: application composition, interface selection policy and the host shell window. `ApplicationComposition` constructs and disposes the shared session, runtime, services, terminal, dialogs and shared presentation state; interface selection policy lives in `Application/Interface`; `ShellWindow` and `MainWindowViewModel` host interface roots, the startup overlay, host-level chrome/debug/global shortcuts and shutdown coordination.
+- `Interfaces/Classic`: Classic-only shell, composition root, status bar/operations ViewModels, controls and resources.
+- `Interfaces/Enhanced`: Enhanced-only shell, composition root, navigation, pages, Editor, terminal-operation ViewModel, controls and resources.
 - `Shared`: explicitly shared presentation ViewModels (`TerminalViewModel`, `ActivityPresenter`, `DebugViewModel`, ...), shared controls (`TerminalSurface`), dialogs, WPF-independent presentation infrastructure and shared resources.
 - `Terminal`: terminal parsing, dispatch, completion, catalog, history, formatting, script notification bridge and other terminal application logic. It remains WPF-free and outside either interface.
 - `Startup`: startup sequence, title animation, boot overlay and startup-specific presentation behavior shared by the host.
 - `Persistence`, `Settings`, `Content`: application adapters/services, not owned by either interface.
-- `Views/ShellWindow.xaml` (plus code-behind) and `ViewModels/MainWindowViewModel.cs`: the single host window and shell view model, responsible for hosting interface roots, the startup overlay, host-level chrome/debug/global shortcuts and shutdown coordination.
-- `Resources`: application-wide resources/assets shared by the host/application (for example the application icon).
+- Project root: `App.xaml`/`App.xaml.cs`, the application icon and the single WPF project file.
 
 The earlier `Blue` to `Classic` naming migration is complete on current `master` (`ClassicShellView`, `ClassicTheme.xaml`, `InterfaceKind.Classic`). Keep `Classic` for the interface implementation; theme resource names may continue to describe their actual visual theme.
 
@@ -239,7 +238,7 @@ Use project/folder-level tests or focused architecture tests where practical to 
 ## 9. Resource and theme boundaries
 
 - Classic and Enhanced own their theme dictionaries, styles, templates, controls and interface-specific assets under their interface folders.
-- Shared resources belong in `Shared/Resources`; application-wide resources/assets that are genuinely global (for example the application icon) may remain under `Resources`.
+- Shared resources belong in `Shared/Resources`; application-wide resources/assets that are genuinely global (for example the application icon) may remain at the project root.
 - Shared controls must declare their resource needs deliberately and must not accidentally rely on whichever interface theme was loaded first. Shared host-level controls such as `TerminalSurface`, `DebugPanel` and dialogs consume theme keys through `DynamicResource`, and each interface theme must satisfy those shared keys.
 - Use `DynamicResource` for values that must respond to theme changes.
 - Apply the active interface's theme dictionary at the host/interface boundary (`ShellWindow` already swaps the active dictionary and taskbar icon). Avoid merging the complete interface theme and styles into every view, which obscures ownership and risks key collisions.

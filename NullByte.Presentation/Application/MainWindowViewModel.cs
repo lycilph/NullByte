@@ -6,7 +6,7 @@ using NullByte.Presentation.Shared.ViewModels;
 using NullByte.Presentation.Startup;
 using System.ComponentModel;
 
-namespace NullByte.Presentation.ViewModels;
+namespace NullByte.Presentation.Application;
 
 /// <summary>
 /// Host shell view model. It selects the active interface root and owns only

@@ -7,7 +7,7 @@ using NullByte.Presentation.Shared.Infrastructure;
 using NullByte.Presentation.Shared.ViewModels;
 using NullByte.Presentation.Startup;
 
-namespace NullByte.Presentation.Interfaces.Classic.Composition;
+namespace NullByte.Presentation.Interfaces.Classic;
 
 public sealed class ClassicInterfaceComposition : IInterfacePresentation
 {
