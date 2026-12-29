@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
@@ -18,6 +19,7 @@ using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Runtime;
 
+[DebuggerDisplay("Mode = {Mode}, paused = {IsPaused}, speed = {Speed}")]
 internal sealed class GameState
 {
     public GameState(GameSetup setup, TimeProvider? timeProvider = null)

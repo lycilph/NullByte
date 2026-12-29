@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NullByte.Core.Gameplay.Network;
 using System.Collections.Immutable;
 
@@ -9,6 +10,7 @@ namespace NullByte.Core.Gameplay.Scripting;
 /// </summary>
 internal sealed class ScriptState
 {
+    [DebuggerDisplay("#{Pid} {Filename}, host = {HostServerId}, threads = {Threads}, state = {State}")]
     internal sealed class ScriptProcessRecord(
         int pid,
         ServerId hostServerId,

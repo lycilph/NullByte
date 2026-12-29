@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Skills;
@@ -7,6 +8,7 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Player;
 
+[DebuggerDisplay("Server = {CurrentServerId}, money = {Money}, directory = {CurrentDirectory}")]
 internal sealed class PlayerState : IPlayerStateView
 {
     private readonly HashSet<ServerId> discoveredServers = [];

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NullByte.Core.Gameplay.Network;
 using System.Collections.Immutable;
 
@@ -11,6 +12,7 @@ public sealed record CloudServersView(
     ImmutableArray<decimal?> PurchaseCosts,
     ImmutableArray<CloudServerView> Servers);
 
+[DebuggerDisplay("{Hostname}, RAM = {RamGb} GB")]
 public sealed record CloudServerView(
     ServerId ServerId,
     string Hostname,

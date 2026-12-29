@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
@@ -6,6 +7,7 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Activities;
 
+[DebuggerDisplay("Active = {IsActive}, mode = {Mode}, target = {Target}, elapsed = {Elapsed}")]
 internal sealed class ActivityState
 {
     private readonly Dictionary<string, double> experienceGained = new(StringComparer.Ordinal);
