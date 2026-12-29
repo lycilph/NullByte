@@ -6,6 +6,7 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Scripting;
 using NullByte.Core.Views;
+using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Projection;
 using NullByte.Scripting;
@@ -36,7 +37,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     private readonly IGame game;
     private readonly IDispatcher dispatcher;
     private readonly IEditorScriptService scripts;
-    private readonly IEditorDialogs dialogs;
+    private readonly IDialogService dialogs;
     private readonly IScriptLanguageService language;
     private readonly ScriptIncludeSnapshotProvider includeSnapshots = new();
     private readonly bool ownsLanguage;
@@ -186,7 +187,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         IGame game,
         IDispatcher dispatcher,
         IEditorScriptService? scripts = null,
-        IEditorDialogs? dialogs = null,
+        IDialogService? dialogs = null,
         Action? backRequested = null,
         Action? settingsRequested = null,
         TimeSpan? measurementDebounce = null,
@@ -198,7 +199,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
         this.game = game;
         this.dispatcher = dispatcher;
         this.scripts = scripts ?? new NullEditorScriptService();
-        this.dialogs = dialogs ?? new DenyEditorDialogs();
+        this.dialogs = dialogs ?? new NullDialogService();
         this.measurementDebounce = measurementDebounce ?? TimeSpan.FromMilliseconds(300);
         var pendingDelay = measurementPendingDelay ?? TimeSpan.FromMilliseconds(150);
         this.measurementPendingDelay = pendingDelay > TimeSpan.Zero ? pendingDelay : TimeSpan.Zero;
@@ -470,7 +471,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     [RelayCommand]
     private Task ShowHelp() =>
         dialogs.ShowInformationAsync(
-            "Built-in editor",
+            "Editor shortcuts",
             """
             Ctrl+S    Save
             Ctrl+W    Close tab
@@ -1770,21 +1771,4 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
 
     private static string RuntimeIdentity(IGame runtime) =>
         runtime.GetHashCode().ToString(CultureInfo.InvariantCulture);
-
-    private sealed class DenyEditorDialogs : IEditorDialogs
-    {
-        public Task<bool> ConfirmAsync(
-            string title,
-            string message,
-            string confirmLabel,
-            string cancelLabel,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(false);
-
-        public Task ShowInformationAsync(
-            string title,
-            string message,
-            CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-    }
 }

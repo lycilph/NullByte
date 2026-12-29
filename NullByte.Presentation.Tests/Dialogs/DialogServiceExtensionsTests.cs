@@ -1,0 +1,45 @@
+using NullByte.Presentation.Dialogs;
+using NullByte.Presentation.Tests.Infrastructure;
+
+namespace NullByte.Presentation.Tests.Dialogs;
+
+public sealed class DialogServiceExtensionsTests
+{
+    [Fact]
+    public async Task ConfirmAsync_Called_BuildsConfirmationDialogWithLabelsAndReturnsResult()
+    {
+        var dialogs = new FakeDialogService();
+        dialogs.Results.Enqueue(true);
+
+        var result = await dialogs.ConfirmAsync(
+            "Close unsaved document",
+            "Discard unsaved changes?",
+            "Discard",
+            "Cancel",
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result);
+        var dialog = Assert.IsType<MessageDialogViewModel>(dialogs.LastDialog);
+        Assert.Equal("Close unsaved document", dialog.Title);
+        Assert.Equal("Discard unsaved changes?", dialog.Message);
+        Assert.Equal(DialogMessageKind.Confirmation, dialog.Kind);
+        Assert.Equal("Discard", dialog.ConfirmLabel);
+        Assert.Equal("Cancel", dialog.CancelLabel);
+    }
+
+    [Fact]
+    public async Task ShowInformationAsync_Called_BuildsInformationDialog()
+    {
+        var dialogs = new FakeDialogService();
+
+        await dialogs.ShowInformationAsync(
+            "Editor shortcuts",
+            "Ctrl+S  Save",
+            TestContext.Current.CancellationToken);
+
+        var dialog = Assert.IsType<MessageDialogViewModel>(dialogs.LastDialog);
+        Assert.Equal("Editor shortcuts", dialog.Title);
+        Assert.Equal("Ctrl+S  Save", dialog.Message);
+        Assert.Equal(DialogMessageKind.Information, dialog.Kind);
+    }
+}

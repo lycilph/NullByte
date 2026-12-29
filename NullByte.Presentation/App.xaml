@@ -8,6 +8,8 @@
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/WindowCommands.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Themes/WindowButtonCommands.xaml" />
                 <ResourceDictionary Source="Resources/ClassicTheme.xaml" />
+                <ResourceDictionary Source="Resources/DialogStyles.xaml" />
+                <ResourceDictionary Source="Resources/DialogTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         </ResourceDictionary>

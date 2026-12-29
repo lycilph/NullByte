@@ -2,6 +2,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Scripting;
+using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Editor;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Scripting;
@@ -677,6 +678,22 @@ public sealed class EditorWorkspaceViewModelTests
 
         Assert.Contains("scripts/run.cs (2 thread(s)) \u2014 3.20 GB", host.Workspace.RamPillTooltip);
         Assert.DoesNotContain("No scripts running.", host.Workspace.RamPillTooltip);
+    }
+
+    [Fact]
+    public async Task ShowHelpCommand_Invoked_ShowsEditorShortcutsInformationDialog()
+    {
+        using var host = new EditorTestHost();
+        await host.Workspace.ActivateAsync();
+
+        await host.Workspace.ShowHelpCommand.ExecuteAsync(null);
+
+        var dialog = Assert.IsType<MessageDialogViewModel>(host.Dialogs.LastDialog);
+        Assert.Equal("Editor shortcuts", dialog.Title);
+        Assert.Equal(DialogMessageKind.Information, dialog.Kind);
+        Assert.Contains("Ctrl+S", dialog.Message);
+        Assert.Contains("Ctrl+Space", dialog.Message);
+        Assert.Contains("F12", dialog.Message);
     }
 
     [Fact]

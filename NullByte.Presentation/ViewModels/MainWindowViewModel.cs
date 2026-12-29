@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Activities;
+using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Editor;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Interface;
@@ -70,7 +71,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         string? startupNotice = null,
         INewGameService? newGames = null,
         ScriptRuntime? scripts = null,
-        IEditorDialogs? editorDialogs = null)
+        IDialogService? dialogService = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -124,7 +125,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 settings,
                 newGames,
                 editorScripts,
-                editorDialogs);
+                dialogService);
             subscriptions.Add(Enhanced);
         }
     }

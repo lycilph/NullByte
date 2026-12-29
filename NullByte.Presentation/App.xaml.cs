@@ -1,7 +1,9 @@
 using ControlzEx.Theming;
+using MahApps.Metro.Controls.Dialogs;
 using MahApps.Metro.Theming;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Content;
+using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Editor;
 using NullByte.Presentation.Infrastructure;
 using NullByte.Presentation.Interface;
@@ -28,6 +30,7 @@ public partial class App : Application
     private ScriptRuntime? scriptRuntime;
     private string? initialInterfacePreference;
     private UIDispatcher? uiDispatcher;
+    private MahAppsDialogService? dialogs;
     private Task? startupTask;
     private bool gameStarted;
     private bool shutdownStarted;
@@ -45,6 +48,7 @@ public partial class App : Application
         uiDispatcher = new UIDispatcher(Dispatcher);
         var startup = new StartupViewModel();
         viewModel = new MainWindowViewModel(startup, uiDispatcher);
+        dialogs = new MahAppsDialogService(DialogCoordinator.Instance, () => viewModel);
         startup.RevealRequested += OnStartupRevealRequested;
         var window = new ShellWindow();
         window.Closing += OnMainWindowClosing;
@@ -57,6 +61,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        dialogs?.CancelActive();
         viewModel?.Dispose();
         autosave?.Dispose();
         interfaceSelection?.Dispose();
@@ -137,7 +142,7 @@ public partial class App : Application
             startupNotice,
             newGames,
             scriptRuntime,
-            new WpfEditorDialogs());
+            dialogs);
         if (viewModel?.Enhanced?.Editor is { } editor)
             _ = WarmUpLanguageServiceAsync(editor);
         await scriptRuntime.RestartPendingAsync();
@@ -183,6 +188,7 @@ public partial class App : Application
             }
         }
 
+        dialogs?.CancelActive();
         if (viewModel is not null && !await viewModel.ConfirmEditorCloseAsync())
         {
             shutdownStarted = false;
@@ -199,14 +205,12 @@ public partial class App : Application
             error = exception.Message;
         }
 
-        if (error is not null)
+        if (error is not null && dialogs is not null)
         {
-            MessageBox.Show(
-                "The game could not be saved while closing. " +
-                $"Your most recent autosave may be older than your current progress.\n\n{error}",
+            await dialogs.ShowErrorAsync(
                 "Autosave failed",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                "The game could not be saved while closing. " +
+                $"Your most recent autosave may be older than your current progress.\n\n{error}");
         }
 
         shutdownCompleted = true;
