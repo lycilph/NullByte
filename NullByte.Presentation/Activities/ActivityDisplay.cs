@@ -8,13 +8,16 @@ namespace NullByte.Presentation.Activities;
 
 internal static class ActivityDisplay
 {
-    public static string Heading(ActivityTarget target) => target switch
+    public static string Heading(ActivityTarget target, ActivityMode mode) =>
+        $"{ModeLabel(mode).ToUpperInvariant()} · {KindLabel(target)}";
+
+    private static string KindLabel(ActivityTarget target) => target switch
     {
-        ActivityTarget.FactionWork => "FOCUSED · FACTION WORK",
-        ActivityTarget.CompanyWork => "FOCUSED · COMPANY WORK",
-        ActivityTarget.Crime => "FOCUSED · CRIME",
-        ActivityTarget.Study => "FOCUSED · STUDY",
-        ActivityTarget.Training => "FOCUSED · TRAINING",
+        ActivityTarget.FactionWork => "FACTION WORK",
+        ActivityTarget.CompanyWork => "COMPANY WORK",
+        ActivityTarget.Crime => "CRIME",
+        ActivityTarget.Study => "STUDY",
+        ActivityTarget.Training => "TRAINING",
         _ => throw new InvalidOperationException("Unknown activity target.")
     };
 

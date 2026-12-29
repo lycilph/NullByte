@@ -126,6 +126,7 @@ public sealed class ActivityPresenterTests
         Assert.True(presenter.HasActivity);
         Assert.False(presenter.IsBlocking);
         Assert.True(presenter.IsBackground);
+        Assert.Equal("BACKGROUND · STUDY", presenter.Heading);
         Assert.Equal("Algorithms at Rothman University", presenter.ActivityLabel);
         Assert.Equal("01:05 elapsed · $12.50 tuition · 3.25 Hacking XP", presenter.Details);
         Assert.True(presenter.FocusCommand.CanExecute(null));
@@ -149,6 +150,7 @@ public sealed class ActivityPresenterTests
 
         Assert.False(presenter.IsBlocking);
         Assert.True(presenter.IsBackground);
+        Assert.Equal("BACKGROUND · STUDY", presenter.Heading);
         Assert.Equal("Algorithms at Rothman University", presenter.ActivityLabel);
         Assert.Equal("01:05 elapsed · $12.50 tuition · 3.25 Hacking XP", presenter.Details);
         Assert.True(presenter.FocusCommand.CanExecute(null));
@@ -326,6 +328,7 @@ public sealed class ActivityPresenterTests
         session.Replace(second);
         Assert.False(presenter.IsBlocking);
         Assert.True(presenter.IsBackground);
+        Assert.Equal("BACKGROUND · STUDY", presenter.Heading);
         Assert.Equal("Algorithms at Rothman University", presenter.ActivityLabel);
 
         var third = new FakeGame();

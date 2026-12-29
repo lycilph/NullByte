@@ -83,11 +83,60 @@
                 <TextBlock Text="ACTIVITY"
                            Style="{StaticResource SecondaryTextStyle}"
                            Margin="0,0,0,4" />
-                <TextBlock Text="{Binding Activity.ActivityLabel}"
-                           Foreground="{DynamicResource PrimaryTextBrush}"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock x:Name="ActivityModeText"
+                                   Text="{Binding Activity.Heading}"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="10"
+                                   FontWeight="SemiBold" />
+                        <TextBlock x:Name="ActivityTitleText"
+                                   Text="{Binding Activity.ActivityLabel}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel x:Name="ActivityActionsPanel"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Top"
+                                Margin="8,0,0,0"
+                                Visibility="{Binding Activity.IsBackground, Converter={StaticResource BoolToVisibility}}">
+                        <Button x:Name="ActivityFocusButton"
+                                Command="{Binding Activity.FocusCommand}"
+                                ToolTip="Focus activity"
+                                AutomationProperties.Name="Focus activity"
+                                Style="{StaticResource NavigationButtonStyle}"
+                                Padding="4"
+                                Margin="0"
+                                VerticalAlignment="Center">
+                            <iconPacks:PackIconLucide Kind="Focus"
+                                                      Width="15"
+                                                      Height="15"
+                                                      Foreground="{DynamicResource AccentBrush}" />
+                        </Button>
+                        <Button x:Name="ActivityStopButton"
+                                Command="{Binding Activity.StopCommand}"
+                                ToolTip="Stop activity"
+                                AutomationProperties.Name="Stop activity"
+                                Style="{StaticResource NavigationButtonStyle}"
+                                Padding="4"
+                                Margin="4,0,0,0"
+                                VerticalAlignment="Center">
+                            <iconPacks:PackIconLucide Kind="Square"
+                                                      Width="13"
+                                                      Height="13"
+                                                      Foreground="{DynamicResource DangerBrush}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
 
             <StackPanel Margin="0,24,0,0">
