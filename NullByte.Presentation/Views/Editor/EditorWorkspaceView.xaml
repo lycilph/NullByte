@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="NullByte.Presentation.Views.Editor.EditorWorkspaceView"
+<UserControl x:Class="NullByte.Presentation.Views.Editor.EditorWorkspaceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -45,7 +45,7 @@
         <Border Grid.Row="0" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="12,0">
             <DockPanel LastChildFill="False">
-                <Button DockPanel.Dock="Left" Content="â† Back" Command="{Binding BackCommand}"
+                <Button DockPanel.Dock="Left" Content="&#x2190; Back" Command="{Binding BackCommand}"
                         Style="{StaticResource EditorSmallButton}" VerticalAlignment="Center" />
                 <TextBlock DockPanel.Dock="Left" Text="EDITOR" Foreground="{DynamicResource AccentBrush}"
                            FontWeight="SemiBold" FontFamily="Consolas" VerticalAlignment="Center" Margin="12,0" />
@@ -117,13 +117,13 @@
                             <TextBlock Text="FILE INFO" Style="{StaticResource HeadingTextStyle}" Margin="0,0,0,6" />
                             <TextBlock Text="{Binding ActiveDocument.FileName, FallbackValue=No file open}"
                                        Foreground="{DynamicResource AccentBrush}" FontFamily="Consolas" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding ActiveDocument.SizeDisplay, StringFormat=Size: {0}, FallbackValue=Size: â€”}"
+                            <TextBlock Text="{Binding ActiveDocument.SizeDisplay, StringFormat=Size: {0}, FallbackValue=Size: &#x2014;}"
                                        Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding ActiveDocument.ModifiedDisplay, StringFormat=Modified: {0}, FallbackValue=Modified: â€”}"
+                            <TextBlock Text="{Binding ActiveDocument.ModifiedDisplay, StringFormat=Modified: {0}, FallbackValue=Modified: &#x2014;}"
                                        Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding ActiveDocument.PathDisplay, StringFormat=Path: {0}, FallbackValue=Path: â€”}"
+                            <TextBlock Text="{Binding ActiveDocument.PathDisplay, StringFormat=Path: {0}, FallbackValue=Path: &#x2014;}"
                                        Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding ActiveDocument.ServerDisplay, StringFormat=Server: {0}, FallbackValue=Server: â€”}"
+                            <TextBlock Text="{Binding ActiveDocument.ServerDisplay, StringFormat=Server: {0}, FallbackValue=Server: &#x2014;}"
                                        Style="{StaticResource SecondaryTextStyle}" />
                         </StackPanel>
                     </Border>
@@ -167,7 +167,7 @@
                                                     Command="{Binding DataContext.ActivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
                                                     Background="Transparent" BorderThickness="0" Padding="9,6,4,6" />
-                                            <Button Content="Ã—"
+                                            <Button Content="&#x00D7;"
                                                     Command="{Binding DataContext.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
                                                     Background="Transparent" BorderThickness="0" Padding="4,6" />
@@ -206,8 +206,8 @@
                                        Visibility="{Binding HasActiveDocument, Converter={StaticResource BoolToVisibility}}"
                                        ShowLineNumbers="True"
                                        FontFamily="Consolas" FontSize="13"
-                                       Background="{DynamicResource WindowBackgroundBrush}"
-                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       Background="{DynamicResource EditorBackgroundBrush}"
+                                       Foreground="{DynamicResource EditorForegroundBrush}"
                                        HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                                        WordWrap="False" />
                     <TextBlock Text="Select a file in the Explorer, or create a new one."
@@ -224,7 +224,7 @@
                                          KeyDown="FindBox_KeyDown" />
                                 <Button Content="Next" Click="FindNext_Click" Style="{StaticResource EditorSmallButton}" />
                                 <Button Content="Prev" Click="FindPrevious_Click" Style="{StaticResource EditorSmallButton}" />
-                                <Button Content="Ã—" Click="CloseFind_Click" Style="{StaticResource EditorSmallButton}" />
+                                <Button Content="&#x00D7;" Click="CloseFind_Click" Style="{StaticResource EditorSmallButton}" />
                             </StackPanel>
                             <StackPanel x:Name="ReplaceRow" Orientation="Horizontal" Margin="0,6,0,0">
                                 <TextBox x:Name="ReplaceBox" Width="190" Style="{StaticResource EditorTextBox}" />
@@ -268,7 +268,7 @@
                                  Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource NavigationHoverBrush}" />
 
                     <TextBlock Text="{Binding ScriptMemoryTitle}" Style="{StaticResource HeadingTextStyle}" />
-                    <TextBlock Text="{Binding ActiveDocument.ScriptMemoryDisplay, FallbackValue=â€”}"
+                    <TextBlock Text="{Binding ActiveDocument.ScriptMemoryDisplay, FallbackValue=&#x2014;}"
                                ToolTip="{Binding ActiveDocument.ScriptMemoryTooltip}"
                                FontSize="18" FontFamily="Consolas" Foreground="{DynamicResource AccentBrush}" Margin="0,6,0,4" />
                     <TextBlock Text="Static per-thread cost of the active script, including includes and unsaved edits."
@@ -280,7 +280,7 @@
                             Margin="0,8,0,4" HorizontalContentAlignment="Center" />
                     <Button Content="Save File" Command="{Binding SaveActiveCommand}" IsEnabled="{Binding CanSaveActive}"
                             Margin="0,0,0,4" HorizontalContentAlignment="Center" />
-                    <Button Content="Save Asâ€¦" Command="{Binding SaveAsCommand}" IsEnabled="{Binding CanSaveAsActive}"
+                    <Button Content="Save As&#x2026;" Command="{Binding SaveAsCommand}" IsEnabled="{Binding CanSaveAsActive}"
                             HorizontalContentAlignment="Center" />
 
                     <Grid Margin="0,12,0,0">
@@ -342,11 +342,11 @@
                                 VerticalAlignment="Center">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource EditorSmallButton}">
-                                    <Setter Property="Content" Value="⌃" />
+                                    <Setter Property="Content" Value="&#x2303;" />
                                     <Setter Property="ToolTip" Value="Collapse panel" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsBottomPanelCollapsed}" Value="True">
-                                            <Setter Property="Content" Value="⌄" />
+                                            <Setter Property="Content" Value="&#x2304;" />
                                             <Setter Property="ToolTip" Value="Expand panel" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -384,9 +384,9 @@
                            FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,16,0" />
                 <TextBlock DockPanel.Dock="Left" Text="{Binding ActiveDocument.SaveStateDisplay, FallbackValue=No file open}"
                            Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" Margin="0,0,16,0" />
-                <TextBlock DockPanel.Dock="Right" Text="{Binding ActiveDocument.LanguageDisplay, FallbackValue=â€”}"
+                <TextBlock DockPanel.Dock="Right" Text="{Binding ActiveDocument.LanguageDisplay, FallbackValue=&#x2014;}"
                            Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                <TextBlock DockPanel.Dock="Right" Text="{Binding ActiveDocument.CaretDisplay, FallbackValue='Ln â€”, Col â€”'}"
+                <TextBlock DockPanel.Dock="Right" Text="{Binding ActiveDocument.CaretDisplay, FallbackValue='Ln &#x2014;, Col &#x2014;'}"
                            Foreground="{DynamicResource SecondaryTextBrush}" FontFamily="Consolas" VerticalAlignment="Center" />
             </DockPanel>
         </Border>

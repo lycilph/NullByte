@@ -24,6 +24,21 @@
     <SolidColorBrush x:Key="TerminalCompletionBackgroundBrush" Color="#151D18" />
     <SolidColorBrush x:Key="TerminalCompletionHighlightBrush" Color="#223B30" />
     <SolidColorBrush x:Key="TerminalCompletionHoverBrush" Color="#2B493A" />
+    <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#394541" />
+    <SolidColorBrush x:Key="EditorForegroundBrush" Color="#DCE8DF" />
+    <SolidColorBrush x:Key="EditorLineNumberBrush" Color="#89939D" />
+    <SolidColorBrush x:Key="EditorSelectionBrush" Color="#663B704D" />
+    <SolidColorBrush x:Key="EditorSelectionForegroundBrush" Color="#F1FFF4" />
+    <SolidColorBrush x:Key="EditorCurrentLineBrush" Color="#343A40" />
+    <SolidColorBrush x:Key="EditorBorderBrush" Color="#42484F" />
+    <SolidColorBrush x:Key="EditorCaretBrush" Color="#4ADE80" />
+    <SolidColorBrush x:Key="EditorCommentBrush" Color="#779D83" />
+    <SolidColorBrush x:Key="EditorStringBrush" Color="#D7BA7D" />
+    <SolidColorBrush x:Key="EditorKeywordBrush" Color="#9CDCFE" />
+    <SolidColorBrush x:Key="EditorTypeBrush" Color="#4ADE80" />
+    <SolidColorBrush x:Key="EditorNumberBrush" Color="#B9A0F0" />
+    <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#C792EA" />
+    <SolidColorBrush x:Key="EditorMethodBrush" Color="#DCDCAA" />
     <SolidColorBrush x:Key="OverlayScrimBrush" Color="#A608150E" />
     <SolidColorBrush x:Key="MahApps.Brushes.WindowButtonCommands.Background.MouseOver" Color="#223B30" />
     <SolidColorBrush x:Key="MahApps.Brushes.AccentBase" Color="#4ADE80" />

@@ -1,5 +1,6 @@
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Highlighting;
+using ICSharpCode.AvalonEdit.Rendering;
 using NullByte.Presentation.Editor;
 using NullByte.Scripting.Language;
 using System.Collections.Specialized;
@@ -14,6 +15,41 @@ namespace NullByte.Presentation.Views.Editor;
 
 public partial class EditorWorkspaceView : UserControl
 {
+    private static readonly IReadOnlyDictionary<string, string> SyntaxBrushKeys =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Comment"] = "EditorCommentBrush",
+            ["String"] = "EditorStringBrush",
+            ["Char"] = "EditorStringBrush",
+            ["Keywords"] = "EditorKeywordBrush",
+            ["ParameterModifiers"] = "EditorKeywordBrush",
+            ["Punctuation"] = "EditorForegroundBrush",
+            ["Keyword"] = "EditorKeywordBrush",
+            ["Visibility"] = "EditorKeywordBrush",
+            ["Types"] = "EditorTypeBrush",
+            ["Type"] = "EditorTypeBrush",
+            ["Namespace"] = "EditorTypeBrush",
+            ["Number"] = "EditorNumberBrush",
+            ["Digits"] = "EditorNumberBrush",
+            ["Preprocessor"] = "EditorPreprocessorBrush",
+            ["MethodCall"] = "EditorMethodBrush",
+            ["MethodName"] = "EditorMethodBrush",
+            ["LINQ"] = "EditorKeywordBrush",
+            ["Field"] = "EditorKeywordBrush",
+            ["Property"] = "EditorKeywordBrush",
+            ["Attribute"] = "EditorKeywordBrush",
+            ["Element"] = "EditorTypeBrush",
+            ["XmlDeclaration"] = "EditorPreprocessorBrush",
+            ["CData"] = "EditorStringBrush",
+            ["Entity"] = "EditorNumberBrush",
+            ["Value"] = "EditorNumberBrush",
+            ["Bool"] = "EditorNumberBrush",
+            ["Header"] = "EditorKeywordBrush",
+            ["Link"] = "EditorTypeBrush",
+            ["Image"] = "EditorTypeBrush",
+            ["Code"] = "EditorStringBrush"
+        };
+
     private readonly Dictionary<EditorDocumentViewModel, TextDocument> documents = [];
     private EditorWorkspaceViewModel? viewModel;
     private EditorDocumentViewModel? activeDocument;
@@ -234,7 +270,7 @@ public partial class EditorWorkspaceView : UserControl
 
     private void ApplyHighlighting(EditorDocumentViewModel document)
     {
-        Editor.SyntaxHighlighting = document.LanguageDisplay switch
+        var definition = document.LanguageDisplay switch
         {
             "C#" => HighlightingManager.Instance.GetDefinition("C#"),
             "JSON" => HighlightingManager.Instance.GetDefinition("Json"),
@@ -242,22 +278,42 @@ public partial class EditorWorkspaceView : UserControl
             "XML" => HighlightingManager.Instance.GetDefinition("XML"),
             _ => null
         };
+        Editor.SyntaxHighlighting = definition;
+        Editor.TextArea.TextView.LineTransformers.Clear();
+        if (definition is not null)
+        {
+            Editor.TextArea.TextView.LineTransformers.Add(
+                new ThemeHighlightingColorizer(definition, key => TryFindResource(key) as Brush));
+        }
+
+        Editor.TextArea.TextView.Redraw();
     }
 
     private void ApplyTheme()
     {
-        if (TryFindResource("WindowBackgroundBrush") is Brush background)
+        if (TryFindResource("EditorBackgroundBrush") is Brush background)
         {
             Editor.Background = background;
             CompletionList.Background = Brushes.Transparent;
         }
-        if (TryFindResource("PrimaryTextBrush") is Brush foreground)
+        if (TryFindResource("EditorForegroundBrush") is Brush foreground)
             Editor.Foreground = foreground;
-        if (TryFindResource("AccentBrush") is Brush accent)
+        if (TryFindResource("EditorLineNumberBrush") is Brush lineNumber)
+            Editor.LineNumbersForeground = lineNumber;
+        if (TryFindResource("EditorSelectionBrush") is Brush selection)
+            Editor.TextArea.SelectionBrush = selection;
+        if (TryFindResource("EditorSelectionForegroundBrush") is Brush selectionForeground)
+            Editor.TextArea.SelectionForeground = selectionForeground;
+        if (TryFindResource("EditorCaretBrush") is Brush caret)
+            Editor.TextArea.Caret.CaretBrush = caret;
+        if (TryFindResource("EditorCurrentLineBrush") is Brush currentLine)
         {
-            Editor.TextArea.SelectionBrush = accent;
-            Editor.TextArea.Caret.CaretBrush = accent;
+            Editor.Options.HighlightCurrentLine = true;
+            Editor.TextArea.TextView.CurrentLineBackground = currentLine;
+            Editor.TextArea.TextView.CurrentLineBorder = new Pen(currentLine, 1);
         }
+
+        Editor.TextArea.TextView.Redraw();
     }
 
     public void FocusActiveSurface() => FocusEditor();
@@ -725,6 +781,24 @@ public partial class EditorWorkspaceView : UserControl
             if (ReferenceEquals(hoverCancellation, cancellation))
                 hoverCancellation = null;
             cancellation.Dispose();
+        }
+    }
+
+    private sealed class ThemeHighlightingColorizer(
+        IHighlightingDefinition definition,
+        Func<string, Brush?> resolveBrush) : HighlightingColorizer(definition)
+    {
+        protected override void ApplyColorToElement(VisualLineElement element, HighlightingColor color)
+        {
+            if (color.Name is not null &&
+                SyntaxBrushKeys.TryGetValue(color.Name, out var resourceKey) &&
+                resolveBrush(resourceKey) is { } brush)
+            {
+                element.TextRunProperties.SetForegroundBrush(brush);
+                return;
+            }
+
+            base.ApplyColorToElement(element, color);
         }
     }
 
