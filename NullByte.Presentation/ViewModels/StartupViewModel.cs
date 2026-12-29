@@ -93,6 +93,23 @@ public sealed partial class StartupViewModel : ObservableObject
         BootStarted?.Invoke(this, EventArgs.Empty);
     }
 
+    public void SkipStartup()
+    {
+        if (!IsOverlayVisible || IsShellVisible)
+            return;
+
+        if (phase == StartupPhase.Animation)
+        {
+            SetPhase(StartupPhase.Boot);
+            BootStarted?.Invoke(this, EventArgs.Empty);
+        }
+
+        sequence.Skip();
+        Progress = sequence.Progress;
+        BeginReveal(skipped: true);
+        Dismiss();
+    }
+
     [RelayCommand(CanExecute = nameof(CanSkip))]
     public void Skip()
     {

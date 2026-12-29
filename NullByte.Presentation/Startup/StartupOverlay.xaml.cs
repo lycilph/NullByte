@@ -104,7 +104,7 @@ public partial class StartupOverlay : UserControl
 
     private void BeginBootSequence()
     {
-        if (viewModel is not { Phase: StartupPhase.Boot })
+        if (viewModel is not { Phase: StartupPhase.Boot, IsOverlayVisible: true, IsShellVisible: false })
             return;
 
         clock.Restart();

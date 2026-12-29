@@ -220,6 +220,53 @@ public sealed class StartupViewModelTests
     }
 
     [Fact]
+    public void SkipStartup_SkipsAnimationAndBootAndRevealsWithoutOverlay()
+    {
+        var viewModel = CreateViewModel(startWithAnimation: true);
+        var revealCount = 0;
+        var dismissedCount = 0;
+        viewModel.RevealRequested += (_, _) => revealCount++;
+        viewModel.Dismissed += (_, _) => dismissedCount++;
+
+        viewModel.SkipStartup();
+        viewModel.SkipStartup();
+
+        Assert.Equal(StartupPhase.Boot, viewModel.Phase);
+        Assert.True(viewModel.IsShellVisible);
+        Assert.False(viewModel.IsOverlayVisible);
+        Assert.False(viewModel.IsAnimationVisible);
+        Assert.False(viewModel.IsBootVisible);
+        Assert.False(viewModel.IsHintVisible);
+        Assert.Equal(1d, viewModel.Progress);
+        Assert.Equal("100%", viewModel.ProgressText);
+        Assert.Equal("MANUAL OVERRIDE // ENTERING TERMINAL", viewModel.StatusText);
+        Assert.Equal(1, revealCount);
+        Assert.Equal(1, dismissedCount);
+        Assert.False(viewModel.SkipCommand.CanExecute(null));
+        Assert.True(viewModel.RestartCommand.CanExecute(null));
+
+        viewModel.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Empty(viewModel.Lines);
+    }
+
+    [Fact]
+    public void SkipStartup_WithoutAnimationPhase_SkipsBootAndRevealsWithoutOverlay()
+    {
+        var viewModel = CreateViewModel(startWithAnimation: false);
+        var revealCount = 0;
+        viewModel.RevealRequested += (_, _) => revealCount++;
+
+        viewModel.SkipStartup();
+
+        Assert.Equal(StartupPhase.Boot, viewModel.Phase);
+        Assert.True(viewModel.IsShellVisible);
+        Assert.False(viewModel.IsOverlayVisible);
+        Assert.Equal(1d, viewModel.Progress);
+        Assert.Equal(1, revealCount);
+    }
+
+    [Fact]
     public void Restart_AfterDismiss_StartsBootWithoutReplayingAnimation()
     {
         var viewModel = CreateViewModel(startWithAnimation: true);
