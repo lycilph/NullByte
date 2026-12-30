@@ -41,6 +41,10 @@
     <SolidColorBrush x:Key="EditorMethodBrush" Color="#DCDCAA" />
     <SolidColorBrush x:Key="OverlayScrimBrush" Color="#A608150E" />
     <SolidColorBrush x:Key="ActivityScreenBrush" Color="#0A0F0C" />
+    <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#315040" />
+    <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#446B58" />
+    <SolidColorBrush x:Key="ScrollBarThumbPressedBrush" Color="#4ADE80" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#151D18" />
     <SolidColorBrush x:Key="WorkAccentBrush" Color="#D9B65C" />
     <SolidColorBrush x:Key="WorkBadgeBrush" Color="#EAE3D0" />
     <SolidColorBrush x:Key="WorkBadgeInkBrush" Color="#16221B" />
