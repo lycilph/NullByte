@@ -185,6 +185,30 @@ public sealed class ActivityPagesShellTests
     }
 
     [Fact]
+    public async Task StopFocusedStudy_StaysOnStudyPageAndReEnablesNavigation()
+    {
+        var (game, shell, _, disposables) = Create(UnlockIds.ActivitiesLearn);
+        try
+        {
+            await shell.ShowStudyCommand.ExecuteAsync(null);
+            game.Publish(ViewWith([UnlockIds.ActivitiesLearn], FocusedStudy()));
+            Assert.Equal(EnhancedPage.Study, shell.SelectedPage);
+            Assert.False(shell.ShowBotnetCommand.CanExecute(null));
+
+            game.Publish(ViewWith([UnlockIds.ActivitiesLearn]));
+
+            Assert.Equal(EnhancedPage.Study, shell.SelectedPage);
+            Assert.True(shell.Study.IsActive);
+            Assert.True(shell.ShowBotnetCommand.CanExecute(null));
+            Assert.True(shell.ShowStudyCommand.CanExecute(null));
+        }
+        finally
+        {
+            DisposeAll(disposables);
+        }
+    }
+
+    [Fact]
     public async Task CloseSystem_WhenPreviousPageLosesUnlock_FallsBackToWorkspace()
     {
         var (game, shell, _, disposables) = Create(UnlockIds.ActivitiesLearn);

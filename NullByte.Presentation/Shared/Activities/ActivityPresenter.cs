@@ -124,10 +124,10 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
         HasActivity = activity is not null;
         if (activity is null)
         {
-            Target = null;
             projectedTarget = null;
             IsBlocking = false;
             IsBackground = false;
+            Target = null;
             Heading = "FOCUSED · STUDY";
             ActivityLabel = string.Empty;
             Details = string.Empty;
