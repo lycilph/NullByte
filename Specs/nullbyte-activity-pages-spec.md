@@ -48,6 +48,7 @@ The shell owns one unlock `ViewProjection` and derives rail visibility from the 
 - Start commands are sent as `Actor.Ui` in `ActivityMode.Focused`; mode changes use the shared presenter commands.
 - Core allows one activity at a time. While another is running, start buttons are disabled and the status line says what is running. Never stop it implicitly.
 - Stop uses the shared `ActivityPresenter.StopCommand`. When D1 applies, each page also offers its `BackgroundCommand`. Page action buttons are disabled while either the page (`IsBusy`) or the shared presenter (`Activity.IsBusy`) is busy, so a page start cannot race a shared Stop/Background click.
+- While the page's own activity is running, the shared frame bottom bar shows `ActivityModeSwitch` (`Focused` / `Background` segments bound to the shared presenter commands). Selected state comes from the presenter/view, switching changes only activity mode, both segments disable while `Activity.IsBusy`, and stopping hides the switch while keeping the page open. Other pages show no switch while a different activity runs; the status line says what is running.
 - The status line shows the most recent page status or shared `ActivityPresenter.Status`, so Core rejections from Stop/Background are not lost on a page. Core rejection messages are shown as they are. No optimistic state changes.
 - While the page is active, an `ActivityStopped` with `ActivityStopReason.InsufficientFunds` is shown in the status line.
 - Selection is kept by content ID across refreshes and page switches. It is reset when the runtime is replaced. Selection precedence on activation is: (1) the running activity's venue and offer/skill/job when it belongs to this page, (2) the previously selected IDs if still present, (3) otherwise the first item. A running-activity selection or weak-spot intent arriving before the catalog loads is stored as a pending selection and applied when the catalog arrives.
@@ -287,7 +288,8 @@ NullByte.Presentation/Interfaces/Enhanced/
 │   ├── CrimePageView.xaml
 │   └── BodyScanView.xaml
 ├── Controls/
-│   └── ActivityPageFrame.cs          templated Control (template in ActivityPageStyles.xaml): sidebar, title, content, status
+│   ├── ActivityPageFrame.cs           templated Control (template in ActivityPageStyles.xaml): sidebar, title, content, status, actions
+│   └── ActivityModeSwitch.xaml(.cs)  shared Focused/Background segmented switch
 └── Resources/
     ├── ActivityPageStyles.xaml
     ├── lectures.json                 explicit EmbeddedResource in NullByte.Presentation.csproj

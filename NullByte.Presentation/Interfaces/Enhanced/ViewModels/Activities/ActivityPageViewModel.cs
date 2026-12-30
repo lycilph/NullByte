@@ -85,6 +85,11 @@ public abstract partial class ActivityPageViewModel : ObservableObject, IDisposa
 
     public bool IsInteractionBusy => IsBusy || Activity.IsBusy;
 
+    public bool IsRunningOnThisPage =>
+        Activity.HasActivity &&
+        Activity.Target is { } target &&
+        BelongsToPage(target);
+
     protected IGameSession Session => session;
 
     protected IDispatcher Dispatcher => dispatcher;
@@ -214,6 +219,8 @@ public abstract partial class ActivityPageViewModel : ObservableObject, IDisposa
     protected abstract void ApplyCatalog(ActivityCatalogQueryResult catalog);
 
     protected abstract void ApplyView(GameView view);
+
+    protected abstract bool BelongsToPage(ActivityTarget target);
 
     protected void SetPageStatus(string status)
     {
@@ -527,6 +534,9 @@ public abstract partial class ActivityPageViewModel : ObservableObject, IDisposa
         {
             return;
         }
+
+        if (e.PropertyName is nameof(ActivityPresenter.HasActivity) or nameof(ActivityPresenter.Target))
+            OnPropertyChanged(nameof(IsRunningOnThisPage));
 
         OnSharedActivityChanged(e.PropertyName);
         OnPropertyChanged(nameof(IsInteractionBusy));

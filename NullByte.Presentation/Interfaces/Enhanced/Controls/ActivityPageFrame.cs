@@ -33,6 +33,12 @@ public sealed class ActivityPageFrame : Control
         typeof(ActivityPageFrame),
         new PropertyMetadata(string.Empty));
 
+    public static readonly DependencyProperty ActionsProperty = DependencyProperty.Register(
+        nameof(Actions),
+        typeof(object),
+        typeof(ActivityPageFrame),
+        new PropertyMetadata(null));
+
     public string Title
     {
         get => (string)GetValue(TitleProperty);
@@ -55,5 +61,11 @@ public sealed class ActivityPageFrame : Control
     {
         get => (string)GetValue(StatusProperty);
         set => SetValue(StatusProperty, value);
+    }
+
+    public object? Actions
+    {
+        get => GetValue(ActionsProperty);
+        set => SetValue(ActionsProperty, value);
     }
 }

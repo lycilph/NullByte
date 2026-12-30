@@ -74,6 +74,8 @@ public sealed partial class StudyPageViewModel : ActivityPageViewModel
         Title = "Study";
     }
 
+    protected override bool BelongsToPage(ActivityTarget target) => target is ActivityTarget.Study;
+
     protected override void OnSharedActivityChanged(string? propertyName)
     {
         if (propertyName is nameof(ActivityPresenter.IsBusy)

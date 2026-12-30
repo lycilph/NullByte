@@ -14,11 +14,16 @@
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/ActivityPageStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
     <controls:ActivityPageFrame Style="{StaticResource ActivityPageFrameStyle}"
                                 Title="{Binding Title}"
                                 Status="{Binding StatusText}">
+        <controls:ActivityPageFrame.Actions>
+            <controls:ActivityModeSwitch Activity="{Binding Activity}"
+                                         Visibility="{Binding IsRunningOnThisPage, Converter={StaticResource BoolToVisibilityConverter}}" />
+        </controls:ActivityPageFrame.Actions>
         <controls:ActivityPageFrame.Sidebar>
             <StackPanel>
                 <TextBlock Text="EduNet"

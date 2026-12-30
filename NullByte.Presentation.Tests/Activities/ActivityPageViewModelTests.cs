@@ -271,6 +271,29 @@ public sealed class ActivityPageViewModelTests
     }
 
     [Fact]
+    public async Task IsRunningOnThisPage_TracksActivityTargetAndClearsOnStop()
+    {
+        var (game, _, _, page, disposables) = Create();
+        using var _ = new DisposeAll(disposables);
+        game.QueryHandler = query => query is GetActivityCatalogQuery ? Catalog("a") : throw new NotSupportedException();
+        await page.ActivateAsync();
+        Assert.False(page.IsRunningOnThisPage);
+
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.Study("a", "b"),
+            new ActivityLabelView("A", "B"))));
+        Assert.True(page.IsRunningOnThisPage);
+
+        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
+            new ActivityTarget.Training("a", "b"),
+            new ActivityLabelView("A", "B"))));
+        Assert.False(page.IsRunningOnThisPage);
+
+        game.Publish(FakeGame.CreateView());
+        Assert.False(page.IsRunningOnThisPage);
+    }
+
+    [Fact]
     public async Task InactivePage_DoesNotApplyViewsOrEvents()
     {
         var (game, session, _, page, disposables) = Create();

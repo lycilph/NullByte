@@ -74,6 +74,8 @@ internal sealed class TestActivityPageViewModel : ActivityPageViewModel
         ViewCount++;
     }
 
+    protected override bool BelongsToPage(ActivityTarget target) => target is ActivityTarget.Study;
+
     protected override void OnRuntimeReplaced() => RuntimeResetCount++;
 }
 

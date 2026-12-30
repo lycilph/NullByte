@@ -23,4 +23,6 @@ public sealed class TrainingPageViewModel : ActivityPageViewModel
     protected override void ApplyView(GameView view)
     {
     }
+
+    protected override bool BelongsToPage(ActivityTarget target) => target is ActivityTarget.Training;
 }

@@ -1,0 +1,65 @@
+<UserControl x:Class="NullByte.Presentation.Interfaces.Enhanced.Controls.ActivityModeSwitch"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="32"
+             d:DesignWidth="260">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/ActivityPageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Border DataContext="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ActivityModeSwitch}}}"
+            Background="{DynamicResource PanelBackgroundBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="4"
+            Padding="8,5">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                <TextBlock Text="●"
+                           Foreground="{DynamicResource WarningBrush}"
+                           FontFamily="Consolas"
+                           FontSize="10"
+                           VerticalAlignment="Center"
+                           Margin="0,0,5,0" />
+                <TextBlock Text="RUNNING"
+                           Foreground="{DynamicResource WarningBrush}"
+                           FontFamily="Consolas"
+                           FontSize="10"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource FocusModeSegmentStyle}"
+                        Command="{Binding FocusCommand}"
+                        AutomationProperties.Name="Switch activity to focused mode">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="●"
+                                   Margin="0,0,4,0"
+                                   Visibility="{Binding IsFocusedSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <TextBlock Text="FOCUSED" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource BackgroundModeSegmentStyle}"
+                        Command="{Binding BackgroundCommand}"
+                        AutomationProperties.Name="Switch activity to background mode">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="●"
+                                   Margin="0,0,4,0"
+                                   Visibility="{Binding IsBackgroundSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <TextBlock Text="BACKGROUND" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>
