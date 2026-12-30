@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NullByte — Work page (CorpNet) Mockup</title>
+<style>
+    :root {
+        --window: #0D1210;
+        --panel: #151D18;
+        --border: #293B30;
+        --primary: #E3EEE6;
+        --secondary: #91A99A;
+        --accent: #4ADE80;
+        --accent-hover: #6EE7A0;
+        --accent-fg: #07110B;
+        --nav-hover: #223B30;
+        --nav-pressed: #2B493A;
+        --warning: #E3B341;
+        --danger: #F87171;
+        --muted-icon: #7D9788;
+        --selected-top: rgba(74, 222, 128, 0.16);
+        --selected-bottom: rgba(74, 222, 128, 0.02);
+        --activity-screen: #0A0F0C;
+        --work-accent: #D9B65C;
+        --work-badge: #EAE3D0;
+        --work-badge-ink: #16221B;
+        --work-badge-muted: #4F5E54;
+        --work-badge-edge: #B8AD8F;
+        --mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+        --ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+        margin: 0;
+        min-height: 100%;
+        background: #070B09;
+        color: var(--primary);
+        font-family: var(--ui);
+    }
+
+    body {
+        overflow-x: hidden;
+        background:
+            radial-gradient(900px 480px at 50% -10%, rgba(74, 222, 128, 0.055), transparent 65%),
+            #070B09;
+    }
+
+    .mockup-toolbar {
+        min-height: 54px;
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        background: rgba(10, 16, 13, 0.96);
+        border-bottom: 1px solid #1B2A22;
+        position: relative;
+        z-index: 5;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .toolbar-right { justify-content: flex-end; }
+
+    .brand-mark {
+        font: 700 11px/1 var(--mono);
+        letter-spacing: 0.15em;
+        color: var(--accent);
+        white-space: nowrap;
+    }
+
+    .toolbar-slash {
+        color: #3B5547;
+        font-family: var(--mono);
+        font-size: 11px;
+    }
+
+    .toolbar-title {
+        font-size: 13px;
+        color: var(--primary);
+        white-space: nowrap;
+    }
+
+    .badge {
+        font: 700 9px/1 var(--mono);
+        letter-spacing: 0.11em;
+        color: var(--warning);
+        border: 1px solid rgba(227, 179, 65, 0.38);
+        background: rgba(227, 179, 65, 0.08);
+        padding: 3px 6px;
+        border-radius: 3px;
+        white-space: nowrap;
+    }
+
+    .toolbar-hint {
+        font-size: 11px;
+        color: var(--secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 360px;
+    }
+
+    .segmented {
+        display: flex;
+        padding: 2px;
+        gap: 2px;
+        background: #0C1310;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        flex: 0 0 auto;
+    }
+
+    .segmented button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--secondary);
+        font: 600 11px/1.2 var(--mono);
+        padding: 6px 10px;
+        border-radius: 3px;
+        cursor: pointer;
+    }
+
+    .segmented button:hover { color: var(--primary); }
+
+    .segmented button.is-active {
+        color: var(--accent-fg);
+        background: var(--accent);
+    }
+
+    .segmented button:focus-visible,
+    .mode-btn:focus-visible,
+    .career-tab:focus-visible,
+    .company-row:focus-visible,
+    .action-button:focus-visible {
+        outline: 1px solid var(--primary);
+        outline-offset: 1px;
+    }
+
+    .stage-scroll {
+        padding: 22px 24px 34px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .stage-scale {
+        position: relative;
+        flex: 0 0 auto;
+    }
+
+    .stage {
+        width: 1200px;
+        height: 800px;
+        transform-origin: top left;
+        background: var(--window);
+        overflow: hidden;
+        box-shadow:
+            0 26px 70px rgba(0, 0, 0, 0.58),
+            0 0 0 1px rgba(74, 222, 128, 0.07);
+    }
+
+    .shell {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: 220px 1fr 260px;
+        background: var(--window);
+        color: var(--primary);
+    }
+
+    .panel {
+        min-width: 0;
+        min-height: 0;
+        background: var(--panel);
+        border: 1px solid var(--border);
+    }
+
+    .icon {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* ---------- Left rail ---------- */
+
+    .left {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .brand-title {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+        margin-top: 4px;
+        font-size: 10px;
+        line-height: 1.3;
+        color: var(--secondary);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .nav-tabs {
+        margin: 16px -16px 0;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nav-tabs.bottom {
+        margin: 0 -16px -16px;
+        border-top: 1px solid var(--border);
+        border-bottom: 0;
+    }
+
+    .tab {
+        appearance: none;
+        position: relative;
+        width: 100%;
+        height: 38px;
+        padding: 0 16px 0 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: transparent;
+        border: 0;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.015em;
+        text-align: left;
+        cursor: default;
+    }
+
+    .tab .icon { color: var(--muted-icon); }
+
+    .tab.is-active {
+        color: #F2F8F4;
+        font-weight: 700;
+        background: linear-gradient(90deg, var(--selected-top) 0%, rgba(74, 222, 128, 0.07) 62%, var(--selected-bottom) 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(74, 222, 128, 0.12),
+            inset 0 -1px 0 rgba(74, 222, 128, 0.12);
+    }
+
+    .tab.is-active::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--accent);
+        box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
+    }
+
+    .tab.is-active .icon { color: var(--accent); }
+
+    .tab-label {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .left-spacer { flex: 1 1 auto; }
+
+    .session { padding-bottom: 10px; }
+
+    .session-label {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        color: var(--secondary);
+    }
+
+    .session-value {
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary);
+    }
+
+    .clock-glyph {
+        color: var(--secondary);
+        font-family: var(--ui);
+        font-size: 14px;
+        line-height: 1;
+        margin-top: -2px;
+    }
+
+    /* ---------- Centre / activity page frame ---------- */
+
+    .center-panel {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .activity-frame {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 190px 1fr;
+        background: var(--window);
+    }
+
+    .frame-sidebar {
+        min-width: 0;
+        background: var(--panel);
+        border-right: 1px solid var(--border);
+        padding: 14px 12px;
+        overflow: hidden;
+    }
+
+    .work-brand {
+        color: var(--work-accent);
+        font-family: var(--mono);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .brand-subtitle {
+        margin-top: 2px;
+        color: var(--secondary);
+        font-size: 12px;
+        line-height: 1.35;
+    }
+
+    .company-list {
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .company-row {
+        appearance: none;
+        width: 100%;
+        margin: 0 0 6px;
+        padding: 8px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: var(--primary);
+        cursor: pointer;
+    }
+
+    .company-row:hover { background: var(--nav-hover); }
+
+    .company-row.is-selected {
+        background: var(--nav-hover);
+        border-color: var(--accent);
+    }
+
+    .company-name {
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    .company-detail {
+        margin-top: 2px;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 10px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .company-row.is-working .company-detail { color: var(--warning); }
+
+    .frame-main {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 14px 0 0 18px;
+    }
+
+    .frame-title {
+        margin: 0 0 12px;
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .frame-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding-right: 12px;
+        scrollbar-width: thin;
+        scrollbar-color: #315040 transparent;
+    }
+
+    .frame-scroll::-webkit-scrollbar { width: 8px; }
+    .frame-scroll::-webkit-scrollbar-thumb { background: #315040; border-radius: 4px; }
+    .frame-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    .work-content { padding-bottom: 4px; }
+
+    .frame-footer {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        column-gap: 12px;
+        align-items: center;
+        margin-top: 8px;
+        padding: 10px 12px 12px 0;
+        border-top: 1px solid var(--border);
+    }
+
+    .status-text {
+        color: var(--accent);
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .footer-actions { display: flex; align-items: center; }
+
+    /* ---------- Work page components ---------- */
+
+    .badge-card {
+        position: relative;
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        column-gap: 10px;
+        margin-bottom: 8px;
+        padding: 10px 12px 9px;
+        background: var(--work-badge);
+        border: 1px solid var(--work-badge-edge);
+        border-radius: 6px;
+        color: var(--work-badge-ink);
+        overflow: hidden;
+    }
+
+    /* lanyard slot + perforated bottom edge */
+    .badge-card::before {
+        content: "";
+        position: absolute;
+        top: 4px;
+        left: 50%;
+        width: 28px;
+        height: 3px;
+        transform: translateX(-50%);
+        border-radius: 2px;
+        background: var(--work-badge-ink);
+        opacity: 0.75;
+    }
+
+    .badge-card::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: repeating-linear-gradient(
+            90deg,
+            var(--work-badge-muted) 0 5px,
+            transparent 5px 9px);
+        opacity: 0.35;
+    }
+
+    .badge-monogram {
+        height: 60px;
+        margin-top: 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 5px 7px;
+        border-radius: 4px;
+        background: var(--work-badge-ink);
+        color: var(--work-accent);
+        font-family: var(--mono);
+    }
+
+    .monogram-letters {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+    }
+
+    .barcode {
+        width: 34px;
+        height: 14px;
+        background: repeating-linear-gradient(
+            90deg,
+            var(--work-badge) 0 1px,
+            transparent 1px 3px,
+            var(--work-badge) 3px 5px,
+            transparent 5px 6px);
+        opacity: 0.85;
+    }
+
+    .badge-info { min-width: 0; }
+
+    .badge-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .badge-company {
+        font-family: var(--mono);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .stamp {
+        flex: 0 0 auto;
+        padding: 2px 6px;
+        border: 1px solid var(--work-badge-ink);
+        border-radius: 2px;
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1.3;
+        text-transform: uppercase;
+        transform: rotate(-1.5deg);
+    }
+
+    .stamp.not-employed {
+        color: var(--work-badge-ink);
+        background: transparent;
+    }
+
+    .stamp.employed {
+        color: var(--work-badge);
+        background: var(--work-badge-ink);
+        border-color: var(--work-badge-ink);
+    }
+
+    .stamp.on-shift {
+        color: var(--accent-fg);
+        background: var(--warning);
+        border-color: var(--warning);
+    }
+
+    .badge-description {
+        margin-top: 3px;
+        color: var(--work-badge-muted);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        line-height: 1.3;
+    }
+
+    .badge-role {
+        margin-top: 4px;
+        color: var(--work-badge-ink);
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .badge-reputation {
+        margin-top: 1px;
+        color: var(--work-badge-muted);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        line-height: 1.3;
+    }
+
+    .career-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .career-tab {
+        appearance: none;
+        padding: 5px 11px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+
+    .career-tab:hover { background: var(--nav-hover); color: var(--primary); }
+
+    .career-tab.is-selected {
+        background: var(--nav-hover);
+        border-color: var(--accent);
+        color: var(--primary);
+    }
+
+    .career-note {
+        margin-left: auto;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 10px;
+        line-height: 1.3;
+        text-align: right;
+    }
+
+    .activity-panel {
+        margin-bottom: 8px;
+        padding: 8px 12px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+    }
+
+    .panel-kicker {
+        margin-bottom: 4px;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        line-height: 1.3;
+    }
+
+    .panel-kicker.work { color: var(--work-accent); }
+
+    .ledger-top {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 16px;
+        margin-bottom: 2px;
+    }
+
+    .ledger-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+    }
+
+    .ledger-row {
+        display: grid;
+        grid-template-columns: 66px 1fr;
+        column-gap: 8px;
+        padding: 1px 0;
+        align-items: baseline;
+    }
+
+    .ledger-label {
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .ledger-value {
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 1.35;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .ledger-cell .ledger-value { text-align: left; font-size: 12px; }
+    .ledger-row .ledger-value { text-align: left; }
+
+    .ledger-value.salary { color: var(--accent); font-weight: 700; }
+
+    .ledger-foot {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px dashed var(--border);
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 9px;
+        line-height: 1.35;
+    }
+
+    /* Live shift ledger */
+
+    .shift-panel {
+        margin-bottom: 8px;
+        padding: 7px 11px 8px;
+        background: var(--activity-screen);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--warning);
+        border-radius: 4px;
+    }
+
+    .shift-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 3px;
+    }
+
+    .shift-kicker {
+        color: var(--warning);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+    }
+
+    .shift-mode {
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+    }
+
+    .shift-values {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 14px;
+        align-items: baseline;
+    }
+
+    .shift-figure {
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .shift-figure .value { color: var(--accent); font-weight: 700; }
+
+    .shift-figure .label {
+        margin-right: 4px;
+        color: var(--secondary);
+        font-size: 9px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .shift-xp {
+        margin-top: 2px;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        line-height: 1.35;
+    }
+
+    /* Promotion ladder */
+
+    .ladder { display: flex; flex-direction: column; }
+
+    .rank-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 20px 1fr auto;
+        column-gap: 7px;
+        row-gap: 0;
+        padding: 2px 0;
+        align-items: start;
+    }
+
+    .rank-row::before {
+        content: "";
+        position: absolute;
+        left: 9px;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--border);
+    }
+
+    .rank-row:first-child::before { top: 11px; }
+    .rank-row:last-child::before { bottom: calc(100% - 11px); }
+
+    .rank-node {
+        position: relative;
+        z-index: 1;
+        width: 19px;
+        height: 19px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 8px;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .rank-row.current .rank-node {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-fg);
+    }
+
+    .rank-row.next .rank-node,
+    .rank-row.entry .rank-node {
+        border-color: var(--work-accent);
+        color: var(--work-accent);
+    }
+
+    .rank-row.passed .rank-node {
+        border-color: var(--secondary);
+        color: var(--secondary);
+    }
+
+    .rank-main {
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 8px;
+    }
+
+    .rank-name {
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    .rank-row.passed .rank-name,
+    .rank-row.upcoming .rank-name { color: var(--secondary); font-weight: 500; }
+
+    .rank-salary {
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        white-space: nowrap;
+    }
+
+    .rank-row.current .rank-salary { color: var(--primary); }
+
+    .rank-chip {
+        align-self: center;
+        padding: 1px 4px;
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 7.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+    }
+
+    .rank-chip.current { color: var(--accent); border-color: var(--accent); }
+    .rank-chip.next,
+    .rank-chip.entry { color: var(--work-accent); border-color: var(--work-accent); }
+
+    .rank-reqs {
+        grid-column: 2 / 4;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 8.5px;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    .promotion-next {
+        margin: 1px 0 3px 27px;
+        padding: 6px 8px 7px;
+        background: var(--activity-screen);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+    }
+
+    .next-title {
+        margin-bottom: 3px;
+        color: var(--work-accent);
+        font-family: var(--mono);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        line-height: 1.3;
+    }
+
+    .req-row { margin-top: 4px; }
+    .req-row:first-of-type { margin-top: 0; }
+
+    .req-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 1px;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        line-height: 1.25;
+    }
+
+    .req-name { color: var(--primary); }
+
+    .req-value { color: var(--secondary); text-align: right; }
+
+    .req-value.met { color: var(--accent); }
+
+    .progress {
+        height: 3px;
+        border-radius: 2px;
+        background: var(--border);
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        border-radius: 2px;
+        background: var(--accent);
+    }
+
+    .progress-fill.met { background: var(--accent); }
+
+    .ladder-note {
+        margin: 3px 0 1px 27px;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 8.5px;
+        line-height: 1.35;
+    }
+
+    .ladder-note.met { color: var(--accent); }
+
+    /* Action button */
+
+    .action-button {
+        appearance: none;
+        width: 100%;
+        margin-top: 0;
+        padding: 7px 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: 3px;
+        color: var(--accent-fg);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.35;
+        cursor: pointer;
+    }
+
+    .action-button:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .action-button.running {
+        background: var(--warning);
+        border-color: var(--warning);
+    }
+
+    .action-button:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    /* Mode switch */
+
+    .mode-switch {
+        display: flex;
+        align-items: center;
+        padding: 5px 8px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+    }
+
+    .running-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-right: 9px;
+        color: var(--warning);
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+
+    .mode-segments { display: flex; }
+
+    .mode-btn {
+        appearance: none;
+        margin: 0 1px;
+        padding: 4px 7px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        color: var(--secondary);
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 600;
+        line-height: 1.2;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .mode-btn:hover { background: var(--nav-hover); }
+
+    .mode-btn.is-selected {
+        background: var(--nav-hover);
+        border-color: var(--accent);
+        color: var(--primary);
+        font-weight: 700;
+    }
+
+    /* ---------- Right overview panel ---------- */
+
+    .stats-panel {
+        padding: 16px;
+        overflow: hidden;
+    }
+
+    .overview-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .title-accent {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--accent);
+    }
+
+    .quick-save {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--accent);
+        cursor: default;
+    }
+
+    .quick-save .icon { width: 17px; height: 17px; }
+
+    .stat-block { margin-bottom: 20px; }
+
+    .stat-label {
+        margin-bottom: 4px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--secondary);
+    }
+
+    .stat-money {
+        color: var(--accent);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .stat-count {
+        color: var(--primary);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .hacking-block { margin-top: 20px; }
+    .hacking-block .stat-label { margin-bottom: 6px; }
+
+    .hacking-value {
+        color: var(--primary);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    .overview-progress {
+        height: 5px;
+        margin-top: 8px;
+        border-radius: 3px;
+        background: var(--border);
+        overflow: hidden;
+    }
+
+    .overview-progress-fill {
+        width: 64%;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--accent);
+    }
+
+    .skills {
+        margin-top: 10px;
+        color: var(--secondary);
+        font-size: 11px;
+        line-height: 1.55;
+        white-space: pre-line;
+    }
+
+    @media (max-width: 1120px) {
+        .toolbar-hint { display: none; }
+    }
+
+    @media (max-width: 720px) {
+        .toolbar-title, .toolbar-slash { display: none; }
+        .mockup-toolbar { padding: 0 14px; }
+        .stage-scroll { padding-left: 14px; padding-right: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; animation: none !important; }
+    }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-workspace" viewBox="0 0 24 24">
+            <rect x="14" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="14" y="4" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="4" width="4" height="6" rx="2"></rect>
+        </symbol>
+        <symbol id="i-botnet" viewBox="0 0 24 24">
+            <path d="M12 8V4H8"></path>
+            <rect width="16" height="12" x="4" y="8" rx="2"></rect>
+            <path d="M2 14h2"></path>
+            <path d="M20 14h2"></path>
+            <path d="M15 13v2"></path>
+            <path d="M9 13v2"></path>
+        </symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+        </symbol>
+        <symbol id="i-work" viewBox="0 0 24 24">
+            <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path>
+            <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
+            <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path>
+            <path d="M10 6h4"></path>
+            <path d="M10 10h4"></path>
+            <path d="M10 14h4"></path>
+            <path d="M10 18h4"></path>
+        </symbol>
+        <symbol id="i-study" viewBox="0 0 24 24">
+            <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path>
+            <path d="M22 10v6"></path>
+            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path>
+        </symbol>
+        <symbol id="i-training" viewBox="0 0 24 24">
+            <path d="M14.4 14.4 9.6 9.6"></path>
+            <path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"></path>
+            <path d="m21.5 21.5-1.4-1.4"></path>
+            <path d="M3.9 3.9 2.5 2.5"></path>
+            <path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"></path>
+        </symbol>
+        <symbol id="i-crime" viewBox="0 0 24 24">
+            <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            <rect width="20" height="14" x="2" y="6" rx="2"></rect>
+        </symbol>
+        <symbol id="i-system" viewBox="0 0 24 24">
+            <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"></path>
+            <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"></path>
+        </symbol>
+        <symbol id="i-editor" viewBox="0 0 24 24">
+            <path d="m16 18 6-6-6-6"></path>
+            <path d="m8 6-6 6 6 6"></path>
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </symbol>
+        <symbol id="i-save" viewBox="0 0 24 24">
+            <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path>
+            <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path>
+            <path d="M7 3v4a1 1 0 0 0 1 1h7"></path>
+        </symbol>
+    </defs>
+</svg>
+
+<header class="mockup-toolbar">
+    <div class="toolbar-left">
+        <span class="brand-mark">NULLBYTE</span>
+        <span class="toolbar-slash">/</span>
+        <span class="toolbar-title">Enhanced shell &mdash; Work page (CorpNet)</span>
+        <span class="badge">MOCKUP</span>
+    </div>
+    <div class="toolbar-right">
+        <span class="toolbar-hint" id="hint"></span>
+        <div class="segmented" role="group" aria-label="Preview employment state" id="stateButtons">
+            <button type="button" data-state="unemployed">Not employed</button>
+            <button type="button" data-state="employed" class="is-active">Employed</button>
+            <button type="button" data-state="working">On shift</button>
+        </div>
+    </div>
+</header>
+
+<div class="stage-scroll" id="stageScroll">
+    <div class="stage-scale" id="stageScale">
+        <div class="stage" id="stage">
+            <div class="shell">
+
+                <!-- ================= LEFT RAIL ================= -->
+                <aside class="panel left" aria-label="Navigation">
+                    <div class="brand-title">NULLBYTE</div>
+                    <div class="brand-sub">Enhanced interface</div>
+
+                    <nav class="nav-tabs" aria-label="Enhanced pages">
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-workspace"></use></svg>
+                            <span class="tab-label">Workspace</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-botnet"></use></svg>
+                            <span class="tab-label">Botnet</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-cloud"></use></svg>
+                            <span class="tab-label">Cloud servers</span>
+                        </button>
+                        <button type="button" class="tab is-active" aria-current="page">
+                            <svg class="icon" aria-hidden="true"><use href="#i-work"></use></svg>
+                            <span class="tab-label">Work</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-study"></use></svg>
+                            <span class="tab-label">Study</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-training"></use></svg>
+                            <span class="tab-label">Training</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-crime"></use></svg>
+                            <span class="tab-label">Crime</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-system"></use></svg>
+                            <span class="tab-label">System</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-editor"></use></svg>
+                            <span class="tab-label">Editor</span>
+                        </button>
+                    </nav>
+
+                    <div class="left-spacer"></div>
+
+                    <div class="session">
+                        <div class="session-label">LOCAL SESSION</div>
+                        <div class="session-value">
+                            <span class="clock-glyph" aria-hidden="true">&#9687;</span>
+                            <span>04:37</span>
+                        </div>
+                    </div>
+
+                    <nav class="nav-tabs bottom" aria-label="Settings">
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+                            <span class="tab-label">Settings</span>
+                        </button>
+                    </nav>
+                </aside>
+
+                <!-- ================= CENTRE ACTIVITY PAGE ================= -->
+                <main class="panel center-panel">
+                    <div class="activity-frame">
+                        <aside class="frame-sidebar" aria-label="CorpNet companies">
+                            <div class="work-brand">CorpNet</div>
+                            <div class="brand-subtitle">Corporate career network</div>
+                            <div class="company-list" id="companyList"></div>
+                        </aside>
+
+                        <section class="frame-main" aria-label="Career ladder">
+                            <h1 class="frame-title" id="pageTitle">Career ladder</h1>
+                            <div class="frame-scroll">
+                                <div class="work-content" id="pageContent"></div>
+                            </div>
+                            <footer class="frame-footer">
+                                <div class="status-text" id="statusText" role="status"></div>
+                                <div class="footer-actions" id="footerActions"></div>
+                            </footer>
+                        </section>
+                    </div>
+                </main>
+
+                <!-- ================= RIGHT OVERVIEW ================= -->
+                <aside class="panel stats-panel" aria-label="Overview">
+                    <div class="overview-head">
+                        <h1 class="title-accent">OVERVIEW</h1>
+                        <button type="button" class="quick-save" title="Quick save to the default slot" aria-label="Quick save">
+                            <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+                        </button>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">MONEY</div>
+                        <div class="stat-money">$142,650.00</div>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">SERVERS</div>
+                        <div class="stat-count">13</div>
+                    </div>
+
+                    <div class="stat-block hacking-block">
+                        <div class="stat-label">HACKING</div>
+                        <div class="hacking-value">Level 38 &middot; 18,460.0 XP</div>
+                        <div class="overview-progress" role="progressbar" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100" aria-label="Hacking progress">
+                            <div class="overview-progress-fill"></div>
+                        </div>
+                        <div class="skills">Hacking: level 38 &middot; 18,460.0 XP
+Strength: level 8 &middot; 1,240.0 XP
+Defense: level 6 &middot; 840.0 XP
+Dexterity: level 7 &middot; 1,020.0 XP
+Agility: level 5 &middot; 660.0 XP
+Charisma: level 7 &middot; 980.0 XP</div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    const STAGE_W = 1200;
+    const STAGE_H = 800;
+    const REPUTATION_DIVISOR = 975;
+    const SAMPLE_REP = 140;
+    const SAMPLE_ELAPSED = 102; // 01:42
+    const BACKGROUND_FACTOR = 0.8;
+
+    const SKILL_ORDER = ['hacking', 'strength', 'defense', 'dexterity', 'agility', 'charisma'];
+    const SKILL_NAMES = {
+        hacking: 'Hacking',
+        strength: 'Strength',
+        defense: 'Defense',
+        dexterity: 'Dexterity',
+        agility: 'Agility',
+        charisma: 'Charisma'
+    };
+
+    const PLAYER = {
+        money: 142650,
+        skills: { hacking: 38, strength: 8, defense: 6, dexterity: 7, agility: 5, charisma: 7 }
+    };
+
+    // Sample copy only; rank data mirrors Content/activities.json.
+    const COMPANIES = [
+        {
+            id: 'pixelworks',
+            name: 'Pixelworks',
+            description: 'Budget software for a city that runs on it.',
+            careers: [
+                {
+                    id: 'software',
+                    name: 'Software',
+                    ranks: [
+                        { id: 'software-intern', name: 'Software Intern', salary: 4, rep: 0.1, xp: { hacking: 0.2, charisma: 0.05 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 0, reqSkills: {} },
+                        { id: 'junior-developer', name: 'Junior Developer', salary: 10, rep: 0.2, xp: { hacking: 0.4, charisma: 0.1 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 100, reqSkills: { hacking: 25 } },
+                        { id: 'software-developer', name: 'Software Developer', salary: 25, rep: 0.4, xp: { hacking: 0.8, charisma: 0.2 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 500, reqSkills: { hacking: 75, charisma: 10 } },
+                        { id: 'senior-developer', name: 'Senior Developer', salary: 60, rep: 0.8, xp: { hacking: 1.5, charisma: 0.375 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 2000, reqSkills: { hacking: 150, charisma: 25 } },
+                        { id: 'lead-developer', name: 'Lead Developer', salary: 140, rep: 1.5, xp: { hacking: 3, charisma: 0.75 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 8000, reqSkills: { hacking: 250, charisma: 50 } }
+                    ]
+                },
+                {
+                    id: 'security',
+                    name: 'Security',
+                    ranks: [
+                        { id: 'security-trainee', name: 'Security Trainee', salary: 3, rep: 0.1, xp: { strength: 0.1, defense: 0.1, dexterity: 0.1, agility: 0.1, charisma: 0.05 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 25, reqRep: 0, reqSkills: {} },
+                        { id: 'security-guard', name: 'Security Guard', salary: 8, rep: 0.2, xp: { strength: 0.2, defense: 0.2, dexterity: 0.2, agility: 0.2, charisma: 0.1 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 50, reqRep: 100, reqSkills: { strength: 10, defense: 10, dexterity: 10, agility: 10 } },
+                        { id: 'security-analyst', name: 'Security Analyst', salary: 20, rep: 0.4, xp: { strength: 0.4, defense: 0.4, dexterity: 0.4, agility: 0.4, charisma: 0.2 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 40, reqRep: 500, reqSkills: { strength: 30, defense: 30, dexterity: 30, agility: 30, charisma: 10 } },
+                        { id: 'security-engineer', name: 'Security Engineer', salary: 48, rep: 0.8, xp: { strength: 0.8, defense: 0.8, dexterity: 0.8, agility: 0.8, charisma: 0.4 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 0, reqRep: 2000, reqSkills: { strength: 60, defense: 60, dexterity: 60, agility: 60, charisma: 25 } },
+                        { id: 'head-of-security', name: 'Head of Security', salary: 110, rep: 1.5, xp: { strength: 1.5, defense: 1.5, dexterity: 1.5, agility: 1.5, charisma: 0.75 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 0, reqRep: 8000, reqSkills: { strength: 100, defense: 100, dexterity: 100, agility: 100, charisma: 50 } }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'ironclad-systems',
+            name: 'Ironclad Systems',
+            description: 'Security contracts and steady hours behind locked doors.',
+            careers: [
+                {
+                    id: 'software',
+                    name: 'Software',
+                    ranks: [
+                        { id: 'software-intern', name: 'Software Intern', salary: 8, rep: 0.1, xp: { hacking: 0.4, charisma: 0.1 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 0, reqSkills: {} },
+                        { id: 'junior-developer', name: 'Junior Developer', salary: 20, rep: 0.2, xp: { hacking: 0.8, charisma: 0.2 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 100, reqSkills: { hacking: 50 } },
+                        { id: 'software-developer', name: 'Software Developer', salary: 50, rep: 0.4, xp: { hacking: 1.6, charisma: 0.4 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 500, reqSkills: { hacking: 150, charisma: 20 } },
+                        { id: 'senior-developer', name: 'Senior Developer', salary: 120, rep: 0.8, xp: { hacking: 3, charisma: 0.75 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 2000, reqSkills: { hacking: 300, charisma: 50 } },
+                        { id: 'lead-developer', name: 'Lead Developer', salary: 280, rep: 1.5, xp: { hacking: 6, charisma: 1.5 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 8000, reqSkills: { hacking: 500, charisma: 100 } }
+                    ]
+                },
+                {
+                    id: 'security',
+                    name: 'Security',
+                    ranks: [
+                        { id: 'security-trainee', name: 'Security Trainee', salary: 6, rep: 0.1, xp: { strength: 0.2, defense: 0.2, dexterity: 0.2, agility: 0.2, charisma: 0.1 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 25, reqRep: 0, reqSkills: {} },
+                        { id: 'security-guard', name: 'Security Guard', salary: 16, rep: 0.2, xp: { strength: 0.4, defense: 0.4, dexterity: 0.4, agility: 0.4, charisma: 0.2 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 50, reqRep: 100, reqSkills: { strength: 20, defense: 20, dexterity: 20, agility: 20 } },
+                        { id: 'security-analyst', name: 'Security Analyst', salary: 40, rep: 0.4, xp: { strength: 0.8, defense: 0.8, dexterity: 0.8, agility: 0.8, charisma: 0.4 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 40, reqRep: 500, reqSkills: { strength: 60, defense: 60, dexterity: 60, agility: 60, charisma: 20 } },
+                        { id: 'security-engineer', name: 'Security Engineer', salary: 96, rep: 0.8, xp: { strength: 1.6, defense: 1.6, dexterity: 1.6, agility: 1.6, charisma: 0.8 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 0, reqRep: 2000, reqSkills: { strength: 120, defense: 120, dexterity: 120, agility: 120, charisma: 50 } },
+                        { id: 'head-of-security', name: 'Head of Security', salary: 220, rep: 1.5, xp: { strength: 3, defense: 3, dexterity: 3, agility: 3, charisma: 1.5 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 0, reqRep: 8000, reqSkills: { strength: 200, defense: 200, dexterity: 200, agility: 200, charisma: 100 } }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'meridian-dynamics',
+            name: 'Meridian Dynamics',
+            description: 'Top-floor consulting. Everything is billable, including you.',
+            careers: [
+                {
+                    id: 'software',
+                    name: 'Software',
+                    ranks: [
+                        { id: 'software-intern', name: 'Software Intern', salary: 16, rep: 0.1, xp: { hacking: 0.8, charisma: 0.2 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 0, reqSkills: {} },
+                        { id: 'junior-developer', name: 'Junior Developer', salary: 40, rep: 0.2, xp: { hacking: 1.6, charisma: 0.4 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 100, reqSkills: { hacking: 100 } },
+                        { id: 'software-developer', name: 'Software Developer', salary: 100, rep: 0.4, xp: { hacking: 3.2, charisma: 0.8 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 500, reqSkills: { hacking: 300, charisma: 40 } },
+                        { id: 'senior-developer', name: 'Senior Developer', salary: 240, rep: 0.8, xp: { hacking: 6, charisma: 1.5 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 2000, reqSkills: { hacking: 600, charisma: 100 } },
+                        { id: 'lead-developer', name: 'Lead Developer', salary: 560, rep: 1.5, xp: { hacking: 12, charisma: 3 }, weights: { hacking: 85, charisma: 15 }, floor: 0, reqRep: 8000, reqSkills: { hacking: 1000, charisma: 200 } }
+                    ]
+                },
+                {
+                    id: 'security',
+                    name: 'Security',
+                    ranks: [
+                        { id: 'security-trainee', name: 'Security Trainee', salary: 12, rep: 0.1, xp: { strength: 0.4, defense: 0.4, dexterity: 0.4, agility: 0.4, charisma: 0.2 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 25, reqRep: 0, reqSkills: {} },
+                        { id: 'security-guard', name: 'Security Guard', salary: 32, rep: 0.2, xp: { strength: 0.8, defense: 0.8, dexterity: 0.8, agility: 0.8, charisma: 0.4 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 50, reqRep: 100, reqSkills: { strength: 40, defense: 40, dexterity: 40, agility: 40 } },
+                        { id: 'security-analyst', name: 'Security Analyst', salary: 80, rep: 0.4, xp: { strength: 1.6, defense: 1.6, dexterity: 1.6, agility: 1.6, charisma: 0.8 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 40, reqRep: 500, reqSkills: { strength: 120, defense: 120, dexterity: 120, agility: 120, charisma: 40 } },
+                        { id: 'security-engineer', name: 'Security Engineer', salary: 192, rep: 0.8, xp: { strength: 3.2, defense: 3.2, dexterity: 3.2, agility: 3.2, charisma: 1.6 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 0, reqRep: 2000, reqSkills: { strength: 240, defense: 240, dexterity: 240, agility: 240, charisma: 100 } },
+                        { id: 'head-of-security', name: 'Head of Security', salary: 440, rep: 1.5, xp: { strength: 6, defense: 6, dexterity: 6, agility: 6, charisma: 3 }, weights: { hacking: 5, strength: 20, defense: 20, dexterity: 20, agility: 20, charisma: 15 }, floor: 0, reqRep: 8000, reqSkills: { strength: 400, defense: 400, dexterity: 400, agility: 400, charisma: 200 } }
+                    ]
+                }
+            ]
+        }
+    ];
+
+    const state = {
+        preview: 'employed',
+        companyId: 'pixelworks',
+        careerId: 'software',
+        mode: 'focused',
+        employment: null // { companyId, careerId, rankIndex, reputation }
+    };
+
+    const stage = document.getElementById('stage');
+    const stageScale = document.getElementById('stageScale');
+    const companyList = document.getElementById('companyList');
+    const pageTitle = document.getElementById('pageTitle');
+    const pageContent = document.getElementById('pageContent');
+    const statusText = document.getElementById('statusText');
+    const footerActions = document.getElementById('footerActions');
+    const hint = document.getElementById('hint');
+    const stateButtons = Array.from(document.querySelectorAll('#stateButtons [data-state]'));
+
+    function companyById(id) {
+        return COMPANIES.find(company => company.id === id);
+    }
+
+    function careerById(company, id) {
+        return company.careers.find(career => career.id === id);
+    }
+
+    function monogram(name) {
+        const words = name.trim().split(/\s+/);
+        if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+        return name.trim().slice(0, 2).toUpperCase();
+    }
+
+    function meetsRank(rank, reputation) {
+        if (reputation < rank.reqRep) return false;
+        for (const [skillId, level] of Object.entries(rank.reqSkills)) {
+            if ((PLAYER.skills[skillId] || 0) < level) return false;
+        }
+        return true;
+    }
+
+    // Mirrors Core's FindHighestQualifiedRank: stop at the first unmet rank.
+    function qualifiedRankIndex(career, reputation) {
+        let highest = -1;
+        for (let index = 0; index < career.ranks.length; index++) {
+            if (!meetsRank(career.ranks[index], reputation)) break;
+            highest = index;
+        }
+        return highest;
+    }
+
+    function focusedReputationRate(rank) {
+        let totalWeight = 0;
+        let weightedLevel = 0;
+        for (const [skillId, weight] of Object.entries(rank.weights)) {
+            totalWeight += weight;
+            weightedLevel += weight * (PLAYER.skills[skillId] || 0);
+        }
+        const weighted = totalWeight > 0 ? weightedLevel / totalWeight : 0;
+        const effective = Math.max(weighted, rank.floor);
+        return rank.rep * effective / REPUTATION_DIVISOR;
+    }
+
+    function formatReputationRate(rate) {
+        if (rate > 0 && rate < 0.01) return '+' + rate.toFixed(3) + '/s';
+        return '+' + rate.toFixed(2) + '/s';
+    }
+
+    function formatNumber(value, digits) {
+        return Number(value).toLocaleString('en-US', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits
+        });
+    }
+
+    function formatCompact(value) {
+        return Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function salaryRate(salary) {
+        return '$' + formatCompact(salary) + '/s';
+    }
+
+    function requirementsText(company, rank) {
+        const items = [];
+        const skillKeys = Object.keys(rank.reqSkills)
+            .sort((a, b) => SKILL_NAMES[a].localeCompare(SKILL_NAMES[b]));
+        for (const skillId of skillKeys) {
+            items.push(SKILL_NAMES[skillId] + ' level ' + rank.reqSkills[skillId]);
+        }
+        if (rank.reqRep > 0) {
+            items.push(formatCompact(rank.reqRep) + ' ' + company.name + ' reputation');
+        }
+        return items.length === 0 ? 'No additional requirements' : items.join(', ');
+    }
+
+    function skillRatesText(rank) {
+        const entries = SKILL_ORDER
+            .filter(skillId => Object.prototype.hasOwnProperty.call(rank.xp, skillId))
+            .map(skillId => SKILL_NAMES[skillId] + ' +' + formatCompact(rank.xp[skillId]) + ' XP/s');
+        return entries.length === 0 ? '—' : entries.join(' · ');
+    }
+
+    function weightsText(rank) {
+        const entries = Object.entries(rank.weights)
+            .sort((a, b) => b[1] - a[1] || SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b[0]));
+        const total = entries.reduce((sum, entry) => sum + entry[1], 0);
+        if (total <= 0) return '—';
+        return entries
+            .map(([skillId, weight]) => SKILL_NAMES[skillId] + ' ' + Math.round(weight / total * 100) + '%')
+            .join(' · ');
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
+    }
+
+    function selectedCompany() {
+        return companyById(state.companyId);
+    }
+
+    function selectedCareer() {
+        return careerById(selectedCompany(), state.careerId);
+    }
+
+    function employmentAtSelected() {
+        return state.employment && state.employment.companyId === state.companyId
+            ? state.employment
+            : null;
+    }
+
+    function sameCareerEmployment(employment) {
+        return employment !== null && employment.careerId === state.careerId;
+    }
+
+    function isWorkingAtSelected() {
+        return state.preview === 'working' && employmentAtSelected() !== null;
+    }
+
+    function initializeEmployment(company, careerId, reputation, rankIndex) {
+        const career = careerById(company, careerId);
+        return {
+            companyId: company.id,
+            careerId: careerId,
+            rankIndex: rankIndex !== undefined ? rankIndex : qualifiedRankIndex(career, reputation),
+            reputation: reputation
+        };
+    }
+
+    function setupInitialState() {
+        const params = new URLSearchParams(window.location.search);
+        const requestedState = params.get('state');
+        const requestedCompany = params.get('company');
+        const requestedCareer = params.get('career');
+        state.preview = ['unemployed', 'employed', 'working'].includes(requestedState) ? requestedState : 'employed';
+        state.companyId = requestedCompany && companyById(requestedCompany) ? requestedCompany : 'pixelworks';
+        state.careerId = 'software';
+        state.mode = 'focused';
+        if (state.preview === 'unemployed') {
+            state.employment = null;
+        } else {
+            state.employment = initializeEmployment(selectedCompany(), 'software', SAMPLE_REP);
+        }
+        if (requestedCareer && careerById(selectedCompany(), requestedCareer)) {
+            state.careerId = requestedCareer;
+        }
+        if (params.get('mode') === 'background' && state.preview === 'working') {
+            state.mode = 'background';
+        }
+    }
+
+    function applyPreviewState(preview) {
+        state.preview = preview;
+        state.careerId = 'software';
+        const company = selectedCompany();
+        if (preview === 'unemployed') {
+            state.employment = null;
+        } else {
+            state.employment = initializeEmployment(company, 'software', SAMPLE_REP);
+            if (preview === 'working') state.mode = 'focused';
+        }
+        render();
+    }
+
+    function renderCompanyList(employment) {
+        const working = isWorkingAtSelected();
+        companyList.innerHTML = COMPANIES.map(company => {
+            const selected = company.id === state.companyId;
+            let detail = 'Not employed';
+            let classes = 'company-row';
+            if (selected && employment) {
+                const career = careerById(company, employment.careerId);
+                const rank = career.ranks[employment.rankIndex];
+                detail = (working ? 'On shift · ' : 'Employed · ') + rank.name;
+                if (working && employment.careerId === state.careerId) classes += ' is-working';
+            }
+            if (selected) classes += ' is-selected';
+            return '<button type="button" class="' + classes + '" data-company="' + escapeHtml(company.id) + '"' +
+                ' aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+                '<span class="company-name">' + escapeHtml(company.name) + '</span>' +
+                '<span class="company-detail">' + escapeHtml(detail) + '</span>' +
+                '</button>';
+        }).join('');
+        companyList.querySelectorAll('[data-company]').forEach(button => {
+            button.addEventListener('click', () => selectCompany(button.dataset.company));
+        });
+    }
+
+    function renderBadge(company, employment) {
+        const working = isWorkingAtSelected();
+        const onShift = working && sameCareerEmployment(employment);
+        let stampClass = 'not-employed';
+        let stampText = 'NOT EMPLOYED';
+        if (onShift) {
+            stampClass = 'on-shift';
+            stampText = 'ON SHIFT';
+        } else if (employment) {
+            stampClass = 'employed';
+            stampText = 'EMPLOYED';
+        }
+
+        let role = 'No current position';
+        let reputation = 0;
+        if (employment) {
+            const employedCareer = careerById(company, employment.careerId);
+            const rank = employedCareer.ranks[employment.rankIndex];
+            role = employedCareer.name + ' · ' + rank.name;
+            reputation = employment.reputation;
+        }
+        const description = company.description && company.description.length > 0
+            ? '<div class="badge-description">' + escapeHtml(company.description) + '</div>'
+            : '';
+
+        return '<div class="badge-card" role="group" aria-label="' +
+            escapeHtml(company.name + ', ' + stampText.toLowerCase() + ', ' + role + ', company reputation ' + formatCompact(reputation)) + '">' +
+            '<div class="badge-monogram" aria-hidden="true">' +
+            '<span class="monogram-letters">' + escapeHtml(monogram(company.name)) + '</span>' +
+            '<span class="barcode"></span>' +
+            '</div>' +
+            '<div class="badge-info">' +
+            '<div class="badge-top">' +
+            '<span class="badge-company">' + escapeHtml(company.name) + '</span>' +
+            '<span class="stamp ' + stampClass + '">' + stampText + '</span>' +
+            '</div>' +
+            description +
+            '<div class="badge-role">' + escapeHtml(role) + '</div>' +
+            '<div class="badge-reputation">Company reputation ' + formatCompact(reputation) + '</div>' +
+            '</div>' +
+            '</div>';
+    }
+
+    function renderCareerTabs(company, employment) {
+        const tabs = company.careers.map(career => {
+            const selected = career.id === state.careerId;
+            return '<button type="button" class="career-tab' + (selected ? ' is-selected' : '') + '"' +
+                ' role="tab" aria-selected="' + (selected ? 'true' : 'false') + '"' +
+                ' data-career="' + escapeHtml(career.id) + '">' + escapeHtml(career.name) + '</button>';
+        }).join('');
+        let note = '';
+        if (employment && employment.careerId !== state.careerId) {
+            const employedCareer = careerById(company, employment.careerId);
+            note = '<span class="career-note">Employed in ' + escapeHtml(employedCareer.name) + '</span>';
+        }
+        return '<div class="career-tabs" role="tablist" aria-label="Career">' + tabs + note + '</div>';
+    }
+
+    function renderLedger(company, career, employment) {
+        let rank;
+        let kicker;
+        if (employment && sameCareerEmployment(employment)) {
+            rank = career.ranks[employment.rankIndex];
+            kicker = 'COMPENSATION · FOCUSED ESTIMATES';
+        } else if (employment) {
+            rank = career.ranks[0];
+            kicker = 'CAREER PREVIEW · ' + rank.name.toUpperCase() + ' · FOCUSED ESTIMATES';
+        } else {
+            const entry = qualifiedRankIndex(career, 0);
+            rank = entry >= 0 ? career.ranks[entry] : career.ranks[0];
+            kicker = entry >= 0
+                ? 'OFFER PREVIEW · ' + rank.name.toUpperCase() + ' · FOCUSED ESTIMATES'
+                : 'NO QUALIFIED ENTRY · ' + rank.name.toUpperCase() + ' · FOCUSED ESTIMATES';
+        }
+
+        const repRate = focusedReputationRate(rank);
+        return '<div class="activity-panel ledger-panel">' +
+            '<div class="panel-kicker">' + escapeHtml(kicker) + '</div>' +
+            '<div class="ledger-top">' +
+            '<div class="ledger-cell"><span class="ledger-label">Salary</span><span class="ledger-value salary">' + salaryRate(rank.salary) + '</span></div>' +
+            '<div class="ledger-cell"><span class="ledger-label">Reputation</span><span class="ledger-value">' + formatReputationRate(repRate) + '</span></div>' +
+            '</div>' +
+            '<div class="ledger-row"><span class="ledger-label">Skill XP</span><span class="ledger-value">' + escapeHtml(skillRatesText(rank)) + '</span></div>' +
+            '<div class="ledger-foot">Reputation weights: ' + escapeHtml(weightsText(rank)) + '</div>' +
+            '</div>';
+    }
+
+    function renderShiftLedger(employment) {
+        if (!isWorkingAtSelected() || !sameCareerEmployment(employment)) return '';
+        const company = selectedCompany();
+        const career = selectedCareer();
+        const rank = career.ranks[employment.rankIndex];
+        const factor = state.mode === 'focused' ? 1 : BACKGROUND_FACTOR;
+        const earned = rank.salary * factor * SAMPLE_ELAPSED;
+        const reputationGained = focusedReputationRate(rank) * factor * SAMPLE_ELAPSED;
+        const xpEntries = SKILL_ORDER
+            .filter(skillId => Object.prototype.hasOwnProperty.call(rank.xp, skillId))
+            .map(skillId => SKILL_NAMES[skillId] + ' +' + formatCompact(rank.xp[skillId] * factor * SAMPLE_ELAPSED) + ' XP');
+
+        return '<div class="shift-panel" role="group" aria-label="Shift ledger">' +
+            '<div class="shift-head">' +
+            '<span class="shift-kicker">&#9679; ON SHIFT · 01:42</span>' +
+            '<span class="shift-mode">' + (state.mode === 'focused' ? 'FOCUSED' : 'BACKGROUND') + '</span>' +
+            '</div>' +
+            '<div class="shift-values">' +
+            '<span class="shift-figure"><span class="label">Earned</span><span class="value">$' + formatNumber(earned, 2) + '</span></span>' +
+            '<span class="shift-figure"><span class="label">Reputation</span><span class="value">+' + reputationGained.toFixed(2) + '</span></span>' +
+            '</div>' +
+            '<div class="shift-xp">' + escapeHtml(xpEntries.join(' · ')) + '</div>' +
+            '</div>';
+    }
+
+    function renderRequirementRow(label, current, required, formatAsCount) {
+        const requiredSafe = required > 0 ? required : 0;
+        const met = requiredSafe > 0 ? current >= requiredSafe : true;
+        const ratio = requiredSafe > 0 ? Math.min(1, Math.max(0, current / requiredSafe)) : 1;
+        const currentText = formatAsCount ? formatCompact(current) : String(current);
+        const requiredText = formatAsCount ? formatCompact(requiredSafe) : String(requiredSafe);
+        let statusText;
+        if (met) statusText = 'met';
+        else statusText = 'needs ' + (formatAsCount ? formatCompact(Math.ceil(requiredSafe - current)) : Math.ceil(requiredSafe - current));
+        return '<div class="req-row">' +
+            '<div class="req-head">' +
+            '<span class="req-name">' + escapeHtml(label) + '</span>' +
+            '<span class="req-value' + (met ? ' met' : '') + '">' + currentText + ' / ' + requiredText + ' · ' + statusText + '</span>' +
+            '</div>' +
+            '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(ratio * 100) + '" aria-label="' + escapeHtml(label + ', ' + currentText + ' of ' + requiredText + ', ' + statusText) + '">' +
+            '<div class="progress-fill" style="width:' + (ratio * 100).toFixed(1) + '%"></div>' +
+            '</div>' +
+            '</div>';
+    }
+
+    function renderNextPromotion(company, career, employment) {
+        const nextRank = career.ranks[employment.rankIndex + 1];
+        if (!nextRank) {
+            return '<div class="ladder-note">Top of the ladder — no further promotion.</div>';
+        }
+        const rows = [];
+        let allMet = true;
+        if (nextRank.reqRep > 0) {
+            rows.push(renderRequirementRow(company.name + ' reputation', employment.reputation, nextRank.reqRep, true));
+            if (employment.reputation < nextRank.reqRep) allMet = false;
+        }
+        const skillKeys = Object.keys(nextRank.reqSkills)
+            .sort((a, b) => SKILL_ORDER.indexOf(a) - SKILL_ORDER.indexOf(b));
+        for (const skillId of skillKeys) {
+            const current = PLAYER.skills[skillId] || 0;
+            const required = nextRank.reqSkills[skillId];
+            rows.push(renderRequirementRow(SKILL_NAMES[skillId], current, required, false));
+            if (current < required) allMet = false;
+        }
+        const note = allMet
+            ? '<div class="ladder-note met">Requirements met — clock in to promote.</div>'
+            : '';
+        return '<div class="promotion-next" role="group" aria-label="Next promotion to ' + escapeHtml(nextRank.name) + '">' +
+            '<div class="next-title">NEXT · ' + escapeHtml(nextRank.name.toUpperCase()) + '</div>' +
+            rows.join('') + note +
+            '</div>';
+    }
+
+    function renderLadder(company, career, employment) {
+        const employedHere = employment !== null && employment.companyId === company.id;
+        const employedInThisCareer = employedHere && employment.careerId === career.id;
+        const entryIndex = employedHere ? -1 : qualifiedRankIndex(career, 0);
+        let html = '<div class="ladder" role="list" aria-label="Promotion ladder">';
+
+        career.ranks.forEach((rank, index) => {
+            let chip = 'UPCOMING';
+            let rowClass = 'upcoming';
+            if (employedInThisCareer) {
+                if (index < employment.rankIndex) {
+                    chip = 'PASSED';
+                    rowClass = 'passed';
+                } else if (index === employment.rankIndex) {
+                    chip = 'CURRENT';
+                    rowClass = 'current';
+                } else if (index === employment.rankIndex + 1) {
+                    chip = 'NEXT';
+                    rowClass = 'next';
+                }
+            } else if (!employedHere && index === entryIndex) {
+                chip = 'ENTRY';
+                rowClass = 'entry';
+            }
+
+            const reqs = requirementsText(company, rank);
+            const reqsCoveredByNextBlock = employedInThisCareer &&
+                (index === employment.rankIndex || index === employment.rankIndex + 1);
+            html += '<div class="rank-row ' + rowClass + '" role="listitem" aria-label="' +
+                escapeHtml('Rank ' + (index + 1) + ', ' + rank.name + ', ' + chip.toLowerCase() + ', ' + salaryRate(rank.salary) + ', ' + reqs) + '">' +
+                '<span class="rank-node" aria-hidden="true">' + (index + 1) + '</span>' +
+                '<div class="rank-main">' +
+                '<span class="rank-name">' + escapeHtml(rank.name) + '</span>' +
+                '<span class="rank-salary">' + salaryRate(rank.salary) + '</span>' +
+                '</div>' +
+                '<span class="rank-chip ' + rowClass + '">' + chip + '</span>' +
+                (reqsCoveredByNextBlock ? '' : '<div class="rank-reqs">' + escapeHtml(reqs) + '</div>') +
+                '</div>';
+
+            if (employedInThisCareer && index === employment.rankIndex) {
+                html += renderNextPromotion(company, career, employment);
+            }
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function describeAction(company, career, employment) {
+        const working = isWorkingAtSelected();
+        if (working && employment && sameCareerEmployment(employment)) {
+            return { label: 'Clock out', enabled: true, running: true, action: 'clockOut' };
+        }
+        if (working && employment) {
+            return { label: 'Clock in', enabled: false, running: false, action: 'none' };
+        }
+        if (employment) {
+            if (employment.careerId !== career.id) {
+                return { label: 'Already employed', enabled: false, running: false, action: 'none' };
+            }
+            return { label: 'Clock in', enabled: true, running: false, action: 'clockIn' };
+        }
+        const entry = qualifiedRankIndex(career, 0);
+        if (entry < 0) {
+            return { label: 'Apply for ' + career.name, enabled: false, running: false, action: 'none' };
+        }
+        return { label: 'Apply for ' + career.name, enabled: true, running: false, action: 'apply' };
+    }
+
+    function renderAction(action) {
+        return '<button type="button" class="action-button' + (action.running ? ' running' : '') + '"' +
+            (action.enabled ? '' : ' disabled') +
+            ' data-action="' + action.action + '"' +
+            ' aria-label="' + escapeHtml(action.label) + '">' + escapeHtml(action.label) + '</button>';
+    }
+
+    function renderStatus(company, career, employment, action) {
+        const working = isWorkingAtSelected();
+        if (working && employment) {
+            const employedCareer = careerById(company, employment.careerId);
+            const rank = employedCareer.ranks[employment.rankIndex];
+            if (employment.careerId === career.id) {
+                return 'On shift at ' + company.name + ' as ' + rank.name + '. Actual rewards are in the shift ledger.';
+            }
+            return 'Another activity is running: ' + rank.name + ' at ' + company.name + '.';
+        }
+        if (employment) {
+            const employedCareer = careerById(company, employment.careerId);
+            const rank = employedCareer.ranks[employment.rankIndex];
+            if (employment.careerId !== career.id) {
+                return 'You already work at ' + company.name + ' in ' + employedCareer.name + '.';
+            }
+            const next = employedCareer.ranks[employment.rankIndex + 1];
+            return rank.name + ' in ' + employedCareer.name + ' at ' + company.name + '. ' +
+                (next ? 'Next: ' + next.name + '.' : 'Top rank reached.');
+        }
+        const entryIndex = qualifiedRankIndex(career, 0);
+        if (entryIndex < 0) {
+            return 'No qualified entry rank in ' + career.name + ' at ' + company.name + '.';
+        }
+        const entry = career.ranks[entryIndex];
+        return company.name + ' · ' + career.name + ': apply as ' + entry.name + ' (Focused offer preview).';
+    }
+
+    function renderFooterActions() {
+        if (!isWorkingAtSelected()) {
+            footerActions.innerHTML = '';
+            return;
+        }
+        const focusedSelected = state.mode === 'focused';
+        footerActions.innerHTML = '<div class="mode-switch" role="group" aria-label="Activity mode">' +
+            '<span class="running-label"><span aria-hidden="true">&#9679;</span> RUNNING</span>' +
+            '<div class="mode-segments">' +
+            '<button type="button" class="mode-btn' + (focusedSelected ? ' is-selected' : '') + '" data-mode="focused" aria-pressed="' + focusedSelected + '">' +
+            '<span aria-hidden="true">' + (focusedSelected ? '&#9679; ' : '') + '</span>FOCUSED</button>' +
+            '<button type="button" class="mode-btn' + (!focusedSelected ? ' is-selected' : '') + '" data-mode="background" aria-pressed="' + (!focusedSelected) + '">' +
+            '<span aria-hidden="true">' + (!focusedSelected ? '&#9679; ' : '') + '</span>BACKGROUND</button>' +
+            '</div></div>';
+        footerActions.querySelectorAll('[data-mode]').forEach(button => {
+            button.addEventListener('click', () => {
+                state.mode = button.dataset.mode;
+                render();
+            });
+        });
+    }
+
+    function render() {
+        const company = selectedCompany();
+        const career = selectedCareer();
+        const employment = employmentAtSelected();
+        const action = describeAction(company, career, employment);
+
+        pageTitle.textContent = 'Career ladder: ' + company.name;
+        renderCompanyList(employment);
+
+        pageContent.innerHTML =
+            renderBadge(company, employment) +
+            renderCareerTabs(company, employment) +
+            renderShiftLedger(employment) +
+            renderLedger(company, career, employment) +
+            '<div class="activity-panel ladder-panel">' +
+            '<div class="panel-kicker work">PROMOTION LADDER · FOCUSED ESTIMATES</div>' +
+            renderLadder(company, career, employment) +
+            '</div>' +
+            renderAction(action);
+
+        pageContent.querySelectorAll('[data-career]').forEach(button => {
+            button.addEventListener('click', () => {
+                state.careerId = button.dataset.career;
+                render();
+            });
+        });
+        const actionButton = pageContent.querySelector('[data-action]');
+        if (actionButton) actionButton.addEventListener('click', () => performAction(action.action));
+
+        statusText.textContent = renderStatus(company, career, employment, action);
+        renderFooterActions();
+
+        stateButtons.forEach(button => {
+            const active = button.dataset.state === state.preview;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        updateHint();
+    }
+
+    function selectCompany(companyId) {
+        if (companyId === state.companyId) return;
+        state.companyId = companyId;
+        if (state.preview !== 'unemployed') {
+            state.careerId = 'software';
+            state.employment = initializeEmployment(selectedCompany(), 'software', SAMPLE_REP);
+        }
+        render();
+    }
+
+    function performAction(action) {
+        const company = selectedCompany();
+        if (action === 'apply') {
+            const entry = qualifiedRankIndex(selectedCareer(), 0);
+            if (entry < 0) return;
+            state.employment = initializeEmployment(company, state.careerId, 0, entry);
+            state.preview = 'employed';
+            render();
+            return;
+        }
+        if (action === 'clockIn') {
+            if (!employmentAtSelected() || !sameCareerEmployment(state.employment)) return;
+            state.preview = 'working';
+            state.mode = 'focused';
+            render();
+            return;
+        }
+        if (action === 'clockOut') {
+            if (!isWorkingAtSelected()) return;
+            state.preview = 'employed';
+            render();
+        }
+    }
+
+    function updateHint() {
+        if (state.preview === 'working') {
+            hint.textContent = 'On shift: try Focused / Background in the footer or Clock out.';
+        } else if (state.preview === 'employed') {
+            hint.textContent = 'Employed: try Clock in, another company, or the Security tab.';
+        } else {
+            hint.textContent = 'Not employed: try Apply, another company, or the Security tab.';
+        }
+    }
+
+    function fitStage() {
+        const toolbar = document.querySelector('.mockup-toolbar');
+        const toolbarHeight = toolbar ? toolbar.offsetHeight : 54;
+        const availableWidth = Math.max(320, window.innerWidth - 48);
+        const availableHeight = Math.max(300, window.innerHeight - toolbarHeight - 56);
+        const scale = Math.min(1, availableWidth / STAGE_W, availableHeight / STAGE_H);
+        stage.style.transform = 'scale(' + scale + ')';
+        stageScale.style.width = Math.round(STAGE_W * scale) + 'px';
+        stageScale.style.height = Math.round(STAGE_H * scale) + 'px';
+    }
+
+    stateButtons.forEach(button => {
+        button.addEventListener('click', () => applyPreviewState(button.dataset.state));
+    });
+
+    setupInitialState();
+    render();
+    window.addEventListener('resize', fitStage);
+    fitStage();
+})();
+</script>
+</body>
+</html>

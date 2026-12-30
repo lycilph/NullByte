@@ -140,7 +140,18 @@ internal static class ActivityHandlers
                                 RequirementRules.FormatRank(context.Content, company, rank),
                                 isEmployed &&
                                 string.Equals(career.Id, currentCareerId, StringComparison.OrdinalIgnoreCase) &&
-                                string.Equals(rank.Id, currentRankId, StringComparison.OrdinalIgnoreCase)))
+                                string.Equals(rank.Id, currentRankId, StringComparison.OrdinalIgnoreCase),
+                                ActivityFormulas.CalculateJobSalaryPerSecond(
+                                    rank,
+                                    context.Balance,
+                                    modifiers),
+                                ActivityFormulas.CalculateJobReputationPerSecond(
+                                    rank,
+                                    company,
+                                    context.Balance,
+                                    modifiers,
+                                    context.GetSkillLevel),
+                                rank.ReputationWeights))
                             .ToImmutableArray()))
                     .ToImmutableArray();
                 return new CompanyQueryResult(
