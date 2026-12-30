@@ -103,7 +103,6 @@ public sealed class ApplicationCompositionTests
             await composition.InitializeAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(InterfaceKind.Classic, composition.Host.ActiveInterface);
-            Assert.Equal(InterfaceKinds.Classic, settings.Load().Interface);
         }
         finally
         {

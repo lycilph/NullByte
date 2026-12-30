@@ -130,6 +130,7 @@ public sealed class EnhancedShellViewModelTests
             Assert.NotNull(shell.Stats);
             Assert.NotNull(shell.Settings);
             Assert.Equal("00:00", shell.ElapsedTimeDisplay);
+            Assert.Equal("1x", shell.SpeedDisplay);
             Assert.True(shell.ShowWorkspaceCommand.CanExecute(null));
             Assert.True(shell.ShowBotnetCommand.CanExecute(null));
             Assert.True(shell.ShowCloudServersCommand.CanExecute(null));
@@ -432,6 +433,43 @@ public sealed class EnhancedShellViewModelTests
 
             Assert.True(shell.IsSettingsPage);
             Assert.Equal("02:03:00", shell.ElapsedTimeDisplay);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Fact]
+    public void Clock_TracksSpeedMultiplierAndPausedState()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame
+        {
+            Clock = new GameClock(TimeSpan.FromSeconds(65), 2.5d, false)
+        };
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            Assert.Equal("2.5x", shell.SpeedDisplay);
+
+            game.Publish(
+                FakeGame.CreateView(),
+                new GameClock(TimeSpan.FromSeconds(66), 10d, false));
+
+            Assert.Equal("10x", shell.SpeedDisplay);
+
+            game.Publish(
+                FakeGame.CreateView(),
+                new GameClock(TimeSpan.FromSeconds(67), 1d, true));
+
+            Assert.Equal("Paused", shell.SpeedDisplay);
+
+            game.Publish(
+                FakeGame.CreateView(),
+                new GameClock(TimeSpan.FromSeconds(68), 1d, false));
+
+            Assert.Equal("1x", shell.SpeedDisplay);
         }
         finally
         {

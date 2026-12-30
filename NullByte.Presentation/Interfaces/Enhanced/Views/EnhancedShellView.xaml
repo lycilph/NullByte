@@ -178,6 +178,20 @@
                                    FontSize="12"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
+                            <TextBlock Text="|"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Margin="8,0,8,0"
+                                   VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SpeedDisplay}"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   ToolTip="Simulation speed" />
                     </StackPanel>
                 </StackPanel>
 

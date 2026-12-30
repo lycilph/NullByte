@@ -13,6 +13,7 @@ using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
 using NullByte.Presentation.Shared.ViewModels;
+using System.Globalization;
 
 namespace NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 
@@ -88,8 +89,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         elapsedProjection = ViewProjection.Bind(
             game,
             dispatcher,
-            _ => game.Clock.Elapsed,
-            elapsed => ElapsedTimeDisplay = ActivityDisplay.Elapsed(elapsed));
+            _ => game.Clock,
+            ApplyClock);
         unlockProjection = ViewProjection.Bind(
             game,
             dispatcher,
@@ -177,6 +178,17 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00";
+
+    [ObservableProperty]
+    public partial string SpeedDisplay { get; set; } = "1x";
+
+    private void ApplyClock(GameClock clock)
+    {
+        ElapsedTimeDisplay = ActivityDisplay.Elapsed(clock.Elapsed);
+        SpeedDisplay = clock.IsPaused
+            ? "Paused"
+            : string.Create(CultureInfo.InvariantCulture, $"{clock.Speed:0.##}x");
+    }
 
     public void Dispose()
     {
