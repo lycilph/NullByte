@@ -13,7 +13,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests.Views;
@@ -152,9 +152,7 @@ public sealed class TrainingPageViewTests
             var torso = Assert.IsType<Button>(view.FindName("TorsoRegion"));
             var hands = Assert.IsType<Button>(view.FindName("HandsRegion"));
             var legs = Assert.IsType<Button>(view.FindName("LegsRegion"));
-            var armsPath = Assert.IsType<Path>(view.FindName("ArmsPath"));
-            var torsoPath = Assert.IsType<Path>(view.FindName("TorsoPath"));
-            var legsPath = Assert.IsType<Path>(view.FindName("LegsPath"));
+            var bodyImage = Assert.IsType<Image>(view.FindName("BodyImage"));
 
             Assert.Equal("Arms, strength level 12", AutomationProperties.GetName(arms));
             Assert.Equal("Torso, defense level 9", AutomationProperties.GetName(torso));
@@ -165,17 +163,20 @@ public sealed class TrainingPageViewTests
             Assert.True(hands.Focusable);
             Assert.True(legs.Focusable);
             Assert.Equal("strength", arms.CommandParameter);
-            Assert.Equal(4d, armsPath.StrokeThickness);
-            Assert.Equal(2d, torsoPath.StrokeThickness);
-
-            var panelColor = ((SolidColorBrush)view.FindResource("PanelBorderBrush")).Color;
-            Assert.Equal(panelColor, ((SolidColorBrush)legsPath.Fill).Color);
+            Assert.Equal(1d, bodyImage.Opacity);
+            Assert.EndsWith("TrainingArms.jpg", ImageUri(bodyImage));
 
             torso.Command!.Execute(torso.CommandParameter);
             Layout(host);
             Assert.Equal("defense", page.SelectedSkill?.SkillId);
-            Assert.Equal(2d, armsPath.StrokeThickness);
-            Assert.Equal(4d, torsoPath.StrokeThickness);
+            Assert.EndsWith("TrainingTorso.jpg", ImageUri(bodyImage));
+
+            legs.Command!.Execute(legs.CommandParameter);
+            Layout(host);
+            Assert.Equal("agility", page.SelectedSkill?.SkillId);
+            Assert.True(page.Skills.Single(skill => skill.SkillId == "agility").IsUnavailable);
+            Assert.EndsWith("TrainingLegs.jpg", ImageUri(bodyImage));
+            Assert.Equal(0.45d, bodyImage.Opacity, 3);
 
             game.Publish(FakeGame.CreateView(
                 player: Player(),
@@ -186,20 +187,22 @@ public sealed class TrainingPageViewTests
                     ActivityMode.Focused)));
             Layout(host);
 
-            var warningColor = ((SolidColorBrush)view.FindResource("WarningBrush")).Color;
-            Assert.Equal(warningColor, ((SolidColorBrush)armsPath.Fill).Color);
+            Assert.EndsWith("TrainingArms.jpg", ImageUri(bodyImage));
             Assert.Contains("training", AutomationProperties.GetName(arms));
             Assert.Equal(SystemParameters.ClientAreaAnimation, view.IsPulsing);
-            Assert.Equal(SystemParameters.ClientAreaAnimation, armsPath.HasAnimatedProperties);
+            Assert.Equal(SystemParameters.ClientAreaAnimation, bodyImage.HasAnimatedProperties);
 
             view.AnimationsEnabled = false;
             Assert.False(view.IsPulsing);
-            Assert.False(armsPath.HasAnimatedProperties);
+            Assert.False(bodyImage.HasAnimatedProperties);
 
             view.AnimationsEnabled = true;
             Assert.Equal(SystemParameters.ClientAreaAnimation, view.IsPulsing);
         });
     }
+
+    private static string ImageUri(Image image) =>
+        Assert.IsType<BitmapImage>(image.Source).UriSource.OriginalString;
 
     [Fact]
     public void TrainingPageView_ActionButtonAndSkillCardsUsePageCommands()

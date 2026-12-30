@@ -14,27 +14,238 @@
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/ActivityPageStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
     <controls:ActivityPageFrame Style="{StaticResource ActivityPageFrameStyle}"
                                 Title="{Binding Title}"
                                 Status="{Binding StatusText}">
+        <controls:ActivityPageFrame.Actions>
+            <controls:ActivityModeSwitch Activity="{Binding Activity}"
+                                         Visibility="{Binding IsRunningOnThisPage, Converter={StaticResource BoolToVisibilityConverter}}" />
+        </controls:ActivityPageFrame.Actions>
         <controls:ActivityPageFrame.Sidebar>
             <StackPanel>
                 <TextBlock Text="ShadeNet"
                            Foreground="{DynamicResource AccentBrush}"
                            FontFamily="Consolas"
-                           FontSize="20"
+                           FontSize="22"
                            FontWeight="Bold" />
                 <TextBlock Text="Unlisted job board"
                            Style="{StaticResource SecondaryTextStyle}" />
+                <ItemsControl ItemsSource="{Binding Crimes}" Margin="0,16,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:CrimeJobViewModel}">
+                            <Button Style="{StaticResource VenueButtonStyle}"
+                                    Command="{Binding DataContext.SelectCrimeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding Name}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding RiskText}"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="12"
+                                               Margin="0,2,0,0"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </controls:ActivityPageFrame.Sidebar>
         <controls:ActivityPageFrame.Content>
-            <TextBlock Text="Crime page is registered and wired to navigation. The job dossier arrives with T4."
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       FontFamily="Consolas"
-                       TextWrapping="Wrap" />
+            <StackPanel Margin="0,0,0,10">
+                <StackPanel x:Name="CrimeAttemptPanel"
+                            Margin="0,0,0,10"
+                            Visibility="{Binding ShowAttemptBar, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Grid>
+                        <TextBlock Text="{Binding AttemptText}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="14" />
+                        <TextBlock Text="{Binding ActualEarnedText}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <ProgressBar x:Name="CrimeAttemptProgress"
+                                 Value="{Binding AttemptProgress}"
+                                 Style="{StaticResource EnhancedProgressBarStyle}"
+                                 Foreground="{DynamicResource WarningBrush}"
+                                 Height="8"
+                                 Margin="0,6,0,0" />
+                </StackPanel>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0"
+                            Style="{StaticResource ActivityPanelStyle}"
+                            Padding="10"
+                            Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Payout"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="12" />
+                            <TextBlock Text="{Binding PayoutText}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Margin="0,4,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1"
+                            Style="{StaticResource ActivityPanelStyle}"
+                            Padding="10"
+                            Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Success"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="12" />
+                            <TextBlock Text="{Binding SuccessChanceText}"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Margin="0,4,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2"
+                            Style="{StaticResource ActivityPanelStyle}"
+                            Padding="10"
+                            Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Duration"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="12" />
+                            <TextBlock Text="{Binding DurationText}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Margin="0,4,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="3"
+                            Style="{StaticResource ActivityPanelStyle}"
+                            Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="Average"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="12" />
+                            <TextBlock Text="{Binding AveragePayoutText}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Margin="0,4,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <TextBlock Text="Focused estimates"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           FontFamily="Consolas"
+                           FontSize="10"
+                           HorizontalAlignment="Right"
+                           Margin="0,0,0,10" />
+                <Border Style="{StaticResource ActivityPanelStyle}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="What decides your odds"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Odds}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:CrimeOddsViewModel}">
+                                    <Grid Margin="0,3,0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="84" />
+                                            <ColumnDefinition Width="62" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="44" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding SkillName}"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="13"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding LevelText}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                        <ProgressBar Grid.Column="2"
+                                                     Value="{Binding WeightShare}"
+                                                     Style="{StaticResource EnhancedProgressBarStyle}"
+                                                     Height="6"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,10,0" />
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding WeightShareText}"
+                                                   Foreground="{DynamicResource AccentBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="CrimeWeakSpotPanel"
+                        Style="{StaticResource ActivityPanelStyle}"
+                        Margin="0,0,0,10"
+                        Visibility="{Binding HasWeakSpot, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding WeakSpotText}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                        <Button x:Name="WeakSpotButton"
+                                Style="{StaticResource AccentOutlineButtonStyle}"
+                                Command="{Binding UseWeakSpotCommand}"
+                                Content="{Binding WeakSpotActionLabel}"
+                                AutomationProperties.Name="{Binding WeakSpotActionLabel}"
+                                ToolTip="{Binding WeakSpotDetail}"
+                                HorizontalAlignment="Left"
+                                Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+                <Button x:Name="CrimeActionButton"
+                        Style="{StaticResource CrimeActionButtonStyle}"
+                        Command="{Binding ToggleCrimeCommand}"
+                        Content="{Binding ActionLabel}"
+                        AutomationProperties.Name="{Binding ActionLabel}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
         </controls:ActivityPageFrame.Content>
     </controls:ActivityPageFrame>
 </UserControl>

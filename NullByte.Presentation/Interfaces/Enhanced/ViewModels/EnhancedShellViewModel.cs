@@ -66,7 +66,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Cloud = new CloudServersViewModel(game, dispatcher);
         Study = new StudyPageViewModel(game, activity, dispatcher);
         Training = new TrainingPageViewModel(game, activity, dispatcher);
-        Crime = new CrimePageViewModel(game, activity, dispatcher);
+        Crime = new CrimePageViewModel(
+            game,
+            activity,
+            dispatcher,
+            ShowTrainingForSkillAsync,
+            ShowStudyForSkillAsync);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
         System = new SystemChannelViewModel(game, dispatcher);
         Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
@@ -268,6 +273,27 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     }
 
     private bool CanShowCrime() => CanShow(EnhancedPage.Crime);
+
+    public async Task<bool> ShowTrainingForSkillAsync(string skillId)
+    {
+        if (!CanShow(EnhancedPage.Training) || string.IsNullOrWhiteSpace(skillId))
+            return false;
+
+        NavigateTo(EnhancedPage.Training);
+        Training.SelectSkillOnActivation(skillId);
+        await Training.ActivateAsync();
+        return true;
+    }
+
+    public async Task<bool> ShowStudyForSkillAsync(string skillId)
+    {
+        if (!CanShow(EnhancedPage.Study) || string.IsNullOrWhiteSpace(skillId))
+            return false;
+
+        NavigateTo(EnhancedPage.Study);
+        await Study.ActivateAsync();
+        return true;
+    }
 
     [RelayCommand(CanExecute = nameof(CanShowSettings))]
     private void ShowSettings()

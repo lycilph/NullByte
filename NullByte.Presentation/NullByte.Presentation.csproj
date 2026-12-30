@@ -28,6 +28,11 @@
     <Resource Include="Interfaces/Classic/Resources/nullbyte.classic.ico" />
     <Resource Include="Interfaces/Enhanced/Resources/nullbyte.enhanced.ico" />
     <Resource Include="../Content/images/AI_agents_communicating.jpg" Link="Interfaces/Enhanced/Resources/SystemCommunication.jpg" />
+    <Resource Include="../Content/images/training.jpg" Link="Interfaces/Enhanced/Resources/TrainingBody.jpg" />
+    <Resource Include="../Content/images/training_arms.jpg" Link="Interfaces/Enhanced/Resources/TrainingArms.jpg" />
+    <Resource Include="../Content/images/training_torso.jpg" Link="Interfaces/Enhanced/Resources/TrainingTorso.jpg" />
+    <Resource Include="../Content/images/training_hands.jpg" Link="Interfaces/Enhanced/Resources/TrainingHands.jpg" />
+    <Resource Include="../Content/images/training_legs.jpg" Link="Interfaces/Enhanced/Resources/TrainingLegs.jpg" />
     <EmbeddedResource Include="Interfaces/Enhanced/Resources/lectures.json" />
   </ItemGroup>
 

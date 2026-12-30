@@ -3,13 +3,22 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Shapes;
+using System.Windows.Media.Imaging;
 
 namespace NullByte.Presentation.Interfaces.Enhanced.Views.Activities;
 
 public partial class BodyScanView : UserControl
 {
+    private const double MutedOpacity = 0.45d;
+
+    private static readonly BitmapImage DefaultBodyImage = LoadImage("TrainingBody.jpg");
+    private static readonly BitmapImage ArmsImage = LoadImage("TrainingArms.jpg");
+    private static readonly BitmapImage TorsoImage = LoadImage("TrainingTorso.jpg");
+    private static readonly BitmapImage HandsImage = LoadImage("TrainingHands.jpg");
+    private static readonly BitmapImage LegsImage = LoadImage("TrainingLegs.jpg");
+
     public static readonly DependencyProperty SelectSkillCommandProperty = DependencyProperty.Register(
         nameof(SelectSkillCommand),
         typeof(ICommand),
@@ -22,8 +31,8 @@ public partial class BodyScanView : UserControl
         typeof(BodyScanView),
         new PropertyMetadata(true, OnAnimationsEnabledChanged));
 
-    private readonly HashSet<Path> pulsingPaths = [];
     private BodyScanViewModel? subscribedScan;
+    private bool isPulsing;
 
     public BodyScanView()
     {
@@ -45,18 +54,27 @@ public partial class BodyScanView : UserControl
         set => SetValue(AnimationsEnabledProperty, value);
     }
 
-    public bool IsPulsing => pulsingPaths.Count > 0;
+    public bool IsPulsing => isPulsing;
+
+    private static BitmapImage LoadImage(string fileName)
+    {
+        var image = new BitmapImage(new Uri(
+            $"pack://application:,,,/NullByte;component/Interfaces/Enhanced/Resources/{fileName}",
+            UriKind.Absolute));
+        image.Freeze();
+        return image;
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
-        UpdatePulse();
+        UpdateState();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
-        StopAllPulse();
+        StopPulse();
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -64,8 +82,7 @@ public partial class BodyScanView : UserControl
         Unsubscribe(subscribedScan);
         subscribedScan = e.NewValue as BodyScanViewModel;
         Subscribe(subscribedScan);
-        StopAllPulse();
-        UpdatePulse();
+        UpdateState();
     }
 
     private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
@@ -100,68 +117,88 @@ public partial class BodyScanView : UserControl
 
     private void OnRegionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TrainingSkillViewModel.IsTraining))
-            UpdatePulse();
+        if (e.PropertyName is nameof(TrainingSkillViewModel.IsTraining)
+            or nameof(TrainingSkillViewModel.IsSelected)
+            or nameof(TrainingSkillViewModel.IsUnavailable))
+        {
+            UpdateState();
+        }
+    }
+
+    private void UpdateState()
+    {
+        StopPulse();
+        UpdateBodyImage();
+        UpdatePulse();
+    }
+
+    private void UpdateBodyImage()
+    {
+        var scan = DataContext as BodyScanViewModel;
+        if (scan is null)
+        {
+            BodyImage.Source = DefaultBodyImage;
+            BodyImage.Opacity = 1d;
+            return;
+        }
+
+        var region = scan.Regions.FirstOrDefault(candidate => candidate.IsTraining)
+            ?? scan.Regions.FirstOrDefault(candidate => candidate.IsSelected);
+        if (region is null)
+        {
+            BodyImage.Source = DefaultBodyImage;
+            BodyImage.Opacity = 1d;
+            return;
+        }
+
+        BodyImage.Source = ImageFor(scan, region);
+        BodyImage.Opacity = region.IsUnavailable ? MutedOpacity : 1d;
+    }
+
+    private static BitmapImage? ImageFor(BodyScanViewModel scan, TrainingSkillViewModel region)
+    {
+        if (ReferenceEquals(region, scan.Arms))
+            return ArmsImage;
+        if (ReferenceEquals(region, scan.Torso))
+            return TorsoImage;
+        if (ReferenceEquals(region, scan.Hands))
+            return HandsImage;
+        if (ReferenceEquals(region, scan.Legs))
+            return LegsImage;
+        return null;
     }
 
     private void UpdatePulse()
     {
         var scan = DataContext as BodyScanViewModel;
-        if (scan is null)
-        {
-            StopAllPulse();
-            return;
-        }
-
         var canPulse = AnimationsEnabled && SystemParameters.ClientAreaAnimation;
-        foreach (var region in scan.Regions)
+        var shouldPulse = canPulse && scan is not null &&
+            scan.Regions.Any(region => region.IsTraining);
+        if (shouldPulse)
         {
-            var path = PathFor(scan, region);
-            if (path is null)
-                continue;
-
-            var shouldPulse = canPulse && region.IsTraining;
-            if (shouldPulse)
+            if (isPulsing)
+                return;
+            var animation = new DoubleAnimation(1d, MutedOpacity, TimeSpan.FromSeconds(1.2))
             {
-                if (!pulsingPaths.Add(path))
-                    continue;
-
-                var animation = new DoubleAnimation(1d, 0.45d, TimeSpan.FromSeconds(1.2))
-                {
-                    AutoReverse = true,
-                    RepeatBehavior = RepeatBehavior.Forever,
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                };
-                path.BeginAnimation(OpacityProperty, animation);
-            }
-            else if (pulsingPaths.Remove(path))
-            {
-                path.BeginAnimation(OpacityProperty, null);
-                path.Opacity = 1d;
-            }
+                AutoReverse = true,
+                RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+            };
+            BodyImage.BeginAnimation(OpacityProperty, animation);
+            isPulsing = true;
+        }
+        else
+        {
+            StopPulse();
         }
     }
 
-    private void StopAllPulse()
+    private void StopPulse()
     {
-        foreach (var path in pulsingPaths)
-        {
-            path.BeginAnimation(OpacityProperty, null);
-            path.Opacity = 1d;
-        }
-        pulsingPaths.Clear();
-    }
-
-    private Path? PathFor(BodyScanViewModel scan, TrainingSkillViewModel region)
-    {
-        if (ReferenceEquals(region, scan.Arms))
-            return ArmsPath;
-        if (ReferenceEquals(region, scan.Torso))
-            return TorsoPath;
-        if (ReferenceEquals(region, scan.Hands))
-            return HandsPath;
-        if (ReferenceEquals(region, scan.Legs))
-            return LegsPath;
-        return null;
+        if (!isPulsing)
+            return;
+        BodyImage.BeginAnimation(OpacityProperty, null);
+        BodyImage.Opacity = 1d;
+        isPulsing = false;
     }
 }

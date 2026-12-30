@@ -21,20 +21,18 @@
              StretchDirection="Both"
              HorizontalAlignment="Center"
              VerticalAlignment="Center">
-        <Canvas Width="300" Height="450" Background="{DynamicResource ActivityScreenBrush}">
-            <Ellipse Canvas.Left="120"
-                     Canvas.Top="10"
-                     Width="60"
-                     Height="60"
-                     Fill="{DynamicResource ActivityScreenBrush}"
-                     Stroke="{DynamicResource AccentBrush}"
-                     StrokeThickness="2"
-                     IsHitTestVisible="False" />
+        <Canvas Width="880" Height="756" Background="{DynamicResource ActivityScreenBrush}">
+            <Image x:Name="BodyImage"
+                   Width="880"
+                   Height="756"
+                   Stretch="Fill"
+                   SnapsToDevicePixels="True"
+                   IsHitTestVisible="False" />
             <Button x:Name="ArmsRegion"
-                    Canvas.Left="55"
-                    Canvas.Top="84"
-                    Width="190"
-                    Height="114"
+                    Canvas.Left="250"
+                    Canvas.Top="165"
+                    Width="380"
+                    Height="255"
                     Style="{StaticResource BodyRegionButtonStyle}"
                     DataContext="{Binding Arms}"
                     Command="{Binding SelectSkillCommand, RelativeSource={RelativeSource AncestorType={x:Type local:BodyScanView}}}"
@@ -43,14 +41,15 @@
                     AutomationProperties.HelpText="{Binding SummaryText}"
                     ToolTip="{Binding SummaryText}">
                 <Path x:Name="ArmsPath"
-                      Style="{StaticResource BodyRegionPathStyle}"
-                      Data="M37,0 L0,106 20,114 57,26 Z M153,0 L190,106 170,114 133,26 Z" />
+                      Fill="Transparent"
+                      Stroke="{x:Null}"
+                      Data="M90,13 L122,25 L55,240 L12,227 Z M290,13 L258,25 L325,240 L368,227 Z" />
             </Button>
             <Button x:Name="TorsoRegion"
-                    Canvas.Left="95"
-                    Canvas.Top="80"
-                    Width="110"
-                    Height="150"
+                    Canvas.Left="348"
+                    Canvas.Top="158"
+                    Width="186"
+                    Height="264"
                     Style="{StaticResource BodyRegionButtonStyle}"
                     DataContext="{Binding Torso}"
                     Command="{Binding SelectSkillCommand, RelativeSource={RelativeSource AncestorType={x:Type local:BodyScanView}}}"
@@ -59,14 +58,15 @@
                     AutomationProperties.HelpText="{Binding SummaryText}"
                     ToolTip="{Binding SummaryText}">
                 <Path x:Name="TorsoPath"
-                      Style="{StaticResource BodyRegionPathStyle}"
-                      Data="M0,0 H110 L95,150 H15 Z" />
+                      Fill="Transparent"
+                      Stroke="{x:Null}"
+                      Data="M17,7 L167,7 L182,72 L157,212 L147,262 L37,262 L27,212 L2,72 Z" />
             </Button>
             <Button x:Name="HandsRegion"
-                    Canvas.Left="44"
-                    Canvas.Top="196"
-                    Width="212"
-                    Height="32"
+                    Canvas.Left="232"
+                    Canvas.Top="365"
+                    Width="416"
+                    Height="74"
                     Style="{StaticResource BodyRegionButtonStyle}"
                     DataContext="{Binding Hands}"
                     Command="{Binding SelectSkillCommand, RelativeSource={RelativeSource AncestorType={x:Type local:BodyScanView}}}"
@@ -75,14 +75,15 @@
                     AutomationProperties.HelpText="{Binding SummaryText}"
                     ToolTip="{Binding SummaryText}">
                 <Path x:Name="HandsPath"
-                      Style="{StaticResource BodyRegionPathStyle}"
-                      Data="M0,16 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 Z M180,16 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 Z" />
+                      Fill="Transparent"
+                      Stroke="{x:Null}"
+                      Data="M5,37 a30,32 0 1,0 60,0 a30,32 0 1,0 -60,0 Z M351,37 a30,32 0 1,0 60,0 a30,32 0 1,0 -60,0 Z" />
             </Button>
             <Button x:Name="LegsRegion"
-                    Canvas.Left="108"
-                    Canvas.Top="236"
-                    Width="84"
-                    Height="194"
+                    Canvas.Left="360"
+                    Canvas.Top="414"
+                    Width="160"
+                    Height="306"
                     Style="{StaticResource BodyRegionButtonStyle}"
                     DataContext="{Binding Legs}"
                     Command="{Binding SelectSkillCommand, RelativeSource={RelativeSource AncestorType={x:Type local:BodyScanView}}}"
@@ -91,8 +92,9 @@
                     AutomationProperties.HelpText="{Binding SummaryText}"
                     ToolTip="{Binding SummaryText}">
                 <Path x:Name="LegsPath"
-                      Style="{StaticResource BodyRegionPathStyle}"
-                      Data="M4,0 H38 L30,194 H0 Z M46,0 H80 L84,194 H54 Z" />
+                      Fill="Transparent"
+                      Stroke="{x:Null}"
+                      Data="M18,4 L72,4 L66,301 L5,301 Z M88,4 L142,4 L155,301 L94,301 Z" />
             </Button>
         </Canvas>
     </Viewbox>

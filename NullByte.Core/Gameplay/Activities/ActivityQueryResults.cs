@@ -38,4 +38,5 @@ public sealed record CrimeQueryResult(
     double SuccessChance,
     decimal MoneyReward,
     ImmutableDictionary<string, double> SuccessExperience,
-    ImmutableDictionary<string, double> FailureExperience);
+    ImmutableDictionary<string, double> FailureExperience,
+    ImmutableDictionary<string, double> SuccessWeights);

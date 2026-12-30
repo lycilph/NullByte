@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
@@ -17,18 +18,27 @@ public sealed class ActivityPagesShellTests
     private static ActivityCatalogQueryResult EmptyCatalog() => new([], [], [], []);
 
     private static (FakeGame Game, EnhancedShellViewModel Shell, ActivityPresenter Activity, List<IDisposable> Disposables)
-        Create(params string[] unlocks)
+        Create(params string[] unlocks) =>
+        Create(EmptyCatalog(), null, unlocks);
+
+    private static (FakeGame Game, EnhancedShellViewModel Shell, ActivityPresenter Activity, List<IDisposable> Disposables)
+        Create(
+            ActivityCatalogQueryResult catalog,
+            PlayerView? player,
+            params string[] unlocks)
     {
         var game = new FakeGame
         {
             QueryHandler = query => query switch
             {
-                GetActivityCatalogQuery => EmptyCatalog(),
+                GetActivityCatalogQuery => catalog,
                 GetDialogueEntriesQuery => new DialogueEntriesQueryResult([]),
                 _ => null
             }
         };
-        game.Publish(FakeGame.CreateView(unlocked: unlocks.ToImmutableArray()));
+        game.Publish(FakeGame.CreateView(
+            player: player,
+            unlocked: unlocks.ToImmutableArray()));
         var selection = new StubInterfaceSelection(InterfaceKind.Enhanced);
         var session = new GameSession(game);
         var terminal = new TerminalViewModel(
@@ -229,6 +239,158 @@ public sealed class ActivityPagesShellTests
         {
             DisposeAll(disposables);
         }
+    }
+
+    [Fact]
+    public async Task CrimeWeakSpot_TrainingShortcut_OpensTrainingWithSkillSelected()
+    {
+        var catalog = CrimeCatalog(weightsSkill: "dexterity");
+        var (_, shell, _, disposables) = Create(
+            catalog,
+            CrimePlayer(),
+            UnlockIds.ActivitiesLearn,
+            UnlockIds.ActivitiesCrime);
+        try
+        {
+            await shell.ShowCrimeCommand.ExecuteAsync(null);
+            Assert.Equal(EnhancedPage.Crime, shell.SelectedPage);
+            Assert.True(shell.Crime.IsActive);
+            Assert.Equal("Train Dexterity", shell.Crime.WeakSpotActionLabel);
+
+            await shell.Crime.UseWeakSpotCommand.ExecuteAsync(null);
+
+            Assert.Equal(EnhancedPage.Training, shell.SelectedPage);
+            Assert.False(shell.Crime.IsActive);
+            Assert.True(shell.Training.IsActive);
+            Assert.Equal("dexterity", shell.Training.SelectedSkill?.SkillId);
+        }
+        finally
+        {
+            DisposeAll(disposables);
+        }
+    }
+
+    [Fact]
+    public async Task CrimeWeakSpot_StudyShortcut_OpensStudyPage()
+    {
+        var catalog = CrimeCatalog(weightsSkill: "hacking");
+        var (_, shell, _, disposables) = Create(
+            catalog,
+            CrimePlayer(),
+            UnlockIds.ActivitiesLearn,
+            UnlockIds.ActivitiesCrime);
+        try
+        {
+            await shell.ShowCrimeCommand.ExecuteAsync(null);
+            Assert.Equal("Study Hacking", shell.Crime.WeakSpotActionLabel);
+
+            await shell.Crime.UseWeakSpotCommand.ExecuteAsync(null);
+
+            Assert.Equal(EnhancedPage.Study, shell.SelectedPage);
+            Assert.False(shell.Crime.IsActive);
+            Assert.True(shell.Study.IsActive);
+        }
+        finally
+        {
+            DisposeAll(disposables);
+        }
+    }
+
+    [Fact]
+    public async Task CrimeWeakSpot_WhileFocusedCrimeBlocks_DoesNotNavigate()
+    {
+        var catalog = CrimeCatalog(weightsSkill: "dexterity");
+        var (game, shell, _, disposables) = Create(
+            catalog,
+            CrimePlayer(),
+            UnlockIds.ActivitiesLearn,
+            UnlockIds.ActivitiesCrime);
+        try
+        {
+            await shell.ShowCrimeCommand.ExecuteAsync(null);
+            game.Publish(FakeGame.CreateView(
+                player: CrimePlayer(),
+                unlocked: [UnlockIds.ActivitiesLearn, UnlockIds.ActivitiesCrime],
+                activity: TestActivity.View(
+                    new ActivityTarget.Crime("alpha"),
+                    new ActivityLabelView("Alpha Job", string.Empty),
+                    ActivityMode.Focused)));
+
+            Assert.Equal(EnhancedPage.Crime, shell.SelectedPage);
+            Assert.True(shell.Crime.HasWeakSpot);
+            Assert.False(shell.Crime.UseWeakSpotCommand.CanExecute(null));
+            Assert.False(await shell.ShowTrainingForSkillAsync("dexterity"));
+            Assert.Equal(EnhancedPage.Crime, shell.SelectedPage);
+        }
+        finally
+        {
+            DisposeAll(disposables);
+        }
+    }
+
+    private static PlayerView CrimePlayer() =>
+        new(
+            1000m,
+            "home",
+            "home",
+            string.Empty,
+            14,
+            500d,
+            0d,
+            600d,
+            Skills:
+            [
+                new SkillView("dexterity", 15, 30d, 0d, 60d),
+                new SkillView("hacking", 14, 500d, 0d, 600d)
+            ]);
+
+    private static ActivityCatalogQueryResult CrimeCatalog(string weightsSkill)
+    {
+        var crime = new CrimeQueryResult(
+            "alpha",
+            "Alpha Job",
+            "A test crime.",
+            TimeSpan.FromSeconds(10),
+            0.5d,
+            1000m,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, double>.Empty.Add(weightsSkill, 1d));
+        var courses = new[]
+        {
+            new CourseQueryResult(
+                "dexterity",
+                "Dexterity",
+                FacilityKind.Gym,
+                10m,
+                [],
+                [
+                    new CourseOfferQueryResult(
+                        "iron-gym",
+                        10m,
+                        ImmutableDictionary<string, double>.Empty.Add("dexterity", 1d))
+                ]),
+            new CourseQueryResult(
+                "hacking",
+                "Hacking",
+                FacilityKind.University,
+                10m,
+                [],
+                [
+                    new CourseOfferQueryResult(
+                        "rothman-university",
+                        10m,
+                        ImmutableDictionary<string, double>.Empty.Add("hacking", 2d))
+                ])
+        };
+        return new ActivityCatalogQueryResult(
+            [
+                new FacilityQueryResult("iron-gym", "Iron Gym", FacilityKind.Gym, 1d, 1m),
+                new FacilityQueryResult("rothman-university", "Rothman University", FacilityKind.University, 1d, 1m)
+            ],
+            courses.ToImmutableArray(),
+            [],
+            [crime]);
     }
 
     private static void DisposeAll(IEnumerable<IDisposable> disposables)

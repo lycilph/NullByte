@@ -15,7 +15,9 @@ internal static class TestActivity
         decimal moneyEarned = 0m,
         double factionReputationGained = 0d,
         double companyReputationGained = 0d,
-        ImmutableDictionary<string, double>? experienceGained = null) =>
+        ImmutableDictionary<string, double>? experienceGained = null,
+        int attempts = 0,
+        int successes = 0) =>
         new(
             target,
             label,
@@ -25,5 +27,7 @@ internal static class TestActivity
             moneyEarned,
             factionReputationGained,
             companyReputationGained,
-            experienceGained ?? ImmutableDictionary<string, double>.Empty);
+            experienceGained ?? ImmutableDictionary<string, double>.Empty,
+            attempts,
+            successes);
 }
