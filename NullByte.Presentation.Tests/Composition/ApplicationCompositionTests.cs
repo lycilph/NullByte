@@ -78,6 +78,38 @@ public sealed class ApplicationCompositionTests
         }
     }
 
+    [Fact]
+    public async Task Constructor_WithEnhancedPreference_AppliesInterfaceBeforeInitialization()
+    {
+        using var directory = new TemporaryDirectory();
+        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
+        settings.Save(new PresentationSettings
+        {
+            Interface = InterfaceKinds.Enhanced,
+            AutosaveEnabled = false,
+            SaveOnCloseAndLoadOnStart = false
+        });
+        var composition = new ApplicationComposition(
+            new StartupViewModel(startWithAnimation: false),
+            settings,
+            new ImmediateDispatcher(),
+            initialInterfacePreference: InterfaceKinds.Enhanced,
+            saveDirectory: directory.Path,
+            dialogService: new FakeDialogService());
+        try
+        {
+            Assert.Equal(InterfaceKind.Enhanced, composition.Host.ActiveInterface);
+
+            await composition.InitializeAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(InterfaceKind.Classic, composition.Host.ActiveInterface);
+        }
+        finally
+        {
+            composition.Dispose();
+        }
+    }
+
     private static SettingsService CreateSettings(TemporaryDirectory directory)
     {
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));

@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Skills;
@@ -77,11 +78,15 @@ internal static class GameProjection
                     unlock.Description,
                     state.Chronicle.IsUnlocked(unlock.Id)))
                 .ToImmutableArray());
+        var newDialogueEntryCount = DialogueRuntime
+            .GetEntries(state.Content, state.Chronicle, state.Programs, state.Mode)
+            .Count(entry => !entry.IsCompleted);
         var narrative = new NarrativeView(
             narrativeEntries,
             queuedDialogueScenes,
             state.Chronicle.EffectiveCompletedDialogueEntries,
-            state.Chronicle.EffectiveDiscoveries);
+            state.Chronicle.EffectiveDiscoveries,
+            newDialogueEntryCount);
         var hardware = new HardwareView(
             state.Hardware.EffectiveOwned,
             state.Hardware.GetPresentationUnlocks(state.Content));

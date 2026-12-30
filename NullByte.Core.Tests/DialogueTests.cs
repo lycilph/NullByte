@@ -44,6 +44,31 @@ public sealed class DialogueTests
     }
 
     [Fact]
+    public void NewDialogueEntryCount_CountsAvailableIncompleteTopicsAndPendingScenes()
+    {
+        var engine = CreateTutorialEngine();
+        Assert.Equal(2, engine.Commit().View.Narrative.NewDialogueEntryCount);
+
+        QueueBaselineScene(engine);
+        Assert.Equal(3, engine.Commit().View.Narrative.NewDialogueEntryCount);
+
+        Assert.True(engine.ExecuteCommand(
+            new CompleteDialogueEntryCommand("scene.baseline", ["why", "understood"]),
+            Actor.Terminal).IsSuccess);
+        Assert.Equal(2, engine.Commit().View.Narrative.NewDialogueEntryCount);
+
+        Assert.True(engine.ExecuteCommand(
+            new CompleteDialogueEntryCommand("topic.what-are-you"),
+            Actor.Terminal).IsSuccess);
+        Assert.Equal(1, engine.Commit().View.Narrative.NewDialogueEntryCount);
+
+        Assert.True(engine.ExecuteCommand(
+            new CompleteDialogueEntryCommand("topic.what-am-i"),
+            Actor.Terminal).IsSuccess);
+        Assert.Equal(1, engine.Commit().View.Narrative.NewDialogueEntryCount);
+    }
+
+    [Fact]
     public void CompleteTopic_RecordsCompletionAndUnlocksDependentTopic()
     {
         var engine = CreateTutorialEngine();

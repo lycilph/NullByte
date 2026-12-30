@@ -62,7 +62,10 @@ public sealed class ApplicationComposition : IDisposable
             "NullByte",
             "saves");
         this.exitApplication = exitApplication;
-        Host = new MainWindowViewModel(startup);
+        Host = new MainWindowViewModel(startup)
+        {
+            ActiveInterface = InterfaceKinds.ParseOrDefault(initialInterfacePreference)
+        };
         Dialogs = dialogService ?? new MahAppsDialogService(DialogCoordinator.Instance, () => Host);
     }
 
