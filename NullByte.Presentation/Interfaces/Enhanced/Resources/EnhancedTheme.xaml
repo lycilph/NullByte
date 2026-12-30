@@ -40,6 +40,7 @@
     <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#C792EA" />
     <SolidColorBrush x:Key="EditorMethodBrush" Color="#DCDCAA" />
     <SolidColorBrush x:Key="OverlayScrimBrush" Color="#A608150E" />
+    <SolidColorBrush x:Key="ActivityScreenBrush" Color="#0A0F0C" />
     <SolidColorBrush x:Key="MahApps.Brushes.WindowButtonCommands.Background.MouseOver" Color="#223B30" />
     <SolidColorBrush x:Key="MahApps.Brushes.AccentBase" Color="#4ADE80" />
     <SolidColorBrush x:Key="MahApps.Brushes.IdealForeground" Color="#07110B" />

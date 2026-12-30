@@ -28,6 +28,7 @@
     <Resource Include="Interfaces/Classic/Resources/nullbyte.classic.ico" />
     <Resource Include="Interfaces/Enhanced/Resources/nullbyte.enhanced.ico" />
     <Resource Include="../Content/images/AI_agents_communicating.jpg" Link="Interfaces/Enhanced/Resources/SystemCommunication.jpg" />
+    <EmbeddedResource Include="Interfaces/Enhanced/Resources/lectures.json" />
   </ItemGroup>
 
   <ItemGroup>

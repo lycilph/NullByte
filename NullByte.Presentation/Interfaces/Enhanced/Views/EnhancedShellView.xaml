@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:views="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views"
+             xmlns:activities="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Activities"
              xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
              xmlns:editor="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Editor"
              xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels"
@@ -87,6 +88,42 @@
                                 <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
                             </StackPanel>
                         </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowStudyCommand}"
+                                                   IsSelected="{Binding IsStudyPage}"
+                                                   Visibility="{Binding IsStudyVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="GraduationCap"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Study" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowTrainingCommand}"
+                                                   IsSelected="{Binding IsTrainingPage}"
+                                                   Visibility="{Binding IsTrainingVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Dumbbell"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Training" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowCrimeCommand}"
+                                                   IsSelected="{Binding IsCrimePage}"
+                                                   Visibility="{Binding IsCrimeVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Briefcase"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Crime" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
                         <controls:NavigationTabButton Command="{Binding ShowSystemCommand}"
                                                    IsSelected="{Binding IsSystemPage}"
                                                    Style="{StaticResource LeftTabButtonStyle}">
@@ -162,6 +199,15 @@
                 </Grid>
                 <Grid Visibility="{Binding IsCloudServersPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:EnhancedCloudServersView DataContext="{Binding Cloud}" />
+                </Grid>
+                <Grid Visibility="{Binding IsStudyPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <activities:StudyPageView DataContext="{Binding Study}" />
+                </Grid>
+                <Grid Visibility="{Binding IsTrainingPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <activities:TrainingPageView DataContext="{Binding Training}" />
+                </Grid>
+                <Grid Visibility="{Binding IsCrimePage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <activities:CrimePageView DataContext="{Binding Crime}" />
                 </Grid>
                 <Grid Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:EnhancedSettingsView DataContext="{Binding Settings}" />

@@ -20,7 +20,7 @@ public sealed class EnhancedInterfaceComposition : IInterfacePresentation
     private readonly IDisposable? dialogViewRegistration;
 
     public EnhancedInterfaceComposition(
-        IGame game,
+        IGameSession game,
         TerminalViewModel terminal,
         ActivityPresenter activity,
         IInterfaceSelection interfaces,

@@ -1,11 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using System.ComponentModel;
 using NullByte.Presentation.Application.Interface;
 using NullByte.Presentation.Interfaces.Enhanced.Editor;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels.Activities;
 using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
@@ -18,6 +21,9 @@ public enum EnhancedPage
     Workspace,
     Botnet,
     CloudServers,
+    Study,
+    Training,
+    Crime,
     System,
     Settings
 }
@@ -29,10 +35,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     private readonly IInterfaceSelection interfaces;
     private readonly INewGameService? newGames;
     private readonly ViewProjection elapsedProjection;
+    private readonly ViewProjection unlockProjection;
+    private string[] unlocked = [];
     private bool disposed;
 
     public EnhancedShellViewModel(
-        IGame game,
+        IGameSession game,
         TerminalViewModel terminal,
         ActivityPresenter activity,
         IInterfaceSelection interfaces,
@@ -56,6 +64,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Workspace = new EnhancedWorkspaceViewModel(game, terminal, activity, dispatcher);
         Botnet = new BotnetViewModel(game, dispatcher);
         Cloud = new CloudServersViewModel(game, dispatcher);
+        Study = new StudyPageViewModel(game, activity, dispatcher);
+        Training = new TrainingPageViewModel(game, activity, dispatcher);
+        Crime = new CrimePageViewModel(game, activity, dispatcher);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
         System = new SystemChannelViewModel(game, dispatcher);
         Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
@@ -72,6 +83,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             dispatcher,
             _ => game.Clock.Elapsed,
             elapsed => ElapsedTimeDisplay = ActivityDisplay.Elapsed(elapsed));
+        unlockProjection = ViewProjection.Bind(
+            game,
+            dispatcher,
+            static view => view.Unlocks.Unlocked.ToArray(),
+            ApplyUnlocks);
         activity.PropertyChanged += OnActivityPropertyChanged;
         interfaces.Changed += OnInterfaceChanged;
         if (newGames is not null)
@@ -83,6 +99,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     public BotnetViewModel Botnet { get; }
 
     public CloudServersViewModel Cloud { get; }
+
+    public StudyPageViewModel Study { get; }
+
+    public TrainingPageViewModel Training { get; }
+
+    public CrimePageViewModel Crime { get; }
 
     public EnhancedStatsViewModel Stats { get; }
 
@@ -105,6 +127,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [NotifyPropertyChangedFor(nameof(IsWorkspacePage))]
     [NotifyPropertyChangedFor(nameof(IsBotnetPage))]
     [NotifyPropertyChangedFor(nameof(IsCloudServersPage))]
+    [NotifyPropertyChangedFor(nameof(IsStudyPage))]
+    [NotifyPropertyChangedFor(nameof(IsTrainingPage))]
+    [NotifyPropertyChangedFor(nameof(IsCrimePage))]
     [NotifyPropertyChangedFor(nameof(IsSettingsPage))]
     [NotifyPropertyChangedFor(nameof(IsSystemPage))]
     [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
@@ -116,15 +141,25 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public bool IsCloudServersPage => SelectedPage == EnhancedPage.CloudServers;
 
+    public bool IsStudyPage => SelectedPage == EnhancedPage.Study;
+
+    public bool IsTrainingPage => SelectedPage == EnhancedPage.Training;
+
+    public bool IsCrimePage => SelectedPage == EnhancedPage.Crime;
+
     public bool IsSettingsPage => SelectedPage == EnhancedPage.Settings;
 
     public bool IsSystemPage => SelectedPage == EnhancedPage.System;
 
+    public bool IsStudyVisible => IsPageUnlocked(EnhancedPage.Study);
+
+    public bool IsTrainingVisible => IsPageUnlocked(EnhancedPage.Training);
+
+    public bool IsCrimeVisible => IsPageUnlocked(EnhancedPage.Crime);
+
     private EnhancedPage pageBeforeSystem = EnhancedPage.Workspace;
 
     partial void OnSelectedPageChanged(EnhancedPage value) => CloseSystemCommand.NotifyCanExecuteChanged();
-
-    public bool CanNavigate => !activity.IsBlocking;
 
     [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00";
@@ -135,6 +170,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         if (newGames is not null)
             newGames.GameStarted -= OnGameStarted;
         elapsedProjection.Dispose();
+        unlockProjection.Dispose();
         activity.PropertyChanged -= OnActivityPropertyChanged;
         interfaces.Changed -= OnInterfaceChanged;
         Editor.Dispose();
@@ -142,6 +178,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Workspace.Dispose();
         Botnet.Dispose();
         Cloud.Dispose();
+        Study.Dispose();
+        Training.Dispose();
+        Crime.Dispose();
         Stats.Dispose();
         Settings.Dispose();
     }
@@ -149,15 +188,17 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [RelayCommand]
     private void ShowWorkspace() => NavigateTo(EnhancedPage.Workspace);
 
-    [RelayCommand(CanExecute = nameof(CanNavigate))]
+    [RelayCommand(CanExecute = nameof(CanShowSystem))]
     private async Task ShowSystemAsync()
     {
-        if (!CanNavigate || IsSystemPage || IsEditorActive)
+        if (!CanShow(EnhancedPage.System) || IsSystemPage || IsEditorActive)
             return;
         pageBeforeSystem = SelectedPage;
         NavigateTo(EnhancedPage.System);
         await System.ActivateAsync();
     }
+
+    private bool CanShowSystem() => CanShow(EnhancedPage.System);
 
     [RelayCommand(CanExecute = nameof(IsSystemPage))]
     private async Task CloseSystemAsync()
@@ -166,37 +207,78 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             return;
         System.Deactivate();
         NavigateTo(pageBeforeSystem);
-        if (SelectedPage == EnhancedPage.Botnet)
-            await Botnet.ActivateAsync();
+        await ActivateCurrentPageAsync();
     }
 
-    [RelayCommand(CanExecute = nameof(CanNavigate))]
+    [RelayCommand(CanExecute = nameof(CanShowBotnet))]
     private async Task ShowBotnetAsync()
     {
-        if (!CanNavigate)
+        if (!CanShow(EnhancedPage.Botnet))
             return;
 
         NavigateTo(EnhancedPage.Botnet);
         await Botnet.ActivateAsync();
     }
 
-    [RelayCommand(CanExecute = nameof(CanNavigate))]
+    private bool CanShowBotnet() => CanShow(EnhancedPage.Botnet);
+
+    [RelayCommand(CanExecute = nameof(CanShowCloudServers))]
     private void ShowCloudServers()
     {
-        if (!CanNavigate)
+        if (!CanShow(EnhancedPage.CloudServers))
             return;
 
         NavigateTo(EnhancedPage.CloudServers);
     }
 
-    [RelayCommand(CanExecute = nameof(CanNavigate))]
+    private bool CanShowCloudServers() => CanShow(EnhancedPage.CloudServers);
+
+    [RelayCommand(CanExecute = nameof(CanShowStudy))]
+    private async Task ShowStudyAsync()
+    {
+        if (!CanShow(EnhancedPage.Study))
+            return;
+
+        NavigateTo(EnhancedPage.Study);
+        await Study.ActivateAsync();
+    }
+
+    private bool CanShowStudy() => CanShow(EnhancedPage.Study);
+
+    [RelayCommand(CanExecute = nameof(CanShowTraining))]
+    private async Task ShowTrainingAsync()
+    {
+        if (!CanShow(EnhancedPage.Training))
+            return;
+
+        NavigateTo(EnhancedPage.Training);
+        await Training.ActivateAsync();
+    }
+
+    private bool CanShowTraining() => CanShow(EnhancedPage.Training);
+
+    [RelayCommand(CanExecute = nameof(CanShowCrime))]
+    private async Task ShowCrimeAsync()
+    {
+        if (!CanShow(EnhancedPage.Crime))
+            return;
+
+        NavigateTo(EnhancedPage.Crime);
+        await Crime.ActivateAsync();
+    }
+
+    private bool CanShowCrime() => CanShow(EnhancedPage.Crime);
+
+    [RelayCommand(CanExecute = nameof(CanShowSettings))]
     private void ShowSettings()
     {
-        if (!CanNavigate)
+        if (!CanShow(EnhancedPage.Settings))
             return;
 
         NavigateTo(EnhancedPage.Settings);
     }
+
+    private bool CanShowSettings() => CanShow(EnhancedPage.Settings);
 
     [RelayCommand(CanExecute = nameof(CanOpenEditor))]
     private async Task OpenEditorAsync()
@@ -261,16 +343,103 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         OpenEditorCommand.NotifyCanExecuteChanged();
     }
 
+    private void ApplyUnlocks(string[] value)
+    {
+        if (value is null || value.SequenceEqual(unlocked, StringComparer.Ordinal))
+            return;
+
+        unlocked = value;
+        OnPropertyChanged(nameof(IsStudyVisible));
+        OnPropertyChanged(nameof(IsTrainingVisible));
+        OnPropertyChanged(nameof(IsCrimeVisible));
+        NotifyNavigationCommands();
+        if (!IsPageUnlocked(SelectedPage))
+            NavigateTo(EnhancedPage.Workspace);
+    }
+
+    private bool IsPageUnlocked(EnhancedPage page) => page switch
+    {
+        EnhancedPage.Study or EnhancedPage.Training => HasUnlock(UnlockIds.ActivitiesLearn),
+        EnhancedPage.Crime => HasUnlock(UnlockIds.ActivitiesCrime),
+        _ => true
+    };
+
+    private bool HasUnlock(string unlockId) => unlocked.Contains(unlockId, StringComparer.Ordinal);
+
+    private static EnhancedPage? PageFor(ActivityTarget? target) => target switch
+    {
+        ActivityTarget.Study => EnhancedPage.Study,
+        ActivityTarget.Training => EnhancedPage.Training,
+        ActivityTarget.Crime => EnhancedPage.Crime,
+        _ => null
+    };
+
+    private bool CanShow(EnhancedPage page) =>
+        IsPageUnlocked(page) &&
+        (!activity.IsBlocking || page == EnhancedPage.Workspace || page == PageFor(activity.Target));
+
     private void NavigateTo(EnhancedPage page)
     {
-        if (SelectedPage == EnhancedPage.Botnet && page != EnhancedPage.Botnet)
-            Botnet.Deactivate();
+        if (!CanShow(page))
+            page = EnhancedPage.Workspace;
+        if (SelectedPage == page)
+            return;
+
+        switch (SelectedPage)
+        {
+            case EnhancedPage.Botnet:
+                Botnet.Deactivate();
+                break;
+            case EnhancedPage.Study:
+                Study.Deactivate();
+                break;
+            case EnhancedPage.Training:
+                Training.Deactivate();
+                break;
+            case EnhancedPage.Crime:
+                Crime.Deactivate();
+                break;
+            case EnhancedPage.System:
+                System.Deactivate();
+                break;
+        }
+
         SelectedPage = page;
+    }
+
+    private async Task ActivateCurrentPageAsync()
+    {
+        switch (SelectedPage)
+        {
+            case EnhancedPage.Botnet:
+                await Botnet.ActivateAsync();
+                break;
+            case EnhancedPage.Study:
+                await Study.ActivateAsync();
+                break;
+            case EnhancedPage.Training:
+                await Training.ActivateAsync();
+                break;
+            case EnhancedPage.Crime:
+                await Crime.ActivateAsync();
+                break;
+        }
+    }
+
+    private void NotifyNavigationCommands()
+    {
+        ShowSystemCommand.NotifyCanExecuteChanged();
+        ShowBotnetCommand.NotifyCanExecuteChanged();
+        ShowCloudServersCommand.NotifyCanExecuteChanged();
+        ShowStudyCommand.NotifyCanExecuteChanged();
+        ShowTrainingCommand.NotifyCanExecuteChanged();
+        ShowCrimeCommand.NotifyCanExecuteChanged();
+        ShowSettingsCommand.NotifyCanExecuteChanged();
     }
 
     private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ActivityPresenter.IsBlocking))
+        if (e.PropertyName is not (nameof(ActivityPresenter.IsBlocking) or nameof(ActivityPresenter.Target)))
             return;
 
         Editor.SetBlocked(activity.IsBlocking);
@@ -279,15 +448,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             Botnet.Deactivate();
             System.Deactivate();
             IsEditorActive = false;
-            SelectedPage = EnhancedPage.Workspace;
+            if (SelectedPage != EnhancedPage.Workspace && SelectedPage != PageFor(activity.Target))
+                NavigateTo(EnhancedPage.Workspace);
         }
 
-        OnPropertyChanged(nameof(CanNavigate));
         OnPropertyChanged(nameof(CanOpenEditor));
-        ShowBotnetCommand.NotifyCanExecuteChanged();
-        ShowCloudServersCommand.NotifyCanExecuteChanged();
-        ShowSettingsCommand.NotifyCanExecuteChanged();
-        ShowSystemCommand.NotifyCanExecuteChanged();
+        NotifyNavigationCommands();
         OpenEditorCommand.NotifyCanExecuteChanged();
     }
 }

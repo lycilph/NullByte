@@ -1,3 +1,4 @@
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Application;
 using NullByte.Presentation.Application.Interface;
@@ -133,8 +134,9 @@ public sealed class MainWindowViewModelTests
             activity,
             startup,
             new ImmediateDispatcher());
+        using var session = new GameSession(game);
         using var enhanced = new EnhancedInterfaceComposition(
-            game,
+            session,
             terminalViewModel,
             activity,
             selection,
