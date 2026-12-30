@@ -14,6 +14,7 @@
     <File Path="Specs/CORE_VOCABULARY.md" />
     <File Path="Specs/GAME_ENGINE_HANDLER_ARCHITECTURE.md" />
     <File Path="Specs/LEGACY_CONTENT_MIGRATION.md" />
+    <File Path="Specs/nullbyte-activity-pages-spec.md" />
     <File Path="Specs/PRESENTATION_ARCHITECTURE_SPEC.md" />
     <File Path="Specs/REWRITE_ARCHITECTURE_PROPOSAL.md" />
     <File Path="Specs/SCRIPTING_RUNTIME.md" />
