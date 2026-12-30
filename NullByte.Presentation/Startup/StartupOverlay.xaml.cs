@@ -1,4 +1,3 @@
-using NullByte.Presentation.ViewModels;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;

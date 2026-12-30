@@ -2,15 +2,15 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
-using NullByte.Presentation.Activities;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using System.Collections.Immutable;
 using System.ComponentModel;
 using System.IO;
 using System.Reactive.Concurrency;
 using System.Threading.Channels;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
+using NullByte.Presentation.Shared.Activities;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

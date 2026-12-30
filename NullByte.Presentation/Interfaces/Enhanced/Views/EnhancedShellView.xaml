@@ -1,0 +1,182 @@
+<UserControl x:Class="NullByte.Presentation.Interfaces.Enhanced.Views.EnhancedShellView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:views="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views"
+             xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
+             xmlns:editor="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Editor"
+             xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EnhancedShellViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseSystemCommand}" />
+    </UserControl.InputBindings>
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid Visibility="{Binding IsShellContentVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="260" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <TextBlock Text="NULLBYTE" Style="{StaticResource HeadingTextStyle}" />
+                    <TextBlock Text="ENHANCED INTERFACE"
+                               Style="{StaticResource SecondaryTextStyle}"
+                               FontSize="10"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+
+                <Border Grid.Row="1"
+                        Margin="-16,18,-16,0"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="0,1,0,1">
+                    <StackPanel>
+                        <controls:NavigationTabButton Command="{Binding ShowWorkspaceCommand}"
+                                                   IsSelected="{Binding IsWorkspacePage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Binary"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Workspace" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowBotnetCommand}"
+                                                   IsSelected="{Binding IsBotnetPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Bot"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Botnet" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowCloudServersCommand}"
+                                                   IsSelected="{Binding IsCloudServersPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Cloud"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowSystemCommand}"
+                                                   IsSelected="{Binding IsSystemPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="MessagesSquare"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="System" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding OpenEditorCommand}"
+                                                   IsSelected="False"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Code"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Editor" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="3" Margin="0,0,0,12">
+                    <TextBlock Text="LOCAL SESSION"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontSize="9"
+                               FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                        <TextBlock Text="&#x25F7;"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"
+                                   Margin="0,-2,6,0" />
+                        <TextBlock Text="{Binding ElapsedTimeDisplay}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Grid.Row="4"
+                        Margin="-16,0,-16,-16"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="0,1,0,0">
+                    <controls:NavigationTabButton Command="{Binding ShowSettingsCommand}"
+                                               IsSelected="{Binding IsSettingsPage}"
+                                               Style="{StaticResource LeftTabButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconLucide Kind="Settings"
+                                                      Style="{StaticResource LeftTabIconStyle}"
+                                                      Margin="0,0,10,0"
+                                                      VerticalAlignment="Center" />
+                            <TextBlock Text="Settings" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </controls:NavigationTabButton>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <Grid Visibility="{Binding IsWorkspacePage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedWorkspaceView x:Name="WorkspaceView"
+                                                 DataContext="{Binding Workspace}" />
+                </Grid>
+                <Grid Visibility="{Binding IsBotnetPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedBotnetView DataContext="{Binding Botnet}" />
+                </Grid>
+                <Grid Visibility="{Binding IsCloudServersPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedCloudServersView DataContext="{Binding Cloud}" />
+                </Grid>
+                <Grid Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <views:EnhancedSettingsView DataContext="{Binding Settings}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
+            <views:EnhancedStatsView DataContext="{Binding Stats}" />
+        </Border>
+        </Grid>
+        <editor:EditorWorkspaceView x:Name="EditorView"
+                                    DataContext="{Binding Editor}"
+                                    Visibility="{Binding DataContext.IsEditorActive, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
+        <views:SystemChannelView DataContext="{Binding System}"
+                                 Visibility="{Binding DataContext.IsSystemPage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
+    </Grid>
+</UserControl>

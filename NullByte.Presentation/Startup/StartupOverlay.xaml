@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:startup="clr-namespace:NullByte.Presentation.Startup"
-             xmlns:vm="clr-namespace:NullByte.Presentation.ViewModels"
+             xmlns:vm="clr-namespace:NullByte.Presentation.Startup"
              d:DataContext="{d:DesignInstance Type=vm:StartupViewModel}"
              mc:Ignorable="d"
              Focusable="True"

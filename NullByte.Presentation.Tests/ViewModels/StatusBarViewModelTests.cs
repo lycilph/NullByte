@@ -1,7 +1,7 @@
 using NullByte.Core.Contracts;
 using NullByte.Core.Views;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
+using NullByte.Presentation.Interfaces.Classic.ViewModels;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

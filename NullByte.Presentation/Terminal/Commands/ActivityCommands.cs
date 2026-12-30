@@ -4,9 +4,9 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Companies;
 using NullByte.Core.Gameplay.Skills;
-using NullByte.Presentation.Activities;
 using System.Collections.Immutable;
 using System.Globalization;
+using NullByte.Presentation.Shared.Activities;
 
 namespace NullByte.Presentation.Terminal.Commands;
 

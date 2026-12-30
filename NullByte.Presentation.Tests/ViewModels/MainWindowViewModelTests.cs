@@ -1,12 +1,16 @@
-using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Views;
-using NullByte.Presentation.Interface;
-using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Application;
+using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Interfaces.Classic;
+using NullByte.Presentation.Interfaces.Classic.ViewModels;
+using NullByte.Presentation.Interfaces.Enhanced;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 using NullByte.Presentation.Settings;
+using NullByte.Presentation.Shared.Activities;
+using NullByte.Presentation.Shared.ViewModels;
+using NullByte.Presentation.Startup;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using System.IO;
 
 namespace NullByte.Presentation.Tests.ViewModels;
@@ -14,142 +18,89 @@ namespace NullByte.Presentation.Tests.ViewModels;
 public sealed class MainWindowViewModelTests
 {
     [Fact]
-    public void AttachGame_WhenCalled_CreatesChildViewModelsBoundToGameAndTerminal()
+    public void AttachPresentation_WithClassicRoot_ExposesActiveRootAndBindsSharedState()
     {
         var game = new FakeGame();
         var terminal = new FakeTerminal();
-        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
+        var startup = new StartupViewModel();
+        using var terminalViewModel = new TerminalViewModel(
+            game,
+            terminal,
+            new ImmediateDispatcher(),
+            new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(game));
+        using var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        using var classic = new ClassicInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            startup,
+            new ImmediateDispatcher());
+        using var debug = new DebugViewModel(game, new ImmediateDispatcher());
+        var selection = new StubInterfaceSelection(InterfaceKind.Classic);
+        using var host = new MainWindowViewModel(startup);
+        var activeRootChanged = false;
+        var classicRootChanged = false;
+        var enhancedRootChanged = false;
+        host.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.ActiveRoot))
+                activeRootChanged = true;
+            if (e.PropertyName == nameof(MainWindowViewModel.ClassicRoot))
+                classicRootChanged = true;
+            if (e.PropertyName == nameof(MainWindowViewModel.EnhancedRoot))
+                enhancedRootChanged = true;
+        };
 
-        Assert.Null(viewModel.Status);
-        Assert.Null(viewModel.Operations);
-        Assert.Null(viewModel.Terminal);
+        host.AttachPresentation(selection, debug, [classic]);
 
-        viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]));
-
-        Assert.NotNull(viewModel.Status);
-        Assert.NotNull(viewModel.Operations);
-        Assert.NotNull(viewModel.Activity);
-        Assert.NotNull(viewModel.Terminal);
-        Assert.Single(viewModel.Terminal!.Lines);
+        Assert.True(activeRootChanged);
+        Assert.True(classicRootChanged);
+        Assert.True(enhancedRootChanged);
+        Assert.Same(classic.Root, host.ActiveRoot);
+        Assert.Same(classic.Root, host.ClassicRoot);
+        Assert.Null(host.EnhancedRoot);
+        Assert.True(host.IsClassicShell);
+        Assert.Same(debug, host.Debug);
+        Assert.Same(terminalViewModel, classic.Root.Terminal);
+        Assert.Same(activity, classic.Root.Activity);
 
         game.Publish(FakeGame.CreateView(new PlayerView(5m, "home", "home", string.Empty, 1, 0d)));
-        Assert.Contains("$5.00", viewModel.Status!.PlayerStatus);
+        Assert.Contains("$5.00", classic.Root.Status.PlayerStatus);
 
         terminal.PublishNotification(new TerminalEntry("hello", TerminalEntryKind.Output));
-        Assert.Contains(viewModel.Terminal.Lines, line => line.Text == "hello");
+        Assert.Contains(terminalViewModel.Lines, line => line.Text == "hello");
     }
 
     [Fact]
-    public void AttachGame_ActivityView_TogglesTerminalBlocking()
+    public void AttachPresentation_WhenCalledTwice_ThrowsInvalidOperationException()
     {
         var game = new FakeGame();
-        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
-        Assert.False(viewModel.Terminal!.IsBlocked);
-        Assert.True(viewModel.Terminal.IsInputEnabled);
-
-        var activity = TestActivity.View(
-            new ActivityTarget.Study("computer-science", "rothman-university"),
-            new ActivityLabelView("Computer Science", "Rothman University"),
-            ActivityMode.Focused,
-            TimeSpan.Zero);
-        game.Publish(FakeGame.CreateView(activity: activity));
-
-        Assert.True(viewModel.Activity!.IsBlocking);
-        Assert.True(viewModel.Terminal.IsBlocked);
-        Assert.False(viewModel.Terminal.IsInputEnabled);
-
-        game.Publish(FakeGame.CreateView(activity: activity with { Mode = ActivityMode.Background }));
-
-        Assert.False(viewModel.Activity.IsBlocking);
-        Assert.False(viewModel.Terminal.IsBlocked);
-        Assert.True(viewModel.Terminal.IsInputEnabled);
-    }
-
-    [Fact]
-    public void AttachGame_ActivityAlreadyCurrent_BlocksTerminalImmediately()
-    {
-        var game = new FakeGame();
-        game.Publish(FakeGame.CreateView(activity: TestActivity.View(
-            new ActivityTarget.Study("computer-science", "rothman-university"),
-            new ActivityLabelView("Computer Science", "Rothman University"),
-            ActivityMode.Focused,
-            TimeSpan.Zero)));
-        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-
-        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
-
-        Assert.True(viewModel.Activity!.IsBlocking);
-        Assert.True(viewModel.Terminal!.IsBlocked);
-        Assert.False(viewModel.Terminal.IsInputEnabled);
-    }
-
-    [Fact]
-    public void AttachGame_WithSettingsAndStartupNotice_WiresSettingsAndAddsSystemLine()
-    {
-        using var directory = new TemporaryDirectory();
-        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
-        settings.Save(new PresentationSettings
-        {
-            AutosaveEnabled = false,
-            SaveOnCloseAndLoadOnStart = false
-        });
-        var game = new FakeGame();
-        using var selection = new InterfaceSelectionService(
-            game,
-            settings,
-            new ImmediateDispatcher());
-        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-
-        viewModel.AttachGame(
+        var startup = new StartupViewModel();
+        using var terminalViewModel = new TerminalViewModel(
             game,
             new FakeTerminal(),
+            new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),
-            interfaceSelection: selection,
-            settings: settings,
-            startupNotice: "Autosave could not be loaded.");
+            new TerminalCompletionContext(game));
+        using var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        using var classic = new ClassicInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            startup,
+            new ImmediateDispatcher());
+        using var debug = new DebugViewModel(game, new ImmediateDispatcher());
+        using var host = new MainWindowViewModel(startup);
+        var selection = new StubInterfaceSelection(InterfaceKind.Classic);
+        host.AttachPresentation(selection, debug, [classic]);
 
-        Assert.Contains(
-            viewModel.Terminal!.Lines,
-            line => line.Kind == TerminalEntryKind.System && line.Text == "Autosave could not be loaded.");
-        Assert.NotNull(viewModel.Enhanced);
-        Assert.False(viewModel.Enhanced!.Settings.AutosaveEnabled);
-        Assert.False(viewModel.Enhanced.Settings.SaveOnCloseAndLoadOnStart);
+        Assert.Throws<InvalidOperationException>(() =>
+            host.AttachPresentation(selection, debug, [classic]));
     }
 
     [Fact]
-    public void AttachGame_WhenCalledTwice_ThrowsInvalidOperationException()
-    {
-        var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-        viewModel.AttachGame(new FakeGame(), new FakeTerminal(), new TerminalCommandCatalog([]));
-
-        Assert.Throws<InvalidOperationException>(() => viewModel.AttachGame(new FakeGame(), new FakeTerminal(), new TerminalCommandCatalog([])));
-    }
-
-    [Fact]
-    public async Task AttachGame_WithCatalogueAndSaveService_WiresCompletionForSaveSlots()
-    {
-        using var directory = new TemporaryDirectory();
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-1.json"), "{}", cancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(directory.Path, "slot-2.json"), "{}", cancellationToken);
-        var saves = new SaveGameService(
-            directory.Path,
-            snapshot => throw new InvalidOperationException("Slot listing must not load saves."));
-        using var host = TerminalTestHost.Create(connectUnlocked: true, useSession: true, saves: saves);
-        using var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-        viewModel.AttachGame(host.Game, host.Terminal, host.Catalog, saves);
-        viewModel.Terminal!.Input = "save ";
-
-        var handled = await viewModel.Terminal.CompleteAsync();
-
-        Assert.True(handled);
-        Assert.True(viewModel.Terminal.IsCompletionOpen);
-        Assert.Equal(["slot-1", "slot-2"], viewModel.Terminal.CompletionCandidates);
-    }
-
-    [Fact]
-    public async Task AttachGame_WithInterfaceSelection_SwitchesShellWhilePreservingSharedTerminalState()
+    public async Task AttachPresentation_WhenSelectionChanges_SwitchesRootsWhilePreservingSharedState()
     {
         using var directory = new TemporaryDirectory();
         var game = new FakeGame();
@@ -160,67 +111,88 @@ public sealed class MainWindowViewModelTests
                 [new TerminalEntry("command output", TerminalEntryKind.Output)])
         };
         var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
-        using var selection = new InterfaceSelectionService(
-            game,
-            settings,
-            new ImmediateDispatcher());
+        settings.Save(new PresentationSettings
+        {
+            AutosaveEnabled = false,
+            SaveOnCloseAndLoadOnStart = false
+        });
+        using var selection = new InterfaceSelectionService(game, settings, new ImmediateDispatcher());
         var startup = new StartupViewModel(startWithAnimation: false);
         startup.Skip();
         startup.Dismiss();
-        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
+        using var terminalViewModel = new TerminalViewModel(
+            game,
+            terminal,
+            new ImmediateDispatcher(),
+            new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(game));
+        using var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        using var classic = new ClassicInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            startup,
+            new ImmediateDispatcher());
+        using var enhanced = new EnhancedInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            selection,
+            saves: null,
+            new ImmediateDispatcher(),
+            settings: settings);
+        using var debug = new DebugViewModel(game, new ImmediateDispatcher());
+        using var host = new MainWindowViewModel(startup);
+        host.AttachPresentation(selection, debug, [classic, enhanced]);
 
-        viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]), interfaceSelection: selection);
+        Assert.Equal(InterfaceKind.Classic, host.ActiveInterface);
+        Assert.IsType<ClassicShellViewModel>(host.ActiveRoot);
+        Assert.Same(classic.Root, host.ClassicRoot);
+        Assert.Same(enhanced.Root, host.EnhancedRoot);
+        Assert.Same(classic.Root, host.ActiveRoot);
+        Assert.Same(terminalViewModel, enhanced.Root.Workspace.Terminal);
+        Assert.Same(activity, enhanced.Root.Workspace.Activity);
+        Assert.False(enhanced.Root.Settings.AutosaveEnabled);
+        Assert.False(enhanced.Root.Settings.SaveOnCloseAndLoadOnStart);
 
-        Assert.Equal(InterfaceKind.Classic, viewModel.ActiveInterface);
-        Assert.True(viewModel.IsClassicShell);
-        Assert.False(viewModel.IsEnhancedShell);
-        Assert.NotNull(viewModel.Enhanced);
-        Assert.Same(viewModel.Terminal, viewModel.Enhanced!.Workspace.Terminal);
-        Assert.Same(viewModel.Activity, viewModel.Enhanced.Workspace.Activity);
+        host.ToggleDebugPanelCommand.Execute(null);
+        Assert.True(host.Debug!.IsPanelVisible);
 
-        viewModel.ToggleDebugPanelCommand.Execute(null);
-        var debug = viewModel.Debug;
-        Assert.NotNull(debug);
-        Assert.True(debug!.IsPanelVisible);
-
-        viewModel.Terminal!.Input = "status";
-        await viewModel.Terminal.SubmitCommand.ExecuteAsync(null);
-        viewModel.Terminal.Input = "draft";
-        var terminalViewModel = viewModel.Terminal;
+        terminalViewModel.Input = "status";
+        await terminalViewModel.SubmitCommand.ExecuteAsync(null);
+        terminalViewModel.Input = "draft";
         var lines = terminalViewModel.Lines.ToArray();
         var history = terminal.History.Entries.ToArray();
 
-        var enhanced = await selection.SelectAsync(
+        var enhancedResult = await selection.SelectAsync(
             InterfaceKind.Enhanced,
             TestContext.Current.CancellationToken);
 
-        Assert.True(enhanced.IsSuccess);
-        Assert.Equal(InterfaceKind.Enhanced, viewModel.ActiveInterface);
-        Assert.False(viewModel.IsClassicShell);
-        Assert.True(viewModel.IsEnhancedShell);
-        Assert.Same(terminalViewModel, viewModel.Terminal);
-        Assert.Same(terminalViewModel, viewModel.Enhanced!.Workspace.Terminal);
-        Assert.Same(debug, viewModel.Debug);
-        Assert.True(viewModel.Debug!.IsPanelVisible);
-        Assert.Equal("draft", viewModel.Terminal!.Input);
-        Assert.Equal(lines, viewModel.Terminal.Lines);
+        Assert.True(enhancedResult.IsSuccess);
+        Assert.Equal(InterfaceKind.Enhanced, host.ActiveInterface);
+        Assert.IsType<EnhancedShellViewModel>(host.ActiveRoot);
+        Assert.Same(enhanced.Root, host.ActiveRoot);
+        Assert.Same(classic.Root, host.ClassicRoot);
+        Assert.Same(terminalViewModel, enhanced.Root.Workspace.Terminal);
+        Assert.Same(debug, host.Debug);
+        Assert.True(host.Debug.IsPanelVisible);
+        Assert.Equal("draft", terminalViewModel.Input);
+        Assert.Equal(lines, terminalViewModel.Lines);
         Assert.Equal(history, terminal.History.Entries);
-        var enhancedShell = viewModel.Enhanced!;
-        enhancedShell.ShowSettingsCommand.Execute(null);
-        Assert.True(enhancedShell.IsSettingsPage);
+        enhanced.Root.ShowSettingsCommand.Execute(null);
+        Assert.True(enhanced.Root.IsSettingsPage);
 
-        var classic = await selection.SelectAsync(
+        var classicResult = await selection.SelectAsync(
             InterfaceKind.Classic,
             TestContext.Current.CancellationToken);
 
-        Assert.True(classic.IsSuccess);
-        Assert.Equal(InterfaceKind.Classic, viewModel.ActiveInterface);
-        Assert.True(viewModel.IsClassicShell);
-        Assert.Same(terminalViewModel, viewModel.Terminal);
-        Assert.Same(enhancedShell, viewModel.Enhanced);
-        Assert.True(viewModel.Enhanced!.IsSettingsPage);
-        Assert.Equal("draft", viewModel.Terminal!.Input);
-        Assert.Equal(lines, viewModel.Terminal.Lines);
+        Assert.True(classicResult.IsSuccess);
+        Assert.Equal(InterfaceKind.Classic, host.ActiveInterface);
+        Assert.Same(classic.Root, host.ActiveRoot);
+        Assert.Same(enhanced.Root, host.EnhancedRoot);
+        Assert.True(enhanced.Root.IsSettingsPage);
+        Assert.Equal("draft", terminalViewModel.Input);
+        Assert.Equal(lines, terminalViewModel.Lines);
     }
 
     [Fact]
@@ -228,15 +200,29 @@ public sealed class MainWindowViewModelTests
     {
         var game = new FakeGame();
         var startup = new StartupViewModel();
-        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
-        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
+        using var terminalViewModel = new TerminalViewModel(
+            game,
+            new FakeTerminal(),
+            new ImmediateDispatcher(),
+            new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(game));
+        using var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        using var classic = new ClassicInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            startup,
+            new ImmediateDispatcher());
+        using var debug = new DebugViewModel(game, new ImmediateDispatcher());
+        using var host = new MainWindowViewModel(startup);
+        host.AttachPresentation(new StubInterfaceSelection(InterfaceKind.Classic), debug, [classic]);
 
-        Assert.NotNull(viewModel.Debug);
-        Assert.False(viewModel.Debug!.IsPanelVisible);
-        Assert.False(viewModel.ToggleDebugPanelCommand.CanExecute(null));
+        Assert.NotNull(host.Debug);
+        Assert.False(host.Debug!.IsPanelVisible);
+        Assert.False(host.ToggleDebugPanelCommand.CanExecute(null));
 
-        viewModel.ToggleDebugPanelCommand.Execute(null);
-        Assert.False(viewModel.Debug.IsPanelVisible);
+        host.ToggleDebugPanelCommand.Execute(null);
+        Assert.False(host.Debug.IsPanelVisible);
     }
 
     [Fact]
@@ -246,14 +232,28 @@ public sealed class MainWindowViewModelTests
         var startup = new StartupViewModel(startWithAnimation: false);
         startup.Skip();
         startup.Dismiss();
-        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
-        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
+        using var terminalViewModel = new TerminalViewModel(
+            game,
+            new FakeTerminal(),
+            new ImmediateDispatcher(),
+            new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(game));
+        using var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        using var classic = new ClassicInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            startup,
+            new ImmediateDispatcher());
+        using var debug = new DebugViewModel(game, new ImmediateDispatcher());
+        using var host = new MainWindowViewModel(startup);
+        host.AttachPresentation(new StubInterfaceSelection(InterfaceKind.Classic), debug, [classic]);
 
-        Assert.True(viewModel.ToggleDebugPanelCommand.CanExecute(null));
-        viewModel.ToggleDebugPanelCommand.Execute(null);
-        Assert.True(viewModel.Debug!.IsPanelVisible);
-        viewModel.ToggleDebugPanelCommand.Execute(null);
-        Assert.False(viewModel.Debug.IsPanelVisible);
+        Assert.True(host.ToggleDebugPanelCommand.CanExecute(null));
+        host.ToggleDebugPanelCommand.Execute(null);
+        Assert.True(host.Debug!.IsPanelVisible);
+        host.ToggleDebugPanelCommand.Execute(null);
+        Assert.False(host.Debug.IsPanelVisible);
     }
 
     [Fact]
@@ -263,33 +263,57 @@ public sealed class MainWindowViewModelTests
         var startup = new StartupViewModel(startWithAnimation: false);
         startup.Skip();
         startup.Dismiss();
-        using var viewModel = new MainWindowViewModel(startup, new ImmediateDispatcher());
-        viewModel.AttachGame(game, new FakeTerminal(), new TerminalCommandCatalog([]));
-        viewModel.ToggleDebugPanelCommand.Execute(null);
-        Assert.True(viewModel.Debug!.IsPanelVisible);
+        using var terminalViewModel = new TerminalViewModel(
+            game,
+            new FakeTerminal(),
+            new ImmediateDispatcher(),
+            new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(game));
+        using var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        using var classic = new ClassicInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            startup,
+            new ImmediateDispatcher());
+        using var debug = new DebugViewModel(game, new ImmediateDispatcher());
+        using var host = new MainWindowViewModel(startup);
+        host.AttachPresentation(new StubInterfaceSelection(InterfaceKind.Classic), debug, [classic]);
+        host.ToggleDebugPanelCommand.Execute(null);
+        Assert.True(host.Debug!.IsPanelVisible);
 
         startup.RestartCommand.Execute(null);
 
-        Assert.False(viewModel.Debug.IsPanelVisible);
-        Assert.False(viewModel.ToggleDebugPanelCommand.CanExecute(null));
+        Assert.False(host.Debug.IsPanelVisible);
+        Assert.False(host.ToggleDebugPanelCommand.CanExecute(null));
     }
 
     [Fact]
-    public void Dispose_WhenCalled_StopsApplyingUpdates()
+    public void Dispose_WhenCalled_UnsubscribesFromSelectionChanges()
     {
         var game = new FakeGame();
-        var terminal = new FakeTerminal();
-        var viewModel = new MainWindowViewModel(new StartupViewModel(), new ImmediateDispatcher());
-        viewModel.AttachGame(game, terminal, new TerminalCommandCatalog([]));
-        var status = viewModel.Status!;
-        var terminalViewModel = viewModel.Terminal!;
-        var originalStatus = status.PlayerStatus;
+        var startup = new StartupViewModel();
+        using var terminalViewModel = new TerminalViewModel(
+            game,
+            new FakeTerminal(),
+            new ImmediateDispatcher(),
+            new TerminalCommandCatalog([]),
+            new TerminalCompletionContext(game));
+        using var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        using var classic = new ClassicInterfaceComposition(
+            game,
+            terminalViewModel,
+            activity,
+            startup,
+            new ImmediateDispatcher());
+        using var debug = new DebugViewModel(game, new ImmediateDispatcher());
+        var selection = new StubInterfaceSelection(InterfaceKind.Classic);
+        var host = new MainWindowViewModel(startup);
+        host.AttachPresentation(selection, debug, [classic]);
 
-        viewModel.Dispose();
-        game.Publish(FakeGame.CreateView(new PlayerView(99m, "home", "home", string.Empty, 1, 0d)));
-        terminal.PublishNotification(new TerminalEntry("after", TerminalEntryKind.Output));
+        host.Dispose();
+        selection.SetEffective(InterfaceKind.Enhanced);
 
-        Assert.Equal(originalStatus, status.PlayerStatus);
-        Assert.DoesNotContain(terminalViewModel.Lines, line => line.Text == "after");
+        Assert.Equal(InterfaceKind.Classic, host.ActiveInterface);
     }
 }

@@ -6,8 +6,8 @@ using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using System.Reactive.Linq;
+using NullByte.Presentation.Shared.ViewModels;
 
 namespace NullByte.Presentation.Tests.Terminal;
 

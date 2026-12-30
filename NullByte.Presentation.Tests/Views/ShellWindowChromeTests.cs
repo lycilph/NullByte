@@ -7,8 +7,8 @@ namespace NullByte.Presentation.Tests.Views;
 public sealed class ShellWindowChromeTests
 {
     [Theory]
-    [InlineData("/NullByte;component/Resources/ClassicTheme.xaml", "79C0FF", "21262D", "8B949E")]
-    [InlineData("/NullByte;component/Resources/EnhancedTheme.xaml", "4ADE80", "223B30", "91A99A")]
+    [InlineData("/NullByte;component/Interfaces/Classic/Resources/ClassicTheme.xaml", "79C0FF", "21262D", "8B949E")]
+    [InlineData("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", "4ADE80", "223B30", "91A99A")]
     public void ThemeDictionary_ContainsMahAppsCaptionBrushes(
         string source,
         string accentColor,
@@ -18,7 +18,7 @@ public sealed class ShellWindowChromeTests
         StaTestRunner.Run(() =>
         {
             var theme = Assert.IsType<ResourceDictionary>(
-                Application.LoadComponent(new Uri(source, UriKind.Relative)));
+                System.Windows.Application.LoadComponent(new Uri(source, UriKind.Relative)));
 
             Assert.Equal(ParseColor(accentColor), GetBrushColor(theme, "MahApps.Brushes.AccentBase"));
             Assert.Equal(ParseColor(hoverColor), GetBrushColor(theme, "MahApps.Brushes.WindowButtonCommands.Background.MouseOver"));

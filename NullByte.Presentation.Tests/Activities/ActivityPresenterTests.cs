@@ -3,9 +3,9 @@ using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Runtime;
 using NullByte.Core.Views;
-using NullByte.Presentation.Activities;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.Collections.Immutable;
+using NullByte.Presentation.Shared.Activities;
 
 namespace NullByte.Presentation.Tests.Activities;
 

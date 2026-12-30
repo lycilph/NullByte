@@ -1,6 +1,6 @@
 using NullByte.Core.Gameplay;
-using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Presentation.Shared.Dialogs;
 
 namespace NullByte.Presentation.Tests.Dialogs;
 

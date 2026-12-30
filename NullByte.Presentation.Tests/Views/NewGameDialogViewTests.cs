@@ -1,7 +1,6 @@
-using NullByte.Presentation.Dialogs;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.Views.Dialogs;
 using System.Windows.Controls;
+using NullByte.Presentation.Shared.Dialogs;
 
 namespace NullByte.Presentation.Tests.Views;
 

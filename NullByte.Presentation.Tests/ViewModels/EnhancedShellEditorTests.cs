@@ -2,11 +2,15 @@
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Views;
-using NullByte.Presentation.Activities;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
+
+
+using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
+using NullByte.Presentation.Shared.Activities;
+using NullByte.Presentation.Shared.ViewModels;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

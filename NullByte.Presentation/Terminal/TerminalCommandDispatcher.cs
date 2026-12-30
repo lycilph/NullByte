@@ -1,3 +1,4 @@
+
 namespace NullByte.Presentation.Terminal;
 
 public sealed class TerminalCommandDispatcher

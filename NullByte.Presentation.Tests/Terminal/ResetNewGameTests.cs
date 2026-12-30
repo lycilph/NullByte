@@ -9,11 +9,11 @@ using NullByte.Core.Runtime;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
 using System.IO;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
+using NullByte.Presentation.Shared.ViewModels;
 
 namespace NullByte.Presentation.Tests.Terminal;
 

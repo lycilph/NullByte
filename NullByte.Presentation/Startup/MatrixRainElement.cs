@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace NullByte.Presentation.Startup;
 
@@ -62,10 +63,10 @@ public sealed class MatrixRainElement : FrameworkElement
     private readonly Random random = new();
     private readonly List<RainColumn> columns = [];
     private readonly Dictionary<(char Glyph, int BrushIndex), FormattedText> glyphCache = [];
+    private readonly DispatcherTimer frameTimer;
     private SolidColorBrush headBrush = CreateFrozenBrush(Colors.White);
     private SolidColorBrush[] trailBrushes = [];
-    private TimeSpan? lastRenderTime;
-    private TimeSpan nextFrameTime;
+    private long lastFrameTimestamp;
     private double fieldWidth;
     private double fieldHeight;
     private double cachedPixelsPerDip;
@@ -81,6 +82,8 @@ public sealed class MatrixRainElement : FrameworkElement
         ClipToBounds = true;
         SnapsToDevicePixels = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+        frameTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = FrameInterval };
+        frameTimer.Tick += OnFrameTick;
         RebuildBrushes();
     }
 
@@ -126,9 +129,8 @@ public sealed class MatrixRainElement : FrameworkElement
             return;
 
         isRunning = true;
-        lastRenderTime = null;
-        nextFrameTime = TimeSpan.Zero;
-        CompositionTarget.Rendering += OnRendering;
+        lastFrameTimestamp = 0;
+        frameTimer.Start();
         InvalidateVisual();
     }
 
@@ -138,7 +140,7 @@ public sealed class MatrixRainElement : FrameworkElement
             return;
 
         isRunning = false;
-        CompositionTarget.Rendering -= OnRendering;
+        frameTimer.Stop();
     }
 
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
@@ -250,26 +252,21 @@ public sealed class MatrixRainElement : FrameworkElement
     private static object CoerceStreamsPerColumn(DependencyObject d, object baseValue) =>
         Math.Max(1, (int)baseValue);
 
-    private void OnRendering(object? sender, EventArgs e)
+    private void OnFrameTick(object? sender, EventArgs e)
     {
-        if (!isRunning || e is not RenderingEventArgs args)
+        if (!isRunning)
             return;
 
-        var now = args.RenderingTime;
-        if (lastRenderTime is null)
+        var now = Stopwatch.GetTimestamp();
+        if (lastFrameTimestamp == 0)
         {
-            lastRenderTime = now;
-            nextFrameTime = now + FrameInterval;
+            lastFrameTimestamp = now;
             InvalidateVisual();
             return;
         }
 
-        if (now < nextFrameTime)
-            return;
-
-        var delta = now - lastRenderTime.Value;
-        lastRenderTime = now;
-        nextFrameTime = now + FrameInterval;
+        var delta = Stopwatch.GetElapsedTime(lastFrameTimestamp, now);
+        lastFrameTimestamp = now;
         if (delta > SlowFrameGapThreshold)
             Trace.WriteLine($"[Rain] frame gap {delta.TotalMilliseconds:0} ms");
         if (delta > MaxFrameDelta)

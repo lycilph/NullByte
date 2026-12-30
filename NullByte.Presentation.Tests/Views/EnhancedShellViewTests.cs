@@ -1,10 +1,11 @@
 using MahApps.Metro.IconPacks;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.Views;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using NullByte.Presentation.Interfaces.Enhanced.Controls;
+using NullByte.Presentation.Interfaces.Enhanced.Views;
 
 namespace NullByte.Presentation.Tests.Views;
 
@@ -60,10 +61,10 @@ public sealed class EnhancedShellViewTests
     {
         StaTestRunner.Run(() =>
         {
-            var theme = (ResourceDictionary)Application.LoadComponent(
-                new Uri("/NullByte;component/Resources/EnhancedTheme.xaml", UriKind.Relative));
-            var styles = (ResourceDictionary)Application.LoadComponent(
-                new Uri("/NullByte;component/Resources/EnhancedStyles.xaml", UriKind.Relative));
+            var theme = (ResourceDictionary)System.Windows.Application.LoadComponent(
+                new Uri("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", UriKind.Relative));
+            var styles = (ResourceDictionary)System.Windows.Application.LoadComponent(
+                new Uri("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml", UriKind.Relative));
             var host = new Border();
             host.Resources.MergedDictionaries.Add(theme);
             host.Resources.MergedDictionaries.Add(styles);

@@ -9,7 +9,7 @@
 | `NullByte.Core` | `net11.0` | Game state, gameplay rules, fixed-step loop, commands, queries, views, events, chronicle/narrative runtime, content records, save snapshot model. No WPF, I/O or Roslyn. | `System.Reactive` |
 | `NullByte.ScriptApi` | `net11.0` | Full structured script-facing contracts, immutable DTOs, `ScriptApiException` and `[RamCost]` metadata referenced by compiled player scripts. | None |
 | `NullByte.Scripting` | `net11.0` | Roslyn compilation pipeline (includes, analyzers, RAM analysis, content-addressed cache), `ScriptRuntime` process lifecycle coordination and notifications, and full `ScriptApi` adapters mapping calls to Core commands/queries/events. | `Core`, `ScriptApi`, Roslyn |
-| `NullByte.Presentation` | `net11.0-windows` | WPF host, views/view models and adapters for JSON content, saves, settings, new-game runtime replacement and terminal composition. | `Core`, `Scripting`, WPF/UI packages, Rx |
+| `NullByte.Presentation` | `net11.0-windows` | WPF host, interface compositions (`Classic`/`Enhanced`), shared presentation, views/view models and adapters for JSON content, saves, settings, new-game runtime replacement and terminal composition. | `Core`, `Scripting`, WPF/UI packages, Rx |
 
 `NullByte.Domain`, `NullByte.Content`, `NullByte.Infrastructure` and `NullByte.Wpf.Resources` are merged into Core/Presentation. `NullByte.ContentEditor` is dropped.
 

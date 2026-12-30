@@ -1,8 +1,8 @@
-using NullByte.Presentation.Editor;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.Views.Editor;
 using System.Windows;
 using System.Windows.Controls;
+using NullByte.Presentation.Interfaces.Enhanced.Editor;
+using NullByte.Presentation.Interfaces.Enhanced.Views.Editor;
 
 namespace NullByte.Presentation.Tests.Views;
 

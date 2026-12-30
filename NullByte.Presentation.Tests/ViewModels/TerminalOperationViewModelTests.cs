@@ -2,7 +2,7 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Views;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.Presentation.ViewModels;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 
 namespace NullByte.Presentation.Tests.ViewModels;
 

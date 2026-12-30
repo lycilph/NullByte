@@ -5,10 +5,11 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Scripting;
 using NullByte.Core.Views;
-using NullByte.Presentation.Editor;
 using NullByte.Scripting;
 using NullByte.Scripting.Language;
 using System.Collections.Immutable;
+using NullByte.Presentation.Interfaces.Enhanced.Editor;
+using NullByte.Presentation.Shared.Infrastructure;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
 
@@ -130,7 +131,7 @@ internal sealed class EditorTestHost : IDisposable
         FakeEditorScriptService? scripts = null,
         FakeDialogService? dialogs = null,
         FakeScriptLanguageService? language = null,
-        NullByte.Presentation.Infrastructure.IDispatcher? dispatcher = null,
+        NullByte.Presentation.Shared.Infrastructure.IDispatcher? dispatcher = null,
         bool forceAsyncQueries = false,
         TimeSpan? measurementPendingDelay = null)
     {

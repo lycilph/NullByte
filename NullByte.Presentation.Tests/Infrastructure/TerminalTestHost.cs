@@ -2,14 +2,14 @@ using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Runtime;
-using NullByte.Presentation.Interface;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
-using NullByte.Presentation.ViewModels;
 using NullByte.Scripting;
 using System.Collections.Immutable;
 using System.Reactive.Concurrency;
+using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Shared.ViewModels;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
 

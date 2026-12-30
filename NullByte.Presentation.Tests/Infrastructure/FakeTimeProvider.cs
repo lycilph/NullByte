@@ -1,3 +1,4 @@
+
 namespace NullByte.Presentation.Tests.Infrastructure;
 
 /// <summary>Deterministic monotonic clock for tests; time only moves when <see cref="Advance"/> is called.</summary>
