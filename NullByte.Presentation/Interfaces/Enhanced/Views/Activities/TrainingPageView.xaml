@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
+             xmlns:activities="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Activities"
              xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels.Activities"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:TrainingPageViewModel}">
@@ -14,11 +15,16 @@
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/ActivityPageStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
     <controls:ActivityPageFrame Style="{StaticResource ActivityPageFrameStyle}"
                                 Title="{Binding Title}"
                                 Status="{Binding StatusText}">
+        <controls:ActivityPageFrame.Actions>
+            <controls:ActivityModeSwitch Activity="{Binding Activity}"
+                                         Visibility="{Binding IsRunningOnThisPage, Converter={StaticResource BoolToVisibilityConverter}}" />
+        </controls:ActivityPageFrame.Actions>
         <controls:ActivityPageFrame.Sidebar>
             <StackPanel>
                 <TextBlock Text="FitNet"
@@ -28,13 +34,90 @@
                            FontWeight="Bold" />
                 <TextBlock Text="Member gym network"
                            Style="{StaticResource SecondaryTextStyle}" />
+                <ItemsControl ItemsSource="{Binding Venues}" Margin="0,14,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:VenueViewModel}">
+                            <Button Style="{StaticResource VenueButtonStyle}"
+                                    Command="{Binding DataContext.SelectVenueCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Detail}"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="11"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </controls:ActivityPageFrame.Sidebar>
         <controls:ActivityPageFrame.Content>
-            <TextBlock Text="Training page is registered and wired to navigation. The biometric scan arrives with T3."
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       FontFamily="Consolas"
-                       TextWrapping="Wrap" />
+            <WrapPanel x:Name="TrainingBodyLayout"
+                       Orientation="Horizontal">
+                <Border x:Name="TrainingBodyPanel"
+                        Style="{StaticResource ActivityPanelStyle}"
+                        Background="{DynamicResource ActivityScreenBrush}"
+                        Width="200"
+                        Padding="8"
+                        VerticalAlignment="Top">
+                    <activities:BodyScanView DataContext="{Binding BodyScan}"
+                                             SelectSkillCommand="{Binding SelectSkillCommand}" />
+                </Border>
+                <StackPanel x:Name="TrainingCardsPanel"
+                            Width="256"
+                            Margin="8,0,0,0">
+                    <ItemsControl x:Name="TrainingSkillsList"
+                                  ItemsSource="{Binding Skills}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:TrainingSkillViewModel}">
+                                <Button x:Name="TrainingSkillCard"
+                                        Style="{StaticResource TrainingSkillCardButtonStyle}"
+                                        Command="{Binding DataContext.SelectSkillCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding SkillId}"
+                                        AutomationProperties.Name="{Binding AutomationName}"
+                                        AutomationProperties.HelpText="{Binding SummaryText}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding LevelText}"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding SummaryText}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   Margin="0,3,0,0"
+                                                   TextWrapping="Wrap" />
+                                        <ProgressBar Value="{Binding Progress}"
+                                                     Style="{StaticResource EnhancedProgressBarStyle}"
+                                                     Margin="0,6,0,4" />
+                                        <TextBlock Text="{Binding RateText}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="10"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button x:Name="TrainingActionButton"
+                            Style="{StaticResource TrainingActionButtonStyle}"
+                            Command="{Binding ToggleTrainingCommand}"
+                            AutomationProperties.Name="{Binding ActionLabel}"
+                            Margin="0,2,0,0">
+                        <TextBlock Text="{Binding ActionLabel}" TextWrapping="Wrap" />
+                    </Button>
+                </StackPanel>
+            </WrapPanel>
         </controls:ActivityPageFrame.Content>
     </controls:ActivityPageFrame>
 </UserControl>

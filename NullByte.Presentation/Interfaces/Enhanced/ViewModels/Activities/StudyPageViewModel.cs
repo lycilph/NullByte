@@ -204,10 +204,7 @@ public sealed partial class StudyPageViewModel : ActivityPageViewModel
             return;
         }
 
-        var span = skill.ExperienceForNextLevel - skill.LevelStartExperience;
-        HackingProgress = span > 0d
-            ? Math.Clamp((skill.Experience - skill.LevelStartExperience) / span, 0d, 1d)
-            : 0d;
+        HackingProgress = SkillProgress.Calculate(skill);
         HackingProgressText = string.Create(
             CultureInfo.InvariantCulture,
             $"Hacking level {skill.Level}, {HackingProgress * 100d:0}% to level {skill.Level + 1}");

@@ -279,9 +279,11 @@ NullByte.Presentation/Interfaces/Enhanced/
 │   ├── VenueViewModel.cs
 │   ├── StudyPageViewModel.cs
 │   ├── TrainingPageViewModel.cs
+│   ├── TrainingSkillViewModel.cs      skill rows and BodyScanViewModel
 │   ├── CrimePageViewModel.cs
 │   ├── DecryptionStream.cs
-│   └── CrimeAdvisor.cs               risk, payout, weak spot (pure functions)
+│   ├── CrimeAdvisor.cs               risk, payout, weak spot (pure functions)
+│   └── ../SkillProgress.cs           shared skill progress/ETA helper
 ├── Views/Activities/
 │   ├── StudyPageView.xaml
 │   ├── TrainingPageView.xaml
@@ -421,13 +423,13 @@ Visual checks are yours to run; agents should not launch the app without approva
 
 Tracking status: `[ ]` not started, `[~]` in progress, `[x]` done. Do not check a ticket until its acceptance criteria and verification pass. These tickets are the tracking source for this spec; no external issue tracker is implied.
 
-T1 and T2 are implemented on `feature/activity-pages-foundation-study`; awaiting play-test feedback before marking them done.
+T1, T2 and T3 are implemented on `feature/activity-pages-foundation-study`; awaiting play-test feedback before marking them done.
 
 | Ticket | Title | Depends on | Status |
 |---|---|---|---|
 | T1 | Foundation, shell navigation and D1 | — | [~] |
 | T2 | Study page and lecture decryption | T1 | [~] |
-| T3 | Training page and biometric scan | T1 | [ ] |
+| T3 | Training page and biometric scan | T1 | [~] |
 | T4 | Crime dossier, weak spot and D2 | T1, T3 | [ ] |
 | T5 | Cross-page finish, docs and verification | T2, T3, T4 | [ ] |
 
