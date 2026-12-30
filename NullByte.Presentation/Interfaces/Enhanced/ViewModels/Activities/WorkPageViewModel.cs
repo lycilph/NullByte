@@ -478,23 +478,24 @@ public sealed partial class WorkPageViewModel : ActivityPageViewModel
 
             row.Name = company.Name;
             row.IsSelected = ReferenceEquals(row, SelectedCompany);
-            var onShift = running is not null &&
-                string.Equals(running.CompanyId, row.Id, StringComparison.OrdinalIgnoreCase);
-            row.IsOnShift = onShift;
-            if (onShift)
+            if (running is not null &&
+                string.Equals(running.CompanyId, row.Id, StringComparison.OrdinalIgnoreCase))
             {
+                row.IsOnShift = true;
                 var runningCareer = company.Careers.FirstOrDefault(candidate =>
-                    string.Equals(candidate.Id, running!.CareerId, StringComparison.OrdinalIgnoreCase));
+                    string.Equals(candidate.Id, running.CareerId, StringComparison.OrdinalIgnoreCase));
                 var runningRank = runningCareer?.Ranks.FirstOrDefault(candidate =>
-                    string.Equals(candidate.Id, running!.RankId, StringComparison.OrdinalIgnoreCase));
+                    string.Equals(candidate.Id, running.RankId, StringComparison.OrdinalIgnoreCase));
                 row.DetailText = "On shift · " + (runningRank?.Name ?? running.RankId);
             }
             else if (company.IsEmployed)
             {
+                row.IsOnShift = false;
                 row.DetailText = "Employed · " + FindCurrentRankName(company);
             }
             else
             {
+                row.IsOnShift = false;
                 row.DetailText = "Not employed";
             }
         }
