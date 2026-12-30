@@ -25,7 +25,7 @@ public partial class ShellWindow : MetroWindow
         Loaded += OnLoaded;
         Activated += OnActivated;
         PreviewKeyDown += OnStartupPreviewKeyDown;
-        StartupOverlay.PreviewMouseDown += OnStartupPreviewMouseDown;
+        PreviewMouseDown += OnStartupPreviewMouseDown;
         DebugPanel.Dismissed += OnDebugPanelDismissed;
     }
 
