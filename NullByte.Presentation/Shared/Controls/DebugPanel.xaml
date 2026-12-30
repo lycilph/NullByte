@@ -167,6 +167,13 @@
                         </StackPanel>
                     </StackPanel>
                     <Button DockPanel.Dock="Right"
+                            Margin="0,0,8,0"
+                            Content="REBOOT"
+                            ToolTip="Replay startup sequence"
+                            Command="{Binding DataContext.Startup.RestartCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                            Style="{StaticResource DebugButtonStyle}"
+                            VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right"
                             Content="Hide"
                             Command="{Binding TogglePanelCommand}"
                             Style="{StaticResource DebugButtonStyle}"

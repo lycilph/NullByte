@@ -3,6 +3,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
@@ -53,22 +54,23 @@ public sealed class EnhancedShellViewModelTests
             game,
             settings,
             new ImmediateDispatcher());
+        var session = new GameSession(game);
         var terminalViewModel = new TerminalViewModel(
             game,
             new FakeTerminal(),
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),
             new TerminalCompletionContext(game));
-        var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        var activity = new ActivityPresenter(session, new ImmediateDispatcher());
         var shell = new EnhancedShellViewModel(
-            game,
+            session,
             terminalViewModel,
             activity,
             selection,
             saves: null,
             new ImmediateDispatcher(),
             newGames: newGames);
-        return (shell, selection, [shell, selection, terminalViewModel, activity]);
+        return (shell, selection, [shell, selection, terminalViewModel, activity, session]);
     }
 
     private static ActivityView FocusedStudy() =>

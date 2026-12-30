@@ -2,6 +2,7 @@
 
 **Status:** Draft — awaiting approval
 **Editor supersession:** All Editor-specific scope, dependencies and acceptance criteria in this draft are superseded by `Specs/ENHANCED_BUILT_IN_EDITOR.md`; the remaining pages are unaffected.
+**Activity pages supersession:** For Study, Training and Crime, `Specs/nullbyte-activity-pages-spec.md` is authoritative. It supersedes §5.3, §5.4, the "Start returns to Workspace" rule, AC-03, AC-08/AC-09 as they apply to those three pages, the "no Core changes" non-goal (`CrimeQueryResult.SuccessWeights`), and the generic shared-page/navigation framework (§3.1 descriptors and §4) as a prerequisite for those three pages. The other pages in this draft remain governed by this draft.
 **Owning project:** `NullByte.Presentation`
 **Scope:** Restore the ten pages missing compared with `v0.8.5` as first-class Enhanced shell pages on top of one shared Presentation page infrastructure, without changing Core gameplay, content, saves or the Classic shell.
 

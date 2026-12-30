@@ -1,6 +1,7 @@
 #pragma warning disable xUnit1051
 using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Gameplay.Files;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Terminal;
@@ -28,21 +29,22 @@ public sealed class EnhancedShellEditorTests
                 []),
             _ => null
         };
+        var session = new GameSession(game);
         var terminal = new TerminalViewModel(
             game,
             new FakeTerminal(),
             new ImmediateDispatcher(),
             new TerminalCommandCatalog([]),
             new TerminalCompletionContext(game));
-        var activity = new ActivityPresenter(game, new ImmediateDispatcher());
+        var activity = new ActivityPresenter(session, new ImmediateDispatcher());
         var shell = new EnhancedShellViewModel(
-            game,
+            session,
             terminal,
             activity,
             new StubInterfaceSelection(InterfaceKind.Enhanced),
             saves: null,
             new ImmediateDispatcher());
-        disposables = [shell, terminal, activity];
+        disposables = [shell, terminal, activity, session];
         return (shell, activity, game);
     }
 

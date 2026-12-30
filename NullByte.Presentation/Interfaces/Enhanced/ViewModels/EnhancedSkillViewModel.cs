@@ -40,9 +40,7 @@ public sealed partial class EnhancedSkillViewModel : ObservableObject
         Experience = skill.Experience;
         var span = skill.ExperienceForNextLevel - skill.LevelStartExperience;
         var hasRange = span > 0d;
-        Progress = hasRange
-            ? Math.Clamp((skill.Experience - skill.LevelStartExperience) / span, 0d, 1d)
-            : 0d;
+        Progress = SkillProgress.Calculate(skill);
         LevelDisplay = string.Create(
             CultureInfo.InvariantCulture,
             $"Level {skill.Level} · {skill.Experience:0.0} XP");

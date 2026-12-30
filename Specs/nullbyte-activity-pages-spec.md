@@ -1,7 +1,7 @@
 # NullByte Enhanced activity pages: Study, Training and Crime
 
-**Status:** Proposed
-**Baseline:** `master` at `0d775c9` ("Added the presentation architecture")
+**Status:** Proposed (revised after review; awaiting approval)
+**Baseline:** `master` at `4101569c` ("Added activity pages spec"); code baseline includes `a750ab59` ("Restructure presentation by interface ownership")
 **Related:** `Specs/PRESENTATION_ARCHITECTURE_SPEC.md`, `Specs/ENHANCED_REMAINING_PAGES.md`
 
 ## 1. Goal
@@ -22,34 +22,37 @@ These change earlier specs or the current code. The rest of this document assume
 
 | # | Question | Recommendation | Alternative |
 |---|---|---|---|
-| D1 | A focused activity currently forces the shell to Workspace and blocks navigation. The live displays would never be seen. | While focused, allow Workspace **and the page of the running activity**. Starting from that page stays there. | Keep current behaviour. The live parts then only show in Background mode. |
-| D2 | `CrimeQueryResult` does not expose `SuccessWeights`, which the dossier needs. | Add the field (a small, read-only Core change). | Ship the dossier without the skill breakdown and weak spot. |
+| D1 | A focused activity currently forces the shell to Workspace and blocks navigation. The live displays would never be seen. | While focused, allow Workspace **and the page of the running activity**. Starting from that page stays there. The shell reacts to both `IsBlocking` and `Target` changes, and every navigation path applies the same rule. | Keep current behaviour. The live parts then only show in Background mode. |
+| D2 | `CrimeQueryResult` does not expose `SuccessWeights`, which the dossier needs. | Add the raw field as the last positional field (a small, read-only Core change). The dossier normalises weight shares. | Ship the dossier without the skill breakdown and weak spot. |
 | D3 | The mockups use the Oxanium font, which the app does not bundle. | Use the app's current font first; add Oxanium (check its licence) later if wanted. | Bundle it now. |
-| D4 | The decryption effect needs lecture text. | A Presentation-only embedded `lectures.json`. | Put it in `Content/` and extend the content loader. |
+| D4 | The decryption effect needs lecture text. | A Presentation-only embedded `lectures.json` (explicit `EmbeddedResource`), validated against content and falling back to a generic line. | Put it in `Content/` and extend the content loader. |
+| D5 | Catalog figures are computed in `ActivityMode.Focused`, but pages can be open while an activity runs in Background. | Treat catalog figures as **Focused-mode estimates** and label them as such. For a running course/skill, derive the effective XP rate from consecutive views (`ΔExperienceGained / ΔElapsed`), which stays correct across mode switches and pauses. Crime labels its catalog payout/XP as Focused estimates and shows actual earned money from the live view. | Add mode-aware fields/parameters to Core catalog results. |
+| D6 | Prestige resets run state in place without replacing `IGameSession.Active`, and unlock loss emits no event. | Observe effective unlocks from `GameView.Unlocks` for shell visibility/fallback, and treat `PrestigeCompleted` plus effective-unlock changes as reset triggers that invalidate in-flight loads. `UnlockGranted` alone is not sufficient. | Guard only on `IGameSession.Active`, which misses prestige and unlock loss. |
 
-This spec **supersedes**, for these three pages only: §5.3 and §5.4 of `ENHANCED_REMAINING_PAGES.md`, its "Start returns to Workspace" rule and AC-03 (D1), and its "no Core changes" non-goal (D2).
+This spec **supersedes**, for these three pages only, `ENHANCED_REMAINING_PAGES.md` §5.3 and §5.4, its "Start returns to Workspace" rule, AC-03 and AC-08/AC-09 as they apply to Study, Training and Crime, and its "no Core changes" non-goal (D2). Its generic shared-page/navigation framework (§3.1 descriptors and §4) is **not** a prerequisite for these three pages: this spec's smaller `ActivityPageViewModel` base and direct `Show…Command`s are authoritative for them. The other pages in that draft remain governed by that draft and out of scope here.
 
 ## 3. Common behaviour
 
 ### 3.1 Access
 
-| Page | Visible when | Venues in sidebar |
+| Page | Visible when (effective `GameView.Unlocks.Unlocked`) | Venues in sidebar |
 |---|---|---|
-| Study | `activities.learn` unlocked | Facilities with `Kind == University` |
-| Training | `activities.learn` unlocked | Facilities with `Kind == Gym` |
-| Crime | `activities.crime` unlocked | The crimes themselves |
+| Study | contains `UnlockIds.ActivitiesLearn` (`activities.learn`) | Facilities with `Kind == University` |
+| Training | contains `UnlockIds.ActivitiesLearn` (`activities.learn`) | Facilities with `Kind == Gym` |
+| Crime | contains `UnlockIds.ActivitiesCrime` (`activities.crime`) | The crimes themselves |
 
-If the unlock disappears (prestige, load, new game) while the page is open, go to Workspace.
+The shell owns one unlock `ViewProjection` and derives rail visibility from the effective unlock set, not from `UnlockGranted` events. If an unlock disappears (prestige, load, new game) while the page is open, the shell navigates to Workspace and deactivates the page; page visibility and fallback follow the same view update. `UnlockChanges` on a page (reload triggers) are likewise detected from the view's unlock set so in-place prestige reset is covered (D6).
 
 ### 3.2 Rules
 
-- All commands are sent as `Actor.Ui` in `ActivityMode.Focused`.
+- Start commands are sent as `Actor.Ui` in `ActivityMode.Focused`; mode changes use the shared presenter commands.
 - Core allows one activity at a time. While another is running, start buttons are disabled and the status line says what is running. Never stop it implicitly.
-- Stop uses the shared `ActivityPresenter.StopCommand`. When D1 applies, each page also offers its `BackgroundCommand`.
-- Core rejection messages are shown as they are. No optimistic state changes.
-- If an activity stops for lack of money, show that in the status line (from `ActivityStopped.Reason`).
-- Selection is kept by content ID across refreshes and page switches. It is reset when the runtime is replaced.
-- On activation, select the running activity's venue and offer if it belongs to the page; otherwise the first one.
+- Stop uses the shared `ActivityPresenter.StopCommand`. When D1 applies, each page also offers its `BackgroundCommand`. Page action buttons are disabled while either the page (`IsBusy`) or the shared presenter (`Activity.IsBusy`) is busy, so a page start cannot race a shared Stop/Background click.
+- While the page's own activity is running, the shared frame bottom bar shows `ActivityModeSwitch` (`Focused` / `Background` segments bound to the shared presenter commands). Selected state comes from the presenter/view, switching changes only activity mode, both segments disable while `Activity.IsBusy`, and stopping hides the switch while keeping the page open. Other pages show no switch while a different activity runs; the status line says what is running.
+- The status line shows the most recent page status or shared `ActivityPresenter.Status`, so Core rejections from Stop/Background are not lost on a page. Core rejection messages are shown as they are. No optimistic state changes.
+- While the page is active, an `ActivityStopped` with `ActivityStopReason.InsufficientFunds` is shown in the status line.
+- Selection is kept by content ID across refreshes and page switches. It is reset when the runtime is replaced. Selection precedence on activation is: (1) the running activity's venue and offer/skill/job when it belongs to this page, (2) the previously selected IDs if still present, (3) otherwise the first item. A running-activity selection or weak-spot intent arriving before the catalog loads is stored as a pending selection and applied when the catalog arrives.
+- On runtime replacement, clear pending selections and rebuild from the new runtime. On prestige (in-place reset, same runtime), keep selections that still exist, invalidate in-flight loads and reload (D6).
 
 ### 3.3 Layout
 
@@ -57,12 +60,12 @@ The mockups are drawn at 980 × 720. **The real centre column is narrower:** at 
 
 - The page sidebar is 190 px (230 px in the mockups).
 - Content stretches; course tiles and dossier figures wrap (`UniformGrid` or `WrapPanel`).
-- The body figure sits in a `Viewbox`.
+- The body figure sits in a `Viewbox`. The Training body/cards layout is responsive: at the ~500 px content width available at 1200 px, the figure is capped (about 200 px wide) beside the cards or stacks above them via a `WrapPanel`/equivalent; nothing clips or scrolls horizontally at 1200 × 800.
 - The content column is in a vertical `ScrollViewer`.
 
 ### 3.4 Colours
 
-Use `DynamicResource` brushes from `EnhancedTheme.xaml`; no hex values in views.
+Use `DynamicResource` brushes from `Interfaces/Enhanced/Resources/EnhancedTheme.xaml`; no hex values in views. Add the new `ActivityScreenBrush` there.
 
 | Use | Brush |
 |---|---|
@@ -89,18 +92,18 @@ Risk must also be written as text, never shown by colour alone.
 
 ### 4.2 States
 
-| Tile state | Rule | Click |
+| Tile state | Rule (first match wins) | Click |
 |---|---|---|
+| Decrypting | Running activity is this course at this facility | Stop (`ActivityPresenter.StopCommand`) |
+| Busy | Any other activity is running (including this course at another facility) | Nothing |
+| Locked | No offer for the selected facility; text names the allowed facilities (`<name> only` for one, otherwise `Not offered here`) | Nothing |
 | Open | Course has an offer for the selected facility | Send `StartStudyCommand(courseId, facilityId)` |
-| Locked | No offer for the facility; text "<facility> only" | Nothing |
-| Decrypting | Running activity is this course at this facility | Stop |
-| Busy | Another activity is running | Nothing |
 
-With nothing running, the window shows the selected university and "Select a course to open a stream". Availability comes from `CourseQueryResult.Offers`, so the UI does not repeat the facility rule.
+With nothing running, the window shows the selected university and "Select a course to open a stream". Availability comes from `CourseQueryResult.Offers` (allowed facility names come from those offers mapped to catalog names), so the UI does not repeat the facility rule. Tile XP/s and cost/s are Focused-mode catalog values (D5); label them or show the running tile's effective rate derived from view deltas. While another activity is running, the stream shows the selected university and a no-stream/"another activity is running" message.
 
 ### 4.3 Decryption
 
-The reveal is a pure function of the activity's `Elapsed`, so it needs no timer, pauses with the game and is easy to test. The text updates when the view stream delivers a new elapsed value.
+The reveal is a pure function of the activity's `Elapsed`, so it needs no timer, pauses with the game and is easy to test. The text updates when the view stream delivers a new elapsed value. Guard negative elapsed and use 64-bit tick arithmetic so very long elapsed values do not overflow.
 
 ```csharp
 internal static class DecryptionStream
@@ -110,20 +113,32 @@ internal static class DecryptionStream
     // Characters before the cursor are clear; the rest is noise that changes over time.
     public static string Render(string text, TimeSpan elapsed, double charsPerSecond = 12)
     {
-        var clear = (int)Math.Min(text.Length, elapsed.TotalSeconds * charsPerSecond);
-        var tick = (int)(elapsed.TotalMilliseconds / 250);
+        if (elapsed < TimeSpan.Zero)
+            elapsed = TimeSpan.Zero;
+        var clear = Math.Clamp((int)Math.Min(text.Length, elapsed.TotalSeconds * charsPerSecond), 0, text.Length);
+        var tick = (long)(elapsed.TotalMilliseconds / 250d);
         var result = text.ToCharArray();
         for (var i = clear; i < result.Length; i++)
         {
             if (!char.IsWhiteSpace(result[i]))
-                result[i] = Noise[(i * 31 + tick * 17) % Noise.Length];
+                result[i] = Noise[(int)(((long)i * 31 + tick * 17) % Noise.Length)];
         }
         return new string(result);
     }
 }
 ```
 
-`lectures.json` maps a course ID to one or more lectures (title and 4 to 6 short lines). When a lecture is fully clear, hold it for 5 seconds, then start the next, wrapping around. A course without text shows a generic "encrypted stream" line. Lecture text is flavour only and gives no reward.
+`lectures.json` is an explicit `EmbeddedResource` keyed by course ID; each lecture has a title and 4 to 6 short lines:
+
+```json
+{
+  "algorithms": [
+    { "title": "Lecture 7: divide and conquer", "lines": ["...", "..."] }
+  ]
+}
+```
+
+A lecture's combined text (title and lines joined with `\n`, shown with the title as a heading) reveals at 12 characters per second, holds fully clear for 5 seconds, then advances to the next lecture, wrapping around. Cycle time is the sum of `text.Length / charsPerSecond` + 5 s for every lecture; select the active lecture and local elapsed with modulo over that cycle. A course without lectures, or a missing/malformed resource, shows a single generic "encrypted stream" line. Lecture text is flavour only and gives no reward. Add a test that validates the shipped JSON shape and that every course key exists in `Content/activities.json`.
 
 ## 5. Training page: biometric scan
 
@@ -143,7 +158,7 @@ internal static class DecryptionStream
 | Dexterity | Hands |
 | Agility | Legs |
 
-The course's skill is the key of its offer's `ExperiencePerSecond`. Clicking a region or card selects it; only the action button starts training.
+**Course-skill rule:** a Training course's skill is its single positive-rate key in `ExperiencePerSecond`. A course with no positive rate or multiple positive-rate skills is excluded from the Training page (content test guards the shipped content). The selected skill maps to the first course in catalog order with that skill and an offer at the selected gym. Clicking a region or card selects it; only the action button starts training. If the selected skill has no course offered at the selected gym, the region/card still selects but shows an unavailable state ("Not offered at <gym>") and the action button is disabled. `TrainingPageViewModel` exposes a pending-skill request (`SelectSkillOnActivation(skillId)` or equivalent) so the Crime weak-spot action can open Training with that skill and its matching course selected once the catalog loads.
 
 ### 5.2 Visual states
 
@@ -152,6 +167,7 @@ The course's skill is the key of its offer's `ExperiencePerSecond`. Clicking a r
 | Idle | `NavigationHoverBrush` fill, accent outline |
 | Selected | Thicker outline |
 | Training | `WarningBrush` fill, with a slow opacity pulse |
+| Unavailable | Muted/disabled fill with text reason (not colour alone) and disabled action |
 
 Turn the pulse off when `SystemParameters.ClientAreaAnimation` is false.
 
@@ -168,7 +184,9 @@ Turn the pulse off when `SystemParameters.ClientAreaAnimation` is false.
 
 Wrap each region in a `Button` template (or give the card equivalent keyboard access) and set `AutomationProperties.Name`, for example "Arms, strength level 12".
 
-### 5.3 Progress and time remaining
+### 5.3 Progress, rate and time remaining
+
+Reuse the existing progress calculation in `EnhancedSkillViewModel` (or extract it to a shared helper):
 
 ```csharp
 var span = skill.ExperienceForNextLevel - skill.LevelStartExperience;
@@ -178,7 +196,16 @@ TimeSpan? eta = rate > 0
     : null;
 ```
 
-`rate` is the offer's XP/s. Offers are calculated for Focused mode, so for a running session use `ExperienceGained / Elapsed` instead (once `Elapsed > 0`). That stays correct in Background mode.
+Catalog offer XP/s is a Focused-mode value (D5). For the skill of a running training course, derive the effective rate from consecutive views through a shared `ActivityRateTracker`:
+
+```csharp
+var deltaXp = currentXp - previousXp;
+var deltaSeconds = (currentElapsed - previousElapsed).TotalSeconds;
+if (deltaSeconds > 0)
+    rate = Math.Max(0, deltaXp / deltaSeconds);
+```
+
+This reflects the current mode and multipliers, works after Focused/Background switches, and keeps the last positive rate while paused (`deltaSeconds == 0`). Reset the tracker when the activity target changes. For non-running skill cards (and while another activity runs), use the selected gym's Focused offer rate and mark it as Focused. Show `—` when `rate` is null/zero. Study uses the same tracker for its running tile/status effective rate.
 
 ## 6. Crime page: job dossier
 
@@ -186,32 +213,38 @@ TimeSpan? eta = rate > 0
 
 ### 6.1 Elements
 
-- **Sidebar:** all jobs with risk label, ordered by average payout per second (highest first, then name). The mockup's order is illustrative.
-- **Attempt bar:** only while the selected job is running.
-- **Figures:** payout, success chance, duration, average payout per second.
-- **Odds breakdown:** skill, your level, weight share.
+- **Sidebar:** all jobs with risk label, ordered by Focused-mode average payout per second (highest first, then name case-insensitive, then ordinal). The mockup's order is illustrative.
+- **Attempt bar:** only while the selected job is the running activity target (from `ActivityView.Elapsed`, `Attempts`, `Successes`); hidden for a different selected job or another activity running.
+- **Figures:** payout, success chance, duration, average payout per second. These are Focused-mode catalog values and are labelled as Focused estimates (D5). While the selected job is running, also show actual money earned from `ActivityView.MoneyEarned`.
+- **Odds breakdown:** skill, your level, weight share (`weight / sum(weights)`, not share of success chance).
 - **Weak spot:** one suggestion with a shortcut.
-- **Action button:** Start job or Abort job.
+- **Action button:** Start job when no activity is running; Abort job when the selected job is running; otherwise disabled with the status line naming the running activity.
+
+A running non-repeat crime completed by Core simply stops; the attempt bar disappears and the page reloads. Core's UI start command uses the default repeating crime (`Repeat = true`).
 
 ### 6.2 Calculations
 
 | Value | Formula |
 |---|---|
-| Average $/s | `SuccessChance × MoneyReward / Duration.TotalSeconds` |
+| Average $/s (Focused estimate) | `SuccessChance × MoneyReward / Duration.TotalSeconds` |
 | Risk | Low ≥ 50 %, Medium ≥ 15 %, otherwise High |
 | Weight share | `weight / sum(weights)` |
-| Attempt progress | `(Elapsed.Ticks % Duration.Ticks) / Duration.Ticks` |
-| Attempt number | `Attempts + 1` |
+| Attempt progress | `(double)(Elapsed.Ticks % Duration.Ticks) / Duration.Ticks` (cast before division) |
+| Attempt number | `Attempts + 1` while the selected job is running |
 
-Also show successes so far (`ActivityView.Successes`). Success and failure XP come from `SuccessExperience` and `FailureExperience`.
+Also show successes so far (`ActivityView.Successes`). Success and failure XP come from `SuccessExperience` and `FailureExperience` (Focused estimates; label them). A non-repeat completion stops and reloads; no attempt stats remain.
 
-**Weak spot.** Success chance grows linearly with `weight × level`, but higher levels cost more XP. So suggest the weighted skill with the highest `weight / (ExperienceForNextLevel - Experience)`: the most odds per XP right now. This is a hint, not a rule. Hide it when the chance is 100 %.
+**Weak spot.** Success chance grows linearly with `weight × level`, but higher levels cost more XP. Suggest the weighted skill with the highest `weight / (ExperienceForNextLevel - Experience)`: the most odds per XP right now. This is a hint, not a rule. Guards:
+- skip entries with `weight <= 0` or `ExperienceForNextLevel - Experience <= 0`;
+- tie-break by higher weight, then `SkillIds.All` order;
+- hide it when `SuccessChance >= 1` (100 %) or no candidate exists.
 
-- Strength, defense, dexterity, agility: button **Train <skill>** opens Training with that skill selected.
-- Hacking, charisma: button opens Study.
-- Hide the button if the target page is locked, and disable it while a focused activity blocks navigation.
+The target page is derived from content, not a hard-coded skill category:
+- if a Training course with a positive rate for that skill exists (and has an offer), the action is **Train <skill>** and opens Training with that skill selected (and its matching course);
+- otherwise if a university course for that skill exists, the action is **Study <skill>** and opens Study. Study has no selected-course state, so no tile is preselected;
+- hide the button if neither course exists or the target page's unlock is missing, and disable it while a focused activity blocks navigation.
 
-**Keeping odds fresh.** Chance depends on skill levels, so reload the catalog when any skill level changes.
+**Keeping odds fresh.** Chance depends on skill levels, so reload the catalog on `SkillLevelGained` (not on every view), on `PrestigeCompleted`/effective-unlock changes, and after runtime replacement; odds that change during a running session update when the reload completes.
 
 ### 6.3 Core change (D2)
 
@@ -230,33 +263,39 @@ public sealed record CrimeQueryResult(
     ImmutableDictionary<string, double> SuccessWeights);
 ```
 
-In `ActivityHandlers.Handle(GetActivityCatalogQuery …)`, pass `crime.SuccessWeights` as the last argument. Fix any other constructors the compiler reports, and add one Core test asserting the weights match the content.
+In `ActivityHandlers.Handle(GetActivityCatalogQuery …)`, pass `crime.SuccessWeights` as the last argument. Fix any other constructors the compiler reports, and add one Core test asserting the weights match the content. No other Core contract change is part of this spec (D5 uses view deltas and Focused labels).
 
 ## 7. Architecture
 
 ### 7.1 Files
 
-Follow the folder layout in the presentation architecture spec, even though the existing files have not moved yet. `ActivityPresenter` and `ActivityDisplay` stay where they are.
+The presentation restructure (`a750ab59`) is already on `master`: new files use the current `Interfaces/Enhanced/...` layout. `ActivityPresenter` and `ActivityDisplay` remain in `Shared/Activities/`.
 
 ```text
 NullByte.Presentation/Interfaces/Enhanced/
 ├── ViewModels/Activities/
-│   ├── ActivityPageViewModel.cs      shared loading, selection, commands
+│   ├── ActivityPageViewModel.cs      shared lifecycle, loading, selection, commands, status
+│   ├── ActivityRateTracker.cs        delta-based effective XP rate (D5)
 │   ├── VenueViewModel.cs
 │   ├── StudyPageViewModel.cs
 │   ├── TrainingPageViewModel.cs
+│   ├── TrainingSkillViewModel.cs      skill rows and BodyScanViewModel
 │   ├── CrimePageViewModel.cs
 │   ├── DecryptionStream.cs
-│   └── CrimeAdvisor.cs               risk, payout, weak spot (pure functions)
+│   ├── CrimeAdvisor.cs               risk, payout, weak spot (pure functions)
+│   └── ../SkillProgress.cs           shared skill progress/ETA helper
 ├── Views/Activities/
 │   ├── StudyPageView.xaml
 │   ├── TrainingPageView.xaml
 │   ├── CrimePageView.xaml
 │   └── BodyScanView.xaml
-├── Controls/ActivityPageFrame.cs     sidebar, title, content, status
+├── Controls/
+│   ├── ActivityPageFrame.cs           templated Control (template in ActivityPageStyles.xaml): sidebar, title, content, status, actions
+│   └── ActivityModeSwitch.xaml(.cs)  shared Focused/Background segmented switch
 └── Resources/
     ├── ActivityPageStyles.xaml
-    └── lectures.json                 EmbeddedResource
+    ├── lectures.json                 explicit EmbeddedResource in NullByte.Presentation.csproj
+    └── EnhancedTheme.xaml            add ActivityScreenBrush here
 ```
 
 This is deliberately smaller than the generic page framework in `ENHANCED_REMAINING_PAGES.md` §4: one base class for three real users. Extend it when Work or Factions need it.
@@ -266,7 +305,7 @@ This is deliberately smaller than the generic page framework in `ENHANCED_REMAIN
 ```csharp
 public abstract partial class ActivityPageViewModel : ObservableObject, IDisposable
 {
-    // Constructor: IGame, ActivityPresenter, IDispatcher.
+    // Constructor: IGameSession, ActivityPresenter, IDispatcher.
 
     public ObservableCollection<VenueViewModel> Venues { get; } = [];
     [ObservableProperty] public partial VenueViewModel? SelectedVenue { get; set; }
@@ -286,28 +325,31 @@ public abstract partial class ActivityPageViewModel : ObservableObject, IDisposa
 
 Requirements:
 
-- **Live data** comes through one `ViewProjection` per page, active only while the page is.
-- **Catalog data** comes from `GetActivityCatalogQuery`. At most one load runs; requests during a load cause exactly one follow-up.
-- **Stale results** are dropped after deactivation, disposal or runtime replacement. Keep a generation number, and compare `IGameSession.Active` before and after the query.
-- **Reload** on activation, after a start, and on `ActivityStarted`, `ActivityStopped`, skill level changes and unlock changes.
-- **Events** are marshalled through `IDispatcher`, and subscriptions are disposed with the page.
-- Rows are updated in place by content ID, not cleared and rebuilt.
+- **Runtime dependency:** inject `IGameSession` (or an equivalent runtime-identity provider) because stale-result and replacement checks need `IGameSession.Active`. Because `EnhancedShellViewModel` constructs the pages, it receives/passes `IGameSession` too (update composition/test construction accordingly). Tests wrap `FakeGame` in `GameSession` or add a shared session fake in `Infrastructure/`.
+- **Active lifecycle:** create the page's single `ViewProjection` and its event subscriptions in `ActivateAsync`, and dispose them in `Deactivate` and `Dispose`; do not apply views or react to events while inactive. Re-activation creates fresh subscriptions (no duplicates). `IsBusy` is reset on deactivation so a stale in-flight command cannot leave the page stuck busy.
+- **Catalog loading:** from `GetActivityCatalogQuery`. At most one load runs; requests during a load cause exactly one follow-up. Increment a generation on deactivation, disposal, runtime replacement, `PrestigeCompleted` and effective-unlock changes, and capture/compare `IGameSession.Active` before and after the query; drop any result whose generation/runtime is no longer current. Reload on activation, after a successful start (coalesce with the `ActivityStarted` request), and on `ActivityStarted`, `ActivityStopped`, `SkillLevelGained`, `PrestigeCompleted`, effective-unlock changes and runtime replacement. Detect unlock changes from `GameView.Unlocks`, not `UnlockGranted` alone.
+- **Live data:** one `ViewProjection` per page while active; apply only when active and the generation matches. Use `ActivityRateTracker` for effective running XP rates (D5).
+- **Selection:** implement the precedence in §3.2; keep selected IDs across refreshes and page switches; apply pending running-activity or weak-spot selections when the catalog arrives; clear pending selections on runtime replacement.
+- **Commands and status:** `StartAsync` sends as `Actor.Ui`, maps Core rejection/exception text to the page status, reloads on success, and clears `IsBusy` in `finally` only if the page/runtime is still current. The page status line surfaces page status and the shared `ActivityPresenter.Status`; page controls disable while either `IsBusy` or `Activity.IsBusy`. Stop/Background use the shared presenter commands.
+- **Events:** marshalled through `IDispatcher`, subscribed only while active, and disposed on deactivation/disposal. Event handlers must not query while inactive.
+- **Rows:** updated in place by content ID, not cleared and rebuilt; selection survives sorting and refreshes by ID.
 - View models contain no WPF types.
 
 ### 7.3 Data flow
 
 ```text
 click → page view model → StartXCommand → Core (game-owner loop)
-                                             ├─ view stream → projection → progress, decryption, attempt bar
+                                             ├─ view stream → projection → progress, decryption, attempt bar, effective rate
                                              └─ events      → reload catalog, status text
+prestige / runtime replacement / unlock changes → invalidate loads (+ shell fallback), reload
 ```
 
 ### 7.4 Shell changes
 
-1. Add `Study`, `Training` and `Crime` to `EnhancedPage`, with `Is…Page` properties, `Show…Command`s, and rail buttons using `NavigationTabButton`. Gate rail visibility on the unlocks.
-2. Construct and dispose the three page view models in `EnhancedShellViewModel`. Call `Deactivate` in `NavigateTo` when leaving.
-3. Check the rail fits at 800 px height; wrap it in a `ScrollViewer` if not.
-4. For D1, add `ActivityTarget? Target` to `ActivityPresenter` and change the blocking rule:
+1. Add `Study`, `Training` and `Crime` to `EnhancedPage`, with `Is…Page` properties, `Show…Command`s, and rail buttons using `NavigationTabButton`. Gate rail visibility on effective unlocks via a shell `ViewProjection` of `GameView.Unlocks`; if the selected page becomes locked, navigate to Workspace and deactivate it. `ShowStudyCommand`, `ShowTrainingCommand` and `ShowCrimeCommand` use the same guard for `CanExecute`.
+2. Construct and dispose the three page view models in `EnhancedShellViewModel`. Activate the page when its `Show…Command` runs after navigation; call `Deactivate` in `NavigateTo` when leaving any page (and deactivate all pages on disposal). `NavigateTo` itself must enforce `CanShow`/unlock visibility so `CloseSystemAsync` restoring `pageBeforeSystem`, editor transitions and unlock fallback cannot land on a blocked or locked page; fall back to Workspace instead.
+3. Check the rail fits at 800 px height; wrap the navigation area in a `ScrollViewer` if not.
+4. Apply the blocking policy through one central method (used by `NavigateTo` and `PropertyChanged`):
 
 ```csharp
 private static EnhancedPage? PageFor(ActivityTarget? target) => target switch
@@ -319,33 +361,40 @@ private static EnhancedPage? PageFor(ActivityTarget? target) => target switch
 };
 
 private bool CanShow(EnhancedPage page) =>
-    !activity.IsBlocking || page == EnhancedPage.Workspace || page == PageFor(activity.Target);
+    IsPageUnlocked(page) &&
+    (!activity.IsBlocking || page == EnhancedPage.Workspace || page == PageFor(activity.Target));
 ```
 
-When blocking starts, stay if the selected page is `PageFor(activity.Target)`; otherwise go to Workspace as today. Each `Show…Command` uses `CanShow` for `CanExecute`. Editor and SYSTEM stay blocked. Set `Target` before `IsBlocking` in `ActivityPresenter.Apply`, so the rule never reads an old target.
+5. For D1, add `ActivityTarget? Target` to `ActivityPresenter` and set it in `Apply` before `IsBlocking` (and set `Target = null` before `IsBlocking = false` when no activity). The shell subscribes to **both** `IsBlocking` and `Target` changes: when blocking starts, stay only if the selected page is `PageFor(activity.Target)`; otherwise navigate to Workspace; if Target changes while still blocking, re-apply the rule. Always close the Editor and deactivate SYSTEM when blocking starts. Each `Show…Command` uses `CanShow` for `CanExecute`, and `ActivityPresenter` notifications must refresh all relevant command states. Editor and SYSTEM stay blocked.
+6. Add a shell entry point for the Crime weak-spot shortcut (e.g. `ShowTrainingForSkill(skillId)`) that checks `CanShow`, navigates, activates Training and forwards the pending skill request; Study navigation only checks `CanShow` and navigates.
+7. On new game/load (runtime replacement), clear page presentation state and pending selections; on prestige (same runtime), keep valid selections by content ID, invalidate in-flight loads and reload; navigate/deactivate through the same unlock and `CanShow` rules.
 
-## 8. Implementation phases
+## 8. Implementation order
 
-Each phase builds and passes tests on its own. Ask before committing.
+Each ticket in §11 builds and passes tests on its own. Ask before committing.
 
-1. **Foundation:** base view model, page frame, styles, navigation, D1. Tests for loading and the blocking rule.
-2. **Study:** page without the effect, then `DecryptionStream` and lecture text.
-3. **Training:** stat cards and progress first, then the body figure.
-4. **Crime:** D2, then dossier, attempt bar and weak spot.
-5. **Finish:** update `Docs/WPF.md`, keyboard pass, full verification.
+1. **T1 — Foundation and D1 navigation:** base view model, rate tracker, page frame, styles, shell navigation/unlock gating, D1. Tests for loading/lifecycle and the blocking/unlock rules.
+2. **T2 — Study:** page without the effect, then `DecryptionStream` and embedded lecture text.
+3. **T3 — Training:** stat cards, rate tracker integration and progress first, then the responsive body figure and weak-spot selection request.
+4. **T4 — Crime:** D2, then dossier, attempt bar, weak spot and cross-page shortcuts.
+5. **T5 — Finish:** cross-page verification, keyboard/accessibility pass, `Docs/WPF.md`, full solution checks.
+
+T2 and T3 can run in parallel after T1; T4 depends on T1 and T3's selection request contract. Shared files (`EnhancedShellViewModel`, `EnhancedShellView.xaml`, `EnhancedTheme.xaml`, `Docs/WPF.md`) should merge sequentially.
 
 ## 9. Tests
 
-Add them under `NullByte.Presentation.Tests` using `FakeGame`, `QueuedDispatcher` and `ImmediateDispatcher`. No wall-clock waits.
+Add them under `NullByte.Presentation.Tests` using `FakeGame` (wrapped in `GameSession` where runtime identity is needed), `QueuedDispatcher` and `ImmediateDispatcher`. No wall-clock waits.
 
 | Area | Cases |
 |---|---|
-| Base | Coalesced loads; late results ignored after deactivate, dispose and replacement; rejection shown; busy cleared after an exception |
-| Shell | Unlock gating; fallback when locked; D1 allows only Workspace and the matching page |
-| Study | Locked, open, decrypting and busy tiles; correct command and facility ID |
-| Decryption | Zero elapsed hides all non-space characters; long elapsed shows the text; length unchanged; same input gives same output |
-| Training | Region to course mapping; progress at both ends; ETA with zero rate; Background rate |
-| Crime | Sort and tie-break; risk at exactly 15 % and 50 %; weak spot choice; hidden at 100 %; attempt progress |
+| Base | Coalesced loads; late results ignored after deactivate, dispose, runtime replacement and `PrestigeCompleted`; inactive events ignored; no duplicate subscriptions after re-activation; rejection shown; busy cleared after an exception/deactivation; shared presenter status surfaces; page/shared busy prevents overlapping commands; activation selection precedence (running > previous ID > first) and pending selection |
+| Shell | Unlock visibility and fallback from view changes including in-place prestige; `NavigateTo`/`CloseSystemAsync` blocked/locked fallback; D1 allows only Workspace and the matching page; target change while `IsBlocking` stays true; Editor and SYSTEM still close/block |
+| Study | Locked, open, decrypting and busy tiles (state precedence); correct command and facility ID; allowed-facility wording; Focused labels and effective running rate; tile click while busy/locked does nothing |
+| Decryption | Negative elapsed clamps to zero; long elapsed does not overflow; length unchanged; deterministic output; noise formula (including whitespace preserved); lecture cycle/hold/wrap; missing/malformed lecture fallback; embedded JSON keys exist in `Content/activities.json` |
+| Training | Skill-to-region/course mapping; multi-skill/zero-rate exclusion and first-offer selection; unavailable course state; progress at both ends; ETA with zero/positive rate; delta rate across Background/Focused switch and pause; pending skill selection; responsive layout assertion at 1200 width |
+| Crime | Sort and tie-break; risk at exactly 15 % and 50 %; weak-spot choice, tie-break, zero/negative denominator guard, hidden at 100 %; content-derived Study/Training routing; attempt progress partial and boundary; selected-vs-running job display; Focused labels and actual earned value |
+| Core | `CrimeQueryResult.SuccessWeights` matches `Content/activities.json` for every crime. |
+| Cross-page | Stop/Background from each page update Workspace/terminal state; all three pages share identical unlock behavior; new game/load/prestige leave no stale page state or duplicate subscriptions |
 
 ```powershell
 dotnet build NullByte.slnx
@@ -357,16 +406,97 @@ Visual checks are yours to run; agents should not launch the app without approva
 
 ## 10. Acceptance criteria
 
-- [ ] The three rail entries appear and disappear with their unlocks.
-- [ ] Venues and jobs come from content, with no hard-coded IDs apart from the skill-to-body-region map and lecture keys.
-- [ ] Starting from a page keeps you there and shows the live display (D1).
-- [ ] Stop and Background work from each page and stay in step with the Workspace panel and terminal commands.
+- [ ] The three rail entries appear and disappear with their effective unlocks (including in-place prestige fallback).
+- [ ] Venues and jobs come from content, with no hard-coded IDs apart from the skill-to-body-region map and lecture data; skill-to-page routing is content-derived.
+- [ ] Starting from a page keeps you there and shows the live display; changing target while blocking is applied; Editor/SYSTEM stay blocked.
+- [ ] Stop and Background work from each page and stay in step with the Workspace panel and terminal commands; page and shared busy states cannot race.
 - [ ] Starting is disabled while any activity runs.
-- [ ] Study reveals text in step with game time.
-- [ ] Training highlights the trained region and shows level progress.
-- [ ] Crime shows attempt progress, odds by skill and a weak spot (D2).
-- [ ] Loading or starting a new game leaves no stale page state or duplicate subscriptions.
-- [ ] All pages are usable at 1200 × 800 and by keyboard.
+- [ ] Study reveals text in step with game time, including wraps/holds and graceful missing lecture text.
+- [ ] Training highlights the trained region and shows level progress and accurate ETA across Focused/Background switches, without clipping at 1200 × 800.
+- [ ] Crime shows non-zero partial attempt progress, odds by skill, Focused estimates/actual earned values and a weak spot (D2) with content-derived shortcuts.
+- [ ] All catalog figures that are Focused-mode values are labelled, and running rates use view-delta tracking.
+- [ ] Loading, prestige or starting a new game leaves no stale page state or duplicate subscriptions; in-flight results are dropped on prestige too.
+- [ ] All pages are usable at 1200 × 800 and by keyboard/accessibility names; risk and states are conveyed in text as well as colour.
+- [ ] `CrimeQueryResult.SuccessWeights` is covered by a Core test and lecture JSON is validated against content.
+
+## 11. Implementation tickets
+
+Tracking status: `[ ]` not started, `[~]` in progress, `[x]` done. Do not check a ticket until its acceptance criteria and verification pass. These tickets are the tracking source for this spec; no external issue tracker is implied.
+
+T1, T2 and T3 are implemented on `feature/activity-pages-foundation-study`; awaiting play-test feedback before marking them done.
+
+| Ticket | Title | Depends on | Status |
+|---|---|---|---|
+| T1 | Foundation, shell navigation and D1 | — | [~] |
+| T2 | Study page and lecture decryption | T1 | [~] |
+| T3 | Training page and biometric scan | T1 | [~] |
+| T4 | Crime dossier, weak spot and D2 | T1, T3 | [ ] |
+| T5 | Cross-page finish, docs and verification | T2, T3, T4 | [ ] |
+
+### T1 — Foundation, shell navigation and D1
+
+- **Outcome:** A page base that all three pages share, and an Enhanced shell that can host, gate, activate and safely block/unblock them, including D1. Pages may be registered with minimal placeholder views so the build stays green; feature content lands in T2–T4.
+- **Scope:** `ActivityPageViewModel`, `VenueViewModel`, `ActivityRateTracker`, `ActivityPageFrame` (templated control in `ActivityPageStyles.xaml`), `ActivityScreenBrush` in `EnhancedTheme.xaml`, `EnhancedPage` additions and rail buttons, shell unlock projection/fallback, `NavigateTo` guard/deactivation, `ActivityPresenter.Target` and central blocking rule, `IGameSession` constructor/shell wiring/test infrastructure (`FakeGame` wrapped in `GameSession` or a shared session fake). Excludes game-specific page behavior.
+- **Dependencies:** Spec approval only. Freeze the base VM/selection/status/load API before T2–T4 start.
+- **Ownership:** `NullByte.Presentation/Interfaces/Enhanced` (`ViewModels/Activities`, `Controls`, `Resources`, `Views` shell) and `Shared/Activities`; `NullByte.Presentation.Tests`.
+- **Acceptance criteria:** Base lifecycle per §7.2 (projection/events only while active, no duplicate subscriptions, coalesced loads, stale drops on deactivate/dispose/runtime replacement/prestige, selection precedence, shared status/busy, no WPF types in VMs); shell unlock visibility/fallback from `GameView.Unlocks`, D1 allows only Workspace and matching page, reacts to `Target` and `IsBlocking`, closes Editor/SYSTEM, blocks all navigation paths; rail fits at 800 px height; placeholder pages build and activate/deactivate.
+- **Verification:** Focused tests for base lifecycle/load/status and shell gating/blocking; existing `EnhancedShellViewModelTests` and `ActivityPresenterTests` updated for D1 and passing.
+- **Documentation:** Add/extend the Enhanced shell and shared activity-page lifecycle sections in `Docs/WPF.md`.
+
+### T2 — Study page
+
+- **Outcome:** Study page (EduNet) with university sidebar, course tiles and live lecture decryption.
+- **Scope:** `StudyPageViewModel`, `StudyPageView.xaml`, `DecryptionStream`, embedded `lectures.json` and csproj entry, Study resource text/formatting, tile states/commands/status and effective running rate. No Core changes.
+- **Dependencies:** T1.
+- **Ownership:** `NullByte.Presentation/Interfaces/Enhanced/ViewModels/Activities`, `Views/Activities`, `Resources`; `NullByte.Presentation.Tests`.
+- **Acceptance criteria:** §4 behavior including state precedence, correct `StartStudyCommand(courseId, facilityId)` and Stop via shared presenter, allowed-facility wording, no stream when nothing/other activity runs, decryption guards/cycle/hold/wrap/fallback, lecture JSON validation, Focused labels and rate tracking, selection precedence/pending selection, stop/background/status synchronization.
+- **Verification:** Study and DecryptionStream tests; `dotnet test NullByte.Presentation.Tests`; `dotnet build NullByte.slnx`.
+- **Documentation:** Add Study page behavior and lecture resource ownership to `Docs/WPF.md`.
+
+### T3 — Training page
+
+- **Outcome:** Training page (FitNet) with gym sidebar, responsive biometric body scan, stat cards, ETA and the cross-page skill selection request.
+- **Scope:** `TrainingPageViewModel`, `TrainingPageView.xaml`, `BodyScanView.xaml` (clickable/keyboard-accessible regions and text states), course-skill mapping/exclusions, unavailable state, rate-tracker integration and `SelectSkillOnActivation`/selection request API, responsive layout. Excludes Crime.
+- **Dependencies:** T1.
+- **Ownership:** Same Presentation page folders; `NullByte.Presentation.Tests` (including view/STA layout assertions where practical).
+- **Acceptance criteria:** §5 behavior: mapping, unavailable state, body states and pulse respect `SystemParameters.ClientAreaAnimation`, correct `StartTrainingCommand(courseId, facilityId)`, progress at both ends, ETA zero/positive and delta rate across mode switch/pause, pending skill selection applies on catalog load, automation names and keyboard access, no horizontal clipping at 1200 × 800.
+- **Verification:** Training VM/rate/selection tests and a view layout/accessibility test; `dotnet test NullByte.Presentation.Tests`; build.
+- **Documentation:** Add Training page and body-scan behavior to `Docs/WPF.md`.
+
+### T4 — Crime dossier and D2
+
+- **Outcome:** Crime page (ShadeNet) with sorted job sidebar, Focused-labelled dossier, attempt bar, odds breakdown, weak spot shortcuts, and `CrimeQueryResult.SuccessWeights`.
+- **Scope:** D2 Core record/handler/test; `CrimePageViewModel`, `CrimePageView.xaml`, `CrimeAdvisor` pure functions; shell shortcut entry (Training request / Study navigation); selected-vs-running display. Excludes other Core changes.
+- **Dependencies:** T1 and T3 (selection request contract).
+- **Ownership:** `NullByte.Core/Gameplay/Activities/ActivityQueryResults.cs`, `ActivityHandlers.cs`, Core tests; `NullByte.Presentation/Interfaces/Enhanced/...`; `NullByte.Presentation.Tests`.
+- **Acceptance criteria:** D2 field passed and Core test matches content; §6 calculations with corrected partial progress, sort/tie-break, risk boundaries, Focused labels/actual earned, selected-vs-running semantics, weak-spot formula/guards/tie-break/hidden at 100 %, content-derived shortcut target, Training deep link selects skill, Study opens without preselection, lock/blocking rules, refresh on `SkillLevelGained`/prestige/unlock/runtime changes.
+- **Verification:** Core test; Crime/CrimeAdvisor/navigation tests; `dotnet test NullByte.Core.Tests` and Presentation tests; build.
+- **Documentation:** Add Crime page behavior and D2 query field note to `Docs/WPF.md`; `Docs/GAMEPLAY.md` only if player-visible formulas/labels change there (they should not).
+
+### T5 — Cross-page finish, docs and verification
+
+- **Outcome:** All three pages verified together, keyboard/accessibility pass complete, docs accurate, full solution green.
+- **Scope:** Cross-page integration tests (shared stop/background/status/busy, unlock/prestige/new-game/load cleanup, mode switches), `Docs/WPF.md` final consistency, any small accessibility fixes found; no new features or scope expansion.
+- **Dependencies:** T2, T3, T4.
+- **Ownership:** Presentation tests/docs; user runs visual checks.
+- **Acceptance criteria:** All §10 acceptance criteria checked (except user-run visuals reported separately); no stale state/duplicate subscriptions; all pages usable at 1200 × 800 and by keyboard; full commands below pass.
+- **Verification:**
+  ```powershell
+  dotnet restore NullByte.slnx
+  dotnet build NullByte.slnx
+  dotnet test NullByte.slnx
+  dotnet format NullByte.slnx --verify-no-changes --severity warn
+  ```
+- **Documentation:** Final `Docs/WPF.md` review; no history/stale specs.
+
+### Risks and integration points
+
+- **Base API coupling:** T2–T4 all depend on T1's `ActivityPageViewModel` contract; changing selection/load/status after T2 starts invalidates all page tickets. Freeze and test T1 first.
+- **Shared shell/theme files:** `EnhancedShellViewModel`, `EnhancedShellView.xaml` and `EnhancedTheme.xaml` are touched by multiple tickets; merge those changes sequentially even when page work runs in parallel.
+- **Shared presenter semantics:** D1 changes `ActivityPresenter` used by Workspace, Classic blocking and existing tests; keep blocking/terminal behavior intact outside the new rule.
+- **Core D2:** Adding a positional field to `CrimeQueryResult` is a public contract change; update all constructors/compiles and pin with a Core test.
+- **Mode semantics (D5):** Do not silently present Focused figures as live Background rates; label estimates and use view-delta rates for running courses.
+- **Visual verification:** Agents must not launch the WPF app; visual inspection remains the user's responsibility.
 
 ---
 

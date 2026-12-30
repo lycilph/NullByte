@@ -6,6 +6,7 @@ using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
+using System.Text.Json;
 
 namespace NullByte.Core.Tests;
 
@@ -33,6 +34,58 @@ public sealed class CrimeActivityTests
                     Rates((SkillIds.Hacking, 1d), (SkillIds.Charisma, 1d)))
             ]
         };
+
+    [Fact]
+    public void GetActivityCatalogQuery_IncludesAuthoredCrimeSuccessWeights()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Content", "activities.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var authored = new Dictionary<string, ImmutableDictionary<string, double>>(StringComparer.Ordinal);
+        var crimes = new List<CrimeDefinition>();
+        foreach (var element in document.RootElement.GetProperty("crimes").EnumerateArray())
+        {
+            var id = element.GetProperty("id").GetString()!;
+            var name = element.GetProperty("name").GetString()!;
+            var duration = TimeSpan.FromSeconds(element.GetProperty("durationSeconds").GetDouble());
+            var money = element.GetProperty("money").GetDecimal();
+            var difficulty = element.GetProperty("difficulty").GetDouble();
+            var experience = ReadRates(element.GetProperty("experience"));
+            var weights = ReadRates(element.GetProperty("successWeights"));
+            authored[id] = weights;
+            crimes.Add(new CrimeDefinition(
+                id,
+                name,
+                name,
+                duration,
+                money,
+                difficulty,
+                experience,
+                weights));
+        }
+
+        var engine = TestGame.CreateEngine(TestSetup.Starter with
+        {
+            Content = new GameContent { Crimes = [.. crimes] }
+        });
+        var catalog = engine.ExecuteQuery(new GetActivityCatalogQuery());
+
+        Assert.Equal(crimes.Count, catalog.Crimes.Length);
+        foreach (var crime in catalog.Crimes)
+        {
+            var expected = authored[crime.Id];
+            Assert.Equal(expected.Count, crime.SuccessWeights.Count);
+            foreach (var (skillId, weight) in expected)
+                Assert.Equal(weight, crime.SuccessWeights[skillId]);
+        }
+    }
+
+    private static ImmutableDictionary<string, double> ReadRates(JsonElement element)
+    {
+        var builder = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+            builder[property.Name] = property.Value.GetDouble();
+        return builder.ToImmutable();
+    }
 
     [Fact]
     public void StartCrimeCommand_RepeatFalse_StopsWithCompletedAfterSingleAttempt()

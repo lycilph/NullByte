@@ -1,0 +1,46 @@
+{
+  "computer-science": [
+    {
+      "title": "Lecture 1: machines and ideas",
+      "lines": [
+        "A computer is a patient clerk that follows exact instructions.",
+        "Programs turn intent into steps the machine can repeat.",
+        "Abstraction hides detail so larger ideas can fit in mind.",
+        "Every system is built from small pieces that can be tested."
+      ]
+    }
+  ],
+  "algorithms": [
+    {
+      "title": "Lecture 7: divide and conquer",
+      "lines": [
+        "A sorted list lets you discard half of it with one comparison.",
+        "A million entries need about twenty comparisons.",
+        "Merge sort splits, sorts each half, then zips them together.",
+        "The cost of merge sort grows as n log n, even in the worst case."
+      ]
+    }
+  ],
+  "management": [
+    {
+      "title": "Lecture 3: decisions under pressure",
+      "lines": [
+        "Clear goals make small trade-offs easier to compare.",
+        "Write down assumptions before the meeting starts.",
+        "Ask who owns the next action and when it is due.",
+        "A short feedback loop beats a perfect plan that never ships."
+      ]
+    }
+  ],
+  "leadership": [
+    {
+      "title": "Lecture 5: trust and direction",
+      "lines": [
+        "People follow a direction they can repeat in their own words.",
+        "Make the standard visible, then hold it evenly.",
+        "Give context before asking for a change.",
+        "Credit the team and own the correction."
+      ]
+    }
+  ]
+}

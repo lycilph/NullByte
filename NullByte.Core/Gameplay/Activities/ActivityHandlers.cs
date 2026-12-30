@@ -177,7 +177,8 @@ internal static class ActivityHandlers
                         succeeded: false,
                         ActivityMode.Focused,
                         context.Balance,
-                        modifiers));
+                        modifiers),
+                    crime.SuccessWeights);
             })
             .ToImmutableArray();
 

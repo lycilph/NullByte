@@ -39,6 +39,9 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
     public partial bool IsBlocking { get; set; }
 
     [ObservableProperty]
+    public partial ActivityTarget? Target { get; private set; }
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(FocusCommand))]
     public partial bool IsBackground { get; set; }
 
@@ -124,6 +127,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
             projectedTarget = null;
             IsBlocking = false;
             IsBackground = false;
+            Target = null;
             Heading = "FOCUSED · STUDY";
             ActivityLabel = string.Empty;
             Details = string.Empty;
@@ -131,6 +135,7 @@ public sealed partial class ActivityPresenter : ObservableObject, IDisposable
             return;
         }
 
+        Target = activity.Target;
         IsBlocking = activity.Mode == ActivityMode.Focused;
         IsBackground = !IsBlocking;
         Heading = ActivityDisplay.Heading(activity.Target, activity.Mode);
