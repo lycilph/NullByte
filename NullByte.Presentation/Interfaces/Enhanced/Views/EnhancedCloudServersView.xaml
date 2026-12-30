@@ -62,8 +62,11 @@
                                  Style="{StaticResource EnhancedTextBoxStyle}"
                                  Margin="0,0,8,0" />
                         <ComboBox Grid.Column="1"
+                                  x:Name="RamTierComboBox"
                                   ItemsSource="{Binding RamTiers}"
                                   SelectedItem="{Binding SelectedRamGb, Mode=TwoWay}"
+                                  Style="{StaticResource EnhancedComboBoxStyle}"
+                                  AutomationProperties.Name="RAM tier"
                                   MinWidth="90" />
                     </Grid>
                     <Button Content="Buy cloud server"

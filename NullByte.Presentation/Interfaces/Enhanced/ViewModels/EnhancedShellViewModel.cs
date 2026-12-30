@@ -21,6 +21,7 @@ public enum EnhancedPage
     Workspace,
     Botnet,
     CloudServers,
+    Work,
     Study,
     Training,
     Crime,
@@ -64,6 +65,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Workspace = new EnhancedWorkspaceViewModel(game, terminal, activity, dispatcher);
         Botnet = new BotnetViewModel(game, dispatcher);
         Cloud = new CloudServersViewModel(game, dispatcher);
+        Work = new WorkPageViewModel(game, activity, dispatcher);
         Study = new StudyPageViewModel(game, activity, dispatcher);
         Training = new TrainingPageViewModel(game, activity, dispatcher);
         Crime = new CrimePageViewModel(
@@ -105,6 +107,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public CloudServersViewModel Cloud { get; }
 
+    public WorkPageViewModel Work { get; }
+
     public StudyPageViewModel Study { get; }
 
     public TrainingPageViewModel Training { get; }
@@ -132,6 +136,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [NotifyPropertyChangedFor(nameof(IsWorkspacePage))]
     [NotifyPropertyChangedFor(nameof(IsBotnetPage))]
     [NotifyPropertyChangedFor(nameof(IsCloudServersPage))]
+    [NotifyPropertyChangedFor(nameof(IsWorkPage))]
     [NotifyPropertyChangedFor(nameof(IsStudyPage))]
     [NotifyPropertyChangedFor(nameof(IsTrainingPage))]
     [NotifyPropertyChangedFor(nameof(IsCrimePage))]
@@ -146,6 +151,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public bool IsCloudServersPage => SelectedPage == EnhancedPage.CloudServers;
 
+    public bool IsWorkPage => SelectedPage == EnhancedPage.Work;
+
     public bool IsStudyPage => SelectedPage == EnhancedPage.Study;
 
     public bool IsTrainingPage => SelectedPage == EnhancedPage.Training;
@@ -155,6 +162,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     public bool IsSettingsPage => SelectedPage == EnhancedPage.Settings;
 
     public bool IsSystemPage => SelectedPage == EnhancedPage.System;
+
+    public bool IsWorkVisible => IsPageUnlocked(EnhancedPage.Work);
 
     public bool IsStudyVisible => IsPageUnlocked(EnhancedPage.Study);
 
@@ -183,6 +192,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Workspace.Dispose();
         Botnet.Dispose();
         Cloud.Dispose();
+        Work.Dispose();
         Study.Dispose();
         Training.Dispose();
         Crime.Dispose();
@@ -237,6 +247,18 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     }
 
     private bool CanShowCloudServers() => CanShow(EnhancedPage.CloudServers);
+
+    [RelayCommand(CanExecute = nameof(CanShowWork))]
+    private async Task ShowWorkAsync()
+    {
+        if (!CanShow(EnhancedPage.Work))
+            return;
+
+        NavigateTo(EnhancedPage.Work);
+        await Work.ActivateAsync();
+    }
+
+    private bool CanShowWork() => CanShow(EnhancedPage.Work);
 
     [RelayCommand(CanExecute = nameof(CanShowStudy))]
     private async Task ShowStudyAsync()
@@ -375,6 +397,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             return;
 
         unlocked = value;
+        OnPropertyChanged(nameof(IsWorkVisible));
         OnPropertyChanged(nameof(IsStudyVisible));
         OnPropertyChanged(nameof(IsTrainingVisible));
         OnPropertyChanged(nameof(IsCrimeVisible));
@@ -385,6 +408,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     private bool IsPageUnlocked(EnhancedPage page) => page switch
     {
+        EnhancedPage.Work => HasUnlock(UnlockIds.ActivitiesWork),
         EnhancedPage.Study or EnhancedPage.Training => HasUnlock(UnlockIds.ActivitiesLearn),
         EnhancedPage.Crime => HasUnlock(UnlockIds.ActivitiesCrime),
         _ => true
@@ -394,6 +418,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     private static EnhancedPage? PageFor(ActivityTarget? target) => target switch
     {
+        ActivityTarget.CompanyWork => EnhancedPage.Work,
         ActivityTarget.Study => EnhancedPage.Study,
         ActivityTarget.Training => EnhancedPage.Training,
         ActivityTarget.Crime => EnhancedPage.Crime,
@@ -415,6 +440,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         {
             case EnhancedPage.Botnet:
                 Botnet.Deactivate();
+                break;
+            case EnhancedPage.Work:
+                Work.Deactivate();
                 break;
             case EnhancedPage.Study:
                 Study.Deactivate();
@@ -440,6 +468,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             case EnhancedPage.Botnet:
                 await Botnet.ActivateAsync();
                 break;
+            case EnhancedPage.Work:
+                await Work.ActivateAsync();
+                break;
             case EnhancedPage.Study:
                 await Study.ActivateAsync();
                 break;
@@ -457,6 +488,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ShowSystemCommand.NotifyCanExecuteChanged();
         ShowBotnetCommand.NotifyCanExecuteChanged();
         ShowCloudServersCommand.NotifyCanExecuteChanged();
+        ShowWorkCommand.NotifyCanExecuteChanged();
         ShowStudyCommand.NotifyCanExecuteChanged();
         ShowTrainingCommand.NotifyCanExecuteChanged();
         ShowCrimeCommand.NotifyCanExecuteChanged();

@@ -1,0 +1,623 @@
+<UserControl x:Class="NullByte.Presentation.Interfaces.Enhanced.Views.Activities.WorkPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
+             xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels.Activities"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:WorkPageViewModel}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/ActivityPageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <controls:ActivityPageFrame Style="{StaticResource ActivityPageFrameStyle}"
+                                Title="{Binding Title}"
+                                Status="{Binding StatusText}">
+        <controls:ActivityPageFrame.Actions>
+            <controls:ActivityModeSwitch Activity="{Binding Activity}"
+                                         Visibility="{Binding IsRunningOnThisPage, Converter={StaticResource BoolToVisibilityConverter}}" />
+        </controls:ActivityPageFrame.Actions>
+        <controls:ActivityPageFrame.Sidebar>
+            <StackPanel>
+                <TextBlock Text="CorpNet"
+                           Foreground="{DynamicResource WorkAccentBrush}"
+                           FontFamily="Consolas"
+                           FontSize="20"
+                           FontWeight="Bold" />
+                <TextBlock Text="Corporate career network"
+                           Style="{StaticResource SecondaryTextStyle}" />
+                <ItemsControl x:Name="WorkCompanyList"
+                              ItemsSource="{Binding Companies}"
+                              Margin="0,14,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:WorkCompanyViewModel}">
+                            <Button Style="{StaticResource VenueButtonStyle}"
+                                    Command="{Binding DataContext.SelectCompanyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding Name}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding DetailText}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               Margin="0,2,0,0"
+                                               TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsOnShift}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </controls:ActivityPageFrame.Sidebar>
+        <controls:ActivityPageFrame.Content>
+            <Grid>
+                <TextBlock x:Name="WorkEmptyState"
+                           Text="No employers are listed on CorpNet."
+                           Style="{StaticResource SecondaryTextStyle}"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}"
+                           Margin="0,8,0,0" />
+                <StackPanel x:Name="WorkPageContent"
+                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Border x:Name="WorkBadgeCard"
+                            Style="{StaticResource WorkBadgeCardStyle}"
+                            AutomationProperties.Name="{Binding BadgeAutomationName}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="56" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="WorkBadgeMonogram"
+                                    Grid.Column="0"
+                                    Width="56"
+                                    Height="60"
+                                    Margin="2,2,0,0"
+                                    Background="{DynamicResource WorkBadgeInkBrush}"
+                                    CornerRadius="4"
+                                    VerticalAlignment="Top">
+                                <Grid>
+                                    <TextBlock Text="{Binding CompanyMonogram}"
+                                               Foreground="{DynamicResource WorkAccentBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="20"
+                                               FontWeight="Bold"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,0,4" />
+                                    <TextBlock Text="▌▍▌▌▍▌"
+                                               Foreground="{DynamicResource WorkBadgeBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Bottom"
+                                               Margin="0,0,0,6" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding CompanyName}"
+                                               Foreground="{DynamicResource WorkBadgeInkBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="14"
+                                               FontWeight="Bold"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+                                    <Border x:Name="WorkStatusStamp"
+                                            Grid.Column="1"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource WorkBadgeInkBrush}" />
+                                                <Setter Property="BorderThickness" Value="1" />
+                                                <Setter Property="CornerRadius" Value="2" />
+                                                <Setter Property="Padding" Value="6,2" />
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EmploymentStatusText}" Value="EMPLOYED">
+                                                        <Setter Property="Background" Value="{DynamicResource WorkBadgeInkBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding EmploymentStatusText}" Value="ON SHIFT">
+                                                        <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding EmploymentStatusText}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="9"
+                                                   FontWeight="Bold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource WorkBadgeInkBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding EmploymentStatusText}" Value="EMPLOYED">
+                                                            <Setter Property="Foreground" Value="{DynamicResource WorkBadgeBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding EmploymentStatusText}" Value="ON SHIFT">
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding CompanyDescription}"
+                                           Foreground="{DynamicResource WorkBadgeMutedBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="9.5"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0"
+                                           Visibility="{Binding ShowCompanyDescription, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <TextBlock Text="{Binding RoleText}"
+                                           Foreground="{DynamicResource WorkBadgeInkBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding BadgeReputationText}"
+                                           Foreground="{DynamicResource WorkBadgeMutedBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="9.5"
+                                           Margin="0,1,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ItemsControl x:Name="WorkCareerTabs"
+                                      Grid.Column="0"
+                                      ItemsSource="{Binding Careers}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:WorkCareerViewModel}">
+                                    <Button Style="{StaticResource WorkCareerTabStyle}"
+                                            Command="{Binding DataContext.SelectCareerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.Name="{Binding Name}">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="WorkCareerNote"
+                                   Grid.Column="1"
+                                   Text="{Binding CareerNote}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="10"
+                                   TextAlignment="Right"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   Margin="6,0,0,0"
+                                   Visibility="{Binding HasCareerNote, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    </Grid>
+
+                    <Border x:Name="WorkShiftPanel"
+                            Background="{DynamicResource ActivityScreenBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Margin="0,0,0,8"
+                            Visibility="{Binding ShowShiftLedger, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{DynamicResource WarningBrush}" />
+                            <StackPanel Grid.Column="1" Margin="9,7,10,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding ShiftHeadingText}"
+                                               Foreground="{DynamicResource WarningBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="9.5"
+                                               FontWeight="Bold" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding ShiftModeText}"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="9"
+                                               FontWeight="SemiBold" />
+                                </Grid>
+                                <WrapPanel Margin="0,3,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                                        <TextBlock Text="EARNED" Style="{StaticResource WorkLedgerLabelStyle}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ShiftEarnedText}"
+                                                   Foreground="{DynamicResource AccentBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   FontWeight="Bold"
+                                                   Margin="4,0,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="REPUTATION" Style="{StaticResource WorkLedgerLabelStyle}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ShiftReputationText}"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding ShiftXpText}"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="9.5"
+                                           TextWrapping="Wrap"
+                                           Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="WorkLedgerPanel"
+                            Style="{StaticResource ActivityPanelStyle}"
+                            Padding="8,10,12,9"
+                            Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="{Binding LedgerKicker}"
+                                       Style="{StaticResource WorkSectionKickerStyle}"
+                                       Margin="0,0,0,4" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="SALARY" Style="{StaticResource WorkLedgerLabelStyle}" />
+                                    <TextBlock Text="{Binding SalaryText}"
+                                               Style="{StaticResource WorkLedgerValueStyle}"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               FontSize="12"
+                                               FontWeight="Bold" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="REPUTATION" Style="{StaticResource WorkLedgerLabelStyle}" />
+                                    <TextBlock Text="{Binding ReputationRateText}"
+                                               Style="{StaticResource WorkLedgerValueStyle}" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="66" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="SKILL XP" Style="{StaticResource WorkLedgerLabelStyle}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding SkillRatesText}"
+                                           Style="{StaticResource WorkLedgerValueStyle}" />
+                            </Grid>
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
+                                    BorderThickness="0,1,0,0"
+                                    Margin="0,4,0,0"
+                                    Padding="0,4,0,0">
+                                <TextBlock Text="{Binding WeightsText}"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="9"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="WorkLadderPanel"
+                            Style="{StaticResource ActivityPanelStyle}"
+                            Padding="8,10,12,9"
+                            Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="PROMOTION LADDER · FOCUSED ESTIMATES"
+                                       Style="{StaticResource WorkSectionKickerStyle}"
+                                       Foreground="{DynamicResource WorkAccentBrush}"
+                                       Margin="0,0,0,2" />
+                            <ItemsControl x:Name="WorkRankList" ItemsSource="{Binding Ranks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:WorkRankViewModel}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="20" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Border Grid.RowSpan="2"
+                                                    Grid.Column="0"
+                                                    Width="1"
+                                                    HorizontalAlignment="Center"
+                                                    Background="{DynamicResource PanelBorderBrush}" />
+                                            <Border x:Name="RankNode"
+                                                    Grid.Row="0"
+                                                    Grid.Column="0"
+                                                    Width="19"
+                                                    Height="19"
+                                                    CornerRadius="10"
+                                                    BorderThickness="1"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Top"
+                                                    Margin="0,4,0,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPassed}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource SecondaryTextBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource WorkAccentBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource WorkAccentBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock x:Name="RankNumber" Text="{Binding Number}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                            <Setter Property="FontFamily" Value="Consolas" />
+                                                            <Setter Property="FontSize" Value="8" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                            <Setter Property="HorizontalAlignment" Value="Center" />
+                                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WorkAccentBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WorkAccentBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <WrapPanel Grid.Row="0"
+                                                       Grid.Column="1"
+                                                       Margin="7,2,7,0"
+                                                       VerticalAlignment="Center">
+                                                <TextBlock x:Name="RankName" Text="{Binding Name}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                            <Setter Property="FontFamily" Value="Consolas" />
+                                                            <Setter Property="FontSize" Value="11" />
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                            <Setter Property="Margin" Value="0,0,8,0" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPassed}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                                    <Setter Property="FontWeight" Value="Normal" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsUpcoming}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                                    <Setter Property="FontWeight" Value="Normal" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock x:Name="RankSalary" Text="{Binding SalaryText}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                            <Setter Property="FontFamily" Value="Consolas" />
+                                                            <Setter Property="FontSize" Value="9.5" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </WrapPanel>
+                                            <Border x:Name="RankChip"
+                                                    Grid.Row="0"
+                                                    Grid.Column="2"
+                                                    BorderThickness="1"
+                                                    CornerRadius="2"
+                                                    Padding="4,1"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0,2,0,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource WorkAccentBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource WorkAccentBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock x:Name="RankChipText" Text="{Binding StatusText}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                            <Setter Property="FontFamily" Value="Consolas" />
+                                                            <Setter Property="FontSize" Value="8" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WorkAccentBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WorkAccentBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <TextBlock Grid.Row="1"
+                                                       Grid.Column="1"
+                                                       Grid.ColumnSpan="2"
+                                                       Text="{Binding RequirementsText}"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="9"
+                                                       TextWrapping="Wrap"
+                                                       Margin="7,1,0,2"
+                                                       Visibility="{Binding ShowRequirements, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <StackPanel Grid.Row="1"
+                                                        Grid.Column="1"
+                                                        Grid.ColumnSpan="2"
+                                                        Margin="7,2,0,4">
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <Border x:Name="WorkPromotionBlock"
+                                                        Background="{DynamicResource ActivityScreenBrush}"
+                                                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        Padding="6,5,8,6"
+                                                        Margin="0,2,0,0"
+                                                        Visibility="{Binding DataContext.HasPromotionBlock, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding DataContext.PromotionTitle, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                                                   Foreground="{DynamicResource WorkAccentBrush}"
+                                                                   FontFamily="Consolas"
+                                                                   FontSize="9"
+                                                                   FontWeight="Bold"
+                                                                   TextWrapping="Wrap"
+                                                                   Margin="0,0,0,3" />
+                                                        <ItemsControl x:Name="WorkPromotionList"
+                                                                      ItemsSource="{Binding DataContext.PromotionRequirements, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="{x:Type vm:PromotionRequirementViewModel}">
+                                                                    <StackPanel Margin="0,0,0,4">
+                                                                        <Grid>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="*" />
+                                                                                <ColumnDefinition Width="Auto" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <TextBlock Grid.Column="0"
+                                                                                       Text="{Binding Label}"
+                                                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                                                       FontFamily="Consolas"
+                                                                                       FontSize="10"
+                                                                                       TextWrapping="Wrap" />
+                                                                            <TextBlock Grid.Column="1"
+                                                                                       Text="{Binding ValueText}"
+                                                                                       FontFamily="Consolas"
+                                                                                       FontSize="10"
+                                                                                       TextAlignment="Right"
+                                                                                       Margin="8,0,0,0">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsMet}" Value="True">
+                                                                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Grid>
+                                                                        <ProgressBar Value="{Binding Progress}"
+                                                                                     Style="{StaticResource EnhancedProgressBarStyle}"
+                                                                                     Height="3"
+                                                                                     Margin="0,1,0,0" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
+                                                <TextBlock x:Name="WorkPromotionNote"
+                                                           Text="{Binding DataContext.PromotionNote, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="9"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0"
+                                                           Visibility="{Binding DataContext.HasPromotionNote, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Button x:Name="WorkActionButton"
+                            Style="{StaticResource WorkActionButtonStyle}"
+                            Command="{Binding ToggleWorkCommand}"
+                            AutomationProperties.Name="{Binding ActionLabel}">
+                        <TextBlock Text="{Binding ActionLabel}" TextWrapping="Wrap" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </controls:ActivityPageFrame.Content>
+    </controls:ActivityPageFrame>
+</UserControl>

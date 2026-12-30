@@ -88,6 +88,18 @@
                                 <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
                             </StackPanel>
                         </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowWorkCommand}"
+                                                   IsSelected="{Binding IsWorkPage}"
+                                                   Visibility="{Binding IsWorkVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Building2"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Work" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
                         <controls:NavigationTabButton Command="{Binding ShowStudyCommand}"
                                                    IsSelected="{Binding IsStudyPage}"
                                                    Visibility="{Binding IsStudyVisible, Converter={StaticResource BoolToVisibilityConverter}}"
@@ -199,6 +211,9 @@
                 </Grid>
                 <Grid Visibility="{Binding IsCloudServersPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:EnhancedCloudServersView DataContext="{Binding Cloud}" />
+                </Grid>
+                <Grid Visibility="{Binding IsWorkPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <activities:WorkPageView DataContext="{Binding Work}" />
                 </Grid>
                 <Grid Visibility="{Binding IsStudyPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <activities:StudyPageView DataContext="{Binding Study}" />

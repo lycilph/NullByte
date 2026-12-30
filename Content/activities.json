@@ -131,6 +131,7 @@
                       {
                           "id":  "pixelworks",
                           "name":  "Pixelworks",
+                          "description":  "Budget software for a city that runs on it.",
                           "careers":  [
                                           {
                                               "id":  "software",
@@ -392,6 +393,7 @@
                       {
                           "id":  "ironclad-systems",
                           "name":  "Ironclad Systems",
+                          "description":  "Security contracts and steady hours behind locked doors.",
                           "careers":  [
                                           {
                                               "id":  "software",
@@ -653,6 +655,7 @@
                       {
                           "id":  "meridian-dynamics",
                           "name":  "Meridian Dynamics",
+                          "description":  "Top-floor consulting. Everything is billable, including you.",
                           "careers":  [
                                           {
                                               "id":  "software",

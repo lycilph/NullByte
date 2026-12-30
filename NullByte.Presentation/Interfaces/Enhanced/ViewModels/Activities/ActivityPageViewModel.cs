@@ -461,8 +461,13 @@ public abstract partial class ActivityPageViewModel : ObservableObject, IDisposa
             return active && !disposed && ReferenceEquals(runtime, session.Active);
     }
 
+    protected virtual void OnGameEvent(GameEvent gameEvent)
+    {
+    }
+
     private void HandleEvent(GameEvent gameEvent)
     {
+        OnGameEvent(gameEvent);
         switch (gameEvent)
         {
             case ActivityStarted:

@@ -31,4 +31,7 @@ public sealed record CompanyRankQueryResult(
     ImmutableDictionary<string, int> RequiredSkills,
     double RequiredCompanyReputation,
     string RequirementsText,
-    bool IsCurrent);
+    bool IsCurrent,
+    double FocusedSalaryPerSecond,
+    double FocusedReputationPerSecond,
+    ImmutableDictionary<string, double> ReputationWeights);

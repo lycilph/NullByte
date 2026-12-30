@@ -73,6 +73,52 @@ public sealed class ActivityPagesShellTests
             new ActivityLabelView("Strength", "Iron Gym"),
             ActivityMode.Focused);
 
+    private static ActivityView FocusedCompanyWork() =>
+        TestActivity.View(
+            new ActivityTarget.CompanyWork("pixelworks", "software", "intern"),
+            new ActivityLabelView("Pixelworks", "Software, Intern"),
+            ActivityMode.Focused);
+
+    [Fact]
+    public async Task WorkRailVisibilityAndBlocking_FollowActivitiesWorkUnlockAndCompanyWorkTarget()
+    {
+        var (game, shell, _, disposables) = Create(UnlockIds.ActivitiesWork);
+        try
+        {
+            Assert.True(shell.IsWorkVisible);
+            Assert.True(shell.ShowWorkCommand.CanExecute(null));
+            Assert.False(shell.IsStudyVisible);
+            Assert.False(shell.ShowStudyCommand.CanExecute(null));
+
+            await shell.ShowWorkCommand.ExecuteAsync(null);
+            Assert.Equal(EnhancedPage.Work, shell.SelectedPage);
+            Assert.True(shell.Work.IsActive);
+
+            game.Publish(ViewWith([UnlockIds.ActivitiesWork], FocusedCompanyWork()));
+            Assert.Equal(EnhancedPage.Work, shell.SelectedPage);
+            Assert.True(shell.Work.IsActive);
+            Assert.True(shell.ShowWorkCommand.CanExecute(null));
+            Assert.True(shell.ShowWorkspaceCommand.CanExecute(null));
+            Assert.False(shell.ShowBotnetCommand.CanExecute(null));
+            Assert.False(shell.ShowSettingsCommand.CanExecute(null));
+
+            game.Publish(ViewWith([UnlockIds.ActivitiesWork]));
+            Assert.Equal(EnhancedPage.Work, shell.SelectedPage);
+            Assert.True(shell.Work.IsActive);
+            Assert.True(shell.ShowBotnetCommand.CanExecute(null));
+
+            game.Publish(ViewWith([]));
+            Assert.Equal(EnhancedPage.Workspace, shell.SelectedPage);
+            Assert.False(shell.Work.IsActive);
+            Assert.False(shell.IsWorkVisible);
+            Assert.False(shell.ShowWorkCommand.CanExecute(null));
+        }
+        finally
+        {
+            DisposeAll(disposables);
+        }
+    }
+
     [Fact]
     public void RailVisibilityAndCommands_FollowEffectiveUnlocks()
     {
