@@ -131,6 +131,8 @@ public sealed class EnhancedShellViewModelTests
             Assert.NotNull(shell.Settings);
             Assert.Equal("00:00", shell.ElapsedTimeDisplay);
             Assert.Equal("1x", shell.SpeedDisplay);
+            Assert.Equal(0, shell.NewDialogueEntryCount);
+            Assert.False(shell.HasNewDialogueEntries);
             Assert.True(shell.ShowWorkspaceCommand.CanExecute(null));
             Assert.True(shell.ShowBotnetCommand.CanExecute(null));
             Assert.True(shell.ShowCloudServersCommand.CanExecute(null));
@@ -470,6 +472,34 @@ public sealed class EnhancedShellViewModelTests
                 new GameClock(TimeSpan.FromSeconds(68), 1d, false));
 
             Assert.Equal("1x", shell.SpeedDisplay);
+        }
+        finally
+        {
+            DisposeAll(shell, disposables);
+        }
+    }
+
+    [Fact]
+    public void DialogueBadge_TracksAvailableIncompleteEntriesAndHidesAtZero()
+    {
+        using var directory = new TemporaryDirectory();
+        var game = new FakeGame();
+        game.Publish(FakeGame.CreateView(newDialogueEntryCount: 3));
+        var (shell, _, disposables) = Create(game, directory);
+        try
+        {
+            Assert.Equal(3, shell.NewDialogueEntryCount);
+            Assert.True(shell.HasNewDialogueEntries);
+
+            game.Publish(FakeGame.CreateView(newDialogueEntryCount: 1));
+
+            Assert.Equal(1, shell.NewDialogueEntryCount);
+            Assert.True(shell.HasNewDialogueEntries);
+
+            game.Publish(FakeGame.CreateView(newDialogueEntryCount: 0));
+
+            Assert.Equal(0, shell.NewDialogueEntryCount);
+            Assert.False(shell.HasNewDialogueEntries);
         }
         finally
         {

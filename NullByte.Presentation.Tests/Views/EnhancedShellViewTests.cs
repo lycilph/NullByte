@@ -2,6 +2,7 @@ using MahApps.Metro.IconPacks;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using NullByte.Presentation.Interfaces.Enhanced.Controls;
@@ -84,6 +85,24 @@ public sealed class EnhancedShellViewTests
 
             Assert.Equal(Color.FromRgb(0x4A, 0xDE, 0x80), selection.Color);
             Assert.Equal(Color.FromRgb(0xE3, 0xEE, 0xE6), caret.Color);
+        });
+    }
+
+    [Fact]
+    public void SystemTab_BadgeBindsToNewDialogueEntryCountAndVisibility()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EnhancedShellView();
+            var badge = Assert.IsType<Border>(view.FindName("SystemBadge"));
+            var text = Assert.IsType<TextBlock>(badge.Child);
+
+            Assert.Equal(
+                "HasNewDialogueEntries",
+                BindingOperations.GetBinding(badge, UIElement.VisibilityProperty)?.Path.Path);
+            Assert.Equal(
+                "NewDialogueEntryCount",
+                BindingOperations.GetBinding(text, TextBlock.TextProperty)?.Path.Path);
         });
     }
 

@@ -13,7 +13,8 @@ public sealed record NarrativeView(
     ImmutableArray<NarrativeEntryView> Entries,
     ImmutableArray<DialogueSceneView> QueuedDialogueScenes = default,
     ImmutableArray<string> CompletedDialogueEntries = default,
-    ImmutableArray<string> Discoveries = default);
+    ImmutableArray<string> Discoveries = default,
+    int NewDialogueEntryCount = 0);
 
 public sealed record DialogueSceneView(
     string EntryId,

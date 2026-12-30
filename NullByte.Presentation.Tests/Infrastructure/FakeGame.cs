@@ -76,12 +76,15 @@ public sealed class FakeGame : IGame
         ActivityView? activity = null,
         HardwareView? hardware = null,
         BotnetView? botnet = null,
-        CloudServersView? cloudServers = null) =>
+        CloudServersView? cloudServers = null,
+        int newDialogueEntryCount = 0) =>
         new(
             player ?? new PlayerView(0m, "home", "home", string.Empty, 1, 0d),
             new OperationsView(operations.IsDefault ? [] : operations),
             new UnlocksView(unlocked.IsDefault ? [] : unlocked),
-            new NarrativeView(narrative.IsDefault ? [] : narrative),
+            new NarrativeView(
+                narrative.IsDefault ? [] : narrative,
+                NewDialogueEntryCount: newDialogueEntryCount),
             activity,
             hardware ?? new HardwareView([], []),
             botnet,

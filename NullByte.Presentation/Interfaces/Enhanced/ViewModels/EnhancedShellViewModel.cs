@@ -38,6 +38,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     private readonly INewGameService? newGames;
     private readonly ViewProjection elapsedProjection;
     private readonly ViewProjection unlockProjection;
+    private readonly ViewProjection dialogueBadgeProjection;
     private string[] unlocked = [];
     private bool disposed;
 
@@ -96,6 +97,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             dispatcher,
             static view => view.Unlocks.Unlocked.ToArray(),
             ApplyUnlocks);
+        dialogueBadgeProjection = ViewProjection.Bind(
+            game,
+            dispatcher,
+            static view => view.Narrative.NewDialogueEntryCount,
+            count => NewDialogueEntryCount = count);
         activity.PropertyChanged += OnActivityPropertyChanged;
         interfaces.Changed += OnInterfaceChanged;
         if (newGames is not null)
@@ -182,6 +188,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     public partial string SpeedDisplay { get; set; } = "1x";
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNewDialogueEntries))]
+    public partial int NewDialogueEntryCount { get; private set; }
+
+    public bool HasNewDialogueEntries => NewDialogueEntryCount > 0;
+
     private void ApplyClock(GameClock clock)
     {
         ElapsedTimeDisplay = ActivityDisplay.Elapsed(clock.Elapsed);
@@ -197,6 +209,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             newGames.GameStarted -= OnGameStarted;
         elapsedProjection.Dispose();
         unlockProjection.Dispose();
+        dialogueBadgeProjection.Dispose();
         activity.PropertyChanged -= OnActivityPropertyChanged;
         interfaces.Changed -= OnInterfaceChanged;
         Editor.Dispose();
