@@ -56,6 +56,8 @@ public partial class EditorWorkspaceView : UserControl
     private readonly Dictionary<EditorDocumentViewModel, TextDocument> documents = [];
     private EditorWorkspaceViewModel? viewModel;
     private EditorDocumentViewModel? activeDocument;
+    private bool isLoaded;
+    private bool viewModelAttached;
     private bool syncing;
     private double expandedPanelHeight;
     private CompletionWindow? completionWindow;
@@ -78,6 +80,7 @@ public partial class EditorWorkspaceView : UserControl
         expandedPanelHeight = BottomPanelRow.Height.IsAbsolute ? BottomPanelRow.Height.Value : 140;
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         Focusable = true;
         Editor.TextChanged += OnEditorTextChanged;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
@@ -104,28 +107,55 @@ public partial class EditorWorkspaceView : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        isLoaded = true;
+        AttachViewModel();
         ApplyTheme();
         SyncActiveDocument();
         FocusEditor();
     }
 
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        isLoaded = false;
+        CancelCompletion();
+        CancelLanguageInfo();
+        DetachActiveDocument();
+        DetachViewModel();
+    }
+
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        DetachActiveDocument();
+        DetachViewModel();
+        viewModel = e.NewValue as EditorWorkspaceViewModel;
+        AttachViewModel();
         if (viewModel is not null)
+            SyncActiveDocument();
+    }
+
+    private void AttachViewModel()
+    {
+        if (!isLoaded || viewModel is null || viewModelAttached)
+            return;
+
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.CaretNavigationRequested += OnCaretNavigationRequested;
+        viewModel.OutputLines.CollectionChanged += OnOutputLinesChanged;
+        viewModelAttached = true;
+    }
+
+    private void DetachViewModel()
+    {
+        if (!viewModelAttached || viewModel is null)
         {
-            viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            viewModel.CaretNavigationRequested -= OnCaretNavigationRequested;
-            viewModel.OutputLines.CollectionChanged -= OnOutputLinesChanged;
+            viewModelAttached = false;
+            return;
         }
 
-        viewModel = e.NewValue as EditorWorkspaceViewModel;
-        if (viewModel is not null)
-        {
-            viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            viewModel.CaretNavigationRequested += OnCaretNavigationRequested;
-            viewModel.OutputLines.CollectionChanged += OnOutputLinesChanged;
-            SyncActiveDocument();
-        }
+        viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        viewModel.CaretNavigationRequested -= OnCaretNavigationRequested;
+        viewModel.OutputLines.CollectionChanged -= OnOutputLinesChanged;
+        viewModelAttached = false;
     }
 
     private void OnOutputLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -250,16 +280,9 @@ public partial class EditorWorkspaceView : UserControl
         if (ReferenceEquals(next, activeDocument))
             return;
 
-        if (activeDocument is not null && Editor.Document is not null)
-        {
-            activeDocument.Text = Editor.Text;
-            activeDocument.SetCaret(Editor.TextArea.Caret.Line, Editor.TextArea.Caret.Column);
-        }
-
         CancelCompletion();
         CancelLanguageInfo();
-        if (activeDocument is not null)
-            activeDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
+        DetachActiveDocument();
         syncing = true;
         try
         {
@@ -293,6 +316,21 @@ public partial class EditorWorkspaceView : UserControl
 
         if (viewModel.IsBlocked == false)
             FocusEditor();
+    }
+
+    private void DetachActiveDocument()
+    {
+        if (activeDocument is null)
+            return;
+
+        if (Editor.Document is not null)
+        {
+            activeDocument.Text = Editor.Text;
+            activeDocument.SetCaret(Editor.TextArea.Caret.Line, Editor.TextArea.Caret.Column);
+        }
+
+        activeDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
+        activeDocument = null;
     }
 
     private void OnActiveDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)

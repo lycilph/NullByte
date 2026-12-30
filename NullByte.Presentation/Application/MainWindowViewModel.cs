@@ -36,10 +36,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ActiveRoot))]
     public partial InterfaceKind ActiveInterface { get; set; } = InterfaceKind.Classic;
 
-    public object? ActiveRoot =>
-        interfaces.TryGetValue(ActiveInterface, out var presentation)
-            ? presentation.RootViewModel
-            : null;
+    public object? ClassicRoot => RootFor(InterfaceKind.Classic);
+
+    public object? EnhancedRoot => RootFor(InterfaceKind.Enhanced);
+
+    public object? ActiveRoot => RootFor(ActiveInterface);
 
     public bool IsClassicShell => ActiveInterface == InterfaceKind.Classic;
 
@@ -67,6 +68,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         interfaceSelection.Changed += OnInterfaceSelectionChanged;
         Debug = debug;
         ActiveInterface = interfaceSelection.EffectiveInterface;
+        OnPropertyChanged(nameof(ClassicRoot));
+        OnPropertyChanged(nameof(EnhancedRoot));
         OnPropertyChanged(nameof(ActiveRoot));
     }
 
@@ -77,6 +80,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             interfaceSelection.Changed -= OnInterfaceSelectionChanged;
         interfaces.Clear();
     }
+
+    private object? RootFor(InterfaceKind kind) =>
+        interfaces.TryGetValue(kind, out var presentation)
+            ? presentation.RootViewModel
+            : null;
 
     private bool CanToggleDebugPanel() => Debug is not null && !Startup.IsOverlayVisible;
 

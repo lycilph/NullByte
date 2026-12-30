@@ -72,8 +72,13 @@
     <Grid>
         <Grid Visibility="{Binding Startup.IsShellVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
               IsHitTestVisible="{Binding Startup.IsShellVisible}">
-            <ContentControl x:Name="ShellContent"
-                            Content="{Binding ActiveRoot}"
+            <ContentControl x:Name="ClassicShellContent"
+                            Content="{Binding ClassicRoot}"
+                            Visibility="{Binding IsClassicShell, Converter={StaticResource BooleanToVisibilityConverter}}"
+                            Focusable="False" />
+            <ContentControl x:Name="EnhancedShellContent"
+                            Content="{Binding EnhancedRoot}"
+                            Visibility="{Binding IsEnhancedShell, Converter={StaticResource BooleanToVisibilityConverter}}"
                             Focusable="False" />
             <sharedControls:DebugPanel x:Name="DebugPanel" DataContext="{Binding Debug}" />
         </Grid>

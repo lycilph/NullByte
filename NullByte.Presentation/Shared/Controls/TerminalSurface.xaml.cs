@@ -33,7 +33,9 @@ public partial class TerminalSurface : UserControl
         new PropertyMetadata(null));
 
     private TerminalViewModel? terminal;
+    private TerminalViewModel? subscribedTerminal;
     private ActivityPresenter? activity;
+    private ActivityPresenter? subscribedActivity;
     private Window? hookedWindow;
 
     public TerminalSurface()
@@ -73,19 +75,24 @@ public partial class TerminalSurface : UserControl
     private static void OnTerminalChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         var surface = (TerminalSurface)sender;
-        surface.UnhookTerminal();
-        surface.HookTerminal(e.NewValue as TerminalViewModel);
+        surface.UnsubscribeTerminal();
+        surface.terminal = e.NewValue as TerminalViewModel;
+        surface.SubscribeTerminal();
+        surface.UpdateCompletionPopup();
     }
 
     private static void OnActivityChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         var surface = (TerminalSurface)sender;
-        surface.UnhookActivity();
-        surface.HookActivity(e.NewValue as ActivityPresenter);
+        surface.UnsubscribeActivity();
+        surface.activity = e.NewValue as ActivityPresenter;
+        surface.SubscribeActivity();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        SubscribeTerminal();
+        SubscribeActivity();
         UpdateCompletionPopup();
         ScrollOutputToEnd();
         var window = Window.GetWindow(this);
@@ -108,6 +115,8 @@ public partial class TerminalSurface : UserControl
     {
         if (CompletionPopup is not null)
             CompletionPopup.IsOpen = false;
+        UnsubscribeTerminal();
+        UnsubscribeActivity();
         UnhookWindow();
     }
 
@@ -159,44 +168,42 @@ public partial class TerminalSurface : UserControl
         hookedWindow = null;
     }
 
-    private void HookTerminal(TerminalViewModel? newTerminal)
+    private void SubscribeTerminal()
     {
-        if (newTerminal is null)
+        if (!IsLoaded || subscribedTerminal is not null || terminal is null)
             return;
 
-        terminal = newTerminal;
-        terminal.Lines.CollectionChanged += OnLinesChanged;
-        terminal.PropertyChanged += OnTerminalPropertyChanged;
-        UpdateCompletionPopup();
+        subscribedTerminal = terminal;
+        subscribedTerminal.Lines.CollectionChanged += OnLinesChanged;
+        subscribedTerminal.PropertyChanged += OnTerminalPropertyChanged;
     }
 
-    private void UnhookTerminal()
+    private void UnsubscribeTerminal()
     {
-        if (terminal is null)
+        if (subscribedTerminal is null)
             return;
 
-        terminal.Lines.CollectionChanged -= OnLinesChanged;
-        terminal.PropertyChanged -= OnTerminalPropertyChanged;
-        terminal = null;
-        UpdateCompletionPopup();
+        subscribedTerminal.Lines.CollectionChanged -= OnLinesChanged;
+        subscribedTerminal.PropertyChanged -= OnTerminalPropertyChanged;
+        subscribedTerminal = null;
     }
 
-    private void HookActivity(ActivityPresenter? newActivity)
+    private void SubscribeActivity()
     {
-        if (newActivity is null)
+        if (!IsLoaded || subscribedActivity is not null || activity is null)
             return;
 
-        activity = newActivity;
-        activity.PropertyChanged += OnActivityPropertyChanged;
+        subscribedActivity = activity;
+        subscribedActivity.PropertyChanged += OnActivityPropertyChanged;
     }
 
-    private void UnhookActivity()
+    private void UnsubscribeActivity()
     {
-        if (activity is null)
+        if (subscribedActivity is null)
             return;
 
-        activity.PropertyChanged -= OnActivityPropertyChanged;
-        activity = null;
+        subscribedActivity.PropertyChanged -= OnActivityPropertyChanged;
+        subscribedActivity = null;
     }
 
     private void OnActivityPropertyChanged(object? sender, PropertyChangedEventArgs e)

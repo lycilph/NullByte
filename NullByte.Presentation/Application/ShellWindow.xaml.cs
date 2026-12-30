@@ -111,9 +111,12 @@ public partial class ShellWindow : MetroWindow
             return;
         }
 
-        ShellContent.ApplyTemplate();
-        ShellContent.UpdateLayout();
-        FindFocusableShell(ShellContent)?.FocusActiveSurface();
+        var shellContent = viewModel?.IsEnhancedShell == true
+            ? EnhancedShellContent
+            : ClassicShellContent;
+        shellContent.ApplyTemplate();
+        shellContent.UpdateLayout();
+        FindFocusableShell(shellContent)?.FocusActiveSurface();
     }
 
     private static IFocusableShell? FindFocusableShell(DependencyObject root)

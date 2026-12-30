@@ -3,6 +3,7 @@ using NullByte.Presentation.Application.Composition;
 using NullByte.Presentation.Application.Interface;
 using NullByte.Presentation.Interfaces.Enhanced.Editor;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
+using NullByte.Presentation.Interfaces.Enhanced.Views.Editor;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Shared.Activities;
@@ -16,6 +17,7 @@ namespace NullByte.Presentation.Interfaces.Enhanced;
 public sealed class EnhancedInterfaceComposition : IInterfacePresentation
 {
     private readonly EditorScriptService? editorScripts;
+    private readonly IDisposable? dialogViewRegistration;
 
     public EnhancedInterfaceComposition(
         IGame game,
@@ -41,6 +43,9 @@ public sealed class EnhancedInterfaceComposition : IInterfacePresentation
             newGames,
             editorScripts,
             dialogService);
+        dialogViewRegistration = dialogService?.RegisterView(
+            typeof(EditorShortcutsDialogViewModel),
+            static () => new EditorShortcutsDialogView());
     }
 
     public EnhancedShellViewModel Root { get; }
@@ -58,6 +63,7 @@ public sealed class EnhancedInterfaceComposition : IInterfacePresentation
 
     public void Dispose()
     {
+        dialogViewRegistration?.Dispose();
         Root.Dispose();
         editorScripts?.Dispose();
     }

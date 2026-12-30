@@ -12,6 +12,8 @@ public sealed class MahAppsDialogService : IDialogService
     private readonly Func<object?> hostAccessor;
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly object activeLock = new();
+    private readonly Dictionary<Type, Func<object>> viewFactories = [];
+    private readonly object viewFactoryLock = new();
     private IDialogViewModel? activeDialog;
 
     public MahAppsDialogService(
@@ -49,14 +51,29 @@ public sealed class MahAppsDialogService : IDialogService
             var host = hostAccessor()
                 ?? throw new InvalidOperationException("No dialog host is available.");
             var previousFocus = Keyboard.FocusedElement;
+            Func<object>? viewFactory;
+            lock (viewFactoryLock)
+                viewFactories.TryGetValue(dialog.GetType(), out viewFactory);
+            var content = new ContentControl
+            {
+                Focusable = false,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch
+            };
+            if (viewFactory is null)
+            {
+                content.Content = dialog;
+            }
+            else
+            {
+                var view = viewFactory();
+                content.Content = view ?? dialog;
+                if (view is not null)
+                    content.DataContext = dialog;
+            }
+
             var customDialog = new CustomDialog
             {
-                Content = new ContentControl
-                {
-                    Content = dialog,
-                    Focusable = false,
-                    HorizontalContentAlignment = HorizontalAlignment.Stretch
-                },
+                Content = content,
                 Background = Brushes.Transparent,
                 DialogContentWidth = new GridLength(dialog.Width),
                 DialogContentMargin = new GridLength(1, GridUnitType.Star)
@@ -92,6 +109,16 @@ public sealed class MahAppsDialogService : IDialogService
         }
     }
 
+    public IDisposable RegisterView(Type viewModelType, Func<object> viewFactory)
+    {
+        ArgumentNullException.ThrowIfNull(viewModelType);
+        ArgumentNullException.ThrowIfNull(viewFactory);
+
+        lock (viewFactoryLock)
+            viewFactories[viewModelType] = viewFactory;
+        return new ViewRegistration(this, viewModelType, viewFactory);
+    }
+
     public void CancelActive()
     {
         IDialogViewModel? dialog;
@@ -116,6 +143,36 @@ public sealed class MahAppsDialogService : IDialogService
             PresentationSource.FromVisual(element) is not null)
         {
             Keyboard.Focus(element);
+        }
+    }
+
+    private sealed class ViewRegistration : IDisposable
+    {
+        private readonly MahAppsDialogService owner;
+        private readonly Type viewModelType;
+        private readonly Func<object> viewFactory;
+        private int disposed;
+
+        public ViewRegistration(MahAppsDialogService owner, Type viewModelType, Func<object> viewFactory)
+        {
+            this.owner = owner;
+            this.viewModelType = viewModelType;
+            this.viewFactory = viewFactory;
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref disposed, 1) != 0)
+                return;
+
+            lock (owner.viewFactoryLock)
+            {
+                if (owner.viewFactories.TryGetValue(viewModelType, out var current) &&
+                    ReferenceEquals(current, viewFactory))
+                {
+                    owner.viewFactories.Remove(viewModelType);
+                }
+            }
         }
     }
 }

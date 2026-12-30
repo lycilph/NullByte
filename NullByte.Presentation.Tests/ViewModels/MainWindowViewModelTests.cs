@@ -40,16 +40,26 @@ public sealed class MainWindowViewModelTests
         var selection = new StubInterfaceSelection(InterfaceKind.Classic);
         using var host = new MainWindowViewModel(startup);
         var activeRootChanged = false;
+        var classicRootChanged = false;
+        var enhancedRootChanged = false;
         host.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainWindowViewModel.ActiveRoot))
                 activeRootChanged = true;
+            if (e.PropertyName == nameof(MainWindowViewModel.ClassicRoot))
+                classicRootChanged = true;
+            if (e.PropertyName == nameof(MainWindowViewModel.EnhancedRoot))
+                enhancedRootChanged = true;
         };
 
         host.AttachPresentation(selection, debug, [classic]);
 
         Assert.True(activeRootChanged);
+        Assert.True(classicRootChanged);
+        Assert.True(enhancedRootChanged);
         Assert.Same(classic.Root, host.ActiveRoot);
+        Assert.Same(classic.Root, host.ClassicRoot);
+        Assert.Null(host.EnhancedRoot);
         Assert.True(host.IsClassicShell);
         Assert.Same(debug, host.Debug);
         Assert.Same(terminalViewModel, classic.Root.Terminal);
@@ -137,6 +147,8 @@ public sealed class MainWindowViewModelTests
 
         Assert.Equal(InterfaceKind.Classic, host.ActiveInterface);
         Assert.IsType<ClassicShellViewModel>(host.ActiveRoot);
+        Assert.Same(classic.Root, host.ClassicRoot);
+        Assert.Same(enhanced.Root, host.EnhancedRoot);
         Assert.Same(classic.Root, host.ActiveRoot);
         Assert.Same(terminalViewModel, enhanced.Root.Workspace.Terminal);
         Assert.Same(activity, enhanced.Root.Workspace.Activity);
@@ -160,6 +172,7 @@ public sealed class MainWindowViewModelTests
         Assert.Equal(InterfaceKind.Enhanced, host.ActiveInterface);
         Assert.IsType<EnhancedShellViewModel>(host.ActiveRoot);
         Assert.Same(enhanced.Root, host.ActiveRoot);
+        Assert.Same(classic.Root, host.ClassicRoot);
         Assert.Same(terminalViewModel, enhanced.Root.Workspace.Terminal);
         Assert.Same(debug, host.Debug);
         Assert.True(host.Debug.IsPanelVisible);
@@ -176,6 +189,7 @@ public sealed class MainWindowViewModelTests
         Assert.True(classicResult.IsSuccess);
         Assert.Equal(InterfaceKind.Classic, host.ActiveInterface);
         Assert.Same(classic.Root, host.ActiveRoot);
+        Assert.Same(enhanced.Root, host.EnhancedRoot);
         Assert.True(enhanced.Root.IsSettingsPage);
         Assert.Equal("draft", terminalViewModel.Input);
         Assert.Equal(lines, terminalViewModel.Lines);

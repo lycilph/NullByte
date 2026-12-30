@@ -6,5 +6,7 @@ public interface IDialogService
         DialogViewModel<TResult> dialog,
         CancellationToken cancellationToken = default);
 
+    IDisposable RegisterView(Type viewModelType, Func<object> viewFactory);
+
     void CancelActive();
 }
