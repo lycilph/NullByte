@@ -118,6 +118,8 @@ public sealed class NetworkServerModelTests
         "duplicate-id",
         "blank-name",
         "blank-description",
+        "blank-tagline",
+        "undefined-category",
         "negative-price",
         "empty-effects",
         "null-effect",
@@ -134,6 +136,8 @@ public sealed class NetworkServerModelTests
             "valid-program",
             "Valid Program",
             "A valid program definition.",
+            "A valid tagline.",
+            ProgramCategory.PortOpener,
             10m,
             [new OpenServerPortEffect(ServerPort.Ssh)]);
         var definition = caseName switch
@@ -142,6 +146,8 @@ public sealed class NetworkServerModelTests
             "duplicate-id" => valid,
             "blank-name" => valid with { Name = " " },
             "blank-description" => valid with { Description = " " },
+            "blank-tagline" => valid with { Tagline = " " },
+            "undefined-category" => valid with { Category = (ProgramCategory)99 },
             "negative-price" => valid with { Price = -1m },
             "empty-effects" => valid with { Effects = [] },
             "null-effect" => valid with { Effects = [null!] },
@@ -242,6 +248,8 @@ public sealed class NetworkServerModelTests
         Assert.False(initial.IsOwned);
         Assert.Equal("BruteSSH", initial.Name);
         Assert.False(string.IsNullOrWhiteSpace(initial.Description));
+        Assert.Equal("Force the front door.", initial.Tagline);
+        Assert.Equal(ProgramCategory.PortOpener, initial.Category);
         Assert.Equal(1_000m, initial.Price);
         Assert.Collection(
             initial.Effects,

@@ -7,6 +7,7 @@
              xmlns:views="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views"
              xmlns:activities="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Activities"
              xmlns:backchannel="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Backchannel"
+             xmlns:darkweb="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.DarkWeb"
              xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
              xmlns:editor="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Editor"
              xmlns:networkMap="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.NetworkMap"
@@ -81,6 +82,18 @@
                                                           Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                 <TextBlock Text="Network Map" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton x:Name="DarkWebTab"
+                                                   Command="{Binding ShowDarkWebCommand}"
+                                                   IsSelected="{Binding IsDarkWebPage}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="VenetianMask"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Dark Web" VerticalAlignment="Center" />
                             </StackPanel>
                         </controls:NavigationTabButton>
                         <controls:NavigationTabButton Command="{Binding ShowBotnetCommand}"
@@ -308,6 +321,10 @@
                 </Grid>
                 <Grid Visibility="{Binding IsAugmentationsPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <backchannel:AugmentationsPageView DataContext="{Binding Augmentations}" />
+                </Grid>
+                <Grid x:Name="DarkWebPageHost"
+                      Visibility="{Binding IsDarkWebPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <darkweb:DarkWebPageView DataContext="{Binding DarkWeb}" />
                 </Grid>
                 <Grid Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:EnhancedSettingsView DataContext="{Binding Settings}" />

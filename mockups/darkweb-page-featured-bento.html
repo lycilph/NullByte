@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NullByte &mdash; Dark Web page Mockup C (Featured bento)</title>
+<link rel="stylesheet" href="assets/darkweb/darkweb-shared.css">
+<style>
+    /* ---------- Concept C: featured drop + bento grid ---------- */
+
+    .bento-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 10px;
+    }
+
+    .bento-head-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .bento-tagline {
+        width: 190px;
+        margin: 0;
+        color: var(--secondary);
+        font: 500 9px/1.5 var(--mono);
+        letter-spacing: 0.04em;
+        text-align: right;
+        text-transform: uppercase;
+    }
+
+    .wallet-chip {
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--surface);
+        text-align: right;
+    }
+
+    .wallet-chip .dw-wallet-label { display: block; }
+    .wallet-chip .dw-wallet-value { display: block; margin-top: 1px; font-size: 14px; }
+
+    .bento-mount {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+
+    .hero-card {
+        position: relative;
+        flex: 0 0 auto;
+        height: 188px;
+        display: grid;
+        grid-template-columns: 126px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 14px;
+        background:
+            linear-gradient(115deg, rgba(251, 113, 133, 0.16), rgba(251, 113, 133, 0.03) 45%, rgba(255, 255, 255, 0) 70%),
+            var(--surface);
+        border: 1px solid rgba(251, 113, 133, 0.36);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .hero-card::before {
+        content: "";
+        position: absolute;
+        right: -30px;
+        top: -80px;
+        width: 230px;
+        height: 230px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(251, 113, 133, 0.15), transparent 65%);
+        pointer-events: none;
+    }
+
+    .hero-art {
+        width: 126px;
+        height: 126px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+        background: var(--activity-screen);
+    }
+
+    .hero-art img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+    }
+
+    .hero-copy {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+    }
+
+    .hero-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 700 9px/1.2 var(--mono);
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: #FB7185;
+    }
+
+    .hero-pulse {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #FB7185;
+        box-shadow: 0 0 8px rgba(251, 113, 133, 0.8);
+    }
+
+    .hero-name {
+        margin-top: 5px;
+        font-family: var(--mono);
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+        color: var(--primary);
+    }
+
+    .hero-theme {
+        margin-top: 4px;
+        color: var(--primary);
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    .hero-effect {
+        margin: 4px 0 0;
+        max-width: 280px;
+        color: var(--secondary);
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .hero-action {
+        position: relative;
+        z-index: 1;
+        min-width: 118px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 7px;
+    }
+
+    .hero-tags {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 19px;
+    }
+
+    .hero-price {
+        font-family: var(--mono);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: var(--primary);
+        white-space: nowrap;
+    }
+
+    .hero-price.is-unaffordable { color: #E8A0A0; }
+
+    .hero-action .buy-btn {
+        width: 100%;
+        padding: 9px 10px;
+        font-size: 9px;
+        text-align: center;
+    }
+
+    .bento-grid {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 196px;
+        gap: 10px;
+    }
+
+    .bento-card {
+        position: relative;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+        transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .bento-card::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--card-accent), transparent 70%);
+        opacity: 0.55;
+    }
+
+    .bento-card:hover {
+        border-color: #3D5747;
+        background: #121A15;
+    }
+
+    .bento-card.is-owned {
+        border-color: rgba(74, 222, 128, 0.28);
+    }
+
+    .bento-card-top {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+    }
+
+    .bento-thumb {
+        width: 56px;
+        height: 56px;
+        flex: 0 0 auto;
+        border-radius: 5px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: var(--activity-screen);
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.32);
+    }
+
+    .bento-thumb img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+    }
+
+    .bento-card.is-owned .bento-thumb img { opacity: 0.78; }
+
+    .bento-titles {
+        min-width: 0;
+        padding-top: 1px;
+    }
+
+    .bento-name {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--primary);
+        overflow-wrap: anywhere;
+    }
+
+    .bento-meta {
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .bento-theme {
+        margin-top: 9px;
+        color: var(--secondary);
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .bento-effect {
+        margin-top: 3px;
+        color: #6F897A;
+        font: 500 9px/1.35 var(--mono);
+    }
+
+    .bento-foot {
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-soft);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .bento-foot .price { font-size: 13px; }
+
+    .bento-foot .buy-btn {
+        padding: 6px 8px;
+        font-size: 8px;
+    }
+
+    .bento-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        min-height: 31px;
+    }
+
+    .bento-owned {
+        color: var(--secondary);
+        font: 600 9px/1.2 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-workspace" viewBox="0 0 24 24">
+            <rect x="14" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="14" y="4" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="4" width="4" height="6" rx="2"></rect>
+        </symbol>
+        <symbol id="i-networkmap" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20"></path>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"></path>
+        </symbol>
+        <symbol id="i-darkweb" viewBox="0 0 24 24">
+            <path d="M3 8.5C5.4 6.3 8.6 6 12 8.5c3.4-2.5 6.6-2.2 9 0 0 3.4-1.9 6.5-5.3 6.5-2.1 0-3.1-1.3-3.7-3.5-.6 2.2-1.6 3.5-3.7 3.5C4.9 15 3 11.9 3 8.5Z"></path>
+            <path d="M7.5 10.2h.01"></path>
+            <path d="M16.5 10.2h.01"></path>
+        </symbol>
+        <symbol id="i-botnet" viewBox="0 0 24 24">
+            <path d="M12 8V4H8"></path>
+            <rect width="16" height="12" x="4" y="8" rx="2"></rect>
+            <path d="M2 14h2"></path>
+            <path d="M20 14h2"></path>
+            <path d="M15 13v2"></path>
+            <path d="M9 13v2"></path>
+        </symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+        </symbol>
+        <symbol id="i-work" viewBox="0 0 24 24">
+            <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path>
+            <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
+            <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path>
+            <path d="M10 6h4"></path>
+            <path d="M10 10h4"></path>
+            <path d="M10 14h4"></path>
+            <path d="M10 18h4"></path>
+        </symbol>
+        <symbol id="i-study" viewBox="0 0 24 24">
+            <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path>
+            <path d="M22 10v6"></path>
+            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path>
+        </symbol>
+        <symbol id="i-training" viewBox="0 0 24 24">
+            <path d="M14.4 14.4 9.6 9.6"></path>
+            <path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"></path>
+            <path d="m21.5 21.5-1.4-1.4"></path>
+            <path d="M3.9 3.9 2.5 2.5"></path>
+            <path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"></path>
+        </symbol>
+        <symbol id="i-crime" viewBox="0 0 24 24">
+            <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            <rect width="20" height="14" x="2" y="6" rx="2"></rect>
+        </symbol>
+        <symbol id="i-factions" viewBox="0 0 24 24">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </symbol>
+        <symbol id="i-augmentations" viewBox="0 0 24 24">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 2v2"></path>
+            <path d="M15 2v2"></path>
+            <path d="M9 20v2"></path>
+            <path d="M15 20v2"></path>
+            <path d="M2 9h2"></path>
+            <path d="M2 15h2"></path>
+            <path d="M20 9h2"></path>
+            <path d="M20 15h2"></path>
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </symbol>
+        <symbol id="i-save" viewBox="0 0 24 24">
+            <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path>
+            <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path>
+            <path d="M7 3v4a1 1 0 0 0 1 1h7"></path>
+        </symbol>
+    </defs>
+</svg>
+
+<header class="mockup-toolbar">
+    <div class="toolbar-left">
+        <span class="brand-mark">NULLBYTE</span>
+        <span class="toolbar-slash">/</span>
+        <span class="toolbar-title">Enhanced shell &mdash; Dark Web (C &middot; Featured bento)</span>
+        <span class="badge">MOCKUP</span>
+    </div>
+    <div class="toolbar-right">
+        <span class="toolbar-hint" id="toolbarHint"></span>
+        <div class="segmented" role="group" aria-label="Preview wallet state" id="stateButtons">
+            <button type="button" data-state="starting">Starting</button>
+            <button type="button" data-state="established" class="is-active">Established</button>
+            <button type="button" data-state="broke">Broke</button>
+        </div>
+    </div>
+</header>
+
+<div class="stage-scroll" id="stageScroll">
+    <div class="stage-scale" id="stageScale">
+        <div class="stage" id="stage">
+            <div class="shell">
+
+                <!-- ================= LEFT RAIL ================= -->
+                <aside class="panel left" aria-label="Navigation">
+                    <div class="brand-title">NULLBYTE</div>
+                    <div class="brand-sub">Enhanced interface</div>
+
+                    <nav class="nav-tabs" aria-label="Enhanced pages">
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-workspace"></use></svg>
+                            <span class="tab-label">Workspace</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-networkmap"></use></svg>
+                            <span class="tab-label">Network Map</span>
+                        </button>
+                        <button type="button" class="tab is-active" aria-current="page">
+                            <svg class="icon" aria-hidden="true"><use href="#i-darkweb"></use></svg>
+                            <span class="tab-label">Dark Web</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-botnet"></use></svg>
+                            <span class="tab-label">Botnet</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-cloud"></use></svg>
+                            <span class="tab-label">Cloud servers</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-work"></use></svg>
+                            <span class="tab-label">Work</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-study"></use></svg>
+                            <span class="tab-label">Study</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-training"></use></svg>
+                            <span class="tab-label">Training</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-crime"></use></svg>
+                            <span class="tab-label">Crime</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-factions"></use></svg>
+                            <span class="tab-label">Factions</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-augmentations"></use></svg>
+                            <span class="tab-label">Augmentations</span>
+                        </button>
+                    </nav>
+
+                    <div class="left-spacer"></div>
+
+                    <div class="session">
+                        <div class="session-label">LOCAL SESSION</div>
+                        <div class="session-value">
+                            <span class="clock-glyph" aria-hidden="true">&#9687;</span>
+                            <span>04:37</span>
+                        </div>
+                    </div>
+
+                    <nav class="nav-tabs bottom" aria-label="Settings">
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+                            <span class="tab-label">Settings</span>
+                        </button>
+                    </nav>
+                </aside>
+
+                <!-- ================= CENTRE PAGE ================= -->
+                <main class="panel center-panel">
+                    <div class="dw-page">
+                        <header class="bento-head">
+                            <div>
+                                <div class="dw-kicker"><span class="dw-dot"></span> The drop &middot; undernet marketplace</div>
+                                <h1 class="dw-title">Dark Web</h1>
+                            </div>
+                            <div class="bento-head-right">
+                                <p class="bento-tagline">Five-finger software, delivered instantly. Permanent unlocks. No refunds.</p>
+                                <div class="wallet-chip">
+                                    <span class="dw-wallet-label">Wallet</span>
+                                    <span class="dw-wallet-value js-wallet">$142,650.00</span>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="bento-mount" id="programMount" aria-live="polite"></div>
+
+                        <footer class="bento-footer">
+                            <span id="statusText" class="dw-status" role="status"></span>
+                            <span class="bento-owned"><span class="js-owned-count">2</span> / 7 owned</span>
+                        </footer>
+                    </div>
+                </main>
+
+                <!-- ================= RIGHT OVERVIEW ================= -->
+                <aside class="panel stats-panel" aria-label="Overview">
+                    <div class="overview-head">
+                        <h1 class="title-accent">OVERVIEW</h1>
+                        <button type="button" class="quick-save" title="Quick save to the default slot" aria-label="Quick save">
+                            <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+                        </button>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">MONEY</div>
+                        <div class="stat-money js-wallet" id="overviewMoney">$142,650.00</div>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">SERVERS</div>
+                        <div class="stat-count">13</div>
+                    </div>
+
+                    <div class="stat-block hacking-block">
+                        <div class="stat-label">HACKING</div>
+                        <div class="hacking-value">Level 38 &middot; 18,460.0 XP</div>
+                        <div class="overview-progress" role="progressbar" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100" aria-label="Hacking progress">
+                            <div class="overview-progress-fill"></div>
+                        </div>
+                        <div class="skills">Hacking: level 38 &middot; 18,460.0 XP
+Strength: level 8 &middot; 1,240.0 XP
+Defense: level 6 &middot; 840.0 XP
+Dexterity: level 7 &middot; 1,020.0 XP
+Agility: level 5 &middot; 660.0 XP
+Charisma: level 7 &middot; 980.0 XP</div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="assets/darkweb/darkweb-store.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    const store = window.DarkWebStore;
+    const STAGE_W = 1200;
+    const STAGE_H = 800;
+    const stage = document.getElementById('stage');
+    const stageScale = document.getElementById('stageScale');
+    const mount = document.getElementById('programMount');
+    const FEATURED_ID = 'nuke';
+
+    function stateInfo(program, state) {
+        const owned = state.owned.has(program.id);
+        const affordable = state.money >= program.price;
+        return {
+            owned: owned,
+            affordable: affordable,
+            buttonClass: owned ? 'is-owned' : (affordable ? '' : 'is-unaffordable'),
+            label: owned ? 'Acquired' : (affordable ? 'Buy' : "Can't afford"),
+            title: owned ? 'Already owned' : (affordable ? 'Buy ' + program.name : 'Insufficient funds')
+        };
+    }
+
+    function heroHtml(program, state) {
+        const info = stateInfo(program, state);
+        return (
+            '<article class="hero-card">' +
+                '<div class="hero-art"><img src="' + program.image + '" alt="' + program.name + ' artwork"></div>' +
+                '<div class="hero-copy">' +
+                    '<div class="hero-eyebrow"><span class="hero-pulse"></span> Featured drop &middot; ' + program.kindLabel + '</div>' +
+                    '<div class="hero-name">' + program.name + '</div>' +
+                    '<div class="hero-theme">' + program.theme + '</div>' +
+                    '<p class="hero-effect">' + program.effect + '</p>' +
+                '</div>' +
+                '<div class="hero-action">' +
+                    '<div class="hero-tags">' +
+                        (info.owned ? '<span class="owned-tag">Owned</span>' : '<span class="kind-tag">Permanent unlock</span>') +
+                    '</div>' +
+                    '<div class="hero-price' + (!info.owned && !info.affordable ? ' is-unaffordable' : '') + '">' + store.formatMoney(program.price) + '</div>' +
+                    '<button type="button" class="buy-btn ' + info.buttonClass + '" data-buy="' + program.id + '"' +
+                        (info.owned || !info.affordable ? ' disabled' : '') + ' title="' + info.title + '">' + info.label + '</button>' +
+                '</div>' +
+            '</article>'
+        );
+    }
+
+    function cardHtml(program, state) {
+        const info = stateInfo(program, state);
+        return (
+            '<article class="bento-card' + (info.owned ? ' is-owned' : '') + '" style="--card-accent:' + program.accent + '">' +
+                '<div class="bento-card-top">' +
+                    '<div class="bento-thumb"><img src="' + program.image + '" alt="' + program.name + ' artwork"></div>' +
+                    '<div class="bento-titles">' +
+                        '<div class="bento-name">' + program.name + '</div>' +
+                        '<div class="bento-meta">' +
+                            (info.owned ? '<span class="owned-tag">Owned</span>' : '<span class="kind-tag">' + program.kindLabel + '</span>') +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="bento-theme">' + program.theme + '</div>' +
+                '<div class="bento-effect">' + program.effect + '</div>' +
+                '<div class="bento-foot">' +
+                    '<span class="price' + (!info.owned && !info.affordable ? ' is-unaffordable' : '') + '">' + store.formatMoney(program.price) + '</span>' +
+                    '<button type="button" class="buy-btn ' + info.buttonClass + '" data-buy="' + program.id + '"' +
+                        (info.owned || !info.affordable ? ' disabled' : '') + ' title="' + info.title + '">' + info.label + '</button>' +
+                '</div>' +
+            '</article>'
+        );
+    }
+
+    function render(state) {
+        const featured = store.programs.find(function (program) { return program.id === FEATURED_ID; });
+        const rest = store.programs.filter(function (program) { return program.id !== FEATURED_ID; });
+
+        mount.innerHTML =
+            heroHtml(featured, state) +
+            '<div class="bento-grid">' +
+                rest.map(function (program) { return cardHtml(program, state); }).join('') +
+            '</div>';
+
+        mount.querySelectorAll('[data-buy]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                store.buy(button.dataset.buy);
+            });
+        });
+    }
+
+    function fitStage() {
+        const toolbar = document.querySelector('.mockup-toolbar');
+        const toolbarHeight = toolbar ? toolbar.offsetHeight : 54;
+        const availableWidth = Math.max(320, window.innerWidth - 48);
+        const availableHeight = Math.max(300, window.innerHeight - toolbarHeight - 56);
+        const scale = Math.min(1, availableWidth / STAGE_W, availableHeight / STAGE_H);
+        stage.style.transform = 'scale(' + scale + ')';
+        stageScale.style.width = Math.round(STAGE_W * scale) + 'px';
+        stageScale.style.height = Math.round(STAGE_H * scale) + 'px';
+    }
+
+    store.onRender(render);
+    store.start();
+    window.addEventListener('resize', fitStage);
+    fitStage();
+})();
+</script>
+</body>
+</html>

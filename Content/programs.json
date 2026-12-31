@@ -4,6 +4,8 @@
                          "id":  "network-map",
                          "name":  "Network Map Software",
                          "description":  "Unlocks the discovered network map.",
+                         "tagline":  "See the whole board.",
+                         "category":  "network",
                          "price":  500,
                          "effects":  [
                                          {
@@ -16,6 +18,8 @@
                          "id":  "brutessh",
                          "name":  "BruteSSH",
                          "description":  "Opens SSH ports.",
+                         "tagline":  "Force the front door.",
+                         "category":  "portOpener",
                          "price":  1000,
                          "effects":  [
                                          {
@@ -32,6 +36,8 @@
                          "id":  "ftpcrack",
                          "name":  "FTPCrack",
                          "description":  "Opens FTP ports.",
+                         "tagline":  "Break the file vault.",
+                         "category":  "portOpener",
                          "price":  10000,
                          "effects":  [
                                          {
@@ -48,6 +54,8 @@
                          "id":  "relaysmtp",
                          "name":  "relaySMTP",
                          "description":  "Opens SMTP ports.",
+                         "tagline":  "Bounce the mail relay.",
+                         "category":  "portOpener",
                          "price":  50000,
                          "effects":  [
                                          {
@@ -64,6 +72,8 @@
                          "id":  "httpworm",
                          "name":  "HTTPWorm",
                          "description":  "Opens HTTP ports.",
+                         "tagline":  "Crawl every web port.",
+                         "category":  "portOpener",
                          "price":  250000,
                          "effects":  [
                                          {
@@ -80,6 +90,8 @@
                          "id":  "sqlinject",
                          "name":  "SQLInject",
                          "description":  "Opens SQL ports.",
+                         "tagline":  "Poison the database.",
+                         "category":  "portOpener",
                          "price":  1500000,
                          "effects":  [
                                          {
@@ -96,6 +108,8 @@
                          "id":  "nuke",
                          "name":  "NUKE",
                          "description":  "Grants the ability to gain root access after opening enough ports.",
+                         "tagline":  "One key. Every door.",
+                         "category":  "root",
                          "price":  100,
                          "effects":  [
                                          {

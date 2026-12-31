@@ -499,6 +499,10 @@ public sealed record GameContent
                 throw new ArgumentException($"Program '{program.Id}' requires a name.", nameof(Programs));
             if (string.IsNullOrWhiteSpace(program.Description))
                 throw new ArgumentException($"Program '{program.Id}' requires a description.", nameof(Programs));
+            if (string.IsNullOrWhiteSpace(program.Tagline))
+                throw new ArgumentException($"Program '{program.Id}' requires a tagline.", nameof(Programs));
+            if (!Enum.IsDefined(program.Category))
+                throw new ArgumentException($"Program '{program.Id}' has an unknown category.", nameof(Programs));
             if (program.Price < 0m)
             {
                 throw new ArgumentOutOfRangeException(

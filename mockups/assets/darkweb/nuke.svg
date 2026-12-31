@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">NUKE</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E0D0A"/>
+      <stop offset="1" stop-color="#0B0505"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="46%" r="56%">
+      <stop offset="0" stop-color="#FB7185" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#FB7185" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDE68A"/>
+      <stop offset=".42" stop-color="#FB923C"/>
+      <stop offset="1" stop-color="#DC2626"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#FFFFFF" opacity=".04"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" fill="url(#bg)"/>
+  <rect width="128" height="128" fill="url(#halo)"/>
+  <g opacity=".55" filter="url(#glow)" fill="url(#cloud)">
+    <circle cx="64" cy="40" r="19"/>
+    <circle cx="46" cy="46" r="12"/>
+    <circle cx="82" cy="46" r="12"/>
+    <circle cx="55" cy="32" r="11"/>
+    <circle cx="73" cy="32" r="11"/>
+    <path d="M53 58 C56 74 48 86 43 98 L85 98 C80 86 72 74 75 58 Z"/>
+  </g>
+  <path d="M53 58 C56 74 48 86 43 98 L85 98 C80 86 72 74 75 58 Z" fill="#F97316"/>
+  <g fill="url(#cloud)">
+    <circle cx="64" cy="40" r="19"/>
+    <circle cx="46" cy="46" r="12"/>
+    <circle cx="82" cy="46" r="12"/>
+    <circle cx="55" cy="32" r="11"/>
+    <circle cx="73" cy="32" r="11"/>
+  </g>
+  <circle cx="64" cy="39" r="8.5" fill="#FEF3C7" opacity=".8"/>
+  <g fill="none" stroke-linecap="round">
+    <ellipse cx="64" cy="102" rx="42" ry="8" stroke="#FB7185" stroke-width="1.6" opacity=".45"/>
+    <ellipse cx="64" cy="102" rx="28" ry="5" stroke="#FDBA74" stroke-width="1.4" opacity=".55"/>
+  </g>
+  <g fill="#FDBA74">
+    <circle cx="24" cy="34" r="1.8" opacity=".8"/>
+    <circle cx="106" cy="30" r="1.6" opacity=".65"/>
+    <circle cx="112" cy="64" r="1.4" opacity=".5"/>
+    <circle cx="16" cy="70" r="1.4" opacity=".5"/>
+    <circle cx="30" cy="108" r="1.6" opacity=".6"/>
+    <circle cx="100" cy="110" r="1.8" opacity=".65"/>
+    <rect x="18" y="48" width="3" height="3" rx="1" opacity=".4"/>
+    <rect x="108" y="88" width="3" height="3" rx="1" opacity=".4"/>
+  </g>
+  <rect width="128" height="128" fill="url(#scan)"/>
+</svg>

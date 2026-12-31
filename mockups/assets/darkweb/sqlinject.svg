@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">SQLInject</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#180D21"/>
+      <stop offset="1" stop-color="#08050B"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="46%" cy="52%" r="56%">
+      <stop offset="0" stop-color="#C084FC" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#C084FC" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#FFFFFF" opacity=".04"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" fill="url(#bg)"/>
+  <rect width="128" height="128" fill="url(#halo)"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 34 a27 9 0 0 0 54 0 V88 a27 9 0 0 0 -54 0 Z" fill="#C084FC" fill-opacity=".09" stroke="none"/>
+    <path d="M82 34 V88" stroke="#C084FC" stroke-width="2.2" opacity=".7" fill="none"/>
+    <path d="M27 34 V88" stroke="#C084FC" stroke-width="2.2" fill="none"/>
+    <ellipse cx="54.5" cy="34" rx="27.5" ry="9" fill="#2A1836" stroke="#C084FC" stroke-width="2.2"/>
+    <path d="M27 34 a27 9 0 0 0 55 0" fill="none" stroke="#E879F9" stroke-width="2.2"/>
+    <path d="M27 52 a27.5 9 0 0 0 55 0" fill="none" stroke="#C084FC" stroke-width="1.8" opacity=".8"/>
+    <path d="M27 70 a27.5 9 0 0 0 55 0" fill="none" stroke="#C084FC" stroke-width="1.8" opacity=".8"/>
+    <path d="M27 88 a27.5 9 0 0 0 55 0" fill="none" stroke="#C084FC" stroke-width="2.2"/>
+    <ellipse cx="54.5" cy="34" rx="18" ry="5" fill="#E879F9" opacity=".18" stroke="none"/>
+  </g>
+  <g transform="rotate(-38 98 48)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g opacity=".4" filter="url(#glow)">
+      <rect x="88" y="40" width="31" height="15" rx="3" stroke="#E879F9" stroke-width="3"/>
+      <path d="M88 47.5 L71 47.5" stroke="#F0ABFC" stroke-width="3"/>
+    </g>
+    <path d="M88 47.5 L71 47.5" stroke="#F5D0FE" stroke-width="2"/>
+    <rect x="88" y="40" width="31" height="15" rx="3" fill="#1D1029" stroke="#E879F9" stroke-width="2.2"/>
+    <path d="M97 40 V55 M104 40 V55 M111 40 V55" stroke="#C084FC" stroke-width="1.2" opacity=".65"/>
+    <rect x="119" y="42" width="8" height="11" rx="2" fill="#C084FC" stroke="none"/>
+    <path d="M127 47.5 H136" stroke="#F5D0FE" stroke-width="2.2"/>
+  </g>
+  <g fill="#F0ABFC">
+    <circle cx="76" cy="62" r="2.2" opacity=".9"/>
+    <circle cx="82" cy="56" r="1.6" opacity=".75"/>
+    <circle cx="72" cy="69" r="1.4" opacity=".65"/>
+    <circle cx="84" cy="67" r="1.2" opacity=".55"/>
+  </g>
+  <g fill="#C084FC">
+    <rect x="16" y="24" width="4" height="4" rx="1" opacity=".45"/>
+    <rect x="24" y="104" width="4" height="4" rx="1" opacity=".5"/>
+    <rect x="108" y="96" width="3" height="3" rx="1" opacity=".4"/>
+  </g>
+  <rect width="128" height="128" fill="url(#scan)"/>
+</svg>

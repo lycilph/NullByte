@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Programs;
 
 namespace NullByte.Presentation.Content;
 
@@ -567,6 +568,10 @@ internal sealed record ProgramDocument
     public required string Name { get; init; }
 
     public required string Description { get; init; }
+
+    public required string Tagline { get; init; }
+
+    public required ProgramCategory Category { get; init; }
 
     public required decimal Price { get; init; }
 
