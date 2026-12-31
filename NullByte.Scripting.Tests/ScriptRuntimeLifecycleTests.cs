@@ -78,6 +78,7 @@ public sealed class ScriptRuntimeLifecycleTests
 
         await notifications.WaitForOutputAsync("begin", Cancellation);
         Assert.DoesNotContain("end", notifications.OutputLines);
+        await ScriptTestHelpers.WaitForScriptOperationAsync(game, result.Pid, Cancellation);
 
         await ScriptTestHelpers.AdvanceAsync(game, time, TimeSpan.FromMilliseconds(150), Cancellation);
         await notifications.WaitForOutputAsync("end", Cancellation);
@@ -343,6 +344,7 @@ public sealed class ScriptRuntimeLifecycleTests
         var started = await runtime.StartAsync("home", "scripts/prestige.cs", [], 1, Cancellation);
         Assert.True(started.Succeeded, started.FailureMessage);
         await notifications.WaitForOutputAsync("up", Cancellation);
+        await ScriptTestHelpers.WaitForScriptOperationAsync(game, started.Pid, Cancellation);
         Assert.True(await SendAsync(
             game,
             new JoinFactionCommand("test-lab"),
@@ -820,6 +822,7 @@ public sealed class ScriptRuntimeLifecycleTests
         Assert.Contains("boom", failure.Error, StringComparison.Ordinal);
         await notifications.WaitForOutputAsync("before-fail", Cancellation);
         await notifications.WaitForOutputAsync("one", Cancellation);
+        await ScriptTestHelpers.WaitForScriptOperationAsync(game, output.Pid, Cancellation);
         await ScriptTestHelpers.AdvanceAsync(game, time, TimeSpan.FromMilliseconds(100), Cancellation);
         await notifications.WaitForOutputAsync("two", Cancellation);
         await ScriptTestHelpers.WaitUntilAsync(

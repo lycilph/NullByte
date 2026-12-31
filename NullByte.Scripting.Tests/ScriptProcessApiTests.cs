@@ -98,6 +98,7 @@ public sealed class ScriptProcessApiTests
         var execProcess = Assert.Single(processes, process => process.Pid == execPid);
         Assert.Equal(2, execProcess.Threads);
         Assert.Equal([parent.Pid], execProcess.AncestorPids);
+        await ScriptTestHelpers.WaitForScriptOperationAsync(game, parent.Pid, Cancellation);
 
         await ScriptTestHelpers.AdvanceAsync(game, time, TimeSpan.FromMilliseconds(300), Cancellation);
         await notifications.WaitForOutputAsync("killed:True", Cancellation);

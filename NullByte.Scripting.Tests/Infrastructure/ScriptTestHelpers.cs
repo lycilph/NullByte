@@ -3,6 +3,7 @@ using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Player;
 using NullByte.Core.Runtime;
+using NullByte.Core.Views;
 using NullByte.Scripting;
 
 namespace NullByte.Scripting.Tests.Infrastructure;
@@ -91,7 +92,7 @@ internal sealed class ScriptNotificationCollector : IDisposable
         try
         {
             var result = await waiter.Completion.Task
-                .WaitAsync(TimeSpan.FromSeconds(20), cancellationToken)
+                .WaitAsync(ScriptTestHelpers.WaitTimeout, cancellationToken)
                 .ConfigureAwait(false);
             return (T)result;
         }
@@ -135,6 +136,10 @@ internal sealed class ScriptNotificationCollector : IDisposable
 
 internal static class ScriptTestHelpers
 {
+    // Script compilation and execution continuations use the thread pool. CI runs test
+    // projects in parallel on small agents, so keep generous headroom for those waits.
+    public static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(60);
+
     public static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
 
     public static async Task WriteFileAsync(
@@ -177,13 +182,26 @@ internal static class ScriptTestHelpers
         await FlushAsync(game, cancellationToken).ConfigureAwait(false);
     }
 
+    public static async Task<OperationView> WaitForScriptOperationAsync(
+        IGame game,
+        int pid,
+        CancellationToken cancellationToken)
+    {
+        var owner = Actor.Script($"process-{pid}");
+        await WaitUntilAsync(
+            () => game.Current.Operations.Active.Any(operation => operation.Owner == owner),
+            cancellationToken,
+            $"script process {pid} operation").ConfigureAwait(false);
+        return game.Current.Operations.Active.Single(operation => operation.Owner == owner);
+    }
+
     public static async Task WaitUntilAsync(
         Func<bool> condition,
         CancellationToken cancellationToken,
         string description = "condition")
     {
         var deadline = TimeProvider.System.GetTimestamp();
-        var limit = TimeSpan.FromSeconds(20).Ticks;
+        var limit = WaitTimeout.Ticks;
         while (!condition())
         {
             if (TimeProvider.System.GetElapsedTime(deadline) > TimeSpan.FromTicks(limit))
@@ -198,7 +216,7 @@ internal static class ScriptTestHelpers
         string description = "condition")
     {
         var deadline = TimeProvider.System.GetTimestamp();
-        var limit = TimeSpan.FromSeconds(20).Ticks;
+        var limit = WaitTimeout.Ticks;
         while (!await condition().ConfigureAwait(false))
         {
             if (TimeProvider.System.GetElapsedTime(deadline) > TimeSpan.FromTicks(limit))

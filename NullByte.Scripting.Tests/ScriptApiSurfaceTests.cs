@@ -169,7 +169,7 @@ public sealed class ScriptApiSurfaceTests
             "crime activity start");
         Assert.Equal(ActivityMode.Background, game.Current.Activity!.Mode);
         await ScriptTestHelpers.AdvanceAsync(game, time, TimeSpan.FromMilliseconds(200), Cancellation);
-        var result = await run.WaitAsync(TimeSpan.FromSeconds(20), Cancellation);
+        var result = await run.WaitAsync(ScriptTestHelpers.WaitTimeout, Cancellation);
 
         Assert.True(result.Succeeded, result.Error);
         Assert.Equal(
