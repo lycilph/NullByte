@@ -1,3 +1,5 @@
+using Nodify;
+using Nodify.Interactivity;
 using NullByte.Presentation.Interfaces.Enhanced.Controls;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels.NetworkMap;
 using NullByte.Presentation.Interfaces.Enhanced.Views;
@@ -7,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests.Views;
@@ -57,7 +60,9 @@ public sealed class NetworkMapPageViewTests
             Assert.True(VirtualizingPanel.GetIsVirtualizing(list));
             Assert.True(ScrollViewer.GetCanContentScroll(list));
 
-            Assert.NotNull(view.FindName("Editor"));
+            var editor = Assert.IsType<NodifyEditor>(view.FindName("Editor"));
+            var gestures = Assert.IsType<EditorGestures>(editor.InputGestures);
+            Assert.Equal(ModifierKeys.None, gestures.Editor.ZoomModifierKey);
             Assert.NotNull(view.FindName("GraphMinimap"));
             Assert.NotNull(view.FindName("DetailsPanel"));
             Assert.NotNull(list.ItemContainerStyle);
@@ -94,6 +99,34 @@ public sealed class NetworkMapPageViewTests
             Assert.True(list.ActualWidth > 0d);
             Assert.True(list.ActualHeight > 0d);
             Assert.True(list.ActualWidth <= 900d);
+        });
+    }
+
+    [Fact]
+    public void NetworkMapPageView_MouseWheel_ZoomsGraphAtCursor()
+    {
+        StaTestRunner.Run(() =>
+        {
+            using var testHost = new NetworkMapTestHost();
+            var view = CreateView(testHost, out var page);
+            using var _ = page;
+            var host = new Grid { Width = 1200, Height = 800 };
+            host.Children.Add(view);
+            host.Measure(new Size(1200, 800));
+            host.Arrange(new Rect(0, 0, 1200, 800));
+            Layout(host);
+            var editor = Assert.IsType<NodifyEditor>(view.FindName("Editor"));
+            editor.ViewportZoom = 1.0;
+            var before = editor.ViewportZoom;
+            var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120)
+            {
+                RoutedEvent = UIElement.MouseWheelEvent,
+                Source = editor
+            };
+
+            editor.RaiseEvent(args);
+
+            Assert.NotEqual(before, editor.ViewportZoom, 6);
         });
     }
 

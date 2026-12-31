@@ -343,7 +343,7 @@
                     Content="{Binding NewHostCount, StringFormat='● {0} new hosts'}"
                     Visibility="{Binding ShowNewHosts, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="Show new hosts" />
-            <TextBlock Text="Right-drag or Space+drag to pan · Ctrl+wheel zooms · click a node to select · arrows move selection · Enter connects"
+            <TextBlock Text="Right-drag or Space+drag to pan · mouse wheel zooms · click a node to select · arrows move selection · Enter connects"
                        Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" Margin="12,0,0,0"
                        TextTrimming="CharacterEllipsis" />
         </StackPanel>

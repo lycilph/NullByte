@@ -334,7 +334,7 @@ public partial class NetworkMapPageView : UserControl
 
     /// <summary>
     /// Read-only gesture set for the graph editor: panning (right/middle/Space)
-    /// and Ctrl+wheel zoom remain, every editing action is unbound, and
+    /// and mouse-wheel zoom remain, every editing action is unbound, and
     /// selection/keyboard semantics stay in the view model via the view.
     /// </summary>
     private static EditorGestures CreateReadOnlyGestures()
@@ -360,7 +360,8 @@ public partial class NetworkMapPageView : UserControl
             new Nodify.Interactivity.MouseGesture(MouseAction.RightClick),
             new Nodify.Interactivity.MouseGesture(MouseAction.MiddleClick),
             new Nodify.Interactivity.MouseGesture(MouseAction.LeftClick, Key.Space));
-        gestures.Editor.ZoomModifierKey = ModifierKeys.Control;
+        // Wheel up/down zooms at the cursor without requiring Ctrl (Ctrl+wheel also remains valid).
+        gestures.Editor.ZoomModifierKey = ModifierKeys.None;
         return gestures;
     }
 }
