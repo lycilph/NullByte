@@ -9,6 +9,7 @@
              xmlns:backchannel="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Backchannel"
              xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
              xmlns:editor="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Editor"
+             xmlns:networkMap="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.NetworkMap"
              xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:EnhancedShellViewModel}">
@@ -67,6 +68,19 @@
                                                           Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                 <TextBlock Text="Workspace" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton x:Name="NetworkMapTab"
+                                                   Command="{Binding ShowNetworkMapCommand}"
+                                                   IsSelected="{Binding IsNetworkMapPage}"
+                                                   Visibility="{Binding IsNetworkMapVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Network"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Network Map" VerticalAlignment="Center" />
                             </StackPanel>
                         </controls:NavigationTabButton>
                         <controls:NavigationTabButton Command="{Binding ShowBotnetCommand}"
@@ -310,5 +324,8 @@
                                     Visibility="{Binding DataContext.IsEditorActive, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
         <views:SystemChannelView DataContext="{Binding System}"
                                  Visibility="{Binding DataContext.IsSystemPage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
+        <networkMap:NetworkMapPageView x:Name="NetworkMapView"
+                                      DataContext="{Binding NetworkMap}"
+                                      Visibility="{Binding DataContext.IsNetworkMapPage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}" />
     </Grid>
 </UserControl>

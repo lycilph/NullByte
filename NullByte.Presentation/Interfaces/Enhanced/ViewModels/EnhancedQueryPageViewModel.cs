@@ -217,10 +217,25 @@ public abstract partial class EnhancedQueryPageViewModel : ObservableObject, IDi
         }
     }
 
-    protected async Task StartAsync<TResult>(
+    protected Task StartAsync<TResult>(
         ICommand<TResult> command,
         string? successStatus = null,
+        string? failureFallback = null) =>
+        SubmitAsync(command, _ => successStatus, failureFallback);
+
+    protected Task StartAsync<TResult>(
+        ICommand<TResult> command,
+        Func<TResult, string> successStatus,
         string? failureFallback = null)
+    {
+        ArgumentNullException.ThrowIfNull(successStatus);
+        return SubmitAsync(command, result => successStatus(result), failureFallback);
+    }
+
+    private async Task SubmitAsync<TResult>(
+        ICommand<TResult> command,
+        Func<TResult, string?> successStatus,
+        string? failureFallback)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -258,7 +273,7 @@ public abstract partial class EnhancedQueryPageViewModel : ObservableObject, IDi
                 return;
             }
 
-            SetPageStatus(successStatus ?? string.Empty);
+            SetPageStatus(successStatus(result.Value!) ?? string.Empty);
             RequestReload();
         });
     }

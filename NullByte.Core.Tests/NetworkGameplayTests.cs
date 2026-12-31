@@ -1,7 +1,10 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Files;
 using NullByte.Core.Gameplay.Network;
+using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Gameplay.Programs;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
 
@@ -156,6 +159,48 @@ public sealed class NetworkGameplayTests
         var n00dles = overview.Servers.Single(server => server.Hostname == "n00dles");
         Assert.True(n00dles.IsCurrent);
         Assert.Equal(["foodnstuff", "home"], n00dles.ConnectedDiscoveredServers);
+        Assert.Equal(0, n00dles.OpenedPortCount);
+        Assert.Equal(0, n00dles.RequiredPortCount);
+        Assert.False(n00dles.CanConnect);
+
+        var home = overview.Servers.Single(server => server.Hostname == "home");
+        Assert.True(home.CanConnect);
+        var kiosk = overview.Servers.Single(server => server.Hostname == "kiosk-04");
+        Assert.Equal(0, kiosk.OpenedPortCount);
+        Assert.Equal(1, kiosk.RequiredPortCount);
+        Assert.False(kiosk.CanConnect);
+        var food = overview.Servers.Single(server => server.Hostname == "foodnstuff");
+        Assert.True(food.CanConnect);
+    }
+
+    [Fact]
+    public void GetNetworkOverviewQuery_ReportsOpenedPortsAndBackdoorConnectEligibility()
+    {
+        var engine = CreateConnectedEngine("n00dles");
+        TestGame.ExecuteSuccess(engine, new ScanCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(1_000m), Actor.Ui);
+        TestGame.ExecuteSuccess(engine, new PurchaseProgramCommand(GameContent.BruteSshProgramId), Actor.Ui);
+        TestGame.ExecuteSuccess(engine, new OpenServerPortCommand(ServerPort.Ssh, "kiosk-04"), Actor.Ui);
+        var backdoor = TestGame.ExecuteSuccess(engine, new BackdoorCommand("n00dles"), Actor.Terminal);
+        engine.Commit();
+        TestGame.RunSteps(engine, TestGame.StepsFor(backdoor.Duration));
+        engine.Commit();
+
+        TestGame.ExecuteSuccess(engine, new HomeCommand(), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new ConnectCommand("campus-wifi"), Actor.Terminal);
+        engine.Commit();
+
+        var overview = engine.ExecuteQuery(new GetNetworkOverviewQuery());
+
+        var kiosk = overview.Servers.Single(server => server.Hostname == "kiosk-04");
+        Assert.Equal(1, kiosk.OpenedPortCount);
+        Assert.Equal(1, kiosk.RequiredPortCount);
+        Assert.False(kiosk.CanConnect);
+
+        var n00dles = overview.Servers.Single(server => server.Hostname == "n00dles");
+        Assert.True(n00dles.HasBackdoor);
+        Assert.DoesNotContain("campus-wifi", n00dles.ConnectedDiscoveredServers);
+        Assert.True(n00dles.CanConnect);
     }
 
     [Fact]
