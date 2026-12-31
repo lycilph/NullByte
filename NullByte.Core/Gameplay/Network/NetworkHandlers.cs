@@ -165,15 +165,20 @@ internal static class NetworkHandlers
             .Select(serverId => context.Network.Get(serverId))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        var currentServerId = context.Player.CurrentServerId;
 
         var servers = discovered
             .Select(server => new NetworkServerSummaryQueryResult(
                 server.Id,
                 server.Hostname,
                 ConnectedDiscoveredHostnames(context, server.Id),
-                server.Id == context.Player.CurrentServerId,
+                server.Id == currentServerId,
                 server.HasRootAccess,
-                server.HasBackdoor))
+                server.HasBackdoor,
+                server.OpenPorts.Length,
+                server.RequiredPorts,
+                server.Id != currentServerId
+                && (server.HasBackdoor || context.Network.AreConnected(currentServerId, server.Id))))
             .ToImmutableArray();
 
         return new NetworkOverviewQueryResult(discovered.Length, servers);

@@ -12,7 +12,10 @@ public sealed record NetworkServerSummaryQueryResult(
     ImmutableArray<string> ConnectedDiscoveredServers,
     bool IsCurrent,
     bool HasRootAccess = false,
-    bool HasBackdoor = false);
+    bool HasBackdoor = false,
+    int OpenedPortCount = 0,
+    int RequiredPortCount = 0,
+    bool CanConnect = false);
 
 public sealed record ServerDetailsQueryResult(
     ServerId ServerId,

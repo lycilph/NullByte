@@ -10,6 +10,7 @@ using NullByte.Presentation.Application.Interface;
 using NullByte.Presentation.Interfaces.Enhanced.Editor;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels.Activities;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels.Backchannel;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels.NetworkMap;
 using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
@@ -31,6 +32,7 @@ public enum EnhancedPage
     Factions,
     Augmentations,
     System,
+    NetworkMap,
     Settings
 }
 
@@ -85,6 +87,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Augmentations = new AugmentationsPageViewModel(game, dispatcher, scriptSuspender, JoinFactionFromAugmentationsAsync);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
         System = new SystemChannelViewModel(game, dispatcher);
+        NetworkMap = new NetworkMapPageViewModel(game, dispatcher);
         Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
         Editor = new EditorWorkspaceViewModel(
             game,
@@ -141,12 +144,14 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public SystemChannelViewModel System { get; }
 
+    public NetworkMapPageViewModel NetworkMap { get; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
     [NotifyPropertyChangedFor(nameof(CanOpenEditor))]
     public partial bool IsEditorActive { get; private set; }
 
-    public bool IsShellContentVisible => !IsEditorActive && !IsSystemPage;
+    public bool IsShellContentVisible => !IsEditorActive && !IsSystemPage && !IsNetworkMapPage;
 
     public bool CanOpenEditor => !activity.IsBlocking && interfaces.EffectiveInterface == InterfaceKind.Enhanced;
 
@@ -162,6 +167,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [NotifyPropertyChangedFor(nameof(IsAugmentationsPage))]
     [NotifyPropertyChangedFor(nameof(IsSettingsPage))]
     [NotifyPropertyChangedFor(nameof(IsSystemPage))]
+    [NotifyPropertyChangedFor(nameof(IsNetworkMapPage))]
     [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
     public partial EnhancedPage SelectedPage { get; set; } = EnhancedPage.Workspace;
 
@@ -187,6 +193,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public bool IsSystemPage => SelectedPage == EnhancedPage.System;
 
+    public bool IsNetworkMapPage => SelectedPage == EnhancedPage.NetworkMap;
+
     public bool IsWorkVisible => IsPageUnlocked(EnhancedPage.Work);
 
     public bool IsStudyVisible => IsPageUnlocked(EnhancedPage.Study);
@@ -199,9 +207,17 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public bool IsAugmentationsVisible => IsPageUnlocked(EnhancedPage.Augmentations);
 
-    private EnhancedPage pageBeforeSystem = EnhancedPage.Workspace;
+    public bool IsNetworkMapVisible => IsPageUnlocked(EnhancedPage.NetworkMap);
 
-    partial void OnSelectedPageChanged(EnhancedPage value) => CloseSystemCommand.NotifyCanExecuteChanged();
+    private EnhancedPage pageBeforeSystem = EnhancedPage.Workspace;
+    private EnhancedPage pageBeforeNetworkMap = EnhancedPage.Workspace;
+
+    partial void OnSelectedPageChanged(EnhancedPage value)
+    {
+        CloseSystemCommand.NotifyCanExecuteChanged();
+        CloseNetworkMapCommand.NotifyCanExecuteChanged();
+        ShowNetworkMapCommand.NotifyCanExecuteChanged();
+    }
 
     [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00";
@@ -235,6 +251,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         interfaces.Changed -= OnInterfaceChanged;
         Editor.Dispose();
         System.Dispose();
+        NetworkMap.Dispose();
         Workspace.Dispose();
         Botnet.Dispose();
         Cloud.Dispose();
@@ -270,6 +287,28 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             return;
         System.Deactivate();
         NavigateTo(pageBeforeSystem);
+        await ActivateCurrentPageAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanShowNetworkMap))]
+    private async Task ShowNetworkMapAsync()
+    {
+        if (!CanShowNetworkMap() || IsNetworkMapPage || IsEditorActive || IsSystemPage)
+            return;
+        pageBeforeNetworkMap = SelectedPage;
+        NavigateTo(EnhancedPage.NetworkMap);
+        await NetworkMap.ActivateAsync();
+    }
+
+    private bool CanShowNetworkMap() => CanShow(EnhancedPage.NetworkMap) && !IsEditorActive && !IsSystemPage;
+
+    [RelayCommand(CanExecute = nameof(IsNetworkMapPage))]
+    private async Task CloseNetworkMapAsync()
+    {
+        if (!IsNetworkMapPage)
+            return;
+        NetworkMap.Deactivate();
+        NavigateTo(pageBeforeNetworkMap);
         await ActivateCurrentPageAsync();
     }
 
@@ -434,6 +473,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         if (!IsEditorActive)
         {
             IsEditorActive = true;
+            ShowNetworkMapCommand.NotifyCanExecuteChanged();
             Editor.ClearTransientStateOnEnter();
         }
 
@@ -455,7 +495,11 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public Task<bool> ConfirmShutdownAsync() => Editor.ConfirmCloseForShutdownAsync();
 
-    private void CloseEditor() => IsEditorActive = false;
+    private void CloseEditor()
+    {
+        IsEditorActive = false;
+        ShowNetworkMapCommand.NotifyCanExecuteChanged();
+    }
 
     private void OpenSettingsFromEditor()
     {
@@ -470,22 +514,37 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             if (disposed)
                 return;
             IsEditorActive = false;
+            if (IsNetworkMapPage)
+            {
+                NetworkMap.Deactivate();
+                NavigateTo(EnhancedPage.Workspace);
+            }
             NavigateTo(EnhancedPage.Workspace);
             Workspace.IsTerminalTabActive = true;
+            ShowNetworkMapCommand.NotifyCanExecuteChanged();
         });
     }
 
     private void OnInterfaceChanged()
     {
         if (interfaces.EffectiveInterface != InterfaceKind.Enhanced && IsEditorActive)
+        {
             IsEditorActive = false;
+            ShowNetworkMapCommand.NotifyCanExecuteChanged();
+        }
         if (interfaces.EffectiveInterface != InterfaceKind.Enhanced && IsSystemPage)
         {
             System.Deactivate();
             NavigateTo(EnhancedPage.Workspace);
         }
+        if (interfaces.EffectiveInterface != InterfaceKind.Enhanced && IsNetworkMapPage)
+        {
+            NetworkMap.Deactivate();
+            NavigateTo(EnhancedPage.Workspace);
+        }
         OnPropertyChanged(nameof(CanOpenEditor));
         OpenEditorCommand.NotifyCanExecuteChanged();
+        ShowNetworkMapCommand.NotifyCanExecuteChanged();
     }
 
     private void ApplyUnlocks(string[] value)
@@ -500,6 +559,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(IsCrimeVisible));
         OnPropertyChanged(nameof(IsFactionsVisible));
         OnPropertyChanged(nameof(IsAugmentationsVisible));
+        OnPropertyChanged(nameof(IsNetworkMapVisible));
         NotifyNavigationCommands();
         if (!IsPageUnlocked(SelectedPage))
             NavigateTo(EnhancedPage.Workspace);
@@ -512,6 +572,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         EnhancedPage.Crime => HasUnlock(UnlockIds.ActivitiesCrime),
         EnhancedPage.Factions => HasUnlock(UnlockIds.FactionsInspect),
         EnhancedPage.Augmentations => HasUnlock(UnlockIds.AugmentationsInspect),
+        EnhancedPage.NetworkMap => HasUnlock(UnlockIds.NetworkMapTool),
         _ => true
     };
 
@@ -564,6 +625,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             case EnhancedPage.System:
                 System.Deactivate();
                 break;
+            case EnhancedPage.NetworkMap:
+                NetworkMap.Deactivate();
+                break;
         }
 
         SelectedPage = page;
@@ -600,6 +664,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     private void NotifyNavigationCommands()
     {
         ShowSystemCommand.NotifyCanExecuteChanged();
+        ShowNetworkMapCommand.NotifyCanExecuteChanged();
         ShowBotnetCommand.NotifyCanExecuteChanged();
         ShowCloudServersCommand.NotifyCanExecuteChanged();
         ShowWorkCommand.NotifyCanExecuteChanged();
@@ -621,13 +686,21 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         {
             Botnet.Deactivate();
             System.Deactivate();
+            if (IsNetworkMapPage)
+            {
+                NetworkMap.Deactivate();
+                NavigateTo(EnhancedPage.Workspace);
+            }
             IsEditorActive = false;
             if (SelectedPage != EnhancedPage.Workspace && SelectedPage != PageFor(activity.Target))
                 NavigateTo(EnhancedPage.Workspace);
+            ShowNetworkMapCommand.NotifyCanExecuteChanged();
+            OpenEditorCommand.NotifyCanExecuteChanged();
         }
 
         OnPropertyChanged(nameof(CanOpenEditor));
         NotifyNavigationCommands();
         OpenEditorCommand.NotifyCanExecuteChanged();
+        ShowNetworkMapCommand.NotifyCanExecuteChanged();
     }
 }
