@@ -15,4 +15,21 @@ public sealed record FactionStandingQueryResult(
     bool IsBlockedByEnemy,
     string RequirementsText,
     ImmutableArray<FactionWorkKind> WorkKinds,
-    ImmutableArray<string> Enemies);
+    ImmutableArray<string> Enemies,
+    ImmutableArray<FactionRequirementQueryResult> Requirements);
+
+public enum RequirementKind
+{
+    Skill,
+    Money,
+    InstalledAugmentations,
+    Backdoor,
+    CompanyReputation
+}
+
+public sealed record FactionRequirementQueryResult(
+    RequirementKind Kind,
+    string Label,
+    string Current,
+    string Required,
+    bool IsMet);

@@ -134,7 +134,10 @@ internal static class AugmentationHandlers
                     definition.Prerequisites.IsDefault ? [] : definition.Prerequisites,
                     AugmentationFormulas.GetEffects(definition),
                     context.Augmentations.GetInstalledLevel(definition.Id),
-                    context.Augmentations.GetQueuedCount(definition.Id));
+                    context.Augmentations.GetQueuedCount(definition.Id),
+                    definition.Repeatable || definition.SellerFactionIds.IsDefault
+                        ? []
+                        : definition.SellerFactionIds);
             })
             .ToImmutableArray();
 
@@ -147,14 +150,17 @@ internal static class AugmentationHandlers
             favorBefore,
             context.Factions.ReputationSnapshot,
             context.Balance);
+        var queued = context.Augmentations.Queued;
+        var installProjection = AugmentationFormulas.ProjectInstall(context.Augmentations.Installed, queued);
         return new AugmentationCatalogQueryResult(
             offers,
-            context.Augmentations.Queued,
+            queued,
             installed,
             context.Augmentations.InstallCount)
         {
             FavorBeforeInstallation = favorBefore,
-            FavorAfterInstallation = favorAfter
+            FavorAfterInstallation = favorAfter,
+            InstalledAfterInstallation = installProjection.Levels
         };
     }
 
