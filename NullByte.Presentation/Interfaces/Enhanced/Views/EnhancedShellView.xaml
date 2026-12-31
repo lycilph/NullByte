@@ -38,7 +38,6 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -53,10 +52,11 @@
                 </StackPanel>
 
                 <Border Grid.Row="1"
-                        Margin="-16,18,-16,0"
+                        Margin="-16,10,-16,0"
                         BorderBrush="{DynamicResource PanelBorderBrush}"
                         BorderThickness="0,1,0,1">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                    <ScrollViewer x:Name="RailScrollViewer"
+                                  VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <StackPanel x:Name="CommandRailGroup">
@@ -253,7 +253,7 @@
                     </ScrollViewer>
                 </Border>
 
-                <StackPanel Grid.Row="3" Margin="0,0,0,12">
+                <StackPanel x:Name="RailFooter" Grid.Row="2" Margin="0,0,0,8">
                     <TextBlock Text="LOCAL SESSION"
                                Foreground="{DynamicResource SecondaryTextBrush}"
                                FontSize="9"
@@ -287,7 +287,8 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Border Grid.Row="4"
+                <Border x:Name="SettingsRailGroup"
+                        Grid.Row="3"
                         Margin="-16,0,-16,-16"
                         BorderBrush="{DynamicResource PanelBorderBrush}"
                         BorderThickness="0,1,0,0">

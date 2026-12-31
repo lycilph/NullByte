@@ -86,6 +86,36 @@ public sealed class EnhancedShellViewTests
     }
 
     [Fact]
+    public void Rail_AtMinimumWindowContentSize_FitsAllCategoriesWithoutScrolling()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EnhancedShellView().WithTheme();
+            var host = new Grid { Width = 1200, Height = 760 };
+            host.Children.Add(view);
+            host.Measure(new Size(1200, 760));
+            host.Arrange(new Rect(0, 0, 1200, 760));
+            host.UpdateLayout();
+            FlushDispatcher();
+
+            var rail = Assert.IsType<ScrollViewer>(view.FindName("RailScrollViewer"));
+            var footer = Assert.IsType<StackPanel>(view.FindName("RailFooter"));
+            var settings = Assert.IsType<Border>(view.FindName("SettingsRailGroup"));
+            var railBottom = rail.TransformToAncestor(view).Transform(new Point(0, 0)).Y + rail.ActualHeight;
+            var footerTop = footer.TransformToAncestor(view).Transform(new Point(0, 0)).Y;
+            var settingsBottom = settings.TransformToAncestor(view).Transform(new Point(0, 0)).Y + settings.ActualHeight;
+
+            Assert.True(rail.ViewportHeight > 0);
+            Assert.True(railBottom <= footerTop + 0.5, $"Rail bottom {railBottom:0.#} overlaps footer top {footerTop:0.#}.");
+            Assert.True(settingsBottom <= view.ActualHeight + 0.5, $"Settings bottom {settingsBottom:0.#} exceeds view height {view.ActualHeight:0.#}.");
+            Assert.True(
+                rail.ExtentHeight <= rail.ViewportHeight,
+                $"Rail needs {rail.ExtentHeight:0.#} px but only {rail.ViewportHeight:0.#} px is available.");
+            Assert.Equal(0, rail.ScrollableHeight);
+        });
+    }
+
+    [Fact]
     public void EnhancedTextBoxStyle_WhenApplied_UsesGreenSelectionBrush()
     {
         StaTestRunner.Run(() =>
