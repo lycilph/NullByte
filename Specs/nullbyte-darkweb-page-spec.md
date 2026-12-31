@@ -44,7 +44,7 @@ Semantic colours do not change: affordable actions and owned emphasis use `Accen
 |---|---|---|
 | D1 | **Add `tagline` to content directly.** Every program in `Content/programs.json` has a required `tagline`; Core `ProgramDefinition` and `ProgramOfferQueryResult` expose it. No Presentation-owned metadata file and no fallback. | Core/content/loader/query contract changes; content validation rejects missing or blank taglines; terminal `programs` output stays unchanged. |
 | D2 | **Add `category` to content directly.** `ProgramCategory { Network, PortOpener, Root, Utility }` is required on every program and exposed through the query. Sidebar filters use the category; no inference from effects. | Core/content/loader/query contract changes; future programs choose a category explicitly; all current seven programs are categorised in `Content/programs.json`. |
-| D3 | **No fallback; use PNG kept in `Content/images`.** Seven 256×256 PNG thumbnails live in `Content/images/programs/<program-id>.png` and are linked into Presentation resources. No default/generic artwork or deleted/blank-catalog fallback metadata. | Content tests require one PNG per checked-in program; view lookup maps program ID directly to its resource. A custom content pack with a missing image is a content defect and leaves the image area empty rather than substituting art. |
+| D3 | **No fallback; use PNG kept in `Content/images`.** Seven 256×256 PNG thumbnails live in `Content/images/<program-id>.png` and are linked into Presentation resources. No default/generic artwork or deleted/blank-catalog fallback metadata. | Content tests require one PNG per checked-in program; view lookup maps program ID directly to its resource. A custom content pack with a missing image is a content defect and leaves the image area empty rather than substituting art. |
 | D4 | **Reuse `ActivityPageFrame`.** Page-local styles live in `DarkWebPageStyles.xaml`; title is `Program broker`; `Price ↑` sits in the footer actions slot; the right Overview panel stays unchanged. | 190 px shared sidebar narrows the content column to roughly 470 px at 1200×800; layout tests and ellipsis + tooltip cover it. |
 | D5 | **Re-evaluate affordability in place.** Live `GameView.Player.Money` and `host.controls` update existing row view-model properties and bound controls; rows and Buy buttons are never recreated on view ticks. `GetProgramCatalogQuery` runs only on lifecycle/refresh triggers. | Affordability, labels, tooltips, price colour and button enabled state change through property notifications on the same row instances; no collection reset/replace and no per-tick query. Core remains the final validator. |
 | D6 | **Presentation-only filter state.** Active filter survives page switches; it resets to All offers on runtime replacement and is never saved. In-place prestige keeps the active filter. | Filter is not persisted in settings or saves and is not tied to catalog identity. |
@@ -86,7 +86,7 @@ Rows are reconciled by program `Id` and ordered by `Price` ascending, then `Name
 
 Each row is a bordered card (`WindowBackgroundBrush`, `PanelBorderBrush`, corner radius 4) with a 2 px left stripe in `DarkWebAccentBrush` (secondary for owned rows), and contains, left to right:
 
-1. **Artwork:** 56×56 px image for the program ID from `Content/images/programs/<id>.png` (linked Presentation resource), rounded 4 px, on `ActivityScreenBrush`. It is decorative: not focusable, `IsHitTestVisible="False"` and left unnamed for accessibility. Owned rows dim the image (opacity 0.78). There is no fallback image; a missing resource leaves the image area empty.
+1. **Artwork:** 56×56 px image for the program ID from `Content/images/<id>.png` (linked Presentation resource), rounded 4 px, on `ActivityScreenBrush`. It is decorative: not focusable, `IsHitTestVisible="False"` and left unnamed for accessibility. Owned rows dim the image (opacity 0.78). There is no fallback image; a missing resource leaves the image area empty.
 2. **Information column:**
    - first line: program `Name` (Consolas, semi-bold), category tag from `ProgramCategory` (`NETWORK`, `PORT OPENER`, `ROOT`, `UTILITY`), and `OWNED` tag when owned; the name trims with an ellipsis and exposes the full name in a tooltip if space is tight;
    - second line: **theme line** from `ProgramOfferQueryResult.Tagline` (plain UI font, secondary color), trimming with ellipsis and full-text tooltip;
@@ -212,8 +212,8 @@ public enum ProgramCategory
 
 ### 6.3 Artwork resources
 
-- Add seven 256×256 PNG files rendered from the mockup SVGs: `Content/images/programs/nuke.png`, `network-map.png`, `brutessh.png`, `ftpcrack.png`, `relaysmtp.png`, `httpworm.png`, `sqlinject.png`. No `default.png` and no fallback art.
-- Link them as WPF resources into `NullByte.Presentation/Interfaces/Enhanced/Resources/Programs/` from `NullByte.Presentation.csproj` (for example a wildcard `Resource` include over `../Content/images/programs/*.png` with `Link` metadata; keep `Content/images/programs` the checked-in source).
+- Add seven 256×256 PNG files rendered from the mockup SVGs: `Content/images/nuke.png`, `network-map.png`, `brutessh.png`, `ftpcrack.png`, `relaysmtp.png`, `httpworm.png`, `sqlinject.png`. No `default.png` and no fallback art.
+- Link them as WPF resources into `NullByte.Presentation/Interfaces/Enhanced/Resources/Programs/` from `NullByte.Presentation.csproj` (for example a wildcard `Resource` include over `../Content/images/*.png` with `Link` metadata; keep `Content/images` the checked-in source).
 - The view resolves `/NullByte;component/Interfaces/Enhanced/Resources/Programs/<program-id>.png`; `ProgramIdToArtConverter` caches frozen `BitmapImage` instances per ID. Program IDs are already validated as non-empty trimmed content IDs, so the file name is the exact ID.
 - A content completeness test enumerates `ContentLoader.LoadDefault().Content.Programs` and asserts a matching PNG exists and can be loaded from resources for every program. This replaces fallback behaviour; a missing file is a test failure.
 
@@ -222,7 +222,7 @@ public enum ProgramCategory
 ```text
 Content/
 ├── programs.json                               tagline + category on all 7 entries
-└── images/programs/*.png                       seven 256x256 PNG thumbnails
+└── images/*.png                       seven 256x256 PNG thumbnails
 
 NullByte.Core/
 ├── Content/ProgramDefinition.cs                Tagline, Category
@@ -344,9 +344,9 @@ Suggested order: T1 -> T2 -> T3 -> T4 -> T5. T2 and T3 asset preparation can ove
 ### T3 — Build the Program broker view, styles and program artwork (Done)
 
 - **Outcome:** A standalone `DarkWebPageView` renders the Option B broker layout with artwork, states, accessibility and the 1200×800 layout; all program PNGs are checked in and loadable.
-- **Scope:** Add `Content/images/programs/*.png` (seven 256×256 PNGs from the mockup SVGs) and `NullByte.Presentation.csproj` resource links; add `DarkWebAccentBrush`/`DarkWebAccentSurfaceBrush`; add `DarkWebPageStyles.xaml`; add `DarkWebPageView.xaml(.cs)` and `ProgramIdToArtConverter`; view tests and the content/PNG completeness test. Excludes shell integration and navigation.
+- **Scope:** Add `Content/images/*.png` (seven 256×256 PNGs from the mockup SVGs) and `NullByte.Presentation.csproj` resource links; add `DarkWebAccentBrush`/`DarkWebAccentSurfaceBrush`; add `DarkWebPageStyles.xaml`; add `DarkWebPageView.xaml(.cs)` and `ProgramIdToArtConverter`; view tests and the content/PNG completeness test. Excludes shell integration and navigation.
 - **Dependencies:** T1 (query fields), T2 (bindable VM shape).
-- **Ownership:** `NullByte.Presentation` views/resources + `Content/images/programs`.
+- **Ownership:** `NullByte.Presentation` views/resources + `Content/images`.
 - **Acceptance criteria:** AC-02, AC-08; AC-03 artwork rendering/completeness; AC-04/AC-05/AC-06 presentation triggers.
 - **Verification:** `DarkWebPageViewTests` (structure, automation names/help text, state triggers, decorative images, 1200×800 layout); `DarkWebContentTests` (PNG exists and loads for every checked-in program); `dotnet test NullByte.Presentation.Tests`.
 - **Documentation:** None yet beyond view-local comments (covered in T5).
