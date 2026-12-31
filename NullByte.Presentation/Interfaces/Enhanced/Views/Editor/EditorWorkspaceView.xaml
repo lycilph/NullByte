@@ -13,7 +13,6 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml" />
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -201,12 +200,6 @@
                                   Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
                                   BorderThickness="0"
                                   PreviewMouseLeftButtonDown="ExplorerTree_PreviewMouseLeftButtonDown">
-                            <TreeView.Resources>
-                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#40564B" />
-                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F1FFF4" />
-                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#35483F" />
-                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#E3EEE6" />
-                            </TreeView.Resources>
                             <TreeView.ItemContainerStyle>
                                 <Style TargetType="TreeViewItem">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />

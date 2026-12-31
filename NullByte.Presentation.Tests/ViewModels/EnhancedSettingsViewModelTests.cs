@@ -6,6 +6,7 @@ using NullByte.Presentation.Settings;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
 using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 using NullByte.Presentation.Shared.Dialogs;
 
@@ -109,6 +110,69 @@ public sealed class EnhancedSettingsViewModelTests
         Assert.True(viewModel.IsEnhancedSelected);
         Assert.False(viewModel.SelectEnhancedCommand.CanExecute(null));
         Assert.True(viewModel.SelectClassicCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ThemeSelector_PersistsLightAndDarkWithoutChangingOtherSettings()
+    {
+        using var directory = new TemporaryDirectory();
+        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
+        settings.Save(new PresentationSettings
+        {
+            Interface = InterfaceKinds.Enhanced,
+            Theme = ThemeKinds.Light,
+            AutosaveEnabled = false,
+            SaveOnCloseAndLoadOnStart = false
+        });
+        using var viewModel = new EnhancedSettingsViewModel(new StubInterfaceSelection(), settings);
+
+        Assert.False(viewModel.IsDarkThemeSelected);
+        Assert.True(viewModel.IsLightThemeSelected);
+        Assert.True(viewModel.CanEditTheme);
+        Assert.False(viewModel.SelectLightThemeCommand.CanExecute(null));
+        Assert.True(viewModel.SelectDarkThemeCommand.CanExecute(null));
+
+        await viewModel.SelectDarkThemeCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.IsDarkThemeSelected);
+        Assert.False(viewModel.IsLightThemeSelected);
+        Assert.Equal(AppTheme.Dark, settings.Theme);
+        Assert.False(viewModel.SelectDarkThemeCommand.CanExecute(null));
+        Assert.True(viewModel.SelectLightThemeCommand.CanExecute(null));
+        var afterDark = settings.Load();
+        Assert.Equal(InterfaceKinds.Enhanced, afterDark.Interface);
+        Assert.Equal(ThemeKinds.Dark, afterDark.Theme);
+        Assert.False(afterDark.AutosaveEnabled);
+        Assert.False(afterDark.SaveOnCloseAndLoadOnStart);
+
+        await viewModel.SelectLightThemeCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.IsLightThemeSelected);
+        Assert.Equal(AppTheme.Light, settings.Theme);
+        var afterLight = settings.Load();
+        Assert.Equal(InterfaceKinds.Enhanced, afterLight.Interface);
+        Assert.Equal(ThemeKinds.Light, afterLight.Theme);
+        Assert.False(afterLight.AutosaveEnabled);
+        Assert.False(afterLight.SaveOnCloseAndLoadOnStart);
+    }
+
+    [Fact]
+    public async Task ThemeSelector_WhenRejected_ShowsStatusAndKeepsSelection()
+    {
+        var settings = new StubSettingsService
+        {
+            ThrowOnThemeUpdate = true
+        };
+        using var viewModel = new EnhancedSettingsViewModel(new StubInterfaceSelection(), settings);
+
+        await viewModel.SelectLightThemeCommand.ExecuteAsync(null);
+
+        Assert.Contains("Unable to save theme", viewModel.Status, StringComparison.Ordinal);
+        Assert.True(viewModel.IsDarkThemeSelected);
+        Assert.False(viewModel.IsLightThemeSelected);
+        Assert.False(viewModel.IsBusy);
+        Assert.True(viewModel.SelectLightThemeCommand.CanExecute(null));
+        Assert.Equal([AppTheme.Light], settings.ThemeRequests);
     }
 
     [Fact]
@@ -352,15 +416,21 @@ public sealed class EnhancedSettingsViewModelTests
 
     private sealed class StubSettingsService : ISettingsService
     {
+        public AppTheme Theme { get; set; } = AppTheme.Dark;
+
         public bool AutosaveEnabled { get; set; } = true;
 
         public bool SaveOnCloseAndLoadOnStart { get; set; } = true;
 
         public bool SkipStartupAnimation { get; set; }
 
+        public bool ThrowOnThemeUpdate { get; init; }
+
         public bool ThrowOnAutosaveUpdate { get; init; }
 
         public bool ThrowOnStartupUpdate { get; init; }
+
+        public List<AppTheme> ThemeRequests { get; } = [];
 
         public List<bool> AutosaveRequests { get; } = [];
 
@@ -374,6 +444,7 @@ public sealed class EnhancedSettingsViewModelTests
 
         public PresentationSettings Load() => new()
         {
+            Theme = ThemeKinds.ToPreference(Theme),
             AutosaveEnabled = AutosaveEnabled,
             SaveOnCloseAndLoadOnStart = SaveOnCloseAndLoadOnStart,
             SkipStartupAnimation = SkipStartupAnimation
@@ -381,6 +452,7 @@ public sealed class EnhancedSettingsViewModelTests
 
         public void Save(PresentationSettings settings)
         {
+            Theme = ThemeKinds.ParseOrDefault(settings.Theme);
             AutosaveEnabled = settings.AutosaveEnabled;
             SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart;
             SkipStartupAnimation = settings.SkipStartupAnimation;
@@ -391,6 +463,16 @@ public sealed class EnhancedSettingsViewModelTests
             var updated = update(Load());
             Save(updated);
             return updated;
+        }
+
+        public Task SetThemeAsync(AppTheme theme)
+        {
+            ThemeRequests.Add(theme);
+            if (ThrowOnThemeUpdate)
+                return Task.FromException(new IOException("Settings are read-only."));
+
+            Theme = theme;
+            return Task.CompletedTask;
         }
 
         public Task SetAutosaveEnabledAsync(bool enabled)

@@ -20,7 +20,7 @@ public sealed class NetworkMapPageViewTests
     {
         page = host.CreatePage();
         page.ActivateAsync().GetAwaiter().GetResult();
-        return new NetworkMapPageView { DataContext = page };
+        return new NetworkMapPageView { DataContext = page }.WithTheme();
     }
 
     private static void Layout(FrameworkElement host)

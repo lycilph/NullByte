@@ -1,6 +1,7 @@
 using MahApps.Metro.Controls.Dialogs;
 using NullByte.Core.Runtime;
 using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Content;
 using NullByte.Presentation.Interfaces.Classic;
 using NullByte.Presentation.Interfaces.Enhanced;
@@ -64,8 +65,10 @@ public sealed class ApplicationComposition : IDisposable
         this.exitApplication = exitApplication;
         Host = new MainWindowViewModel(startup)
         {
-            ActiveInterface = InterfaceKinds.ParseOrDefault(initialInterfacePreference)
+            ActiveInterface = InterfaceKinds.ParseOrDefault(initialInterfacePreference),
+            ActiveTheme = settings.Theme
         };
+        settings.Changed += OnSettingsChanged;
         Dialogs = dialogService ?? new MahAppsDialogService(DialogCoordinator.Instance, () => Host);
     }
 
@@ -204,6 +207,7 @@ public sealed class ApplicationComposition : IDisposable
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
 
+        settings.Changed -= OnSettingsChanged;
         Dialogs.CancelActive();
         Host.Dispose();
         activityBinding?.Dispose();
@@ -218,6 +222,20 @@ public sealed class ApplicationComposition : IDisposable
         terminal?.Dispose();
         scriptRuntime?.Dispose();
         session?.Dispose();
+    }
+
+    private void OnSettingsChanged()
+    {
+        if (Volatile.Read(ref disposed) != 0)
+            return;
+
+        var theme = settings.Theme;
+        dispatcher.Post(() =>
+        {
+            if (Volatile.Read(ref disposed) != 0)
+                return;
+            Host.ActiveTheme = theme;
+        });
     }
 
     private static async Task WarmUpInterfaceAsync(IInterfacePresentation presentation)

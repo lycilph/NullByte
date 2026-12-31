@@ -13,8 +13,7 @@ public sealed class EnhancedControlStylesTests
 {
     private static (Border Host, ResourceDictionary Styles) CreateHost()
     {
-        var theme = (ResourceDictionary)System.Windows.Application.LoadComponent(
-            new Uri("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", UriKind.Relative));
+        var theme = ThemeTestHelper.LoadTheme(ThemeTestHelper.EnhancedTheme);
         var styles = (ResourceDictionary)System.Windows.Application.LoadComponent(
             new Uri("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml", UriKind.Relative));
         var host = new Border();

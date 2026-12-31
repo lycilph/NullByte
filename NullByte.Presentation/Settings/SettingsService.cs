@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Application.Theme;
 
 namespace NullByte.Presentation.Settings;
 
@@ -39,6 +40,15 @@ public sealed class SettingsService : ISettingsService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "NullByte",
         FileName);
+
+    public AppTheme Theme
+    {
+        get
+        {
+            lock (gate)
+                return ThemeKinds.ParseOrDefault(current.Theme);
+        }
+    }
 
     public bool AutosaveEnabled
     {
@@ -105,6 +115,9 @@ public sealed class SettingsService : ISettingsService
         return updated;
     }
 
+    public Task SetThemeAsync(AppTheme theme) =>
+        EnqueueUpdate(settings => settings with { Theme = ThemeKinds.ToPreference(theme) });
+
     public Task SetAutosaveEnabledAsync(bool enabled) =>
         EnqueueUpdate(settings => settings with { AutosaveEnabled = enabled });
 
@@ -170,6 +183,7 @@ public sealed class SettingsService : ISettingsService
     private static PresentationSettings Normalize(PresentationSettings settings) => new()
     {
         Interface = InterfaceKinds.ToPreference(InterfaceKinds.ParseOrDefault(settings.Interface)),
+        Theme = ThemeKinds.ToPreference(ThemeKinds.ParseOrDefault(settings.Theme)),
         AutosaveEnabled = settings.AutosaveEnabled,
         SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart,
         SkipStartupAnimation = settings.SkipStartupAnimation

@@ -2,6 +2,7 @@ using ControlzEx.Theming;
 using MahApps.Metro.Theming;
 using NullByte.Presentation.Application;
 using NullByte.Presentation.Application.Composition;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
@@ -26,9 +27,11 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
         ThemeManager.Current.RegisterLibraryThemeProvider(MahAppsLibraryThemeProvider.DefaultInstance);
-        ThemeManager.Current.ChangeTheme(this, "Dark.Green");
         var settings = new SettingsService();
         var initialSettings = settings.Load();
+        ThemeManager.Current.ChangeTheme(
+            this,
+            ThemeKinds.ParseOrDefault(initialSettings.Theme) == AppTheme.Light ? "Light.Green" : "Dark.Green");
         var uiDispatcher = new UIDispatcher(Dispatcher);
         startup = new StartupViewModel();
         shutdownCancellation = new CancellationTokenSource();

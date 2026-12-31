@@ -9,7 +9,6 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml" />
                 <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
@@ -68,6 +67,37 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="Appearance"
+                               Style="{StaticResource HeadingTextStyle}"
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="Choose the application colour theme. The theme applies to both Classic and Enhanced interfaces."
+                               Style="{StaticResource SecondaryTextStyle}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,16" />
+
+                    <RadioButton GroupName="Theme"
+                                 Content="Dark"
+                                 IsChecked="{Binding IsDarkThemeSelected, Mode=OneWay}"
+                                 IsEnabled="{Binding CanEditTheme}"
+                                 Command="{Binding SelectDarkThemeCommand}"
+                                 Foreground="{DynamicResource PrimaryTextBrush}"
+                                 FontFamily="Consolas"
+                                 FontSize="13"
+                                 Margin="0,0,0,10" />
+
+                    <RadioButton GroupName="Theme"
+                                 Content="Light"
+                                 IsChecked="{Binding IsLightThemeSelected, Mode=OneWay}"
+                                 IsEnabled="{Binding CanEditTheme}"
+                                 Command="{Binding SelectLightThemeCommand}"
+                                 Foreground="{DynamicResource PrimaryTextBrush}"
+                                 FontFamily="Consolas"
+                                 FontSize="13" />
                 </StackPanel>
             </Border>
 

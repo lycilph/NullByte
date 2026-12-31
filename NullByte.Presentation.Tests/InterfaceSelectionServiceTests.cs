@@ -5,6 +5,7 @@ using NullByte.Presentation.Settings;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
 using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Application.Theme;
 
 namespace NullByte.Presentation.Tests;
 
@@ -292,6 +293,8 @@ public sealed class InterfaceSelectionServiceTests
             return updated;
         }
 
+        public AppTheme Theme => AppTheme.Dark;
+
         public bool AutosaveEnabled => true;
 
         public bool SaveOnCloseAndLoadOnStart => true;
@@ -303,6 +306,8 @@ public sealed class InterfaceSelectionServiceTests
             add { }
             remove { }
         }
+
+        public Task SetThemeAsync(AppTheme theme) => Task.CompletedTask;
 
         public Task SetAutosaveEnabledAsync(bool enabled) => Task.CompletedTask;
 

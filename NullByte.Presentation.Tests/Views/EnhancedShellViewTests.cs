@@ -17,7 +17,7 @@ public sealed class EnhancedShellViewTests
     {
         StaTestRunner.Run(() =>
         {
-            var view = new EnhancedShellView();
+            var view = new EnhancedShellView().WithTheme();
             var icon = new PackIconLucide
             {
                 Style = (Style)view.FindResource("LeftTabIconStyle")
@@ -58,12 +58,39 @@ public sealed class EnhancedShellViewTests
     }
 
     [Fact]
+    public void EnhancedShellView_WhenHostThemeDictionarySwaps_FollowsNewPalette()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = new Border();
+            var theme = ThemeTestHelper.LoadTheme(ThemeTestHelper.EnhancedTheme);
+            host.Resources.MergedDictionaries.Add(theme);
+            var view = new EnhancedShellView();
+            host.Child = view;
+            host.Measure(new Size(1200, 800));
+            host.Arrange(new Rect(0, 0, 1200, 800));
+            FlushDispatcher();
+
+            var root = Assert.IsType<Grid>(view.Content);
+            Assert.Equal(
+                Color.FromRgb(0x0D, 0x12, 0x10),
+                Assert.IsType<SolidColorBrush>(root.Background).Color);
+
+            host.Resources.MergedDictionaries[0] = ThemeTestHelper.LoadTheme(ThemeTestHelper.EnhancedLightTheme);
+            FlushDispatcher();
+
+            Assert.Equal(
+                Color.FromRgb(0xF3, 0xF7, 0xF4),
+                Assert.IsType<SolidColorBrush>(root.Background).Color);
+        });
+    }
+
+    [Fact]
     public void EnhancedTextBoxStyle_WhenApplied_UsesGreenSelectionBrush()
     {
         StaTestRunner.Run(() =>
         {
-            var theme = (ResourceDictionary)System.Windows.Application.LoadComponent(
-                new Uri("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", UriKind.Relative));
+            var theme = ThemeTestHelper.LoadTheme(ThemeTestHelper.EnhancedTheme);
             var styles = (ResourceDictionary)System.Windows.Application.LoadComponent(
                 new Uri("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml", UriKind.Relative));
             var host = new Border();

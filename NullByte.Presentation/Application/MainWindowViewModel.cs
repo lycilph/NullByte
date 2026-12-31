@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Presentation.Application.Composition;
 using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Shared.ViewModels;
 using NullByte.Presentation.Startup;
 using System.ComponentModel;
@@ -35,6 +36,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsEnhancedShell))]
     [NotifyPropertyChangedFor(nameof(ActiveRoot))]
     public partial InterfaceKind ActiveInterface { get; set; } = InterfaceKind.Classic;
+
+    [ObservableProperty]
+    public partial AppTheme ActiveTheme { get; set; } = AppTheme.Dark;
 
     public object? ClassicRoot => RootFor(InterfaceKind.Classic);
 

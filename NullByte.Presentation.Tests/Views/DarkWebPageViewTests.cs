@@ -132,7 +132,7 @@ public sealed class DarkWebPageViewTests
         {
             var (game, page, disposables) = Create();
             using var _ = new DisposeAll(disposables);
-            var view = new DarkWebPageView { DataContext = page };
+            var view = new DarkWebPageView { DataContext = page }.WithTheme();
             var host = new Grid { Width = 720, Height = 700 };
             host.Children.Add(view);
             host.Measure(new Size(720, 700));
@@ -259,7 +259,7 @@ public sealed class DarkWebPageViewTests
         {
             var (_, page, disposables) = Create();
             using var _ = new DisposeAll(disposables);
-            var view = new DarkWebPageView { DataContext = page };
+            var view = new DarkWebPageView { DataContext = page }.WithTheme();
             var host = new Grid { Width = 1200, Height = 800 };
             host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
             host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
