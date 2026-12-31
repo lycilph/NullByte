@@ -146,6 +146,53 @@ public sealed class ActivityPagesShellTests
     }
 
     [Fact]
+    public void RailGroups_VisibilityFollowsVisibleDestinations()
+    {
+        var (game, shell, _, disposables) = Create();
+        try
+        {
+            Assert.False(shell.IsActivitiesGroupVisible);
+            Assert.False(shell.IsProgressionGroupVisible);
+
+            game.Publish(ViewWith([UnlockIds.ActivitiesWork]));
+            Assert.True(shell.IsActivitiesGroupVisible);
+            Assert.False(shell.IsProgressionGroupVisible);
+
+            game.Publish(ViewWith([UnlockIds.FactionsInspect]));
+            Assert.False(shell.IsActivitiesGroupVisible);
+            Assert.True(shell.IsProgressionGroupVisible);
+
+            game.Publish(ViewWith([UnlockIds.AugmentationsInspect]));
+            Assert.False(shell.IsActivitiesGroupVisible);
+            Assert.True(shell.IsProgressionGroupVisible);
+
+            game.Publish(ViewWith([]));
+            Assert.False(shell.IsActivitiesGroupVisible);
+            Assert.False(shell.IsProgressionGroupVisible);
+        }
+        finally
+        {
+            DisposeAll(disposables);
+        }
+    }
+
+    [Fact]
+    public void ShellPageHeaders_UseSharedHeaderAndShellBackCommands()
+    {
+        var (_, shell, _, disposables) = Create();
+        try
+        {
+            Assert.Same(shell.CloseSystemCommand, shell.System.Header.BackCommand);
+            Assert.Same(shell.CloseNetworkMapCommand, shell.NetworkMap.Header.BackCommand);
+            Assert.Same(shell.Editor.BackCommand, shell.Editor.Header.BackCommand);
+        }
+        finally
+        {
+            DisposeAll(disposables);
+        }
+    }
+
+    [Fact]
     public void RailVisibilityAndCommands_WithoutUnlocks_AreHiddenAndDisabled()
     {
         var (_, shell, _, disposables) = Create();

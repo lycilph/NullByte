@@ -88,8 +88,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Factions = new FactionsPageViewModel(game, activity, dispatcher, OpenBrokerAsync);
         Augmentations = new AugmentationsPageViewModel(game, dispatcher, scriptSuspender, JoinFactionFromAugmentationsAsync);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
-        System = new SystemChannelViewModel(game, dispatcher);
-        NetworkMap = new NetworkMapPageViewModel(game, dispatcher);
+        System = new SystemChannelViewModel(game, dispatcher, CloseSystemCommand);
+        NetworkMap = new NetworkMapPageViewModel(game, dispatcher, CloseNetworkMapCommand);
         DarkWeb = new DarkWebPageViewModel(game, dispatcher);
         Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
         Editor = new EditorWorkspaceViewModel(
@@ -216,6 +216,10 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     public bool IsAugmentationsVisible => IsPageUnlocked(EnhancedPage.Augmentations);
 
     public bool IsNetworkMapVisible => IsPageUnlocked(EnhancedPage.NetworkMap);
+
+    public bool IsActivitiesGroupVisible => IsWorkVisible || IsStudyVisible || IsTrainingVisible || IsCrimeVisible;
+
+    public bool IsProgressionGroupVisible => IsFactionsVisible || IsAugmentationsVisible;
 
     private EnhancedPage pageBeforeSystem = EnhancedPage.Workspace;
     private EnhancedPage pageBeforeNetworkMap = EnhancedPage.Workspace;
@@ -581,6 +585,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(IsFactionsVisible));
         OnPropertyChanged(nameof(IsAugmentationsVisible));
         OnPropertyChanged(nameof(IsNetworkMapVisible));
+        OnPropertyChanged(nameof(IsActivitiesGroupVisible));
+        OnPropertyChanged(nameof(IsProgressionGroupVisible));
         NotifyNavigationCommands();
         if (!IsPageUnlocked(SelectedPage))
             NavigateTo(EnhancedPage.Workspace);

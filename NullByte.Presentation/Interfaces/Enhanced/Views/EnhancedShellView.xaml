@@ -59,181 +59,196 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <controls:NavigationTabButton Command="{Binding ShowWorkspaceCommand}"
-                                                   IsSelected="{Binding IsWorkspacePage}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Binary"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Workspace" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton x:Name="NetworkMapTab"
-                                                   Command="{Binding ShowNetworkMapCommand}"
-                                                   IsSelected="{Binding IsNetworkMapPage}"
-                                                   Visibility="{Binding IsNetworkMapVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Network"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Network Map" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton x:Name="DarkWebTab"
-                                                   Command="{Binding ShowDarkWebCommand}"
-                                                   IsSelected="{Binding IsDarkWebPage}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="VenetianMask"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Dark Web" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowBotnetCommand}"
-                                                   IsSelected="{Binding IsBotnetPage}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Bot"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Botnet" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowCloudServersCommand}"
-                                                   IsSelected="{Binding IsCloudServersPage}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Cloud"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowWorkCommand}"
-                                                   IsSelected="{Binding IsWorkPage}"
-                                                   Visibility="{Binding IsWorkVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Building2"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Work" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowStudyCommand}"
-                                                   IsSelected="{Binding IsStudyPage}"
-                                                   Visibility="{Binding IsStudyVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="GraduationCap"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Study" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowTrainingCommand}"
-                                                   IsSelected="{Binding IsTrainingPage}"
-                                                   Visibility="{Binding IsTrainingVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Dumbbell"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Training" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowCrimeCommand}"
-                                                   IsSelected="{Binding IsCrimePage}"
-                                                   Visibility="{Binding IsCrimeVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Briefcase"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Crime" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowFactionsCommand}"
-                                                   IsSelected="{Binding IsFactionsPage}"
-                                                   Visibility="{Binding IsFactionsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Users"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Factions" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowAugmentationsCommand}"
-                                                   IsSelected="{Binding IsAugmentationsPage}"
-                                                   Visibility="{Binding IsAugmentationsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="ShoppingBag"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Augmentations" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding ShowSystemCommand}"
-                                                   IsSelected="{Binding IsSystemPage}"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <iconPacks:PackIconLucide Kind="MessagesSquare"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="System" VerticalAlignment="Center" />
-                                <Border x:Name="SystemBadge"
-                                        Grid.Column="2"
-                                        Visibility="{Binding HasNewDialogueEntries, Converter={StaticResource BoolToVisibilityConverter}}"
-                                        Background="{DynamicResource AccentBrush}"
-                                        CornerRadius="8"
-                                        Padding="6,1"
-                                        MinWidth="18"
-                                        Margin="8,0,0,0"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center"
-                                        ToolTip="New topics and scenes">
-                                    <TextBlock Text="{Binding NewDialogueEntryCount}"
-                                               Foreground="{DynamicResource AccentForegroundBrush}"
-                                               FontFamily="Consolas"
-                                               FontSize="10"
-                                               FontWeight="Bold"
-                                               HorizontalAlignment="Center" />
-                                </Border>
-                            </Grid>
-                        </controls:NavigationTabButton>
-                        <controls:NavigationTabButton Command="{Binding OpenEditorCommand}"
-                                                   IsSelected="False"
-                                                   Style="{StaticResource LeftTabButtonStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Code"
-                                                          Style="{StaticResource LeftTabIconStyle}"
-                                                          Margin="0,0,10,0"
-                                                          VerticalAlignment="Center" />
-                                <TextBlock Text="Editor" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </controls:NavigationTabButton>
+                        <StackPanel x:Name="CommandRailGroup">
+                            <TextBlock Text="COMMAND" Style="{StaticResource LeftRailGroupHeaderStyle}" />
+                            <controls:NavigationTabButton Command="{Binding ShowWorkspaceCommand}"
+                                                       IsSelected="{Binding IsWorkspacePage}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Binary"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Workspace" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton x:Name="NetworkMapTab"
+                                                       Command="{Binding ShowNetworkMapCommand}"
+                                                       IsSelected="{Binding IsNetworkMapPage}"
+                                                       Visibility="{Binding IsNetworkMapVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Network"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Network Map" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton x:Name="DarkWebTab"
+                                                       Command="{Binding ShowDarkWebCommand}"
+                                                       IsSelected="{Binding IsDarkWebPage}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="VenetianMask"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Dark Web" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                        </StackPanel>
+                        <StackPanel x:Name="ActivitiesRailGroup" Visibility="{Binding IsActivitiesGroupVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock Text="ACTIVITIES" Style="{StaticResource LeftRailGroupHeaderStyle}" />
+                            <controls:NavigationTabButton Command="{Binding ShowWorkCommand}"
+                                                       IsSelected="{Binding IsWorkPage}"
+                                                       Visibility="{Binding IsWorkVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Building2"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Work" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton Command="{Binding ShowStudyCommand}"
+                                                       IsSelected="{Binding IsStudyPage}"
+                                                       Visibility="{Binding IsStudyVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="GraduationCap"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Study" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton Command="{Binding ShowTrainingCommand}"
+                                                       IsSelected="{Binding IsTrainingPage}"
+                                                       Visibility="{Binding IsTrainingVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Dumbbell"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Training" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton Command="{Binding ShowCrimeCommand}"
+                                                       IsSelected="{Binding IsCrimePage}"
+                                                       Visibility="{Binding IsCrimeVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Briefcase"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Crime" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                        </StackPanel>
+                        <StackPanel x:Name="InfrastructureRailGroup">
+                            <TextBlock Text="INFRASTRUCTURE" Style="{StaticResource LeftRailGroupHeaderStyle}" />
+                            <controls:NavigationTabButton Command="{Binding ShowBotnetCommand}"
+                                                       IsSelected="{Binding IsBotnetPage}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Bot"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Botnet" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton Command="{Binding ShowCloudServersCommand}"
+                                                       IsSelected="{Binding IsCloudServersPage}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Cloud"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Cloud servers" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                        </StackPanel>
+                        <StackPanel x:Name="ProgressionRailGroup" Visibility="{Binding IsProgressionGroupVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock Text="PROGRESSION" Style="{StaticResource LeftRailGroupHeaderStyle}" />
+                            <controls:NavigationTabButton Command="{Binding ShowFactionsCommand}"
+                                                       IsSelected="{Binding IsFactionsPage}"
+                                                       Visibility="{Binding IsFactionsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Users"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Factions" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton Command="{Binding ShowAugmentationsCommand}"
+                                                       IsSelected="{Binding IsAugmentationsPage}"
+                                                       Visibility="{Binding IsAugmentationsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="ShoppingBag"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Augmentations" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                        </StackPanel>
+                        <StackPanel x:Name="SystemRailGroup">
+                            <TextBlock Text="SYSTEM" Style="{StaticResource LeftRailGroupHeaderStyle}" />
+                            <controls:NavigationTabButton Command="{Binding ShowSystemCommand}"
+                                                       IsSelected="{Binding IsSystemPage}"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <iconPacks:PackIconLucide Kind="MessagesSquare"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="System" VerticalAlignment="Center" />
+                                    <Border x:Name="SystemBadge"
+                                            Grid.Column="2"
+                                            Visibility="{Binding HasNewDialogueEntries, Converter={StaticResource BoolToVisibilityConverter}}"
+                                            Background="{DynamicResource AccentBrush}"
+                                            CornerRadius="8"
+                                            Padding="6,1"
+                                            MinWidth="18"
+                                            Margin="8,0,0,0"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            ToolTip="New topics and scenes">
+                                        <TextBlock Text="{Binding NewDialogueEntryCount}"
+                                                   Foreground="{DynamicResource AccentForegroundBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   HorizontalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+                            </controls:NavigationTabButton>
+                            <controls:NavigationTabButton Command="{Binding OpenEditorCommand}"
+                                                       IsSelected="False"
+                                                       Style="{StaticResource LeftTabButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Code"
+                                                              Style="{StaticResource LeftTabIconStyle}"
+                                                              Margin="0,0,10,0"
+                                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="Editor" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </controls:NavigationTabButton>
+                        </StackPanel>
                     </StackPanel>
                     </ScrollViewer>
                 </Border>

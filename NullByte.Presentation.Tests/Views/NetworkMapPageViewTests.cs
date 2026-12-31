@@ -43,11 +43,12 @@ public sealed class NetworkMapPageViewTests
             host.Arrange(new Rect(0, 0, 1200, 800));
             Layout(host);
 
-            var back = Assert.IsType<Button>(view.FindName("BackButton"));
-            var backBinding = BindingOperations.GetBinding(back, Button.CommandProperty);
-            Assert.Equal("DataContext.CloseNetworkMapCommand", backBinding?.Path.Path);
+            var header = Assert.IsType<PageHeaderView>(view.FindName("PageHeader"));
+            Assert.Equal("Header", BindingOperations.GetBinding(header, PageHeaderView.HeaderProperty)?.Path.Path);
+            Assert.Same(page.Header, header.Header);
 
-            var counts = Assert.IsType<TextBlock>(view.FindName("CountsText"));
+            var counts = Assert.IsType<TextBlock>(header.RightContent);
+            Assert.Same(page, counts.DataContext);
             Assert.Equal("CountsText", BindingOperations.GetBinding(counts, TextBlock.TextProperty)?.Path.Path);
 
             var search = Assert.IsType<TextBox>(view.FindName("SearchBox"));

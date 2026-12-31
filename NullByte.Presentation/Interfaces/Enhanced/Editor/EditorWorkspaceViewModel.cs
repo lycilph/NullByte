@@ -10,6 +10,7 @@ using NullByte.Scripting;
 using NullByte.Scripting.Language;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
 
@@ -211,6 +212,7 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
             node => _ = OpenExplorerNodeAsync(node));
 
         BackCommand = new RelayCommand(() => backRequested?.Invoke());
+        Header = new PageHeaderViewModel("Editor", BackCommand);
         OpenSettingsCommand = new RelayCommand(() => settingsRequested?.Invoke());
 
         this.scripts.ProcessTerminated += OnScriptProcessTerminated;
@@ -228,6 +230,8 @@ public sealed partial class EditorWorkspaceViewModel : ObservableObject, IDispos
     }
 
     public RelayCommand BackCommand { get; }
+
+    public PageHeaderViewModel Header { get; }
 
     public RelayCommand OpenSettingsCommand { get; }
 

@@ -134,6 +134,49 @@ public sealed class EnhancedShellViewTests
     }
 
     [Fact]
+    public void Rail_GroupsTabsUnderCategoryHeaders()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EnhancedShellView();
+            var expected = new (string GroupName, string Header, string[] Tabs)[]
+            {
+                ("CommandRailGroup", "COMMAND", ["Workspace", "Network Map", "Dark Web"]),
+                ("ActivitiesRailGroup", "ACTIVITIES", ["Work", "Study", "Training", "Crime"]),
+                ("InfrastructureRailGroup", "INFRASTRUCTURE", ["Botnet", "Cloud servers"]),
+                ("ProgressionRailGroup", "PROGRESSION", ["Factions", "Augmentations"]),
+                ("SystemRailGroup", "SYSTEM", ["System", "Editor"])
+            };
+
+            foreach (var (groupName, header, tabs) in expected)
+            {
+                var group = Assert.IsType<StackPanel>(view.FindName(groupName));
+                var heading = Assert.IsType<TextBlock>(group.Children[0]);
+                Assert.Equal(header, heading.Text);
+                Assert.Same(view.FindResource("LeftRailGroupHeaderStyle"), heading.Style);
+                Assert.Equal(
+                    tabs,
+                    group.Children.OfType<NavigationTabButton>()
+                        .Select(button => button.Content switch
+                        {
+                            StackPanel panel => Assert.IsType<TextBlock>(panel.Children[^1]).Text,
+                            Grid grid => Assert.Single(grid.Children.OfType<TextBlock>()).Text,
+                            _ => throw new InvalidOperationException("Unexpected tab content.")
+                        })
+                        .ToArray());
+            }
+
+            foreach (var groupName in new[] { "ActivitiesRailGroup", "ProgressionRailGroup" })
+            {
+                var group = Assert.IsType<StackPanel>(view.FindName(groupName));
+                Assert.Equal(
+                    groupName == "ActivitiesRailGroup" ? "IsActivitiesGroupVisible" : "IsProgressionGroupVisible",
+                    BindingOperations.GetBinding(group, UIElement.VisibilityProperty)?.Path.Path);
+            }
+        });
+    }
+
+    [Fact]
     public void DarkWebTabAndHost_AreWiredIntoShell()
     {
         StaTestRunner.Run(() =>
@@ -150,7 +193,8 @@ public sealed class EnhancedShellViewTests
             Assert.Equal(PackIconLucideKind.VenetianMask, icon.Kind);
             Assert.Equal("Dark Web", Assert.IsType<TextBlock>(tabContent.Children[1]).Text);
             var navPanel = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(darkWebTab));
-            Assert.Equal(2, navPanel.Children.IndexOf(darkWebTab));
+            Assert.Equal("CommandRailGroup", navPanel.Name);
+            Assert.Equal(3, navPanel.Children.IndexOf(darkWebTab));
 
             var host = Assert.IsType<Grid>(view.FindName("DarkWebPageHost"));
             Assert.Equal(
