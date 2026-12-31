@@ -1,6 +1,8 @@
 # Scripting Runtime Parity
 
-**Status:** Approved — implementation tasks tracked in §9
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Owning projects:** `NullByte.Core`, `NullByte.ScriptApi`, `NullByte.Scripting`, `NullByte.Presentation`
 **Scope:** Restore the full runtime scripting behavior of the old `v0.8.5` implementation on the simplified rewrite architecture: the complete `ScriptApi` surface, compilation/includes/analyzers, script process lifecycle, RAM accounting, process-local storage, terminal script commands, and save/load process persistence.
 **Related docs:** `Docs/ARCHITECTURE.md`, `Docs/GAMEPLAY.md`, `Docs/DEVELOPMENT.md`, `Docs/WPF.md`; historical reference branch `version0_8_5`.

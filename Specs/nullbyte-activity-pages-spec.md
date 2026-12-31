@@ -1,6 +1,8 @@
 # NullByte Enhanced activity pages: Study, Training and Crime
 
-**Status:** Proposed (revised after review; awaiting approval)
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Baseline:** `master` at `4101569c` ("Added activity pages spec"); code baseline includes `a750ab59` ("Restructure presentation by interface ownership")
 **Related:** `Specs/PRESENTATION_ARCHITECTURE_SPEC.md`, `Specs/ENHANCED_REMAINING_PAGES.md`
 

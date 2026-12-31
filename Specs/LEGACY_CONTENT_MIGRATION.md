@@ -1,6 +1,8 @@
 # Legacy Content Migration (v0.8.5)
 
-**Status:** Draft — proposed
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Owning projects:** `NullByte.Core`, `NullByte.Presentation` (authored content under `Content/`)
 **Scope:** Staged migration of the authored `v0.8.5` content pack and its gameplay/narrative behaviour into the rewritten runtime. Stage 1 restores the old world and gameplay systems. Stage 2 restores old narrative, dialogue, progression and capability gating. The work preserves the new architecture's ownership and threading invariants and extends the content/Core model only where the old semantics require it.
 

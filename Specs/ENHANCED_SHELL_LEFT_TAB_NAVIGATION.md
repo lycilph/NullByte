@@ -1,6 +1,8 @@
 # Enhanced Shell Left-Tab Navigation
 
-**Status:** Approved
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Owning project:** `NullByte.Presentation`
 **Scope:** Promote Botnet and Cloud servers from Enhanced workspace tabs to top-level pages in the left panel, turn the left panel navigation into a single-selection vertical tab control with a visible current page, and move the session clock into the left rail.
 **Visual reference:** [Approved mockup](../mockups/enhanced-shell-navigation.html), `Proposed` layout.

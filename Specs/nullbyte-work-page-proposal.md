@@ -1,6 +1,8 @@
 # Work page proposal: CorpNet
 
-**Status:** Implemented on `feature/work-page` (awaiting review)
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Baseline:** `master` at `df6652a9` ("Implement Enhanced activity pages: Study, Training and Crime (#421)")
 **Related:** `Specs/nullbyte-activity-pages-spec.md`, `Specs/ENHANCED_REMAINING_PAGES.md` §3, §5.2
 **Mockup:** `mockups/work-page.html` (interactive: company, career, Not employed / Employed / On shift, Focused / Background)

@@ -1,6 +1,8 @@
 # Enhanced Full-Page Built-in Editor
 
-**Status:** Approved — implemented
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Owning areas:** `NullByte.Presentation` (editor page), `NullByte.Core` (file metadata and guarded writes), `NullByte.Scripting` (language assistance)
 **Supersedes:** The reduced Editor scope in `Specs/ENHANCED_REMAINING_PAGES.md` §5.9 and AC-14. The other pages in that specification are unaffected.
 

@@ -1,6 +1,8 @@
 # Presentation Architecture Specification
 
-**Status:** Proposed
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Baseline:** current `master`
 **Scope:** Refactor the WPF presentation layer so Classic and Enhanced are interchangeable presentation implementations with deliberately shared infrastructure.
 

@@ -1,6 +1,8 @@
 # NullByte Enhanced pages: Factions and Augmentations (Backchannel)
 
-**Status:** Implemented (automated verification passed; user visual inspection pending)
+> **Historical:** Retained for design history only. This file is not an active specification; current behavior is documented in `Docs/`.
+
+**Status:** Historical — implemented
 **Baseline:** `master` at `3f586be` ("Fix Enhanced startup icon, System rain/badge and speed multiplier (#427)")
 **Reference behaviour:** tag `v0.8.5`
 **Related:** `Specs/nullbyte-activity-pages-spec.md`, `Specs/nullbyte-work-page-proposal.md`, `Specs/ENHANCED_REMAINING_PAGES.md` §5.5 and §5.6
