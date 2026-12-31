@@ -1,4 +1,5 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
 using NullByte.Core.Runtime;
 using System.Collections.Immutable;
@@ -39,31 +40,82 @@ internal static class RequirementRules
         string? owningCompanyId = null)
     {
         ArgumentNullException.ThrowIfNull(requirements);
+        return Describe(state, requirements).All(row => row.IsMet);
+    }
 
-        foreach (var (skillId, level) in requirements.Skills)
+    public static ImmutableArray<FactionRequirementQueryResult> Describe(
+        RequirementState state,
+        RequirementsRecord requirements)
+    {
+        ArgumentNullException.ThrowIfNull(requirements);
+
+        var items = ImmutableArray.CreateBuilder<FactionRequirementQueryResult>();
+        foreach (var skillId in requirements.Skills.Keys.OrderBy(SkillIds.GetDisplayName, StringComparer.OrdinalIgnoreCase))
         {
-            if (state.GetSkillLevel(skillId) < level)
-                return false;
+            var level = requirements.Skills[skillId];
+            if (level <= 0)
+                continue;
+
+            var current = state.GetSkillLevel(skillId);
+            items.Add(new FactionRequirementQueryResult(
+                RequirementKind.Skill,
+                SkillIds.GetDisplayName(skillId),
+                current.ToString(CultureInfo.InvariantCulture),
+                level.ToString(CultureInfo.InvariantCulture),
+                current >= level));
         }
-        if (state.Money < requirements.Money)
-            return false;
-        if (state.InstalledAugmentations < requirements.InstalledAugmentations)
-            return false;
+
+        if (requirements.Money > 0m)
+        {
+            items.Add(new FactionRequirementQueryResult(
+                RequirementKind.Money,
+                "Money",
+                string.Create(CultureInfo.InvariantCulture, $"${state.Money:N0}"),
+                string.Create(CultureInfo.InvariantCulture, $"${requirements.Money:N0}"),
+                state.Money >= requirements.Money));
+        }
+
+        if (requirements.InstalledAugmentations > 0)
+        {
+            items.Add(new FactionRequirementQueryResult(
+                RequirementKind.InstalledAugmentations,
+                "Installed augmentations",
+                state.InstalledAugmentations.ToString(CultureInfo.InvariantCulture),
+                requirements.InstalledAugmentations.ToString(CultureInfo.InvariantCulture),
+                state.InstalledAugmentations >= requirements.InstalledAugmentations));
+        }
+
         if (!requirements.BackdooredServers.IsDefault)
         {
-            foreach (var hostname in requirements.BackdooredServers)
+            foreach (var hostname in requirements.BackdooredServers.Order(StringComparer.OrdinalIgnoreCase))
             {
-                if (!state.HasBackdoor(hostname))
-                    return false;
+                var hasBackdoor = state.HasBackdoor(hostname);
+                items.Add(new FactionRequirementQueryResult(
+                    RequirementKind.Backdoor,
+                    $"Backdoor {hostname}",
+                    hasBackdoor ? "Yes" : "No",
+                    "Yes",
+                    hasBackdoor));
             }
         }
-        foreach (var (companyId, reputation) in requirements.CompanyReputationRequirements)
+
+        foreach (var companyId in requirements.CompanyReputationRequirements.Keys.Order(StringComparer.OrdinalIgnoreCase))
         {
-            if (state.GetCompanyReputation(companyId) < reputation)
-                return false;
+            var threshold = requirements.CompanyReputationRequirements[companyId];
+            if (threshold <= 0d)
+                continue;
+
+            var current = state.GetCompanyReputation(companyId);
+            var companyName = state.Content.FindCompany(companyId)?.Name ?? companyId;
+            items.Add(new FactionRequirementQueryResult(
+                RequirementKind.CompanyReputation,
+                $"{companyName} reputation",
+                current.ToString("0.##", CultureInfo.InvariantCulture),
+                threshold.ToString("0.##", CultureInfo.InvariantCulture),
+                current >= threshold));
         }
 
-        return true;
+        return items.ToImmutable();
     }
 
     public static bool MeetsRank(

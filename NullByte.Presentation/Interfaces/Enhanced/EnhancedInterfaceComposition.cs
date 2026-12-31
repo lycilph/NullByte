@@ -9,6 +9,7 @@ using NullByte.Presentation.Settings;
 using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
+using NullByte.Presentation.Shared.Scripting;
 using NullByte.Presentation.Shared.ViewModels;
 using NullByte.Scripting;
 
@@ -42,7 +43,8 @@ public sealed class EnhancedInterfaceComposition : IInterfacePresentation
             settings,
             newGames,
             editorScripts,
-            dialogService);
+            dialogService,
+            scripts is null ? null : new ScriptRuntimeSuspender(scripts));
         dialogViewRegistration = dialogService?.RegisterView(
             typeof(EditorShortcutsDialogViewModel),
             static () => new EditorShortcutsDialogView());

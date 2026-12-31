@@ -60,18 +60,13 @@ internal static class RunReset
         var (homeFiles, homeDirectories) = current.Files.CaptureHost(homeServerId);
         var nextScriptPid = current.Scripts.NextPid;
 
-        var installedLevels = current.Augmentations.Installed.ToDictionary(
-            pair => pair.Key,
-            pair => pair.Value,
-            StringComparer.OrdinalIgnoreCase);
+        var installProjection = AugmentationFormulas.ProjectInstall(current.Augmentations.Installed, queued);
         var installed = ImmutableArray.CreateBuilder<string>(queued.Length);
         var installedEvents = ImmutableArray.CreateBuilder<GameEvent>(queued.Length);
-        foreach (var augmentationId in queued)
+        foreach (var step in installProjection.Steps)
         {
-            var level = installedLevels.GetValueOrDefault(augmentationId) + 1;
-            installedLevels[augmentationId] = level;
-            installed.Add(augmentationId);
-            installedEvents.Add(new AugmentationInstalled(augmentationId, level));
+            installed.Add(step.Id);
+            installedEvents.Add(new AugmentationInstalled(step.Id, step.Level));
         }
 
         var installCount = checked(current.Augmentations.InstallCount + 1);
@@ -80,10 +75,7 @@ internal static class RunReset
             current.Factions.ReputationSnapshot,
             current.Balance);
         var permanent = new PermanentState(
-            installedLevels.ToImmutableDictionary(
-                pair => pair.Key,
-                pair => pair.Value,
-                StringComparer.OrdinalIgnoreCase),
+            installProjection.Levels,
             installCount,
             favor,
             current.Hardware.CapturePermanent(),

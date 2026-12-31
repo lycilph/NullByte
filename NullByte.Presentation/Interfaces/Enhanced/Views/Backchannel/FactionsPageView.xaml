@@ -1,0 +1,294 @@
+<UserControl x:Class="NullByte.Presentation.Interfaces.Enhanced.Views.Backchannel.FactionsPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
+             xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels.Backchannel"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:FactionsPageViewModel}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/ActivityPageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <controls:ActivityPageFrame Style="{StaticResource ActivityPageFrameStyle}"
+                                Title="{Binding Title}"
+                                Status="{Binding StatusText}">
+        <controls:ActivityPageFrame.Actions>
+            <controls:ActivityModeSwitch Activity="{Binding Activity}"
+                                         Visibility="{Binding IsRunningOnThisPage, Converter={StaticResource BoolToVisibilityConverter}}" />
+        </controls:ActivityPageFrame.Actions>
+        <controls:ActivityPageFrame.Sidebar>
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock Text="Backchannel"
+                               Foreground="{DynamicResource BackchannelAccentBrush}"
+                               FontFamily="Consolas"
+                               FontSize="22"
+                               FontWeight="Bold" />
+                    <TextBlock Text="Invite-only network"
+                               Style="{StaticResource SecondaryTextStyle}" />
+                    <ItemsControl ItemsSource="{Binding Channels}" Margin="0,16,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ChannelViewModel}">
+                                <Button Style="{StaticResource VenueButtonStyle}"
+                                        Command="{Binding DataContext.SelectChannelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Name}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding StateText}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="12"
+                                                   Margin="0,2,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </controls:ActivityPageFrame.Sidebar>
+        <controls:ActivityPageFrame.Content>
+            <WrapPanel Orientation="Horizontal">
+                <Border Style="{StaticResource ActivityPanelStyle}"
+                        Width="360"
+                        Margin="0,0,12,12">
+                    <StackPanel>
+                        <ItemsControl x:Name="ConversationMessages"
+                                      ItemsSource="{Binding SelectedChannel.Messages}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:ChannelMessageViewModel}">
+                                    <Grid Margin="0,0,0,8">
+                                        <Border x:Name="MessageBubble"
+                                                Padding="10"
+                                                CornerRadius="4"
+                                                BorderThickness="1"
+                                                MaxWidth="310">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="HorizontalAlignment" Value="Left" />
+                                                    <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsOwn}" Value="True">
+                                                            <Setter Property="HorizontalAlignment" Value="Right" />
+                                                            <Setter Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Sender}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="10"
+                                                           FontWeight="Bold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource BackchannelAccentBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsOwn}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Text}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,3,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border x:Name="GatekeeperRequirementBubble"
+                                Padding="10"
+                                CornerRadius="4"
+                                BorderThickness="1"
+                                Background="{DynamicResource PanelBackgroundBrush}"
+                                BorderBrush="{DynamicResource PanelBorderBrush}"
+                                HorizontalAlignment="Left"
+                                MaxWidth="310"
+                                Margin="0,0,0,8"
+                                Visibility="{Binding SelectedChannel.HasRequirements, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="GATEKEEPER"
+                                           Foreground="{DynamicResource BackchannelAccentBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="10"
+                                           FontWeight="Bold" />
+                                <ItemsControl ItemsSource="{Binding SelectedChannel.Requirements}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:FactionRequirementRowViewModel}">
+                                            <TextBlock Text="{Binding LineText}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,3,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMet}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="JoinChannelButton"
+                                Style="{StaticResource AccentButtonStyle}"
+                                Content="Join channel"
+                                Command="{Binding JoinChannelCommand}"
+                                IsEnabled="{Binding SelectedChannel.CanJoin}"
+                                Visibility="{Binding SelectedChannel.ShowJoinButton, Converter={StaticResource BoolToVisibilityConverter}}"
+                                HorizontalAlignment="Left"
+                                Margin="0,0,0,8" />
+                        <ItemsControl x:Name="WorkOptionList"
+                                      ItemsSource="{Binding SelectedChannel.WorkOptions}"
+                                      Margin="0,2,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:FactionWorkOptionViewModel}">
+                                    <Button Style="{StaticResource AccentButtonStyle}"
+                                            Content="{Binding Label}"
+                                            Command="{Binding DataContext.ToggleWorkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            IsEnabled="{Binding IsEnabled}"
+                                            AutomationProperties.Name="{Binding Label}"
+                                            Margin="0,0,8,8" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <StackPanel Width="260" Margin="0,0,12,12">
+                    <Border Style="{StaticResource ActivityPanelStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Standing"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,8" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Reputation  "
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="12" />
+                                <TextBlock Text="{Binding SelectedChannel.ReputationText}"
+                                           Foreground="{DynamicResource BackchannelAccentBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="12" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock Text="Favor       "
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="12" />
+                                <TextBlock Text="{Binding SelectedChannel.FavorText}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding SelectedChannel.ShiftGainText}"
+                                       Foreground="{DynamicResource WarningBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="12"
+                                       Margin="0,8,0,0"
+                                       Visibility="{Binding SelectedChannel.ShowShiftGain, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource ActivityPanelStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Offers"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding SelectedChannel.Offers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FactionOfferViewModel}">
+                                        <StackPanel Margin="0,0,0,6">
+                                            <TextBlock Text="{Binding Name}"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock FontFamily="Consolas"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       TextWrapping="Wrap">
+                                                <Run Text="{Binding PriceText, Mode=OneWay}" />
+                                                <Run Text=" · " />
+                                                <Run Text="{Binding StateText, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button x:Name="OpenBrokerButton"
+                                    Style="{StaticResource AccentOutlineButtonStyle}"
+                                    Content="Open broker"
+                                    Command="{Binding OpenBrokerCommand}"
+                                    IsEnabled="{Binding CanOpenBroker}"
+                                    AutomationProperties.Name="Open broker"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding BrokerHint}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Margin="0,6,0,0"
+                                       Visibility="{Binding HasBrokerHint, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </WrapPanel>
+        </controls:ActivityPageFrame.Content>
+    </controls:ActivityPageFrame>
+</UserControl>

@@ -1,0 +1,330 @@
+<UserControl x:Class="NullByte.Presentation.Interfaces.Enhanced.Views.Backchannel.AugmentationsPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
+             xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels.Backchannel"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AugmentationsPageViewModel}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/ActivityPageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <DataTemplate x:Key="SellerGroupTemplate" DataType="{x:Type vm:SellerGroupViewModel}">
+                <Button Style="{StaticResource VenueButtonStyle}"
+                        Command="{Binding DataContext.SelectGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Title}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   Margin="0,2,0,0"
+                                   TextWrapping="Wrap">
+                            <Run Text="{Binding ReputationText, Mode=OneWay}" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding OfferCount, Mode=OneWay}" />
+                            <Run Text=" offers" />
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <controls:ActivityPageFrame Style="{StaticResource ActivityPageFrameStyle}"
+                                Title="{Binding Title}"
+                                Status="{Binding StatusText}">
+        <controls:ActivityPageFrame.Sidebar>
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock Text="Backchannel"
+                               Foreground="{DynamicResource BackchannelAccentBrush}"
+                               FontFamily="Consolas"
+                               FontSize="22"
+                               FontWeight="Bold" />
+                    <TextBlock Text="Broker offers"
+                               Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Text="Joined sellers"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontFamily="Consolas"
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Margin="0,14,0,4" />
+                    <ItemsControl ItemsSource="{Binding JoinedGroups}"
+                                  ItemTemplate="{StaticResource SellerGroupTemplate}" />
+                    <StackPanel Visibility="{Binding HasAnyFactionGroup, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="Any faction"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Margin="0,10,0,4" />
+                        <ContentControl Content="{Binding AnyFactionGroup}"
+                                        ContentTemplate="{StaticResource SellerGroupTemplate}" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding HasOtherContacts, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="Other contacts"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Margin="0,10,0,4" />
+                        <ItemsControl ItemsSource="{Binding OtherGroups}"
+                                      ItemTemplate="{StaticResource SellerGroupTemplate}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </controls:ActivityPageFrame.Sidebar>
+        <controls:ActivityPageFrame.Content>
+            <WrapPanel Orientation="Horizontal">
+                <Border Style="{StaticResource ActivityPanelStyle}"
+                        Width="340"
+                        Margin="0,0,12,12">
+                    <StackPanel>
+                        <TextBlock Text="Offers"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Offers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:OfferViewModel}">
+                                    <Border Background="{DynamicResource WindowBackgroundBrush}"
+                                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Padding="10"
+                                            Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Description}"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,4,0,4" />
+                                            <TextBlock Text="{Binding EffectsText}"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="11"
+                                                       TextWrapping="Wrap" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                <TextBlock Text="{Binding PriceText}"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="13"
+                                                           FontWeight="Bold" />
+                                                <TextBlock Text=" · "
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12" />
+                                                <TextBlock Text="{Binding ReputationRequiredText}"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding StateText}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,6,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding CanBuy}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <Button Style="{StaticResource AccentOutlineButtonStyle}"
+                                                        Content="Buy"
+                                                        Command="{Binding DataContext.BuyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        IsEnabled="{Binding CanBuy}"
+                                                        AutomationProperties.Name="{Binding AutomationName}"
+                                                        Margin="0,0,8,0" />
+                                                <Button Style="{StaticResource AccentOutlineButtonStyle}"
+                                                        Content="{Binding JoinText}"
+                                                        Command="{Binding DataContext.JoinFactionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        IsEnabled="{Binding CanLink}"
+                                                        ToolTip="{Binding JoinHint}"
+                                                        AutomationProperties.Name="{Binding JoinText}"
+                                                        Visibility="{Binding HasJoinLink, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Expander Header="Installed" IsExpanded="False" Margin="0,4,0,0">
+                            <ItemsControl ItemsSource="{Binding Installed}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:InstalledAugmentationViewModel}">
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                                            <TextBlock Text="{Binding Name}"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12" />
+                                            <TextBlock Text=" — "
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12" />
+                                            <TextBlock Text="{Binding LevelText}"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+                </Border>
+                <StackPanel Width="260" Margin="0,0,12,12">
+                    <Border Style="{StaticResource ActivityPanelStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Escrow"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding QueuedItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,2,0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding PriceWarningText}"
+                                       Foreground="{DynamicResource WarningBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Margin="0,8,0,0"
+                                       Visibility="{Binding HasQueued, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <TextBlock Text="{Binding SummaryText}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Margin="0,8,0,0" />
+                            <Button x:Name="InstallButton"
+                                    Style="{StaticResource AccentOutlineButtonStyle}"
+                                    Content="Release and install"
+                                    Command="{Binding StartInstallCommand}"
+                                    IsEnabled="{Binding CanInstall}"
+                                    AutomationProperties.Name="Release and install"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,10,0,0" />
+                            <TextBlock Text="{Binding InstallDisabledReason}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Margin="0,6,0,0"
+                                       Visibility="{Binding HasInstallDisabledReason, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <StackPanel Visibility="{Binding IsInstallConfirming, Converter={StaticResource BoolToVisibilityConverter}}"
+                                        Margin="0,10,0,0">
+                                <TextBlock Text="Resulting levels"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding InstallLevels}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:InstallLevelViewModel}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12" />
+                                                <TextBlock Text=" — "
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12" />
+                                                <TextBlock Text="{Binding LevelText}"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Favor"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Margin="0,8,0,0" />
+                                <ItemsControl ItemsSource="{Binding FavorPreview}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:FavorPreviewRowViewModel}">
+                                            <TextBlock FontFamily="Consolas"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       TextWrapping="Wrap">
+                                                <Run Text="{Binding FactionName, Mode=OneWay}" />
+                                                <Run Text=": " />
+                                                <Run Text="{Binding BeforeText, Mode=OneWay}" />
+                                                <Run Text=" → " />
+                                                <Run Text="{Binding AfterText, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding InstallWarningText}"
+                                           Foreground="{DynamicResource DangerBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,8,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource AccentOutlineButtonStyle}"
+                                            Content="Cancel"
+                                            Command="{Binding CancelInstallCommand}"
+                                            AutomationProperties.Name="Cancel install"
+                                            Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource AccentOutlineButtonStyle}"
+                                            Content="Confirm install"
+                                            Command="{Binding ConfirmInstallCommand}"
+                                            IsEnabled="{Binding CanConfirmInstall}"
+                                            AutomationProperties.Name="Confirm install" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </WrapPanel>
+        </controls:ActivityPageFrame.Content>
+    </controls:ActivityPageFrame>
+</UserControl>

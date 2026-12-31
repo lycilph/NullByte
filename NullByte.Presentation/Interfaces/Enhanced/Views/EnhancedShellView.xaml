@@ -6,6 +6,7 @@
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:views="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views"
              xmlns:activities="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Activities"
+             xmlns:backchannel="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Backchannel"
              xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
              xmlns:editor="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Views.Editor"
              xmlns:vm="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.ViewModels"
@@ -54,6 +55,8 @@
                         Margin="-16,18,-16,0"
                         BorderBrush="{DynamicResource PanelBorderBrush}"
                         BorderThickness="0,1,0,1">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <controls:NavigationTabButton Command="{Binding ShowWorkspaceCommand}"
                                                    IsSelected="{Binding IsWorkspacePage}"
@@ -136,6 +139,30 @@
                                 <TextBlock Text="Crime" VerticalAlignment="Center" />
                             </StackPanel>
                         </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowFactionsCommand}"
+                                                   IsSelected="{Binding IsFactionsPage}"
+                                                   Visibility="{Binding IsFactionsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Users"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Factions" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
+                        <controls:NavigationTabButton Command="{Binding ShowAugmentationsCommand}"
+                                                   IsSelected="{Binding IsAugmentationsPage}"
+                                                   Visibility="{Binding IsAugmentationsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                   Style="{StaticResource LeftTabButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="ShoppingBag"
+                                                          Style="{StaticResource LeftTabIconStyle}"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                <TextBlock Text="Augmentations" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </controls:NavigationTabButton>
                         <controls:NavigationTabButton Command="{Binding ShowSystemCommand}"
                                                    IsSelected="{Binding IsSystemPage}"
                                                    Style="{StaticResource LeftTabButtonStyle}">
@@ -182,6 +209,7 @@
                             </StackPanel>
                         </controls:NavigationTabButton>
                     </StackPanel>
+                    </ScrollViewer>
                 </Border>
 
                 <StackPanel Grid.Row="3" Margin="0,0,0,12">
@@ -260,6 +288,12 @@
                 </Grid>
                 <Grid Visibility="{Binding IsCrimePage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <activities:CrimePageView DataContext="{Binding Crime}" />
+                </Grid>
+                <Grid Visibility="{Binding IsFactionsPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <backchannel:FactionsPageView DataContext="{Binding Factions}" />
+                </Grid>
+                <Grid Visibility="{Binding IsAugmentationsPage, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <backchannel:AugmentationsPageView DataContext="{Binding Augmentations}" />
                 </Grid>
                 <Grid Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:EnhancedSettingsView DataContext="{Binding Settings}" />

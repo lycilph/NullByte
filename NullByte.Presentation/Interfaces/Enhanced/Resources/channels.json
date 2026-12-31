@@ -1,0 +1,58 @@
+{
+  "ghostline": {
+    "handshake": [
+      "ghostline keeps no directory. You were seen, and that is enough.",
+      "Show the gatekeeper what you have touched without leaving a mark."
+    ],
+    "workPrompt": "Open work is listed below. Pick a kind and stay quiet."
+  },
+  "nightwatch": {
+    "handshake": [
+      "nightwatch watches the people who watch the network.",
+      "The gatekeeper compares your record against the audit trail."
+    ],
+    "workPrompt": "The watch roster is open. Choose a work kind."
+  },
+  "blackice-circle": {
+    "handshake": [
+      "The circle only talks to operators who came back from blackice.",
+      "The gatekeeper marks the door with a single white line."
+    ],
+    "workPrompt": "Circle work is posted below. Select a kind."
+  },
+  "null-order": {
+    "handshake": [
+      "The null order asks for proof from earlier runs.",
+      "The gatekeeper counts what you carry across the reset."
+    ],
+    "workPrompt": "The order has work for those who stayed. Choose a kind."
+  },
+  "redline": {
+    "handshake": [
+      "redline doesn't ask who you are. It asks whether you can take a hit.",
+      "The gatekeeper looks at your hands, not your history."
+    ],
+    "workPrompt": "Courier and security work is open below."
+  },
+  "ironclad-guild": {
+    "handshake": [
+      "Ironclad Systems thanks its people for keeping the servers in order.",
+      "The guild gatekeeper checks your company standing."
+    ],
+    "workPrompt": "Guild work is available. Select a kind."
+  },
+  "meridian-cartel": {
+    "handshake": [
+      "Meridian Dynamics prefers people who are good in the room.",
+      "The cartel gatekeeper reviews your standing with the company."
+    ],
+    "workPrompt": "The cartel has work posted below. Choose a kind."
+  },
+  "test-lab": {
+    "handshake": [
+      "Test Lab welcomes new operators and keeps the lights on.",
+      "The gatekeeper logs your visit and opens the channel."
+    ],
+    "workPrompt": "Test work is open below. Pick a kind to begin."
+  }
+}

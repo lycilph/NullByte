@@ -91,6 +91,7 @@ internal static class FactionHandlers
 
     public static FactionsQueryResult Handle(GetFactionsQuery query, IGameContext context)
     {
+        var requirementState = RequirementRules.From(context);
         var factions = context.Content.Factions
             .Select(faction => new FactionStandingQueryResult(
                 faction.Id,
@@ -103,7 +104,8 @@ internal static class FactionHandlers
                 context.Factions.IsBlockedByEnemy(faction),
                 RequirementRules.Format(context.Content, faction.Requirements),
                 faction.WorkKinds.IsDefault ? [] : faction.WorkKinds,
-                faction.Enemies.IsDefault ? [] : faction.Enemies))
+                faction.Enemies.IsDefault ? [] : faction.Enemies,
+                RequirementRules.Describe(requirementState, faction.Requirements)))
             .ToImmutableArray();
         return new FactionsQueryResult(factions);
     }

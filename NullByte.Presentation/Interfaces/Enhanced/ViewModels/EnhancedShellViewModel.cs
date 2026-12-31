@@ -9,9 +9,11 @@ using System.ComponentModel;
 using NullByte.Presentation.Application.Interface;
 using NullByte.Presentation.Interfaces.Enhanced.Editor;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels.Activities;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels.Backchannel;
 using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
+using NullByte.Presentation.Shared.Scripting;
 using NullByte.Presentation.Shared.ViewModels;
 using System.Globalization;
 
@@ -26,6 +28,8 @@ public enum EnhancedPage
     Study,
     Training,
     Crime,
+    Factions,
+    Augmentations,
     System,
     Settings
 }
@@ -52,7 +56,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ISettingsService? settings = null,
         INewGameService? newGames = null,
         IEditorScriptService? editorScripts = null,
-        IDialogService? dialogService = null)
+        IDialogService? dialogService = null,
+        IScriptSuspender? scriptSuspender = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(terminal);
@@ -76,6 +81,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             dispatcher,
             ShowTrainingForSkillAsync,
             ShowStudyForSkillAsync);
+        Factions = new FactionsPageViewModel(game, activity, dispatcher, OpenBrokerAsync);
+        Augmentations = new AugmentationsPageViewModel(game, dispatcher, scriptSuspender, JoinFactionFromAugmentationsAsync);
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
         System = new SystemChannelViewModel(game, dispatcher);
         Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
@@ -122,6 +129,10 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public CrimePageViewModel Crime { get; }
 
+    public FactionsPageViewModel Factions { get; }
+
+    public AugmentationsPageViewModel Augmentations { get; }
+
     public EnhancedStatsViewModel Stats { get; }
 
     public EnhancedSettingsViewModel Settings { get; }
@@ -147,6 +158,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [NotifyPropertyChangedFor(nameof(IsStudyPage))]
     [NotifyPropertyChangedFor(nameof(IsTrainingPage))]
     [NotifyPropertyChangedFor(nameof(IsCrimePage))]
+    [NotifyPropertyChangedFor(nameof(IsFactionsPage))]
+    [NotifyPropertyChangedFor(nameof(IsAugmentationsPage))]
     [NotifyPropertyChangedFor(nameof(IsSettingsPage))]
     [NotifyPropertyChangedFor(nameof(IsSystemPage))]
     [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
@@ -166,6 +179,10 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public bool IsCrimePage => SelectedPage == EnhancedPage.Crime;
 
+    public bool IsFactionsPage => SelectedPage == EnhancedPage.Factions;
+
+    public bool IsAugmentationsPage => SelectedPage == EnhancedPage.Augmentations;
+
     public bool IsSettingsPage => SelectedPage == EnhancedPage.Settings;
 
     public bool IsSystemPage => SelectedPage == EnhancedPage.System;
@@ -177,6 +194,10 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     public bool IsTrainingVisible => IsPageUnlocked(EnhancedPage.Training);
 
     public bool IsCrimeVisible => IsPageUnlocked(EnhancedPage.Crime);
+
+    public bool IsFactionsVisible => IsPageUnlocked(EnhancedPage.Factions);
+
+    public bool IsAugmentationsVisible => IsPageUnlocked(EnhancedPage.Augmentations);
 
     private EnhancedPage pageBeforeSystem = EnhancedPage.Workspace;
 
@@ -221,6 +242,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Study.Dispose();
         Training.Dispose();
         Crime.Dispose();
+        Factions.Dispose();
+        Augmentations.Dispose();
         Stats.Dispose();
         Settings.Dispose();
     }
@@ -320,6 +343,55 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     }
 
     private bool CanShowCrime() => CanShow(EnhancedPage.Crime);
+
+    [RelayCommand(CanExecute = nameof(CanShowFactions))]
+    private async Task ShowFactionsAsync()
+    {
+        if (!CanShow(EnhancedPage.Factions))
+            return;
+
+        NavigateTo(EnhancedPage.Factions);
+        await Factions.ActivateAsync();
+    }
+
+    private bool CanShowFactions() => CanShow(EnhancedPage.Factions);
+
+    [RelayCommand(CanExecute = nameof(CanShowAugmentations))]
+    private async Task ShowAugmentationsAsync()
+    {
+        if (!CanShow(EnhancedPage.Augmentations))
+            return;
+
+        NavigateTo(EnhancedPage.Augmentations);
+        await Augmentations.ActivateAsync();
+    }
+
+    private bool CanShowAugmentations() => CanShow(EnhancedPage.Augmentations);
+
+    public async Task<bool> ShowFactionChannelAsync(string? factionId)
+    {
+        if (!CanShow(EnhancedPage.Factions))
+            return false;
+
+        NavigateTo(EnhancedPage.Factions);
+        Factions.SelectChannelOnActivation(factionId);
+        await Factions.ActivateAsync();
+        return true;
+    }
+
+    private Task<bool> JoinFactionFromAugmentationsAsync(string? factionId) =>
+        ShowFactionChannelAsync(factionId);
+
+    private async Task<bool> OpenBrokerAsync(string factionId)
+    {
+        if (!CanShow(EnhancedPage.Augmentations))
+            return false;
+
+        NavigateTo(EnhancedPage.Augmentations);
+        Augmentations.SelectSellerOnActivation(factionId);
+        await Augmentations.ActivateAsync();
+        return true;
+    }
 
     public async Task<bool> ShowTrainingForSkillAsync(string skillId)
     {
@@ -426,6 +498,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(IsStudyVisible));
         OnPropertyChanged(nameof(IsTrainingVisible));
         OnPropertyChanged(nameof(IsCrimeVisible));
+        OnPropertyChanged(nameof(IsFactionsVisible));
+        OnPropertyChanged(nameof(IsAugmentationsVisible));
         NotifyNavigationCommands();
         if (!IsPageUnlocked(SelectedPage))
             NavigateTo(EnhancedPage.Workspace);
@@ -436,6 +510,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         EnhancedPage.Work => HasUnlock(UnlockIds.ActivitiesWork),
         EnhancedPage.Study or EnhancedPage.Training => HasUnlock(UnlockIds.ActivitiesLearn),
         EnhancedPage.Crime => HasUnlock(UnlockIds.ActivitiesCrime),
+        EnhancedPage.Factions => HasUnlock(UnlockIds.FactionsInspect),
+        EnhancedPage.Augmentations => HasUnlock(UnlockIds.AugmentationsInspect),
         _ => true
     };
 
@@ -447,6 +523,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ActivityTarget.Study => EnhancedPage.Study,
         ActivityTarget.Training => EnhancedPage.Training,
         ActivityTarget.Crime => EnhancedPage.Crime,
+        ActivityTarget.FactionWork => EnhancedPage.Factions,
         _ => null
     };
 
@@ -478,6 +555,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             case EnhancedPage.Crime:
                 Crime.Deactivate();
                 break;
+            case EnhancedPage.Factions:
+                Factions.Deactivate();
+                break;
+            case EnhancedPage.Augmentations:
+                Augmentations.Deactivate();
+                break;
             case EnhancedPage.System:
                 System.Deactivate();
                 break;
@@ -505,6 +588,12 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             case EnhancedPage.Crime:
                 await Crime.ActivateAsync();
                 break;
+            case EnhancedPage.Factions:
+                await Factions.ActivateAsync();
+                break;
+            case EnhancedPage.Augmentations:
+                await Augmentations.ActivateAsync();
+                break;
         }
     }
 
@@ -517,6 +606,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         ShowStudyCommand.NotifyCanExecuteChanged();
         ShowTrainingCommand.NotifyCanExecuteChanged();
         ShowCrimeCommand.NotifyCanExecuteChanged();
+        ShowFactionsCommand.NotifyCanExecuteChanged();
+        ShowAugmentationsCommand.NotifyCanExecuteChanged();
         ShowSettingsCommand.NotifyCanExecuteChanged();
     }
 

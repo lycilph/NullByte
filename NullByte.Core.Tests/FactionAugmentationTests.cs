@@ -280,6 +280,7 @@ public sealed class FactionAugmentationTests
 
         var offer = Assert.Single(catalog.Offers, item => item.Id == GameContent.TestAugmentationId);
         Assert.Equal("test-lab", offer.SellerFactionId);
+        Assert.Equal(["test-lab"], offer.SellerFactionIds);
         Assert.Equal(1_000m, offer.Price);
         Assert.Equal(1d, offer.ReputationRequired);
         Assert.False(offer.Repeatable);
@@ -290,6 +291,77 @@ public sealed class FactionAugmentationTests
         Assert.Empty(catalog.Queued);
         Assert.Empty(catalog.Installed);
         Assert.Equal(0, catalog.InstallCount);
+    }
+
+    [Fact]
+    public void GetAugmentationCatalogQuery_MultiSellerAndRepeatable_ReturnsAllSellerIds()
+    {
+        var content = new GameContent
+        {
+            Factions =
+            [
+                new FactionDefinition("alpha", "Alpha", "Alpha faction.", TestContent.Requirements(), [], [FactionWorkKind.Hacking]),
+                new FactionDefinition("beta", "Beta", "Beta faction.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
+            ],
+            Augmentations =
+            [
+                new AugmentationDefinition(
+                    "multi", "Multi", "Sold by two factions.", ["alpha", "beta"], 100m, 0d, [],
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d))),
+                new AugmentationDefinition(
+                    "repeat", "Repeat", "Sold by any faction.", [], 100m, 0d, [],
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d)),
+                    Repeatable: true)
+            ]
+        };
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
+
+        var catalog = engine.ExecuteQuery(new GetAugmentationCatalogQuery());
+
+        Assert.Equal(["alpha", "beta"], Assert.Single(catalog.Offers, offer => offer.Id == "multi").SellerFactionIds);
+        Assert.Empty(Assert.Single(catalog.Offers, offer => offer.Id == "repeat").SellerFactionIds);
+    }
+
+    [Fact]
+    public void GetAugmentationCatalogQuery_QueuedAugmentations_PreviewsInstalledAfterInstallation()
+    {
+        var content = new GameContent
+        {
+            Factions =
+            [
+                new FactionDefinition("lab", "Lab", "Test lab.", TestContent.Requirements(), [], [FactionWorkKind.Hacking])
+            ],
+            Augmentations =
+            [
+                new AugmentationDefinition(
+                    "boost", "Boost", "Single boost.", ["lab"], 100m, 0d, [],
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.1d))),
+                new AugmentationDefinition(
+                    "flux", "Flux", "Repeatable boost.", [], 100m, 0d, [],
+                    TestContent.Effects((AugmentationModifier.HackingSkill, 1.05d)),
+                    Repeatable: true)
+            ]
+        };
+        var engine = TestGame.CreateEngine(TestSetup.Starter with { Content = content });
+        TestGame.ExecuteSuccess(engine, new EarnMoneyCommand(10_000m, "test"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new JoinFactionCommand("lab"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand("boost"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand("flux"), Actor.Terminal);
+        TestGame.ExecuteSuccess(engine, new PurchaseAugmentationCommand("flux"), Actor.Terminal);
+        engine.Commit();
+
+        var before = engine.ExecuteQuery(new GetAugmentationCatalogQuery());
+        var install = engine.ExecuteCommand(new InstallAugmentationsCommand(), Actor.Terminal);
+        engine.Commit();
+        var after = engine.ExecuteQuery(new GetAugmentationCatalogQuery());
+
+        Assert.Equal(1, before.InstalledAfterInstallation["boost"]);
+        Assert.Equal(2, before.InstalledAfterInstallation["flux"]);
+        Assert.True(install.IsSuccess);
+        Assert.Equal(1, after.Installed.Single(item => item.Id == "boost").Level);
+        Assert.Equal(2, after.Installed.Single(item => item.Id == "flux").Level);
+        Assert.Equal(1, after.InstalledAfterInstallation["boost"]);
+        Assert.Equal(2, after.InstalledAfterInstallation["flux"]);
     }
 
     [Fact]

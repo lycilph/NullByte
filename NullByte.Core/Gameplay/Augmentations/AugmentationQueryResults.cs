@@ -13,6 +13,9 @@ public sealed record AugmentationCatalogQueryResult(
 
     public ImmutableDictionary<string, double> FavorAfterInstallation { get; init; } =
         ImmutableDictionary<string, double>.Empty.WithComparers(StringComparer.OrdinalIgnoreCase);
+
+    public ImmutableDictionary<string, int> InstalledAfterInstallation { get; init; } =
+        ImmutableDictionary<string, int>.Empty.WithComparers(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record AugmentationOfferQueryResult(
@@ -27,7 +30,8 @@ public sealed record AugmentationOfferQueryResult(
     ImmutableArray<string> Prerequisites,
     ImmutableArray<AugmentationEffectQueryResult> Effects,
     int InstalledLevel,
-    int QueuedCount);
+    int QueuedCount,
+    ImmutableArray<string> SellerFactionIds);
 
 public sealed record AugmentationEffectQueryResult(
     AugmentationModifier Modifier,

@@ -114,6 +114,28 @@ internal static class AugmentationFormulas
         return AugmentationAvailability.Available;
     }
 
+    internal static AugmentationInstallProjection ProjectInstall(
+        IReadOnlyDictionary<string, int> installed,
+        IEnumerable<string> queued)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        ArgumentNullException.ThrowIfNull(queued);
+
+        var levels = ImmutableDictionary.CreateBuilder<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, level) in installed)
+            levels[id] = level;
+
+        var steps = ImmutableArray.CreateBuilder<AugmentationInstallStep>();
+        foreach (var id in queued)
+        {
+            var level = levels.GetValueOrDefault(id) + 1;
+            levels[id] = level;
+            steps.Add(new AugmentationInstallStep(id, level));
+        }
+
+        return new AugmentationInstallProjection(levels.ToImmutable(), steps.ToImmutable());
+    }
+
     public static ImmutableArray<AugmentationEffectQueryResult> GetEffects(AugmentationDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -134,3 +156,9 @@ internal static class AugmentationFormulas
         return result;
     }
 }
+
+internal sealed record AugmentationInstallStep(string Id, int Level);
+
+internal sealed record AugmentationInstallProjection(
+    ImmutableDictionary<string, int> Levels,
+    ImmutableArray<AugmentationInstallStep> Steps);
