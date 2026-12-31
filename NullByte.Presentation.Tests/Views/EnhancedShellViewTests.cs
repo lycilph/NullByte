@@ -86,6 +86,36 @@ public sealed class EnhancedShellViewTests
     }
 
     [Fact]
+    public void Rail_AtMinimumWindowContentSize_FitsAllCategoriesWithoutScrolling()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EnhancedShellView().WithTheme();
+            var host = new Grid { Width = 1200, Height = 760 };
+            host.Children.Add(view);
+            host.Measure(new Size(1200, 760));
+            host.Arrange(new Rect(0, 0, 1200, 760));
+            host.UpdateLayout();
+            FlushDispatcher();
+
+            var rail = Assert.IsType<ScrollViewer>(view.FindName("RailScrollViewer"));
+            var footer = Assert.IsType<StackPanel>(view.FindName("RailFooter"));
+            var settings = Assert.IsType<Border>(view.FindName("SettingsRailGroup"));
+            var railBottom = rail.TransformToAncestor(view).Transform(new Point(0, 0)).Y + rail.ActualHeight;
+            var footerTop = footer.TransformToAncestor(view).Transform(new Point(0, 0)).Y;
+            var settingsBottom = settings.TransformToAncestor(view).Transform(new Point(0, 0)).Y + settings.ActualHeight;
+
+            Assert.True(rail.ViewportHeight > 0);
+            Assert.True(railBottom <= footerTop + 0.5, $"Rail bottom {railBottom:0.#} overlaps footer top {footerTop:0.#}.");
+            Assert.True(settingsBottom <= view.ActualHeight + 0.5, $"Settings bottom {settingsBottom:0.#} exceeds view height {view.ActualHeight:0.#}.");
+            Assert.True(
+                rail.ExtentHeight <= rail.ViewportHeight,
+                $"Rail needs {rail.ExtentHeight:0.#} px but only {rail.ViewportHeight:0.#} px is available.");
+            Assert.Equal(0, rail.ScrollableHeight);
+        });
+    }
+
+    [Fact]
     public void EnhancedTextBoxStyle_WhenApplied_UsesGreenSelectionBrush()
     {
         StaTestRunner.Run(() =>
@@ -134,6 +164,49 @@ public sealed class EnhancedShellViewTests
     }
 
     [Fact]
+    public void Rail_GroupsTabsUnderCategoryHeaders()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EnhancedShellView();
+            var expected = new (string GroupName, string Header, string[] Tabs)[]
+            {
+                ("CommandRailGroup", "COMMAND", ["Workspace", "Network Map", "Dark Web"]),
+                ("ActivitiesRailGroup", "ACTIVITIES", ["Work", "Study", "Training", "Crime"]),
+                ("InfrastructureRailGroup", "INFRASTRUCTURE", ["Botnet", "Cloud servers"]),
+                ("ProgressionRailGroup", "PROGRESSION", ["Factions", "Augmentations"]),
+                ("SystemRailGroup", "SYSTEM", ["System", "Editor"])
+            };
+
+            foreach (var (groupName, header, tabs) in expected)
+            {
+                var group = Assert.IsType<StackPanel>(view.FindName(groupName));
+                var heading = Assert.IsType<TextBlock>(group.Children[0]);
+                Assert.Equal(header, heading.Text);
+                Assert.Same(view.FindResource("LeftRailGroupHeaderStyle"), heading.Style);
+                Assert.Equal(
+                    tabs,
+                    group.Children.OfType<NavigationTabButton>()
+                        .Select(button => button.Content switch
+                        {
+                            StackPanel panel => Assert.IsType<TextBlock>(panel.Children[^1]).Text,
+                            Grid grid => Assert.Single(grid.Children.OfType<TextBlock>()).Text,
+                            _ => throw new InvalidOperationException("Unexpected tab content.")
+                        })
+                        .ToArray());
+            }
+
+            foreach (var groupName in new[] { "ActivitiesRailGroup", "ProgressionRailGroup" })
+            {
+                var group = Assert.IsType<StackPanel>(view.FindName(groupName));
+                Assert.Equal(
+                    groupName == "ActivitiesRailGroup" ? "IsActivitiesGroupVisible" : "IsProgressionGroupVisible",
+                    BindingOperations.GetBinding(group, UIElement.VisibilityProperty)?.Path.Path);
+            }
+        });
+    }
+
+    [Fact]
     public void DarkWebTabAndHost_AreWiredIntoShell()
     {
         StaTestRunner.Run(() =>
@@ -150,7 +223,8 @@ public sealed class EnhancedShellViewTests
             Assert.Equal(PackIconLucideKind.VenetianMask, icon.Kind);
             Assert.Equal("Dark Web", Assert.IsType<TextBlock>(tabContent.Children[1]).Text);
             var navPanel = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(darkWebTab));
-            Assert.Equal(2, navPanel.Children.IndexOf(darkWebTab));
+            Assert.Equal("CommandRailGroup", navPanel.Name);
+            Assert.Equal(3, navPanel.Children.IndexOf(darkWebTab));
 
             var host = Assert.IsType<Grid>(view.FindName("DarkWebPageHost"));
             Assert.Equal(

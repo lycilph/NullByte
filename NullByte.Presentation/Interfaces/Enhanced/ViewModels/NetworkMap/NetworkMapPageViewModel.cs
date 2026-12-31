@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Operations;
 using NullByte.Core.Views;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
 using NullByte.Presentation.Shared.Infrastructure;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -34,13 +35,16 @@ public sealed partial class NetworkMapPageViewModel : EnhancedQueryPageViewModel
     private Dictionary<ServerId, NetworkMapNodeViewModel> nodesById = [];
     private NetworkMapNodeViewModel? currentServerNode;
 
-    public NetworkMapPageViewModel(IGameSession session, IDispatcher dispatcher)
+    public NetworkMapPageViewModel(IGameSession session, IDispatcher dispatcher, IRelayCommand? backCommand = null)
         : base(session, dispatcher)
     {
         Title = "Network Map";
+        Header = new PageHeaderViewModel("Network Map", backCommand);
         SetContextStatus("Network topology unavailable.");
         Decorators.Add(trayDecorator);
     }
+
+    public PageHeaderViewModel Header { get; }
 
     /// <summary>Every discovered server, in DTO order. Drives counts and the graph.</summary>
     public ObservableCollection<NetworkMapNodeViewModel> AllServers { get; } = [];

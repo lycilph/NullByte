@@ -39,6 +39,23 @@ public sealed class EditorWorkspaceViewTests
     }
 
     [Fact]
+    public void EditorPageHeader_UsesSharedHeaderBinding()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EditorWorkspaceView();
+            var header = Assert.IsType<NullByte.Presentation.Interfaces.Enhanced.Controls.PageHeaderView>(
+                view.FindName("EditorPageHeader"));
+
+            Assert.Equal(
+                "Header",
+                BindingOperations.GetBinding(
+                    header,
+                    NullByte.Presentation.Interfaces.Enhanced.Controls.PageHeaderView.HeaderProperty)?.Path.Path);
+        });
+    }
+
+    [Fact]
     public void ToolTipStyle_IsLegacyDarkBoxWithThinBorderAndCompactPadding()
     {
         StaTestRunner.Run(() =>

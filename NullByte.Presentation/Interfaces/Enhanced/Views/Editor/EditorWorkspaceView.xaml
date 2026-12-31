@@ -6,6 +6,7 @@
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
              xmlns:editor="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Editor"
+             xmlns:controls="clr-namespace:NullByte.Presentation.Interfaces.Enhanced.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=editor:EditorWorkspaceViewModel}"
              Background="{DynamicResource WindowBackgroundBrush}"
@@ -107,33 +108,9 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header bar -->
-        <Border Grid.Row="0" Background="{DynamicResource WindowBackgroundBrush}"
-                BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+        <controls:PageHeaderView x:Name="EditorPageHeader" Grid.Row="0" Header="{Binding Header}">
+            <controls:PageHeaderView.RightContent>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Command="{Binding BackCommand}" ToolTip="Return to previous page"
-                            Style="{StaticResource EditorFlatButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <iconPacks:PackIconLucide Kind="House" Width="15" Height="15"
-                                                      Foreground="{DynamicResource PrimaryTextBrush}"
-                                                      VerticalAlignment="Center" />
-                            <TextBlock Text="Back" Margin="6,0,0,0" Foreground="{DynamicResource PrimaryTextBrush}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <TextBlock Text="&#x203A;" Margin="8,0" Foreground="{DynamicResource SecondaryTextBrush}"
-                               VerticalAlignment="Center" />
-                    <TextBlock Text="Editor" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border CornerRadius="10" Padding="10,4" Margin="0,0,12,0"
                             Background="{DynamicResource NavigationHoverBrush}"
                             ToolTip="{Binding RamPillTooltip}">
@@ -162,8 +139,8 @@
                                                   Foreground="{DynamicResource PrimaryTextBrush}" />
                     </Button>
                 </StackPanel>
-            </Grid>
-        </Border>
+            </controls:PageHeaderView.RightContent>
+        </controls:PageHeaderView>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>

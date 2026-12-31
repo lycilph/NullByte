@@ -22,10 +22,11 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     private bool active;
     private bool disposed;
 
-    public SystemChannelViewModel(IGame game, IDispatcher dispatcher)
+    public SystemChannelViewModel(IGame game, IDispatcher dispatcher, IRelayCommand? backCommand = null)
     {
         this.game = game;
         this.dispatcher = dispatcher;
+        Header = new PageHeaderViewModel("System", backCommand);
         runtime = ActiveRuntime;
         events = game.Events.Subscribe(e =>
         {
@@ -40,6 +41,8 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     }
 
     private IGame ActiveRuntime => (game as IGameSession)?.Active ?? game;
+
+    public PageHeaderViewModel Header { get; }
 
     [ObservableProperty]
     public partial ImmutableArray<DialogueEntrySummaryQueryResult> Entries { get; private set; } = [];
