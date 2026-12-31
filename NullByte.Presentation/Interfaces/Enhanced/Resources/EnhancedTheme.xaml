@@ -45,6 +45,10 @@
     <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#446B58" />
     <SolidColorBrush x:Key="ScrollBarThumbPressedBrush" Color="#4ADE80" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#151D18" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#40564B" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F1FFF4" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#35483F" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#E3EEE6" />
     <SolidColorBrush x:Key="WorkAccentBrush" Color="#D9B65C" />
     <SolidColorBrush x:Key="WorkBadgeBrush" Color="#EAE3D0" />
     <SolidColorBrush x:Key="WorkBadgeInkBrush" Color="#16221B" />
@@ -52,6 +56,8 @@
     <SolidColorBrush x:Key="BackchannelAccentBrush" Color="#B7A2FF" />
     <SolidColorBrush x:Key="DarkWebAccentBrush" Color="#FF7A8A" />
     <SolidColorBrush x:Key="DarkWebAccentSurfaceBrush" Color="#241A1F" />
+    <SolidColorBrush x:Key="MediaOverlayBackgroundBrush" Color="#CC07110D" />
+    <SolidColorBrush x:Key="MediaOverlayTextBrush" Color="#E8F4EA" />
     <SolidColorBrush x:Key="MahApps.Brushes.WindowButtonCommands.Background.MouseOver" Color="#223B30" />
     <SolidColorBrush x:Key="MahApps.Brushes.AccentBase" Color="#4ADE80" />
     <SolidColorBrush x:Key="MahApps.Brushes.IdealForeground" Color="#07110B" />
@@ -107,4 +113,5 @@
     <Color x:Key="Minimap.ViewportBackgroundColor">#2E4ADE80</Color>
     <Color x:Key="Minimap.ViewportStrokeColor">#4ADE80</Color>
     <Color x:Key="MinimapItem.BackgroundColor">#4ADE80</Color>
+    <SolidColorBrush x:Key="MinimapItem.BackgroundBrush" Color="#4ADE80" />
 </ResourceDictionary>

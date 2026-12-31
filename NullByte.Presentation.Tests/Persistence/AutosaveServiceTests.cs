@@ -1,5 +1,6 @@
 using NullByte.Core.Contracts;
 using NullByte.Presentation.Persistence;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.IO;
@@ -320,6 +321,8 @@ public sealed class AutosaveServiceTests
 
     private sealed class FakeSettingsService : ISettingsService
     {
+        public AppTheme Theme { get; set; } = AppTheme.Dark;
+
         public bool AutosaveEnabled { get; set; } = true;
 
         public bool SaveOnCloseAndLoadOnStart { get; set; } = true;
@@ -330,6 +333,7 @@ public sealed class AutosaveServiceTests
 
         public PresentationSettings Load() => new()
         {
+            Theme = ThemeKinds.ToPreference(Theme),
             AutosaveEnabled = AutosaveEnabled,
             SaveOnCloseAndLoadOnStart = SaveOnCloseAndLoadOnStart,
             SkipStartupAnimation = SkipStartupAnimation
@@ -337,6 +341,7 @@ public sealed class AutosaveServiceTests
 
         public void Save(PresentationSettings settings)
         {
+            Theme = ThemeKinds.ParseOrDefault(settings.Theme);
             AutosaveEnabled = settings.AutosaveEnabled;
             SaveOnCloseAndLoadOnStart = settings.SaveOnCloseAndLoadOnStart;
             SkipStartupAnimation = settings.SkipStartupAnimation;
@@ -347,6 +352,13 @@ public sealed class AutosaveServiceTests
             var updated = update(Load());
             Save(updated);
             return updated;
+        }
+
+        public Task SetThemeAsync(AppTheme theme)
+        {
+            Theme = theme;
+            Changed?.Invoke();
+            return Task.CompletedTask;
         }
 
         public void SetAutosaveEnabled(bool enabled)

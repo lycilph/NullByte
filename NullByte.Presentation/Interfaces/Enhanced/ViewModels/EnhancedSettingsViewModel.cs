@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Presentation.Persistence;
 using NullByte.Presentation.Settings;
 using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Shared.Dialogs;
 using NullByte.Presentation.Shared.Infrastructure;
 
@@ -18,6 +19,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     private readonly IGame? game;
     private readonly IDialogService? dialogs;
     private readonly ViewProjection? modeProjection;
+    private AppTheme selectedTheme;
     private int disposed;
 
     [ObservableProperty]
@@ -46,6 +48,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         this.newGames = newGames;
         this.game = game;
         this.dialogs = dialogs;
+        selectedTheme = settings?.Theme ?? AppTheme.Dark;
         selection.Changed += OnSelectionChanged;
         if (game is not null)
         {
@@ -67,11 +70,17 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     public bool IsEnhancedUnlocked => selection.IsEnhancedUnlocked;
 
+    public bool IsDarkThemeSelected => selectedTheme == AppTheme.Dark;
+
+    public bool IsLightThemeSelected => selectedTheme == AppTheme.Light;
+
     public bool AutosaveEnabled => settings?.AutosaveEnabled == true;
 
     public bool SaveOnCloseAndLoadOnStart => settings?.SaveOnCloseAndLoadOnStart == true;
 
     public bool SkipStartupAnimation => settings?.SkipStartupAnimation == true;
+
+    public bool CanEditTheme => !IsBusy && settings is not null;
 
     public bool CanEditAutosave => !IsBusy && settings is not null;
 
@@ -89,6 +98,10 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     public bool CanSelectEnhanced => !IsBusy && IsEnhancedUnlocked && !IsEnhancedSelected;
 
+    public bool CanSelectDarkTheme => !IsBusy && settings is not null && selectedTheme != AppTheme.Dark;
+
+    public bool CanSelectLightTheme => !IsBusy && settings is not null && selectedTheme != AppTheme.Light;
+
     public bool IsClassicOptionEnabled => !IsBusy;
 
     public bool IsEnhancedOptionEnabled => !IsBusy && IsEnhancedUnlocked;
@@ -105,6 +118,7 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     {
         OnPropertyChanged(nameof(IsClassicOptionEnabled));
         OnPropertyChanged(nameof(IsEnhancedOptionEnabled));
+        OnPropertyChanged(nameof(CanEditTheme));
         OnPropertyChanged(nameof(CanEditStartup));
         RefreshCommands();
     }
@@ -114,6 +128,12 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     [RelayCommand(CanExecute = nameof(CanSelectEnhanced))]
     private Task SelectEnhancedAsync() => SelectAsync(InterfaceKind.Enhanced);
+
+    [RelayCommand(CanExecute = nameof(CanSelectDarkTheme))]
+    private Task SelectDarkThemeAsync() => SelectThemeAsync(AppTheme.Dark);
+
+    [RelayCommand(CanExecute = nameof(CanSelectLightTheme))]
+    private Task SelectLightThemeAsync() => SelectThemeAsync(AppTheme.Light);
 
     [RelayCommand(CanExecute = nameof(CanEditAutosave))]
     private Task ToggleAutosaveAsync() =>
@@ -224,6 +244,29 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
         }
     }
 
+    private async Task SelectThemeAsync(AppTheme theme)
+    {
+        if (IsBusy || settings is null || selectedTheme == theme)
+            return;
+
+        IsBusy = true;
+        Status = string.Empty;
+        try
+        {
+            await settings.SetThemeAsync(theme);
+            selectedTheme = theme;
+        }
+        catch (Exception exception)
+        {
+            Status = $"Unable to save theme: {exception.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+            RefreshSettings();
+        }
+    }
+
     private void OnSelectionChanged()
     {
         if (Volatile.Read(ref disposed) != 0)
@@ -244,6 +287,8 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
 
     private void RefreshSettings()
     {
+        OnPropertyChanged(nameof(IsDarkThemeSelected));
+        OnPropertyChanged(nameof(IsLightThemeSelected));
         OnPropertyChanged(nameof(AutosaveEnabled));
         OnPropertyChanged(nameof(SaveOnCloseAndLoadOnStart));
         OnPropertyChanged(nameof(SkipStartupAnimation));
@@ -254,11 +299,16 @@ public sealed partial class EnhancedSettingsViewModel : ObservableObject, IDispo
     {
         OnPropertyChanged(nameof(CanSelectClassic));
         OnPropertyChanged(nameof(CanSelectEnhanced));
+        OnPropertyChanged(nameof(CanSelectDarkTheme));
+        OnPropertyChanged(nameof(CanSelectLightTheme));
+        OnPropertyChanged(nameof(CanEditTheme));
         OnPropertyChanged(nameof(CanEditAutosave));
         OnPropertyChanged(nameof(CanEditStartup));
         OnPropertyChanged(nameof(CanStartNewGame));
         SelectClassicCommand.NotifyCanExecuteChanged();
         SelectEnhancedCommand.NotifyCanExecuteChanged();
+        SelectDarkThemeCommand.NotifyCanExecuteChanged();
+        SelectLightThemeCommand.NotifyCanExecuteChanged();
         ToggleAutosaveCommand.NotifyCanExecuteChanged();
         ToggleSaveOnCloseAndLoadOnStartCommand.NotifyCanExecuteChanged();
         ToggleSkipStartupAnimationCommand.NotifyCanExecuteChanged();

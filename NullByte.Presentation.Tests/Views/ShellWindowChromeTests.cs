@@ -7,23 +7,61 @@ namespace NullByte.Presentation.Tests.Views;
 public sealed class ShellWindowChromeTests
 {
     [Theory]
-    [InlineData("/NullByte;component/Interfaces/Classic/Resources/ClassicTheme.xaml", "79C0FF", "21262D", "8B949E")]
-    [InlineData("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", "4ADE80", "223B30", "91A99A")]
+    [InlineData(ThemeTestHelper.ClassicTheme, "79C0FF", "21262D", "07110B", "8B949E")]
+    [InlineData(ThemeTestHelper.ClassicLightTheme, "0969DA", "E7F0FB", "FFFFFF", "607568")]
+    [InlineData(ThemeTestHelper.EnhancedTheme, "4ADE80", "223B30", "07110B", "91A99A")]
+    [InlineData(ThemeTestHelper.EnhancedLightTheme, "168A45", "E5F0E8", "FFFFFF", "607568")]
     public void ThemeDictionary_ContainsMahAppsCaptionBrushes(
         string source,
         string accentColor,
         string hoverColor,
+        string idealForeground,
         string disabledColor)
     {
         StaTestRunner.Run(() =>
         {
-            var theme = Assert.IsType<ResourceDictionary>(
-                System.Windows.Application.LoadComponent(new Uri(source, UriKind.Relative)));
+            var theme = ThemeTestHelper.LoadTheme(source);
 
             Assert.Equal(ParseColor(accentColor), GetBrushColor(theme, "MahApps.Brushes.AccentBase"));
             Assert.Equal(ParseColor(hoverColor), GetBrushColor(theme, "MahApps.Brushes.WindowButtonCommands.Background.MouseOver"));
-            Assert.Equal(ParseColor("07110B"), GetBrushColor(theme, "MahApps.Brushes.IdealForeground"));
+            Assert.Equal(ParseColor(idealForeground), GetBrushColor(theme, "MahApps.Brushes.IdealForeground"));
             Assert.Equal(ParseColor(disabledColor), GetBrushColor(theme, "MahApps.Brushes.IdealForegroundDisabled"));
+        });
+    }
+
+    [Theory]
+    [InlineData(ThemeTestHelper.ClassicTheme, ThemeTestHelper.ClassicLightTheme)]
+    [InlineData(ThemeTestHelper.EnhancedTheme, ThemeTestHelper.EnhancedLightTheme)]
+    public void ThemeDictionary_DarkAndLightContainTheSameKeys(string darkSource, string lightSource)
+    {
+        StaTestRunner.Run(() =>
+        {
+            var dark = ThemeTestHelper.LoadTheme(darkSource);
+            var light = ThemeTestHelper.LoadTheme(lightSource);
+
+            Assert.Equal(
+                dark.Keys.Cast<object>().Select(key => key.ToString()).Order(StringComparer.Ordinal),
+                light.Keys.Cast<object>().Select(key => key.ToString()).Order(StringComparer.Ordinal));
+        });
+    }
+
+    [Fact]
+    public void LightThemes_UseOldLightPalette()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var enhanced = ThemeTestHelper.LoadTheme(ThemeTestHelper.EnhancedLightTheme);
+            var classic = ThemeTestHelper.LoadTheme(ThemeTestHelper.ClassicLightTheme);
+
+            Assert.Equal(ParseColor("F3F7F4"), GetBrushColor(enhanced, "WindowBackgroundBrush"));
+            Assert.Equal(ParseColor("FFFFFF"), GetBrushColor(enhanced, "PanelBackgroundBrush"));
+            Assert.Equal(ParseColor("17251C"), GetBrushColor(enhanced, "PrimaryTextBrush"));
+            Assert.Equal(ParseColor("607568"), GetBrushColor(enhanced, "SecondaryTextBrush"));
+            Assert.Equal(ParseColor("168A45"), GetBrushColor(enhanced, "AccentBrush"));
+            Assert.Equal(ParseColor("F3F7F4"), GetBrushColor(classic, "WindowBackgroundBrush"));
+            Assert.Equal(ParseColor("FFFFFF"), GetBrushColor(classic, "PanelBackgroundBrush"));
+            Assert.Equal(ParseColor("17251C"), GetBrushColor(classic, "PrimaryTextBrush"));
+            Assert.Equal(ParseColor("0969DA"), GetBrushColor(classic, "AccentBrush"));
         });
     }
 

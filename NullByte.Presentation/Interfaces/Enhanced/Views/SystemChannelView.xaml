@@ -143,11 +143,11 @@
                                     <Image Source="/NullByte;component/Interfaces/Enhanced/Resources/SystemCommunication.jpg"
                                            AutomationProperties.Name="Two artificial agents communicating across a network."
                                            Stretch="UniformToFill" />
-                                    <Border VerticalAlignment="Bottom" Background="#CC07110D" Padding="12,9">
+                                    <Border VerticalAlignment="Bottom" Background="{DynamicResource MediaOverlayBackgroundBrush}" Padding="12,9">
                                         <StackPanel>
                                             <TextBlock Text="{Binding SelectedEntry.Act, StringFormat='ACT / {0}'}"
                                                        FontFamily="Consolas" FontSize="10" FontWeight="SemiBold"
-                                                       Foreground="#E8F4EA" />
+                                                       Foreground="{DynamicResource MediaOverlayTextBrush}" />
                                             <TextBlock Text="PENDING QUERY" FontFamily="Consolas" FontSize="9"
                                                        FontWeight="SemiBold" Margin="0,4,0,0"
                                                        Foreground="{DynamicResource AccentBrush}"

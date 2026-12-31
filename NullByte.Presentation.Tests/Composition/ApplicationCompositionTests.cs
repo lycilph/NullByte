@@ -1,5 +1,6 @@
 using NullByte.Presentation.Application.Composition;
 using NullByte.Presentation.Application.Interface;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Interfaces.Classic.ViewModels;
 using NullByte.Presentation.Interfaces.Enhanced.Editor;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels;
@@ -103,6 +104,42 @@ public sealed class ApplicationCompositionTests
             await composition.InitializeAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(InterfaceKind.Classic, composition.Host.ActiveInterface);
+        }
+        finally
+        {
+            composition.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Theme_IsAppliedFromSettingsAndFollowsUpdates()
+    {
+        using var directory = new TemporaryDirectory();
+        var settings = new SettingsService(Path.Combine(directory.Path, "settings.json"));
+        settings.Save(new PresentationSettings
+        {
+            Theme = ThemeKinds.Light,
+            AutosaveEnabled = false,
+            SaveOnCloseAndLoadOnStart = false
+        });
+        var composition = new ApplicationComposition(
+            new StartupViewModel(startWithAnimation: false),
+            settings,
+            new ImmediateDispatcher(),
+            initialInterfacePreference: InterfaceKinds.Classic,
+            saveDirectory: directory.Path,
+            dialogService: new FakeDialogService());
+        try
+        {
+            Assert.Equal(AppTheme.Light, composition.Host.ActiveTheme);
+
+            await settings.SetThemeAsync(AppTheme.Dark);
+
+            Assert.Equal(AppTheme.Dark, composition.Host.ActiveTheme);
+
+            await settings.SetThemeAsync(AppTheme.Light);
+
+            Assert.Equal(AppTheme.Light, composition.Host.ActiveTheme);
         }
         finally
         {

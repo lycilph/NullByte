@@ -1,9 +1,11 @@
+using ControlzEx.Theming;
 using MahApps.Metro.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Shared.Controls;
 
 namespace NullByte.Presentation.Application;
@@ -11,12 +13,15 @@ namespace NullByte.Presentation.Application;
 public partial class ShellWindow : MetroWindow
 {
     private static readonly Uri ClassicThemeUri = new("/NullByte;component/Interfaces/Classic/Resources/ClassicTheme.xaml", UriKind.Relative);
+    private static readonly Uri ClassicLightThemeUri = new("/NullByte;component/Interfaces/Classic/Resources/ClassicLightTheme.xaml", UriKind.Relative);
     private static readonly Uri EnhancedThemeUri = new("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", UriKind.Relative);
+    private static readonly Uri EnhancedLightThemeUri = new("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedLightTheme.xaml", UriKind.Relative);
     private static readonly Uri ClassicIconUri = new("pack://application:,,,/NullByte;component/Interfaces/Classic/Resources/nullbyte.classic.ico", UriKind.Absolute);
     private static readonly Uri EnhancedIconUri = new("pack://application:,,,/NullByte;component/Interfaces/Enhanced/Resources/nullbyte.enhanced.ico", UriKind.Absolute);
 
     private MainWindowViewModel? viewModel;
     private ResourceDictionary? activeTheme;
+    private string? appliedMahAppsTheme;
 
     public ShellWindow()
     {
@@ -60,7 +65,7 @@ public partial class ShellWindow : MetroWindow
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(MainWindowViewModel.ActiveInterface) or nameof(MainWindowViewModel.ActiveRoot)))
+        if (e.PropertyName is not (nameof(MainWindowViewModel.ActiveInterface) or nameof(MainWindowViewModel.ActiveRoot) or nameof(MainWindowViewModel.ActiveTheme)))
             return;
 
         UpdateActiveTheme();
@@ -77,7 +82,14 @@ public partial class ShellWindow : MetroWindow
     private void UpdateActiveTheme()
     {
         var isEnhanced = viewModel?.IsEnhancedShell == true;
-        var source = isEnhanced ? EnhancedThemeUri : ClassicThemeUri;
+        var isLight = viewModel?.ActiveTheme == AppTheme.Light;
+        var source = (isEnhanced, isLight) switch
+        {
+            (true, true) => EnhancedLightThemeUri,
+            (true, false) => EnhancedThemeUri,
+            (false, true) => ClassicLightThemeUri,
+            (false, false) => ClassicThemeUri
+        };
         if (activeTheme?.Source == source)
             return;
 
@@ -88,6 +100,13 @@ public partial class ShellWindow : MetroWindow
             Resources.MergedDictionaries[Resources.MergedDictionaries.IndexOf(activeTheme)] = next;
         activeTheme = next;
         Icon = new BitmapImage(isEnhanced ? EnhancedIconUri : ClassicIconUri);
+
+        var mahAppsTheme = isLight ? "Light.Green" : "Dark.Green";
+        if (System.Windows.Application.Current is { } application && appliedMahAppsTheme != mahAppsTheme)
+        {
+            ThemeManager.Current.ChangeTheme(application, mahAppsTheme);
+            appliedMahAppsTheme = mahAppsTheme;
+        }
 
         if (WindowButtonCommands is not null)
             WindowButtonCommands.Foreground = OverrideDefaultWindowCommandsBrush;

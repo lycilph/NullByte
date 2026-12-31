@@ -15,8 +15,7 @@ public sealed class SystemChannelViewTests
         StaTestRunner.Run(() =>
         {
             var view = new SystemChannelView();
-            view.Resources.MergedDictionaries.Add((ResourceDictionary)System.Windows.Application.LoadComponent(
-                new Uri("/NullByte;component/Interfaces/Enhanced/Resources/EnhancedTheme.xaml", UriKind.Relative)));
+            view.Resources.MergedDictionaries.Add(ThemeTestHelper.LoadTheme(ThemeTestHelper.EnhancedTheme));
 
             var rain = Assert.IsType<MatrixRainElement>(view.FindName("Rain"));
             var header = Assert.IsType<Border>(view.FindName("HeaderBar"));

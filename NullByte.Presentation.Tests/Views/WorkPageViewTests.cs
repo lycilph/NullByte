@@ -169,7 +169,7 @@ public sealed class WorkPageViewTests
         {
             var (game, page, disposables) = Create();
             using var _ = new DisposeAll(disposables);
-            var view = new WorkPageView { DataContext = page };
+            var view = new WorkPageView { DataContext = page }.WithTheme();
             var host = new Grid { Width = 720, Height = 700 };
             host.Children.Add(view);
             host.Measure(new Size(720, 700));
