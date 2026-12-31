@@ -54,6 +54,9 @@ public sealed partial class ChannelViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowShiftGain { get; set; }
 
+    [ObservableProperty]
+    public partial bool HasRequirements { get; set; }
+
     public ObservableCollection<ChannelMessageViewModel> Messages { get; } = [];
 
     public ObservableCollection<FactionRequirementRowViewModel> Requirements { get; } = [];
@@ -76,6 +79,7 @@ public sealed partial class ChannelViewModel : ObservableObject
         Requirements.Clear();
         foreach (var requirement in requirements)
             Requirements.Add(requirement);
+        HasRequirements = Requirements.Count > 0;
     }
 
     public void ReplaceOffers(IEnumerable<FactionOfferViewModel> offers)
@@ -85,10 +89,38 @@ public sealed partial class ChannelViewModel : ObservableObject
             Offers.Add(offer);
     }
 
-    public void ReplaceWorkOptions(IEnumerable<FactionWorkOptionViewModel> options)
+    public void SyncWorkOptions(IReadOnlyList<FactionWorkOptionViewModel> desired)
     {
-        WorkOptions.Clear();
-        foreach (var option in options)
-            WorkOptions.Add(option);
+        ArgumentNullException.ThrowIfNull(desired);
+        var existing = WorkOptions.ToDictionary(option => option.Kind);
+        var desiredKinds = desired.Select(option => option.Kind).ToHashSet();
+        for (var index = WorkOptions.Count - 1; index >= 0; index--)
+        {
+            if (!desiredKinds.Contains(WorkOptions[index].Kind))
+            {
+                existing.Remove(WorkOptions[index].Kind);
+                WorkOptions.RemoveAt(index);
+            }
+        }
+
+        for (var index = 0; index < desired.Count; index++)
+        {
+            var row = desired[index];
+            if (!existing.TryGetValue(row.Kind, out var current))
+            {
+                current = row;
+                existing[row.Kind] = current;
+                WorkOptions.Insert(index, current);
+            }
+            else
+            {
+                current.Label = row.Label;
+                current.IsStop = row.IsStop;
+                current.IsEnabled = row.IsEnabled;
+                var currentIndex = WorkOptions.IndexOf(current);
+                if (currentIndex != index)
+                    WorkOptions.Move(currentIndex, index);
+            }
+        }
     }
 }

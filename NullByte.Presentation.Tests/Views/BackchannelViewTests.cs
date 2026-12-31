@@ -118,6 +118,16 @@ public sealed class BackchannelViewTests
                 Assert.True(broker.ActualWidth <= view.ActualWidth + 0.5d);
                 Assert.Equal("Open broker", AutomationProperties.GetName(broker));
                 Assert.True(broker.Focusable);
+                var workButton = VisualButtons(view)
+                    .Single(button => AutomationProperties.GetName(button) == "Run hacking work");
+                Assert.Same(page.ToggleWorkCommand, workButton.Command);
+                Assert.True(workButton.IsEnabled);
+                Assert.True(workButton.Focusable);
+                var texts = VisualTexts(view).ToArray();
+                Assert.Contains(ChannelContent.DefaultHandshake, texts);
+                Assert.Contains("✗ Hacking: 3 / 5 — Unmet", texts);
+                Assert.Contains("Member", texts);
+                Assert.Contains("# Member", texts);
             }
             finally
             {
@@ -152,6 +162,30 @@ public sealed class BackchannelViewTests
                     disposable.Dispose();
             }
         });
+    }
+
+    private static IEnumerable<string> VisualTexts(DependencyObject parent)
+    {
+        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
+            if (child is TextBlock { Text: { Length: > 0 } text })
+                yield return text;
+            foreach (var nested in VisualTexts(child))
+                yield return nested;
+        }
+    }
+
+    private static IEnumerable<Button> VisualButtons(DependencyObject parent)
+    {
+        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
+            if (child is Button button)
+                yield return button;
+            foreach (var nested in VisualButtons(child))
+                yield return nested;
+        }
     }
 
     private static void LayoutAtMinimumWindow(UIElement view)

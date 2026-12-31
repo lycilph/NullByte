@@ -110,6 +110,8 @@ public sealed class FactionsPageViewModelTests
         var member = page.Channels.Single(channel => channel.Id == "member");
         Assert.Equal(ChannelState.Member, member.State);
         Assert.Equal("Member", member.StateText);
+        Assert.Equal("# Member", page.Title);
+        Assert.Contains(member.Messages, message => message.Text == "Channel description." && message.Sender == "Member");
         Assert.Contains(member.Messages, message => message.Text == "Member gate line");
         Assert.Contains(member.Messages, message => message.Text == "Joined the channel" && message.IsOwn);
         Assert.Contains(member.Messages, message => message.Text == "Member work line");
@@ -148,6 +150,9 @@ public sealed class FactionsPageViewModelTests
         var member = page.Channels.Single(channel => channel.Id == "member");
         Assert.Equal(2, member.WorkOptions.Count);
         Assert.All(member.WorkOptions, option => Assert.True(option.IsEnabled));
+        Assert.Equal(
+            "Run hacking work",
+            member.WorkOptions.Single(option => option.Kind == FactionWorkKind.Hacking).Label);
 
         game.Publish(BackchannelTestData.View(
             0m,
@@ -160,7 +165,7 @@ public sealed class FactionsPageViewModelTests
         var hacking = member.WorkOptions.Single(option => option.Kind == FactionWorkKind.Hacking);
         var field = member.WorkOptions.Single(option => option.Kind == FactionWorkKind.Field);
         Assert.True(hacking.IsStop);
-        Assert.Equal("Stop", hacking.Label);
+        Assert.Equal("Stop hacking work", hacking.Label);
         Assert.True(hacking.IsEnabled);
         Assert.False(field.IsStop);
         Assert.False(field.IsEnabled);
@@ -185,6 +190,14 @@ public sealed class FactionsPageViewModelTests
         game.Publish(BackchannelTestData.View(0m, AllUnlocks));
         Assert.All(member.WorkOptions, option => Assert.True(option.IsEnabled));
         Assert.False(member.ShowShiftGain);
+        var stableHacking = member.WorkOptions.Single(option => option.Kind == FactionWorkKind.Hacking);
+        var stableField = member.WorkOptions.Single(option => option.Kind == FactionWorkKind.Field);
+        Assert.Equal("Run hacking work", stableHacking.Label);
+
+        game.Publish(BackchannelTestData.View(0m, AllUnlocks));
+
+        Assert.Same(stableHacking, member.WorkOptions.Single(option => option.Kind == FactionWorkKind.Hacking));
+        Assert.Same(stableField, member.WorkOptions.Single(option => option.Kind == FactionWorkKind.Field));
     }
 
     [Fact]

@@ -89,6 +89,7 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModel
         pendingChannelId = null;
         Channels.Clear();
         SelectedChannel = null;
+        Title = "Backchannel";
         SetContextStatus(string.Empty);
         NotifyBrokerState();
     }
@@ -235,7 +236,10 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModel
                 : string.Empty;
 
         var script = ChannelContent.Resolve(scripts, faction.Id);
-        var messages = new List<ChannelMessageViewModel>();
+        var messages = new List<ChannelMessageViewModel>
+        {
+            new(faction.Name, faction.Description)
+        };
         if (state != ChannelState.Closed)
         {
             foreach (var line in script.Handshake)
@@ -244,8 +248,8 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModel
 
         if (state == ChannelState.Member)
         {
-            messages.Add(new ChannelMessageViewModel("BACKCHANNEL", "Joined the channel", IsOwn: true));
-            messages.Add(new ChannelMessageViewModel("GATEKEEPER", script.WorkPrompt));
+            messages.Add(new ChannelMessageViewModel("NB-0001", "Joined the channel", IsOwn: true));
+            messages.Add(new ChannelMessageViewModel(faction.Name, script.WorkPrompt));
         }
         else if (state == ChannelState.Invited && channel.ShowEnemyWarning)
         {
@@ -343,14 +347,15 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModel
                 var enabled = hasManage && !busy && (sameKind || activity is null);
                 options.Add(new FactionWorkOptionViewModel(
                     kind,
-                    sameKind ? "Stop" : WorkKindLabel(kind),
+                    sameKind ? $"Stop {WorkKindLabel(kind).ToLowerInvariant()} work" : $"Run {WorkKindLabel(kind).ToLowerInvariant()} work",
                     sameKind,
                     enabled));
             }
         }
 
-        channel.ReplaceWorkOptions(options);
+        channel.SyncWorkOptions(options);
         channel.CanJoin = channel.State == ChannelState.Invited && hasManage && !busy;
+        Title = $"# {channel.Name}";
 
         var runningThisFaction = target is not null &&
             string.Equals(target.FactionId, channel.Id, StringComparison.OrdinalIgnoreCase);

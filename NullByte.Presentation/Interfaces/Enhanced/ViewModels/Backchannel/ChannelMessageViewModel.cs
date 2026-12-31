@@ -1,3 +1,6 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using NullByte.Core.Gameplay.Factions;
+
 namespace NullByte.Presentation.Interfaces.Enhanced.ViewModels.Backchannel;
 
 public sealed record ChannelMessageViewModel(
@@ -15,13 +18,35 @@ public sealed record FactionRequirementRowViewModel(
     public string DetailText => $"{Label}: {Current} / {Required} — {(IsMet ? "Met" : "Unmet")}";
 
     public string StatusText => IsMet ? "Met" : "Unmet";
+
+    public string LineText => $"{(IsMet ? "✓" : "✗")} {DetailText}";
 }
 
-public sealed record FactionWorkOptionViewModel(
-    NullByte.Core.Gameplay.Factions.FactionWorkKind Kind,
-    string Label,
-    bool IsStop,
-    bool IsEnabled);
+public sealed partial class FactionWorkOptionViewModel : ObservableObject
+{
+    public FactionWorkOptionViewModel(
+        FactionWorkKind kind,
+        string label,
+        bool isStop,
+        bool isEnabled)
+    {
+        Kind = kind;
+        Label = label;
+        IsStop = isStop;
+        IsEnabled = isEnabled;
+    }
+
+    public FactionWorkKind Kind { get; }
+
+    [ObservableProperty]
+    public partial string Label { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsStop { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsEnabled { get; set; }
+}
 
 public sealed record FactionOfferViewModel(
     string Name,

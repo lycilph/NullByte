@@ -66,84 +66,125 @@
         <controls:ActivityPageFrame.Content>
             <WrapPanel Orientation="Horizontal">
                 <Border Style="{StaticResource ActivityPanelStyle}"
-                        Width="340"
+                        Width="360"
                         Margin="0,0,12,12">
                     <StackPanel>
-                        <TextBlock Text="{Binding SelectedChannel.Description}"
-                                   Foreground="{DynamicResource SecondaryTextBrush}"
-                                   FontFamily="Consolas"
-                                   FontSize="12"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,10" />
-                        <ItemsControl ItemsSource="{Binding SelectedChannel.Messages}">
+                        <ItemsControl x:Name="ConversationMessages"
+                                      ItemsSource="{Binding SelectedChannel.Messages}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ChannelMessageViewModel}">
-                                    <StackPanel Margin="0,0,0,8">
-                                        <TextBlock Text="{Binding Sender}"
-                                                   FontFamily="Consolas"
-                                                   FontSize="10"
-                                                   FontWeight="Bold">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{DynamicResource BackchannelAccentBrush}" />
+                                    <Grid Margin="0,0,0,8">
+                                        <Border x:Name="MessageBubble"
+                                                Padding="10"
+                                                CornerRadius="4"
+                                                BorderThickness="1"
+                                                MaxWidth="310">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="HorizontalAlignment" Value="Left" />
+                                                    <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsOwn}" Value="True">
-                                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                            <Setter Property="HorizontalAlignment" Value="Right" />
+                                                            <Setter Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                                         </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <TextBlock Text="{Binding Text}"
-                                                   FontFamily="Consolas"
-                                                   FontSize="12"
-                                                   TextWrapping="Wrap">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-                                                    <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsWarning}" Value="True">
-                                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                    </StackPanel>
+                                            </Border.Style>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Sender}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="10"
+                                                           FontWeight="Bold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource BackchannelAccentBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsOwn}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Text}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,3,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ItemsControl ItemsSource="{Binding SelectedChannel.Requirements}" Margin="0,4,0,4">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:FactionRequirementRowViewModel}">
-                                    <TextBlock Text="{Binding DetailText}"
-                                               FontFamily="Consolas"
-                                               FontSize="12"
-                                               TextWrapping="Wrap"
-                                               Margin="0,2,0,2">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsMet}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <Border x:Name="GatekeeperRequirementBubble"
+                                Padding="10"
+                                CornerRadius="4"
+                                BorderThickness="1"
+                                Background="{DynamicResource PanelBackgroundBrush}"
+                                BorderBrush="{DynamicResource PanelBorderBrush}"
+                                HorizontalAlignment="Left"
+                                MaxWidth="310"
+                                Margin="0,0,0,8"
+                                Visibility="{Binding SelectedChannel.HasRequirements, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="GATEKEEPER"
+                                           Foreground="{DynamicResource BackchannelAccentBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="10"
+                                           FontWeight="Bold" />
+                                <ItemsControl ItemsSource="{Binding SelectedChannel.Requirements}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:FactionRequirementRowViewModel}">
+                                            <TextBlock Text="{Binding LineText}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,3,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMet}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                         <Button x:Name="JoinChannelButton"
-                                Style="{StaticResource AccentOutlineButtonStyle}"
+                                Style="{StaticResource AccentButtonStyle}"
                                 Content="Join channel"
                                 Command="{Binding JoinChannelCommand}"
                                 IsEnabled="{Binding SelectedChannel.CanJoin}"
                                 Visibility="{Binding SelectedChannel.ShowJoinButton, Converter={StaticResource BoolToVisibilityConverter}}"
                                 HorizontalAlignment="Left"
-                                Margin="0,6,0,8" />
-                        <ItemsControl ItemsSource="{Binding SelectedChannel.WorkOptions}" Margin="0,4,0,0">
+                                Margin="0,0,0,8" />
+                        <ItemsControl x:Name="WorkOptionList"
+                                      ItemsSource="{Binding SelectedChannel.WorkOptions}"
+                                      Margin="0,2,0,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel Orientation="Horizontal" />
@@ -151,7 +192,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:FactionWorkOptionViewModel}">
-                                    <Button Style="{StaticResource AccentOutlineButtonStyle}"
+                                    <Button Style="{StaticResource AccentButtonStyle}"
                                             Content="{Binding Label}"
                                             Command="{Binding DataContext.ToggleWorkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
