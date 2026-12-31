@@ -82,6 +82,8 @@ internal static class ProgramHandlers
                 definition.Id,
                 definition.Name,
                 definition.Description,
+                definition.Tagline,
+                definition.Category,
                 definition.Price,
                 definition.Effects,
                 context.Programs.IsOwned(definition.Id),

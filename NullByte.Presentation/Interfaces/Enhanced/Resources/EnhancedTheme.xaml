@@ -50,6 +50,8 @@
     <SolidColorBrush x:Key="WorkBadgeInkBrush" Color="#16221B" />
     <SolidColorBrush x:Key="WorkBadgeMutedBrush" Color="#4F5E54" />
     <SolidColorBrush x:Key="BackchannelAccentBrush" Color="#B7A2FF" />
+    <SolidColorBrush x:Key="DarkWebAccentBrush" Color="#FF7A8A" />
+    <SolidColorBrush x:Key="DarkWebAccentSurfaceBrush" Color="#241A1F" />
     <SolidColorBrush x:Key="MahApps.Brushes.WindowButtonCommands.Background.MouseOver" Color="#223B30" />
     <SolidColorBrush x:Key="MahApps.Brushes.AccentBase" Color="#4ADE80" />
     <SolidColorBrush x:Key="MahApps.Brushes.IdealForeground" Color="#07110B" />

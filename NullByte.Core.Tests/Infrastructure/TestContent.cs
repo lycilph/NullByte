@@ -696,6 +696,8 @@ internal static class TestContent
                 GameContent.BruteSshProgramId,
                 "BruteSSH",
                 "Cracks weak SSH credentials and opens an SSH port on the current server.",
+                "Force the front door.",
+                ProgramCategory.PortOpener,
                 1_000m,
                 [
                     new NullByte.Core.Gameplay.Programs.GrantUnlockEffect(UnlockIds.PortSsh),

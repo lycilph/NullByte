@@ -34,6 +34,7 @@
     <Resource Include="../Content/images/training_torso.jpg" Link="Interfaces/Enhanced/Resources/TrainingTorso.jpg" />
     <Resource Include="../Content/images/training_hands.jpg" Link="Interfaces/Enhanced/Resources/TrainingHands.jpg" />
     <Resource Include="../Content/images/training_legs.jpg" Link="Interfaces/Enhanced/Resources/TrainingLegs.jpg" />
+    <Resource Include="../Content/images/programs/*.png" Link="Interfaces/Enhanced/Resources/Programs/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Interfaces/Enhanced/Resources/lectures.json" />
     <EmbeddedResource Include="Interfaces/Enhanced/Resources/channels.json" />
   </ItemGroup>

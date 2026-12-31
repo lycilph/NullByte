@@ -106,6 +106,36 @@ public sealed class EnhancedShellViewTests
         });
     }
 
+    [Fact]
+    public void DarkWebTabAndHost_AreWiredIntoShell()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var view = new EnhancedShellView();
+            var darkWebTab = Assert.IsType<NavigationTabButton>(view.FindName("DarkWebTab"));
+            var tabBindings = BindingOperations.GetBinding(darkWebTab, NavigationTabButton.CommandProperty);
+            Assert.Equal("ShowDarkWebCommand", tabBindings?.Path.Path);
+            Assert.Equal(
+                "IsDarkWebPage",
+                BindingOperations.GetBinding(darkWebTab, NavigationTabButton.IsSelectedProperty)?.Path.Path);
+            var tabContent = Assert.IsType<StackPanel>(darkWebTab.Content);
+            var icon = Assert.IsType<PackIconLucide>(tabContent.Children[0]);
+            Assert.Equal(PackIconLucideKind.VenetianMask, icon.Kind);
+            Assert.Equal("Dark Web", Assert.IsType<TextBlock>(tabContent.Children[1]).Text);
+            var navPanel = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(darkWebTab));
+            Assert.Equal(2, navPanel.Children.IndexOf(darkWebTab));
+
+            var host = Assert.IsType<Grid>(view.FindName("DarkWebPageHost"));
+            Assert.Equal(
+                "IsDarkWebPage",
+                BindingOperations.GetBinding(host, UIElement.VisibilityProperty)?.Path.Path);
+            var page = Assert.IsType<NullByte.Presentation.Interfaces.Enhanced.Views.DarkWeb.DarkWebPageView>(host.Children[0]);
+            Assert.Equal(
+                "DarkWeb",
+                BindingOperations.GetBinding(page, FrameworkElement.DataContextProperty)?.Path.Path);
+        });
+    }
+
     private static void FlushDispatcher() =>
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
 }

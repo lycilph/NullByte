@@ -8,6 +8,8 @@ public sealed record ProgramOfferQueryResult(
     string Id,
     string Name,
     string Description,
+    string Tagline,
+    ProgramCategory Category,
     decimal Price,
     ImmutableArray<ProgramEffect> Effects,
     bool IsOwned,

@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NullByte &mdash; Dark Web page Mockup A (Card grid)</title>
+<link rel="stylesheet" href="assets/darkweb/darkweb-shared.css">
+<style>
+    /* ---------- Concept A: card grid ---------- */
+
+    .dw-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 10px;
+    }
+
+    .dw-header-side {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 2px;
+    }
+
+    .dw-wallet-box {
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--surface);
+        text-align: right;
+    }
+
+    .dw-wallet-box .dw-wallet-value { font-size: 14px; }
+
+    .owned-pill {
+        padding: 8px 9px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--surface);
+        font: 600 10px/1.2 var(--mono);
+        color: var(--secondary);
+        white-space: nowrap;
+    }
+
+    .owned-pill strong { color: var(--primary); }
+
+    .dw-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .dw-filters {
+        display: flex;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: #0C1310;
+    }
+
+    .filter-btn {
+        appearance: none;
+        border: 0;
+        border-radius: 3px;
+        background: transparent;
+        color: var(--secondary);
+        font: 600 10px/1.2 var(--mono);
+        letter-spacing: 0.01em;
+        padding: 6px 8px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .filter-btn:hover { color: var(--primary); }
+
+    .filter-btn.is-active {
+        background: var(--dw-accent-soft);
+        color: var(--primary);
+        box-shadow: inset 0 0 0 1px var(--dw-accent-border);
+    }
+
+    .filter-btn .count {
+        margin-left: 3px;
+        color: var(--dw-accent);
+    }
+
+    .toolbar-note {
+        font: 500 9px/1.2 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--secondary);
+        white-space: nowrap;
+    }
+
+    .dw-grid {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 184px;
+        gap: 10px;
+        align-content: start;
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+
+    .program-card {
+        position: relative;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+        transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .program-card::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--card-accent), transparent 72%);
+        opacity: 0.55;
+    }
+
+    .program-card:hover {
+        border-color: #3D5747;
+        background: #121A15;
+    }
+
+    .program-card.is-owned {
+        border-color: rgba(74, 222, 128, 0.28);
+    }
+
+    .card-media {
+        height: 82px;
+        padding: 10px 10px 4px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .card-thumb {
+        width: 66px;
+        height: 66px;
+        flex: 0 0 auto;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-thumb img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+    }
+
+    .program-card.is-owned .card-thumb img { opacity: 0.78; }
+
+    .card-media-meta {
+        margin-left: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
+    }
+
+    .card-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0 10px 10px;
+    }
+
+    .card-name {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .card-theme {
+        margin-top: 2px;
+        color: var(--secondary);
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
+    .card-foot {
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-soft);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .card-foot .price { font-size: 13px; }
+
+    .card-foot .buy-btn {
+        padding: 7px 9px;
+        font-size: 8.5px;
+    }
+
+    /* ---------- Info tiles fill the 3x3 grid ---------- */
+
+    .info-tile {
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        border: 1px dashed var(--border);
+        border-radius: 6px;
+        background:
+            linear-gradient(155deg, rgba(255, 122, 138, 0.07), rgba(255, 122, 138, 0) 58%),
+            var(--surface);
+        overflow: hidden;
+    }
+
+    .info-label {
+        font: 700 9px/1.2 var(--mono);
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--dw-accent);
+    }
+
+    .info-title {
+        margin-top: 7px;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--primary);
+    }
+
+    .info-text {
+        margin-top: 4px;
+        color: var(--secondary);
+        font-size: 11px;
+        line-height: 1.45;
+    }
+
+    .collection-segments {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 3px;
+    }
+
+    .collection-segment {
+        height: 7px;
+        border-radius: 2px;
+        background: #1D2B22;
+        border: 1px solid #263A2E;
+    }
+
+    .collection-segment.is-filled {
+        background: var(--accent);
+        border-color: var(--accent);
+        box-shadow: 0 0 8px rgba(74, 222, 128, 0.35);
+    }
+
+    .info-foot {
+        margin-top: auto;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .collection-count {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--primary);
+    }
+
+    .collection-note {
+        font: 500 9px/1.2 var(--mono);
+        color: var(--secondary);
+        white-space: nowrap;
+    }
+
+    .dw-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        min-height: 31px;
+    }
+
+    .dw-footer-meta {
+        font: 500 9px/1.2 var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--secondary);
+        white-space: nowrap;
+    }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-workspace" viewBox="0 0 24 24">
+            <rect x="14" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="14" width="4" height="6" rx="2"></rect>
+            <rect x="14" y="4" width="4" height="6" rx="2"></rect>
+            <rect x="6" y="4" width="4" height="6" rx="2"></rect>
+        </symbol>
+        <symbol id="i-networkmap" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20"></path>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"></path>
+        </symbol>
+        <symbol id="i-darkweb" viewBox="0 0 24 24">
+            <path d="M3 8.5C5.4 6.3 8.6 6 12 8.5c3.4-2.5 6.6-2.2 9 0 0 3.4-1.9 6.5-5.3 6.5-2.1 0-3.1-1.3-3.7-3.5-.6 2.2-1.6 3.5-3.7 3.5C4.9 15 3 11.9 3 8.5Z"></path>
+            <path d="M7.5 10.2h.01"></path>
+            <path d="M16.5 10.2h.01"></path>
+        </symbol>
+        <symbol id="i-botnet" viewBox="0 0 24 24">
+            <path d="M12 8V4H8"></path>
+            <rect width="16" height="12" x="4" y="8" rx="2"></rect>
+            <path d="M2 14h2"></path>
+            <path d="M20 14h2"></path>
+            <path d="M15 13v2"></path>
+            <path d="M9 13v2"></path>
+        </symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+        </symbol>
+        <symbol id="i-work" viewBox="0 0 24 24">
+            <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path>
+            <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
+            <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path>
+            <path d="M10 6h4"></path>
+            <path d="M10 10h4"></path>
+            <path d="M10 14h4"></path>
+            <path d="M10 18h4"></path>
+        </symbol>
+        <symbol id="i-study" viewBox="0 0 24 24">
+            <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path>
+            <path d="M22 10v6"></path>
+            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path>
+        </symbol>
+        <symbol id="i-training" viewBox="0 0 24 24">
+            <path d="M14.4 14.4 9.6 9.6"></path>
+            <path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"></path>
+            <path d="m21.5 21.5-1.4-1.4"></path>
+            <path d="M3.9 3.9 2.5 2.5"></path>
+            <path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"></path>
+        </symbol>
+        <symbol id="i-crime" viewBox="0 0 24 24">
+            <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            <rect width="20" height="14" x="2" y="6" rx="2"></rect>
+        </symbol>
+        <symbol id="i-factions" viewBox="0 0 24 24">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </symbol>
+        <symbol id="i-augmentations" viewBox="0 0 24 24">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 2v2"></path>
+            <path d="M15 2v2"></path>
+            <path d="M9 20v2"></path>
+            <path d="M15 20v2"></path>
+            <path d="M2 9h2"></path>
+            <path d="M2 15h2"></path>
+            <path d="M20 9h2"></path>
+            <path d="M20 15h2"></path>
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </symbol>
+        <symbol id="i-save" viewBox="0 0 24 24">
+            <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path>
+            <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path>
+            <path d="M7 3v4a1 1 0 0 0 1 1h7"></path>
+        </symbol>
+    </defs>
+</svg>
+
+<header class="mockup-toolbar">
+    <div class="toolbar-left">
+        <span class="brand-mark">NULLBYTE</span>
+        <span class="toolbar-slash">/</span>
+        <span class="toolbar-title">Enhanced shell &mdash; Dark Web (A &middot; Card grid)</span>
+        <span class="badge">MOCKUP</span>
+    </div>
+    <div class="toolbar-right">
+        <span class="toolbar-hint" id="toolbarHint"></span>
+        <div class="segmented" role="group" aria-label="Preview wallet state" id="stateButtons">
+            <button type="button" data-state="starting">Starting</button>
+            <button type="button" data-state="established" class="is-active">Established</button>
+            <button type="button" data-state="broke">Broke</button>
+        </div>
+    </div>
+</header>
+
+<div class="stage-scroll" id="stageScroll">
+    <div class="stage-scale" id="stageScale">
+        <div class="stage" id="stage">
+            <div class="shell">
+
+                <!-- ================= LEFT RAIL ================= -->
+                <aside class="panel left" aria-label="Navigation">
+                    <div class="brand-title">NULLBYTE</div>
+                    <div class="brand-sub">Enhanced interface</div>
+
+                    <nav class="nav-tabs" aria-label="Enhanced pages">
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-workspace"></use></svg>
+                            <span class="tab-label">Workspace</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-networkmap"></use></svg>
+                            <span class="tab-label">Network Map</span>
+                        </button>
+                        <button type="button" class="tab is-active" aria-current="page">
+                            <svg class="icon" aria-hidden="true"><use href="#i-darkweb"></use></svg>
+                            <span class="tab-label">Dark Web</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-botnet"></use></svg>
+                            <span class="tab-label">Botnet</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-cloud"></use></svg>
+                            <span class="tab-label">Cloud servers</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-work"></use></svg>
+                            <span class="tab-label">Work</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-study"></use></svg>
+                            <span class="tab-label">Study</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-training"></use></svg>
+                            <span class="tab-label">Training</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-crime"></use></svg>
+                            <span class="tab-label">Crime</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-factions"></use></svg>
+                            <span class="tab-label">Factions</span>
+                        </button>
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-augmentations"></use></svg>
+                            <span class="tab-label">Augmentations</span>
+                        </button>
+                    </nav>
+
+                    <div class="left-spacer"></div>
+
+                    <div class="session">
+                        <div class="session-label">LOCAL SESSION</div>
+                        <div class="session-value">
+                            <span class="clock-glyph" aria-hidden="true">&#9687;</span>
+                            <span>04:37</span>
+                        </div>
+                    </div>
+
+                    <nav class="nav-tabs bottom" aria-label="Settings">
+                        <button type="button" class="tab" title="Not part of this mockup">
+                            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+                            <span class="tab-label">Settings</span>
+                        </button>
+                    </nav>
+                </aside>
+
+                <!-- ================= CENTRE PAGE ================= -->
+                <main class="panel center-panel">
+                    <div class="dw-page">
+                        <header class="dw-header">
+                            <div>
+                                <div class="dw-kicker"><span class="dw-dot"></span> Unlicensed market &middot; 7 listings</div>
+                                <h1 class="dw-title">Dark Web</h1>
+                                <p class="dw-sub">Permanent program unlocks. No refunds, no questions.</p>
+                            </div>
+                            <div class="dw-header-side">
+                                <div class="owned-pill"><strong class="js-owned-count">2</strong> / 7 owned</div>
+                                <div class="dw-wallet-box">
+                                    <div class="dw-wallet-label">Wallet</div>
+                                    <div class="dw-wallet-value js-wallet">$142,650.00</div>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="dw-toolbar">
+                            <div class="dw-filters" role="group" aria-label="Filter programs" id="filterRow">
+                                <button type="button" class="filter-btn is-active" data-filter="all">All <span class="count" data-count="all">7</span></button>
+                                <button type="button" class="filter-btn" data-filter="network">Network <span class="count" data-count="network">1</span></button>
+                                <button type="button" class="filter-btn" data-filter="port">Port openers <span class="count" data-count="port">5</span></button>
+                                <button type="button" class="filter-btn" data-filter="root">Root <span class="count" data-count="root">1</span></button>
+                                <button type="button" class="filter-btn" data-filter="owned">Owned <span class="count" data-count="owned">2</span></button>
+                            </div>
+                            <span class="toolbar-note">Sorted by price &middot; click Buy to test</span>
+                        </div>
+
+                        <div class="dw-grid" id="programMount" aria-live="polite"></div>
+
+                        <footer class="dw-footer">
+                            <span id="statusText" class="dw-status" role="status"></span>
+                            <span class="dw-footer-meta">Purchases apply instantly</span>
+                        </footer>
+                    </div>
+                </main>
+
+                <!-- ================= RIGHT OVERVIEW ================= -->
+                <aside class="panel stats-panel" aria-label="Overview">
+                    <div class="overview-head">
+                        <h1 class="title-accent">OVERVIEW</h1>
+                        <button type="button" class="quick-save" title="Quick save to the default slot" aria-label="Quick save">
+                            <svg class="icon" aria-hidden="true"><use href="#i-save"></use></svg>
+                        </button>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">MONEY</div>
+                        <div class="stat-money js-wallet" id="overviewMoney">$142,650.00</div>
+                    </div>
+
+                    <div class="stat-block">
+                        <div class="stat-label">SERVERS</div>
+                        <div class="stat-count">13</div>
+                    </div>
+
+                    <div class="stat-block hacking-block">
+                        <div class="stat-label">HACKING</div>
+                        <div class="hacking-value">Level 38 &middot; 18,460.0 XP</div>
+                        <div class="overview-progress" role="progressbar" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100" aria-label="Hacking progress">
+                            <div class="overview-progress-fill"></div>
+                        </div>
+                        <div class="skills">Hacking: level 38 &middot; 18,460.0 XP
+Strength: level 8 &middot; 1,240.0 XP
+Defense: level 6 &middot; 840.0 XP
+Dexterity: level 7 &middot; 1,020.0 XP
+Agility: level 5 &middot; 660.0 XP
+Charisma: level 7 &middot; 980.0 XP</div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="assets/darkweb/darkweb-store.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    const store = window.DarkWebStore;
+    const STAGE_W = 1200;
+    const STAGE_H = 800;
+    const stage = document.getElementById('stage');
+    const stageScale = document.getElementById('stageScale');
+    const mount = document.getElementById('programMount');
+    const filterRow = document.getElementById('filterRow');
+    const filterButtons = Array.from(filterRow.querySelectorAll('[data-filter]'));
+
+    const FILTERS = {
+        all: function () { return true; },
+        network: function (program) { return program.kind === 'network'; },
+        port: function (program) { return program.kind === 'port'; },
+        root: function (program) { return program.kind === 'root'; },
+        owned: function (program, state) { return state.owned.has(program.id); }
+    };
+
+    let activeFilter = 'all';
+
+    function cardHtml(program, state) {
+        const owned = state.owned.has(program.id);
+        const affordable = state.money >= program.price;
+        const statusClass = owned ? 'is-owned' : (affordable ? '' : 'is-unaffordable');
+        const label = owned ? 'Acquired' : (affordable ? 'Buy' : "Can't afford");
+        const title = owned ? 'Already owned' : (affordable ? 'Buy ' + program.name : 'Insufficient funds');
+
+        return (
+            '<article class="program-card' + (owned ? ' is-owned' : '') + '" style="--card-accent:' + program.accent + '">' +
+                '<div class="card-media">' +
+                    '<div class="card-thumb"><img src="' + program.image + '" alt="' + program.name + ' artwork"></div>' +
+                    '<div class="card-media-meta">' +
+                        '<span class="kind-tag">' + program.kindLabel + '</span>' +
+                        (owned ? '<span class="owned-tag">Owned</span>' : '') +
+                    '</div>' +
+                '</div>' +
+                '<div class="card-body">' +
+                    '<div class="card-name" title="' + program.name + '">' + program.name + '</div>' +
+                    '<div class="card-theme">' + program.theme + '</div>' +
+                    '<div class="card-foot">' +
+                        '<span class="price' + (!owned && !affordable ? ' is-unaffordable' : '') + '">' + store.formatMoney(program.price) + '</span>' +
+                        '<button type="button" class="buy-btn ' + statusClass + '" data-buy="' + program.id + '"' +
+                            (owned || !affordable ? ' disabled' : '') + ' title="' + title + '">' + label + '</button>' +
+                    '</div>' +
+                '</div>' +
+            '</article>'
+        );
+    }
+
+    function infoTilesHtml(state) {
+        const segments = store.programs.map(function (program) {
+            return '<span class="collection-segment' + (state.owned.has(program.id) ? ' is-filled' : '') + '"></span>';
+        }).join('');
+
+        return (
+            '<section class="info-tile" aria-label="House rules">' +
+                '<div>' +
+                    '<div class="info-label">House rules</div>' +
+                    '<div class="info-title">All sales are final.</div>' +
+                    '<div class="info-text">Purchases unlock immediately and stay bound to this account across resets. Network Map joins the rail as soon as its tool is owned.</div>' +
+                '</div>' +
+                '<div class="info-foot"><span class="collection-note">Terminal mirror: programs</span></div>' +
+            '</section>' +
+            '<section class="info-tile" aria-label="Collection progress">' +
+                '<div>' +
+                    '<div class="info-label">Collection</div>' +
+                    '<div class="info-title">Toolkit coverage</div>' +
+                    '<div class="collection-segments" aria-hidden="true">' + segments + '</div>' +
+                '</div>' +
+                '<div class="info-foot">' +
+                    '<span class="collection-count">' + state.owned.size + ' of 7 acquired</span>' +
+                    '<span class="collection-note">' + (7 - state.owned.size) + ' left</span>' +
+                '</div>' +
+            '</section>'
+        );
+    }
+
+    function render(state) {
+        const total = store.programs.length;
+        const counts = {
+            all: total,
+            network: store.programs.filter(FILTERS.network).length,
+            port: store.programs.filter(FILTERS.port).length,
+            root: store.programs.filter(FILTERS.root).length,
+            owned: state.owned.size
+        };
+
+        filterButtons.forEach(function (button) {
+            const filter = button.dataset.filter;
+            button.classList.toggle('is-active', filter === activeFilter);
+            const count = button.querySelector('.count');
+            if (count) {
+                count.textContent = String(counts[filter]);
+            }
+        });
+
+        const visible = store.programs.filter(function (program) {
+            return FILTERS[activeFilter](program, state);
+        });
+
+        let html = visible.map(function (program) {
+            return cardHtml(program, state);
+        }).join('');
+
+        if (activeFilter === 'all') {
+            html += infoTilesHtml(state);
+        }
+
+        if (!visible.length) {
+            html = '<div class="dw-empty">' +
+                '<strong>Nothing in this category yet</strong>' +
+                '<span>Purchase a program or switch back to All listings.</span>' +
+            '</div>';
+        }
+
+        mount.innerHTML = html;
+        mount.querySelectorAll('[data-buy]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                store.buy(button.dataset.buy);
+            });
+        });
+    }
+
+    filterRow.addEventListener('click', function (event) {
+        const button = event.target.closest('[data-filter]');
+        if (!button) {
+            return;
+        }
+        activeFilter = button.dataset.filter;
+        render(store.getState());
+    });
+
+    function fitStage() {
+        const toolbar = document.querySelector('.mockup-toolbar');
+        const toolbarHeight = toolbar ? toolbar.offsetHeight : 54;
+        const availableWidth = Math.max(320, window.innerWidth - 48);
+        const availableHeight = Math.max(300, window.innerHeight - toolbarHeight - 56);
+        const scale = Math.min(1, availableWidth / STAGE_W, availableHeight / STAGE_H);
+        stage.style.transform = 'scale(' + scale + ')';
+        stageScale.style.width = Math.round(STAGE_W * scale) + 'px';
+        stageScale.style.height = Math.round(STAGE_H * scale) + 'px';
+    }
+
+    store.onRender(render);
+    store.start();
+    window.addEventListener('resize', fitStage);
+    fitStage();
+})();
+</script>
+</body>
+</html>

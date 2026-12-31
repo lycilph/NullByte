@@ -10,6 +10,7 @@ using NullByte.Presentation.Application.Interface;
 using NullByte.Presentation.Interfaces.Enhanced.Editor;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels.Activities;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels.Backchannel;
+using NullByte.Presentation.Interfaces.Enhanced.ViewModels.DarkWeb;
 using NullByte.Presentation.Interfaces.Enhanced.ViewModels.NetworkMap;
 using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.Dialogs;
@@ -33,6 +34,7 @@ public enum EnhancedPage
     Augmentations,
     System,
     NetworkMap,
+    DarkWeb,
     Settings
 }
 
@@ -88,6 +90,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Stats = new EnhancedStatsViewModel(game, activity, dispatcher, saves);
         System = new SystemChannelViewModel(game, dispatcher);
         NetworkMap = new NetworkMapPageViewModel(game, dispatcher);
+        DarkWeb = new DarkWebPageViewModel(game, dispatcher);
         Settings = new EnhancedSettingsViewModel(interfaces, settings, newGames, game, dispatcher, dialogService);
         Editor = new EditorWorkspaceViewModel(
             game,
@@ -146,6 +149,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
 
     public NetworkMapPageViewModel NetworkMap { get; }
 
+    public DarkWebPageViewModel DarkWeb { get; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
     [NotifyPropertyChangedFor(nameof(CanOpenEditor))]
@@ -168,6 +173,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     [NotifyPropertyChangedFor(nameof(IsSettingsPage))]
     [NotifyPropertyChangedFor(nameof(IsSystemPage))]
     [NotifyPropertyChangedFor(nameof(IsNetworkMapPage))]
+    [NotifyPropertyChangedFor(nameof(IsDarkWebPage))]
     [NotifyPropertyChangedFor(nameof(IsShellContentVisible))]
     public partial EnhancedPage SelectedPage { get; set; } = EnhancedPage.Workspace;
 
@@ -194,6 +200,8 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     public bool IsSystemPage => SelectedPage == EnhancedPage.System;
 
     public bool IsNetworkMapPage => SelectedPage == EnhancedPage.NetworkMap;
+
+    public bool IsDarkWebPage => SelectedPage == EnhancedPage.DarkWeb;
 
     public bool IsWorkVisible => IsPageUnlocked(EnhancedPage.Work);
 
@@ -252,6 +260,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         Editor.Dispose();
         System.Dispose();
         NetworkMap.Dispose();
+        DarkWeb.Dispose();
         Workspace.Dispose();
         Botnet.Dispose();
         Cloud.Dispose();
@@ -311,6 +320,18 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
         NavigateTo(pageBeforeNetworkMap);
         await ActivateCurrentPageAsync();
     }
+
+    [RelayCommand(CanExecute = nameof(CanShowDarkWeb))]
+    private async Task ShowDarkWebAsync()
+    {
+        if (!CanShow(EnhancedPage.DarkWeb))
+            return;
+
+        NavigateTo(EnhancedPage.DarkWeb);
+        await DarkWeb.ActivateAsync();
+    }
+
+    private bool CanShowDarkWeb() => CanShow(EnhancedPage.DarkWeb);
 
     [RelayCommand(CanExecute = nameof(CanShowBotnet))]
     private async Task ShowBotnetAsync()
@@ -628,6 +649,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             case EnhancedPage.NetworkMap:
                 NetworkMap.Deactivate();
                 break;
+            case EnhancedPage.DarkWeb:
+                DarkWeb.Deactivate();
+                break;
         }
 
         SelectedPage = page;
@@ -658,6 +682,9 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
             case EnhancedPage.Augmentations:
                 await Augmentations.ActivateAsync();
                 break;
+            case EnhancedPage.DarkWeb:
+                await DarkWeb.ActivateAsync();
+                break;
         }
     }
 
@@ -665,6 +692,7 @@ public sealed partial class EnhancedShellViewModel : ObservableObject, IDisposab
     {
         ShowSystemCommand.NotifyCanExecuteChanged();
         ShowNetworkMapCommand.NotifyCanExecuteChanged();
+        ShowDarkWebCommand.NotifyCanExecuteChanged();
         ShowBotnetCommand.NotifyCanExecuteChanged();
         ShowCloudServersCommand.NotifyCanExecuteChanged();
         ShowWorkCommand.NotifyCanExecuteChanged();

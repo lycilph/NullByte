@@ -7,5 +7,7 @@ public sealed record ProgramDefinition(
     string Id,
     string Name,
     string Description,
+    string Tagline,
+    ProgramCategory Category,
     decimal Price,
     ImmutableArray<ProgramEffect> Effects);

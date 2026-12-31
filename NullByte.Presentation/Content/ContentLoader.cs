@@ -621,6 +621,8 @@ public sealed class ContentLoader
             RequireString(program.Id, file, "programs[].id"),
             RequireString(program.Name, file, "programs[].name"),
             RequireString(program.Description, file, "programs[].description"),
+            RequireString(program.Tagline, file, "programs[].tagline"),
+            program.Category,
             program.Price,
             effects);
     }

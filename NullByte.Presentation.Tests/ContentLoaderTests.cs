@@ -155,6 +155,24 @@ public sealed class ContentLoaderTests
         var brutessh = programs.Single(program => program.Id == GameContent.BruteSshProgramId);
         Assert.Equal("BruteSSH", brutessh.Name);
         Assert.Equal(1_000m, brutessh.Price);
+        var expectedListings = new Dictionary<string, (string Tagline, ProgramCategory Category)>
+        {
+            ["network-map"] = ("See the whole board.", ProgramCategory.Network),
+            ["nuke"] = ("One key. Every door.", ProgramCategory.Root),
+            ["brutessh"] = ("Force the front door.", ProgramCategory.PortOpener),
+            ["ftpcrack"] = ("Break the file vault.", ProgramCategory.PortOpener),
+            ["relaysmtp"] = ("Bounce the mail relay.", ProgramCategory.PortOpener),
+            ["httpworm"] = ("Crawl every web port.", ProgramCategory.PortOpener),
+            ["sqlinject"] = ("Poison the database.", ProgramCategory.PortOpener)
+        };
+        Assert.Equal(expectedListings.Count, programs.Length);
+        foreach (var program in programs)
+        {
+            var expected = expectedListings[program.Id];
+            Assert.Equal(expected.Tagline, program.Tagline);
+            Assert.Equal(expected.Category, program.Category);
+        }
+
         Assert.Collection(
             brutessh.Effects,
             item => Assert.Equal(UnlockIds.PortSsh, Assert.IsType<GrantUnlockEffect>(item).UnlockId),
@@ -712,6 +730,54 @@ public sealed class ContentLoaderTests
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
         Assert.Contains("programs.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ProgramMissingTagline_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("programs.json", document =>
+            document["programs"]!.AsArray()[0]!.AsObject().Remove("tagline"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("tagline", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Load_ProgramBlankTagline_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("programs.json", document =>
+            document["programs"]!.AsArray()[0]!["tagline"] = "   ");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("tagline", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Load_ProgramMissingCategory_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("programs.json", document =>
+            document["programs"]!.AsArray()[0]!.AsObject().Remove("category"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("category", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Load_ProgramUnknownCategory_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("programs.json", document =>
+            document["programs"]!.AsArray()[0]!["category"] = "mystery");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("ProgramCategory", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
