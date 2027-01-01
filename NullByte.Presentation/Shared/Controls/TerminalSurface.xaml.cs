@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
+using NullByte.Presentation.ContentEditor.Framework;
 using NullByte.Presentation.Shared.Activities;
 using NullByte.Presentation.Shared.ViewModels;
 
@@ -129,13 +130,15 @@ public partial class TerminalSurface : UserControl
 
     private void OnWindowActivated(object? sender, EventArgs e)
     {
-        if (IsVisible)
+        if (IsVisible && !IsContentEditorOpen())
             FocusActiveSurface();
     }
 
     private void OnWindowPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (!IsVisible || terminal is null || !terminal.IsInputEnabled || activity?.IsBlocking == true)
+            return;
+        if (IsContentEditorOpen())
             return;
         if (e.OriginalSource is DependencyObject source && IsNonTerminalFocusTarget(source))
             return;
@@ -146,10 +149,34 @@ public partial class TerminalSurface : UserControl
     {
         for (var current = source; current is not null; current = GetParent(current))
         {
-            if (current is TextBoxBase or PasswordBox or ComboBox or DebugPanel)
+            if (current is TextBoxBase or PasswordBox or ComboBox or DebugPanel or ContentEditorOverlay)
+                return true;
+            if (current is ICSharpCode.AvalonEdit.TextEditor or ICSharpCode.AvalonEdit.Editing.TextArea)
                 return true;
         }
         return false;
+    }
+
+    private bool IsContentEditorOpen()
+    {
+        if (hookedWindow is null)
+            return false;
+        return FindContentEditorOverlay(hookedWindow) is { DataContext: ContentEditorHostViewModel { IsOpen: true } };
+    }
+
+    private static ContentEditorOverlay? FindContentEditorOverlay(DependencyObject root)
+    {
+        if (root is ContentEditorOverlay overlay)
+            return overlay;
+        if (root is not (Visual or Visual3D))
+            return null;
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < count; index++)
+        {
+            if (FindContentEditorOverlay(VisualTreeHelper.GetChild(root, index)) is { } found)
+                return found;
+        }
+        return null;
     }
 
     private static DependencyObject? GetParent(DependencyObject child) =>
@@ -234,8 +261,11 @@ public partial class TerminalSurface : UserControl
 
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
-            if (InputBox.IsEnabled && InputBox.IsVisible && Window.GetWindow(this)?.IsActive == true)
+            if (InputBox.IsEnabled && InputBox.IsVisible && Window.GetWindow(this)?.IsActive == true &&
+                !IsContentEditorOpen())
+            {
                 InputBox.Focus();
+            }
         }));
     }
 
@@ -384,9 +414,11 @@ public partial class TerminalSurface : UserControl
 
     private void FocusInputAtEnd()
     {
+        if (IsContentEditorOpen())
+            return;
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
-            if (!InputBox.IsEnabled || !InputBox.IsVisible)
+            if (!InputBox.IsEnabled || !InputBox.IsVisible || IsContentEditorOpen())
                 return;
 
             InputBox.Focus();
@@ -398,9 +430,11 @@ public partial class TerminalSurface : UserControl
 
     private void FocusFocusedPanel()
     {
+        if (IsContentEditorOpen())
+            return;
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
-            if (!FocusedActivityPanel.IsVisible)
+            if (!FocusedActivityPanel.IsVisible || IsContentEditorOpen())
                 return;
 
             if (BackgroundButton.IsEnabled && BackgroundButton.IsVisible)

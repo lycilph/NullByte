@@ -1,11 +1,14 @@
 using NullByte.Presentation.Content;
 using NullByte.Presentation.ContentEditor.Framework;
 using NullByte.Presentation.Shared.Controls;
+using NullByte.Presentation.Shared.ViewModels;
+using NullByte.Presentation.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests.Views;
@@ -126,6 +129,9 @@ public sealed class ContentEditorOverlayViewTests
             Assert.True(editor.IsHitTestVisible);
             Assert.True(editor.TextArea.IsEnabled);
             Assert.True(editor.TextArea.Focusable);
+            Assert.True(editor.TextArea.ReadOnlySectionProvider.CanInsert(0));
+            Assert.True(editor.TextArea.ReadOnlySectionProvider.CanInsert(editor.Document.TextLength));
+            Assert.True(editor.TextArea.ReadOnlySectionProvider.CanInsert(Math.Min(10, editor.Document.TextLength)));
         });
     }
 
@@ -148,6 +154,59 @@ public sealed class ContentEditorOverlayViewTests
             Assert.False(editor.IsReadOnly);
             Assert.False(editor.TextArea.ReadOnlySectionProvider.CanInsert(0) == false &&
                 editor.TextArea.ReadOnlySectionProvider.CanInsert(editor.Document.TextLength) == false);
+        });
+    }
+
+    [Fact]
+    public void TerminalSurface_ClickInsideContentEditor_DoesNotStealKeyboardFocus()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var game = new FakeGame();
+            using var terminalViewModel = new TerminalViewModel(
+                game,
+                new FakeTerminal(),
+                new ImmediateDispatcher(),
+                new TerminalCommandCatalog([]),
+                new TerminalCompletionContext(game));
+            var host = CreateHost();
+            var overlay = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid();
+            root.Children.Add(new TerminalSurface { Terminal = terminalViewModel });
+            root.Children.Add(overlay);
+            var window = new Window
+            {
+                Width = 800,
+                Height = 600,
+                Left = -2000,
+                Top = -2000,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.None,
+                Content = root
+            };
+            try
+            {
+                window.Show();
+                host.Editor!.ShowJsonEditorCommand.Execute(null);
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                overlay.FocusEditor();
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                var editor = Assert.IsType<ICSharpCode.AvalonEdit.TextEditor>(overlay.FindName("JsonTextEditor"));
+                Assert.True(editor.TextArea.IsKeyboardFocused);
+
+                window.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                {
+                    RoutedEvent = UIElement.PreviewMouseLeftButtonUpEvent,
+                    Source = editor
+                });
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+                Assert.True(editor.TextArea.IsKeyboardFocused);
+            }
+            finally
+            {
+                window.Close();
+            }
         });
     }
 
