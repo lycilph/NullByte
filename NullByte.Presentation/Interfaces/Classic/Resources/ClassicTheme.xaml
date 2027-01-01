@@ -6,9 +6,19 @@
     <SolidColorBrush x:Key="PrimaryTextBrush" Color="#E6EDF3" />
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#8B949E" />
     <SolidColorBrush x:Key="AccentBrush" Color="#79C0FF" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#A5D6FF" />
     <SolidColorBrush x:Key="AccentForegroundBrush" Color="#07110B" />
     <SolidColorBrush x:Key="NavigationHoverBrush" Color="#21262D" />
     <SolidColorBrush x:Key="NavigationPressedBrush" Color="#30363D" />
+    <LinearGradientBrush x:Key="NavigationSelectedBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#1C2D3F" Offset="0" />
+        <GradientStop Color="#172A3D" Offset="0.62" />
+        <GradientStop Color="#152B3D" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="NavigationSelectedTextBrush" Color="#F0F6FC" />
+    <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#30363D" />
+    <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#484F58" />
+    <SolidColorBrush x:Key="ScrollBarThumbPressedBrush" Color="#79C0FF" />
     <SolidColorBrush x:Key="WarningBrush" Color="#D29922" />
     <SolidColorBrush x:Key="DangerBrush" Color="#FF7B72" />
     <SolidColorBrush x:Key="TerminalOutputBackgroundBrush" Color="#0B0F14" />

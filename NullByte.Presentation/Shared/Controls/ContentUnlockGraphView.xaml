@@ -1,0 +1,367 @@
+<UserControl x:Class="NullByte.Presentation.Shared.Controls.ContentUnlockGraphView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:nodify="https://miroiu.github.io/nodify"
+             xmlns:graph="clr-namespace:NullByte.Presentation.ContentEditor.Graph"
+             xmlns:local="clr-namespace:NullByte.Presentation.Shared.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=graph:UnlockGraphViewModel}"
+             Background="{DynamicResource WindowBackgroundBrush}"
+             Foreground="{DynamicResource PrimaryTextBrush}"
+             PreviewKeyDown="OnPreviewKeyDown">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/Nodify;component/Themes/Controls.xaml" />
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <local:UnlockGraphPointConverter x:Key="GraphPointConverter" />
+            <local:UnlockGraphInverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+
+            <Style x:Key="UnlockGraphButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Padding" Value="9,3" />
+                <Setter Property="FontFamily" Value="Consolas" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            </Style>
+
+            <Style x:Key="UnlockGraphNodeButtonStyle" TargetType="Button">
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="UnlockGraphItemContainerStyle" TargetType="nodify:ItemContainer">
+                <Setter Property="Location" Value="{Binding LocationPoint, Mode=OneWay, Converter={StaticResource GraphPointConverter}}" />
+                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}" />
+                <Setter Property="IsDraggable" Value="False" />
+                <Setter Property="Focusable" Value="False" />
+            </Style>
+
+            <Style x:Key="UnlockGraphConnectionStyle" TargetType="nodify:Connection"
+                   BasedOn="{StaticResource {x:Type nodify:Connection}}">
+                <Setter Property="Stroke" Value="{DynamicResource PanelBorderBrush}" />
+                <Setter Property="StrokeThickness" Value="2" />
+                <Setter Property="ArrowSize" Value="9,9" />
+                <Setter Property="Spacing" Value="0" />
+                <Setter Property="SourceOffsetMode" Value="None" />
+                <Setter Property="TargetOffsetMode" Value="None" />
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                <Setter Property="TextBackground" Value="{DynamicResource PanelBackgroundBrush}" />
+                <Setter Property="TextPadding" Value="4,1" />
+                <Setter Property="TextCornerRadius" Value="3" />
+                <Setter Property="FontFamily" Value="Consolas" />
+                <Setter Property="FontSize" Value="9" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Kind}" Value="Grant">
+                        <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Kind}" Value="Initial">
+                        <Setter Property="Stroke" Value="{DynamicResource WarningBrush}" />
+                        <Setter Property="StrokeDashArray" Value="3 2" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsCycle}" Value="True">
+                        <Setter Property="Stroke" Value="{DynamicResource WarningBrush}" />
+                        <Setter Property="StrokeDashArray" Value="5 3" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsInvalid}" Value="True">
+                        <Setter Property="Stroke" Value="{DynamicResource DangerBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                        <Setter Property="Opacity" Value="0.3" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                        <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                        <Setter Property="StrokeThickness" Value="3" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="InvisibleNodeInputStyle" TargetType="nodify:NodeInput"
+                   BasedOn="{StaticResource {x:Type nodify:NodeInput}}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="nodify:NodeInput">
+                            <Border x:Name="PART_Connector" Width="12" Height="12" Background="Transparent" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="InvisibleNodeOutputStyle" TargetType="nodify:NodeOutput"
+                   BasedOn="{StaticResource {x:Type nodify:NodeOutput}}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="nodify:NodeOutput">
+                            <Border x:Name="PART_Connector" Width="12" Height="12" Background="Transparent" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="12,8">
+            <StackPanel>
+                <DockPanel LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Search (Ctrl+F)"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                        <TextBox x:Name="GraphSearchBox"
+                                 Width="240"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource EnhancedTextBoxStyle}"
+                                 KeyDown="OnSearchKeyDown"
+                                 AutomationProperties.Name="Search unlock graph" />
+                        <TextBlock Text="No matches"
+                                   Foreground="{DynamicResource WarningBrush}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0"
+                                   Visibility="{Binding SearchNoMatch, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="FIT" Command="{Binding RequestFitCommand}"
+                                Style="{StaticResource UnlockGraphButtonStyle}" />
+                        <Button Content="CENTRE" Command="{Binding CentreOnSelectionCommand}"
+                                Style="{StaticResource UnlockGraphButtonStyle}"
+                                Margin="5,0,0,0" />
+                        <Button Content="-" Command="{Binding ZoomOutCommand}"
+                                Style="{StaticResource UnlockGraphButtonStyle}"
+                                Margin="10,0,0,0" />
+                        <TextBlock Text="{Binding ViewportZoom, StringFormat={}{0:P0}}"
+                                   Width="46"
+                                   TextAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="11" />
+                        <Button Content="+" Command="{Binding ZoomInCommand}"
+                                Style="{StaticResource UnlockGraphButtonStyle}" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,6,0,0" LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="{Binding CountsText}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontFamily="Consolas"
+                               FontSize="10" />
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding SelectionStatus}"
+                               Foreground="{DynamicResource AccentBrush}"
+                               FontFamily="Consolas"
+                               FontSize="10" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <nodify:NodifyEditor x:Name="Editor"
+                                 KeyboardNavigation.TabNavigation="None"
+                                 ItemsSource="{Binding Nodes}"
+                                 Connections="{Binding Edges}"
+                                 ItemContainerStyle="{StaticResource UnlockGraphItemContainerStyle}"
+                                 CanSelectMultipleItems="False"
+                                 MinViewportZoom="0.25"
+                                 MaxViewportZoom="2.5"
+                                 ViewportLocation="{Binding ViewportLocation, Mode=TwoWay, Converter={StaticResource GraphPointConverter}}"
+                                 ViewportZoom="{Binding ViewportZoom, Mode=TwoWay}"
+                                 AutomationProperties.Name="Unlock graph">
+                <nodify:NodifyEditor.ItemTemplate>
+                    <DataTemplate DataType="{x:Type graph:UnlockGraphNodeViewModel}">
+                        <Button Tag="UnlockGraphNode"
+                                Style="{StaticResource UnlockGraphNodeButtonStyle}"
+                                Command="{Binding DataContext.SelectNodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding AutomationName}"
+                                ToolTip="{Binding Detail}">
+                            <Grid>
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                                                <Setter Property="Opacity" Value="0.3" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="0" />
+                                    <ColumnDefinition Width="236" />
+                                    <ColumnDefinition Width="0" />
+                                </Grid.ColumnDefinitions>
+                                <nodify:NodeInput Grid.Column="0"
+                                                  Style="{StaticResource InvisibleNodeInputStyle}"
+                                                  HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-6,0,0,0"
+                                                  Focusable="False"
+                                                  DataContext="{Binding InputConnector}"
+                                                  IsConnected="{Binding IsConnected}"
+                                                  Anchor="{Binding Anchor, Converter={StaticResource GraphPointConverter}, Mode=OneWayToSource}" />
+                                <Grid Grid.Column="1">
+                                    <Rectangle Margin="-4" RadiusX="10" RadiusY="10"
+                                               Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5"
+                                               StrokeDashArray="5 4" Fill="Transparent"
+                                               Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}" />
+                                    <Border MinHeight="82" Padding="10,7" CornerRadius="6">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+                                                <Setter Property="BorderThickness" Value="1" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCycle}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsOrphan}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                                        <Setter Property="BorderThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsMissingReference}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                                        <Setter Property="BorderThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                        <Setter Property="BorderThickness" Value="2" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <DockPanel LastChildFill="True">
+                                                <TextBlock DockPanel.Dock="Left"
+                                                           Text="{Binding KindLabel}"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="9"
+                                                           FontWeight="Bold" />
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           Text="{Binding BadgeText}"
+                                                           Foreground="{DynamicResource WarningBrush}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="8"
+                                                           FontWeight="Bold"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           HorizontalAlignment="Right"
+                                                           Visibility="{Binding HasBadges, Converter={StaticResource BoolToVisibility}}" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Label}"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding Detail}"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       FontSize="10"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <nodify:NodeOutput Grid.Column="2"
+                                                   Style="{StaticResource InvisibleNodeOutputStyle}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-6,0"
+                                                   Focusable="False"
+                                                   DataContext="{Binding OutputConnector}"
+                                                   IsConnected="{Binding IsConnected}"
+                                                   Anchor="{Binding Anchor, Converter={StaticResource GraphPointConverter}, Mode=OneWayToSource}" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </nodify:NodifyEditor.ItemTemplate>
+                <nodify:NodifyEditor.ConnectionTemplate>
+                    <DataTemplate DataType="{x:Type graph:UnlockGraphEdgeViewModel}">
+                        <nodify:Connection Style="{StaticResource UnlockGraphConnectionStyle}"
+                                           Source="{Binding Source.Anchor, Converter={StaticResource GraphPointConverter}}"
+                                           Target="{Binding Target.Anchor, Converter={StaticResource GraphPointConverter}}"
+                                           Text="{Binding Label}"
+                                           ToolTip="{Binding AutomationName}"
+                                           MouseLeftButtonDown="OnConnectionMouseDown" />
+                    </DataTemplate>
+                </nodify:NodifyEditor.ConnectionTemplate>
+            </nodify:NodifyEditor>
+
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
+                    IsHitTestVisible="False"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="5"
+                    Padding="8,4">
+                <TextBlock Text="Edges: grant · initial · requires (source -> unlock -> consumer)"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           FontSize="10" />
+            </Border>
+
+            <nodify:Minimap x:Name="GraphMinimap"
+                            ItemsSource="{Binding Nodes}"
+                            ViewportLocation="{Binding ViewportLocation, ElementName=Editor}"
+                            ViewportSize="{Binding ViewportSize, ElementName=Editor}"
+                            Width="190" Height="112"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12"
+                            Zoom="OnMinimapZoom"
+                            AutomationProperties.Name="Unlock graph minimap">
+                <nodify:Minimap.ItemContainerStyle>
+                    <Style TargetType="nodify:MinimapItem">
+                        <Setter Property="Location" Value="{Binding LocationPoint, Mode=OneWay, Converter={StaticResource GraphPointConverter}}" />
+                        <Setter Property="Width" Value="{Binding NodeWidth, Mode=OneWay}" />
+                        <Setter Property="Height" Value="{Binding NodeHeight, Mode=OneWay}" />
+                    </Style>
+                </nodify:Minimap.ItemContainerStyle>
+                <nodify:Minimap.ItemTemplate>
+                    <DataTemplate DataType="{x:Type graph:UnlockGraphNodeViewModel}">
+                        <Rectangle Fill="{DynamicResource MinimapItem.BackgroundBrush}">
+                            <Rectangle.Style>
+                                <Style TargetType="Rectangle">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsMissingReference}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                            <Setter Property="StrokeThickness" Value="8" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Rectangle.Style>
+                        </Rectangle>
+                    </DataTemplate>
+                </nodify:Minimap.ItemTemplate>
+            </nodify:Minimap>
+        </Grid>
+    </Grid>
+</UserControl>

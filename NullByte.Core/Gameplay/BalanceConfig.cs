@@ -1,4 +1,6 @@
-﻿namespace NullByte.Core.Gameplay;
+using NullByte.Core.Content;
+
+namespace NullByte.Core.Gameplay;
 
 /// <summary>Balance values for the implemented hacking, skill, activity and timing rules.</summary>
 public sealed record BalanceConfig
@@ -82,113 +84,8 @@ public sealed record BalanceConfig
     public required double CloudServerRamUpgradeCostGrowth { get; init; }
     public required decimal StartingMoney { get; init; }
 
-    public void Validate()
-    {
-        ValidateNonNegative(nameof(HackChanceSkillFactor), HackChanceSkillFactor);
-        ValidateNonNegative(nameof(HackingChanceMultiplier), HackingChanceMultiplier);
-        ValidatePositive(nameof(HackingIntelligenceBonus), HackingIntelligenceBonus);
-        ValidatePositive(nameof(HackBalanceFactor), HackBalanceFactor);
-        ValidateNonNegative(nameof(HackingMoneyMultiplier), HackingMoneyMultiplier);
-        ValidateNonNegative(nameof(HackSecurityIncrease), HackSecurityIncrease);
-        ValidatePositive(nameof(HackTimeMultiplier), HackTimeMultiplier);
-        ValidateNonNegative(nameof(HackDifficultyFactor), HackDifficultyFactor);
-        ValidateNonNegative(nameof(HackDifficultyBase), HackDifficultyBase);
-        ValidateNonNegative(nameof(HackSkillBase), HackSkillBase);
-        ValidatePositive(nameof(HackingSpeedMultiplier), HackingSpeedMultiplier);
-        ValidatePositive(nameof(HackingSkillMultiplier), HackingSkillMultiplier);
-        ValidatePositive(nameof(StrengthSkillMultiplier), StrengthSkillMultiplier);
-        ValidatePositive(nameof(DefenseSkillMultiplier), DefenseSkillMultiplier);
-        ValidatePositive(nameof(DexteritySkillMultiplier), DexteritySkillMultiplier);
-        ValidatePositive(nameof(AgilitySkillMultiplier), AgilitySkillMultiplier);
-        ValidatePositive(nameof(CharismaSkillMultiplier), CharismaSkillMultiplier);
-        ValidatePositive(nameof(SkillLogarithmMultiplier), SkillLogarithmMultiplier);
-        ValidateNonNegative(nameof(SkillExperienceOffset), SkillExperienceOffset);
-        ValidateNonNegative(nameof(SkillLevelOffset), SkillLevelOffset);
-        ValidateNonNegative(nameof(BaseHackingExperience), BaseHackingExperience);
-        ValidateNonNegative(nameof(FailedHackExperienceFactor), FailedHackExperienceFactor);
-        ValidateNonNegative(nameof(HackingExperienceDifficultyFactor), HackingExperienceDifficultyFactor);
-        ValidateNonNegative(nameof(HackingExperienceMultiplier), HackingExperienceMultiplier);
-        ValidateNonNegative(nameof(UnfocusedRewardFactor), UnfocusedRewardFactor);
-        if (UnfocusedRewardFactor > 1d)
-            throw new ArgumentOutOfRangeException(nameof(UnfocusedRewardFactor), "Unfocused reward factor cannot exceed one.");
-        ValidateNonNegative(nameof(CrimeExperienceMultiplier), CrimeExperienceMultiplier);
-        ValidateNonNegative(nameof(CrimeFailureExperienceFactor), CrimeFailureExperienceFactor);
-        ValidatePositive(nameof(CrimeSkillDivisor), CrimeSkillDivisor);
-        ValidateNonNegative(nameof(CrimeMoneyMultiplier), CrimeMoneyMultiplier);
-        if (ClassCostMultiplier < 0m)
-            throw new ArgumentOutOfRangeException(nameof(ClassCostMultiplier), "Class cost multiplier must be non-negative.");
-        ValidateNonNegative(nameof(ClassExperienceMultiplier), ClassExperienceMultiplier);
-        ValidateNonNegative(nameof(JobSalaryMultiplier), JobSalaryMultiplier);
-        ValidateNonNegative(nameof(JobExperienceMultiplier), JobExperienceMultiplier);
-        ValidateNonNegative(nameof(JobReputationMultiplier), JobReputationMultiplier);
-        ValidatePositive(nameof(JobReputationSkillDivisor), JobReputationSkillDivisor);
-        ValidateNonNegative(nameof(FactionWorkReputationPerSecond), FactionWorkReputationPerSecond);
-        ValidatePositive(nameof(FactionReputationSkillDivisor), FactionReputationSkillDivisor);
-        ValidateNonNegative(nameof(FactionFieldWorkFactor), FactionFieldWorkFactor);
-        ValidateNonNegative(nameof(FactionSecurityWorkFactor), FactionSecurityWorkFactor);
-        ValidateNonNegative(nameof(FactionWorkExperiencePerSecond), FactionWorkExperiencePerSecond);
-        ValidateNonNegative(nameof(FactionReputationMultiplier), FactionReputationMultiplier);
-        ValidateNonNegative(nameof(FavorReputationBonusPerPoint), FavorReputationBonusPerPoint);
-        ValidatePositive(nameof(FavorReputationBase), FavorReputationBase);
-        ValidateAtLeastOne(nameof(FavorReputationGrowth), FavorReputationGrowth);
-        ValidateNonNegative(nameof(AugmentationPriceMultiplier), AugmentationPriceMultiplier);
-        ValidateNonNegative(nameof(AugmentationReputationMultiplier), AugmentationReputationMultiplier);
-        ValidateAtLeastOne(nameof(AugmentationQueuePriceGrowth), AugmentationQueuePriceGrowth);
-        ValidateAtLeastOne(nameof(RepeatableAugmentationCostGrowth), RepeatableAugmentationCostGrowth);
-        ValidateNonNegative(nameof(GrowSecurityIncrease), GrowSecurityIncrease);
-        ValidateNonNegative(nameof(WeakenSecurityDecrease), WeakenSecurityDecrease);
-        ValidatePositive(nameof(GrowDurationMultiplier), GrowDurationMultiplier);
-        ValidatePositive(nameof(WeakenDurationMultiplier), WeakenDurationMultiplier);
-        ValidatePositive(nameof(BackdoorDurationMultiplier), BackdoorDurationMultiplier);
-        ValidatePositive(nameof(AnalyzeDurationSeconds), AnalyzeDurationSeconds);
-        if (AnalyzeDurationSeconds > TimeSpan.MaxValue.TotalSeconds)
-            throw new ArgumentOutOfRangeException(nameof(AnalyzeDurationSeconds), "Analyze duration must fit in a TimeSpan.");
-        ValidateNonNegative(nameof(ServerBaseGrowthIncrement), ServerBaseGrowthIncrement);
-        ValidateAtLeastOne(nameof(ServerMaximumGrowthRate), ServerMaximumGrowthRate);
-        ValidatePositive(nameof(ServerGrowthMultiplier), ServerGrowthMultiplier);
-        ValidateNonNegative(nameof(BotnetProductionMultiplier), BotnetProductionMultiplier);
-        ValidateNonNegative(nameof(BotnetPurchaseCostMultiplier), BotnetPurchaseCostMultiplier);
-        ValidateNonNegative(nameof(BotnetProductionPerLevel), BotnetProductionPerLevel);
-        ValidateAtLeastOne(nameof(BotnetRamProductionBase), BotnetRamProductionBase);
-        ValidateNonNegative(nameof(BotnetNodeBaseCost), BotnetNodeBaseCost);
-        ValidateAtLeastOne(nameof(BotnetNodeCostGrowth), BotnetNodeCostGrowth);
-        ValidateNonNegative(nameof(BotnetLevelBaseCost), BotnetLevelBaseCost);
-        ValidateAtLeastOne(nameof(BotnetLevelCostGrowth), BotnetLevelCostGrowth);
-        ValidateNonNegative(nameof(BotnetRamBaseCost), BotnetRamBaseCost);
-        ValidateAtLeastOne(nameof(BotnetRamCostGrowth), BotnetRamCostGrowth);
-        ValidateNonNegative(nameof(BotnetCoreBaseCost), BotnetCoreBaseCost);
-        ValidateAtLeastOne(nameof(BotnetCoreCostGrowth), BotnetCoreCostGrowth);
-        if (BotnetMaxLevel < 1)
-            throw new ArgumentOutOfRangeException(nameof(BotnetMaxLevel), "BotnetMaxLevel must be at least one.");
-        if (BotnetMaxRam < 1)
-            throw new ArgumentOutOfRangeException(nameof(BotnetMaxRam), "BotnetMaxRam must be at least one.");
-        if (BotnetMaxCores < 1)
-            throw new ArgumentOutOfRangeException(nameof(BotnetMaxCores), "BotnetMaxCores must be at least one.");
-        if (CloudServerMaxCount < 0)
-            throw new ArgumentOutOfRangeException(nameof(CloudServerMaxCount), "CloudServerMaxCount must be non-negative.");
-        ValidateNonNegative(nameof(CloudServerBaseCost), CloudServerBaseCost);
-        ValidateAtLeastOne(nameof(CloudServerCostGrowth), CloudServerCostGrowth);
-        ValidateNonNegative(nameof(CloudServerRamUpgradeBaseCost), CloudServerRamUpgradeBaseCost);
-        ValidateAtLeastOne(nameof(CloudServerRamUpgradeCostGrowth), CloudServerRamUpgradeCostGrowth);
-        if (StartingMoney < 0m)
-            throw new ArgumentOutOfRangeException(nameof(StartingMoney), "Starting money must be non-negative.");
-    }
+    public void Validate() => ContentValidation.ThrowFirst(ValidateDiagnostics());
 
-    private static void ValidateNonNegative(string name, double value)
-    {
-        if (!double.IsFinite(value) || value < 0d)
-            throw new ArgumentOutOfRangeException(name, $"{name} must be finite and non-negative.");
-    }
-
-    private static void ValidatePositive(string name, double value)
-    {
-        if (!double.IsFinite(value) || value <= 0d)
-            throw new ArgumentOutOfRangeException(name, $"{name} must be finite and positive.");
-    }
-
-    private static void ValidateAtLeastOne(string name, double value)
-    {
-        if (!double.IsFinite(value) || value < 1d)
-            throw new ArgumentOutOfRangeException(name, $"{name} must be finite and at least one.");
-    }
+    public IReadOnlyList<ContentValidationDiagnostic> ValidateDiagnostics() =>
+        ContentValidation.Validate(this);
 }

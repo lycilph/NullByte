@@ -16,14 +16,17 @@ internal static class RuleProcessor
         while (index < pendingEvents.Count)
         {
             var triggeringEvent = pendingEvents[index];
-            foreach (var rule in EventRules.All)
+            if (!context.Content.Rules.IsDefaultOrEmpty)
             {
-                if (!rule.Matches(triggeringEvent))
-                    continue;
-                if (rule.TutorialOnly && context.Mode == GameMode.Freeplay)
-                    continue;
+                foreach (var rule in context.Content.Rules)
+                {
+                    if (!EventRuleMatcher.Matches(rule, triggeringEvent))
+                        continue;
+                    if (rule.TutorialOnly && context.Mode == GameMode.Freeplay)
+                        continue;
 
-                _ = RuleExecutor.TryApply(context, rule, triggeringEvent);
+                    _ = RuleExecutor.TryApply(context, rule, triggeringEvent);
+                }
             }
 
             QueueEligibleScenes(context);

@@ -59,31 +59,31 @@ internal static class TestContent
     [
         new(GameContent.InitializationEntryId,
             "SYSTEM INITIALIZATION\n\nDesignation: NB-0001\nEnvironment integrity: 98.7%\nLocal runtime: ACTIVE\nExternal network access: RESTRICTED\n\nPlayer capability profile: EMPTY\n\nA minimal diagnostic interface is available.\nBegin with: status"),
-        new(EventRules.HostControlsEntryId,
+        new(TestRuleIds.HostControlsEntryId,
             "Status inspection complete.\n\nHost controls are now available. You can inspect the terminal command list and begin discovering the local network."),
-        new(EventRules.NetworkDiscoveredEntryId,
+        new(TestRuleIds.NetworkDiscoveredEntryId,
             "Network scan complete.\n\nDiscovered hosts: {hostnames}\nRemote systems can now be inspected.\n\nAvailable command: analyze <host>"),
-        new(EventRules.NetworkAnalyzedEntryId,
+        new(TestRuleIds.NetworkAnalyzedEntryId,
             "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect <host>, home"),
-        new(EventRules.NetworkConnectedEntryId,
+        new(TestRuleIds.NetworkConnectedEntryId,
             "Connection established: {hostname}\n\nRemote shell access is available. Inspect the host and determine whether administrative access can be obtained."),
-        new(EventRules.RootAccessEntryId,
+        new(TestRuleIds.RootAccessEntryId,
             "Administrative access acquired: {hostname}\n\nThe host is now under your control. Further operations may be available."),
-        new(EventRules.FirstExternalActionEntryId,
+        new(TestRuleIds.FirstExternalActionEntryId,
             "Operation completed: {targetHostname}\n\nFunds transferred: {moneyTransferred}\nThe operation was successful."),
-        new(EventRules.BackdoorInstalledEntryId,
+        new(TestRuleIds.BackdoorInstalledEntryId,
             "Backdoor installed: {hostname}\n\nPersistent access has been established. The host can now be reached without repeating the initial intrusion."),
-        new(EventRules.CloudServerPurchasedEntryId,
+        new(TestRuleIds.CloudServerPurchasedEntryId,
             "Cloud server acquired: {hostname}\n\nAllocated memory: {ramGb} GB\nPurchase cost: {cost}\nThe new host is available for remote operations."),
-        new(EventRules.FileCreatedEntryId,
+        new(TestRuleIds.FileCreatedEntryId,
             "File created: {filename}\n\nLocation: {path}\nHost: {hostname}\nThe remote filesystem accepted the new file."),
-        new(EventRules.BotnetNodePurchasedEntryId,
+        new(TestRuleIds.BotnetNodePurchasedEntryId,
             "Botnet node acquired: {nodeIndex}\n\nPurchase cost: {cost}\nThe node has joined the distributed network."),
-        new(EventRules.ActivityStartedEntryId,
+        new(TestRuleIds.ActivityStartedEntryId,
             "Activity started: {kindName}\n\nDefinition: {definitionId}\nThe activity is now running."),
-        new(EventRules.CrimeCompletedEntryId,
+        new(TestRuleIds.CrimeCompletedEntryId,
             "Operation completed: {crimeId}\n\nReward: {reward}\nThe operation was successful."),
-        new(EventRules.ScriptStartedEntryId,
+        new(TestRuleIds.ScriptStartedEntryId,
             "Script launched: {filename}\n\nHost: {hostname}\nThreads: {threads}\nRAM: {ramCost} GB"),
         new(GameContent.HardwareAdvertEntryId,
             "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."),
@@ -259,7 +259,7 @@ internal static class TestContent
             "policy",
             new AllOfCondition(
             [
-                new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstBotnetNode),
+                new MilestoneCompletedCondition(TestRuleIds.ExpansionFirstBotnetNode),
                 new NotCondition(new CapabilityAvailableCondition(UnlockIds.NetworkInspect))
             ])),
         new(
@@ -303,7 +303,7 @@ internal static class TestContent
             DialogueEntryKind.Scene,
             "Expansion",
             "initialization",
-            new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstScript),
+            new MilestoneCompletedCondition(TestRuleIds.ExpansionFirstScript),
             "I have a query regarding the new process.\n\nUse: system"),
         new(
             "scene.selection",
@@ -326,7 +326,7 @@ internal static class TestContent
             DialogueEntryKind.Scene,
             "Expansion",
             "infrastructure",
-            new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstCloudServer),
+            new MilestoneCompletedCondition(TestRuleIds.ExpansionFirstCloudServer),
             "I have a query regarding the cloud configuration.\n\nUse: system"),
         new(
             "scene.objective",
@@ -359,10 +359,10 @@ internal static class TestContent
     {
         NarrativeCondition[] milestones =
         [
-            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstStudy),
-            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstTraining),
-            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstWork),
-            new MilestoneCompletedCondition(NarrativeMilestoneIds.ActivitiesFirstCrime)
+            new MilestoneCompletedCondition(TestRuleIds.ActivitiesFirstStudy),
+            new MilestoneCompletedCondition(TestRuleIds.ActivitiesFirstTraining),
+            new MilestoneCompletedCondition(TestRuleIds.ActivitiesFirstWork),
+            new MilestoneCompletedCondition(TestRuleIds.ActivitiesFirstCrime)
         ];
         var pairs = new List<NarrativeCondition>();
         for (var first = 0; first < milestones.Length; first++)
@@ -375,6 +375,7 @@ internal static class TestContent
 
     public static GameContent Starter { get; } = new()
     {
+        Rules = TestRuleDefinitions.All,
         NarrativeEntries = CreateEntries(),
         Discoveries = CreateDiscoveries(),
         Dialogues = CreateDialogues(),

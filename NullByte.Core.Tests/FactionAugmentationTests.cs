@@ -79,7 +79,7 @@ public sealed class FactionAugmentationTests
         Assert.True(earned.IsSuccess);
         Assert.Contains(
             publication.Events,
-            gameEvent => gameEvent is RuleApplied { RuleId: EventRules.EvaluateFactionInvitationsId });
+            gameEvent => gameEvent is RuleApplied { RuleId: TestRuleIds.EvaluateFactionInvitationsId });
         Assert.Contains(
             publication.Events,
             gameEvent => gameEvent is FactionInvited { FactionId: GameContent.GhostlineFactionId });
@@ -95,7 +95,7 @@ public sealed class FactionAugmentationTests
         var triggering = new MoneyEarned(0m, 0m, "test", Actor.Terminal);
 
         var result = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, triggering),
+            new ApplyRuleCommand(TestRuleIds.EvaluateFactionInvitationsId, triggering),
             Actor.System);
 
         Assert.True(result.IsSuccess);
@@ -629,7 +629,7 @@ public sealed class FactionAugmentationTests
         TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         TestGame.ExecuteSuccess(engine, new MarkNarrativeSeenCommand(1), Actor.Terminal);

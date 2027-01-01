@@ -38,7 +38,7 @@ public sealed class CrimeActivityTests
     [Fact]
     public void GetActivityCatalogQuery_IncludesAuthoredCrimeSuccessWeights()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Content", "activities.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "Content", "crimes.json");
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         var authored = new Dictionary<string, ImmutableDictionary<string, double>>(StringComparer.Ordinal);
         var crimes = new List<CrimeDefinition>();

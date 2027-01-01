@@ -48,7 +48,7 @@ public sealed class SaveGameServiceTests
         await original.SendAsync(new ChangeDirectoryCommand("notes"), Actor.Terminal, TestCancellation);
         await original.SendAsync(
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System,
             TestCancellation);

@@ -63,7 +63,7 @@ public sealed class TerminalPersistenceTests
         await session.SendAsync(new EarnMoneyCommand(42m), Actor.Terminal, TestCancellation);
         var applied = await session.SendAsync(
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System,
             TestCancellation);

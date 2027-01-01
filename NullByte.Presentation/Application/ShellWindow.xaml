@@ -81,6 +81,7 @@
                             Visibility="{Binding IsEnhancedShell, Converter={StaticResource BooleanToVisibilityConverter}}"
                             Focusable="False" />
             <sharedControls:DebugPanel x:Name="DebugPanel" DataContext="{Binding Debug}" />
+            <sharedControls:ContentEditorOverlay x:Name="ContentEditorOverlay" DataContext="{Binding ContentEditor}" />
         </Grid>
 
         <startup:StartupOverlay x:Name="StartupOverlay" DataContext="{Binding Startup}" />

@@ -1,0 +1,68 @@
+{
+    "entries": [
+        {
+            "id": "system.initialization",
+            "textTemplate": "SYSTEM INITIALIZATION\n\nDesignation: NB-0001\nEnvironment integrity: 98.7%\nLocal runtime: ACTIVE\nExternal network access: RESTRICTED\n\nPlayer capability profile: EMPTY\n\nA minimal diagnostic interface is available.\nBegin with: status"
+        },
+        {
+            "id": "system.host-controls",
+            "textTemplate": "Status inspection complete.\n\nHost controls are now available. You can inspect the terminal command list and begin discovering the local network."
+        },
+        {
+            "id": "system.network-discovered",
+            "textTemplate": "Network scan complete.\n\nDiscovered hosts: {hostnames}\nRemote systems can now be inspected.\n\nAvailable command: analyze <host>"
+        },
+        {
+            "id": "system.network-analyzed",
+            "textTemplate": "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect <host>, home"
+        },
+        {
+            "id": "system.network-connected",
+            "textTemplate": "Connection established: {hostname}\n\nRemote shell access is available. Inspect the host and determine whether administrative access can be obtained."
+        },
+        {
+            "id": "system.root-access",
+            "textTemplate": "Administrative access acquired: {hostname}\n\nThe host is now under your control. Further operations may be available."
+        },
+        {
+            "id": "system.first-external-action",
+            "textTemplate": "Operation completed: {targetHostname}\n\nFunds transferred: {moneyTransferred}\nThe operation was successful."
+        },
+        {
+            "id": "system.backdoor-installed",
+            "textTemplate": "Backdoor installed: {hostname}\n\nPersistent access has been established. The host can now be reached without repeating the initial intrusion."
+        },
+        {
+            "id": "system.cloud-server-purchased",
+            "textTemplate": "Cloud server acquired: {hostname}\n\nAllocated memory: {ramGb} GB\nPurchase cost: {cost}\nThe new host is available for remote operations."
+        },
+        {
+            "id": "system.file-created",
+            "textTemplate": "File created: {filename}\n\nLocation: {path}\nHost: {hostname}\nThe remote filesystem accepted the new file."
+        },
+        {
+            "id": "system.botnet-node-purchased",
+            "textTemplate": "Botnet node acquired: {nodeIndex}\n\nPurchase cost: {cost}\nThe node has joined the distributed network."
+        },
+        {
+            "id": "system.activity-started",
+            "textTemplate": "Activity started: {kindName}\n\nDefinition: {definitionId}\nThe activity is now running."
+        },
+        {
+            "id": "system.crime-completed",
+            "textTemplate": "Operation completed: {crimeId}\n\nReward: {reward}\nThe operation was successful."
+        },
+        {
+            "id": "system.script-started",
+            "textTemplate": "Script launched: {filename}\n\nHost: {hostname}\nThreads: {threads}\nRAM: {ramCost} GB"
+        },
+        {
+            "id": "entries.hardware-advert",
+            "textTemplate": "The Kestrel-IX advert points you to a terminal hardware catalogue. You can now use <hardware>."
+        },
+        {
+            "id": "entries.hardware-purchased",
+            "textTemplate": "With the new hardware, you can now change the UI interface with <interface>."
+        }
+    ]
+}

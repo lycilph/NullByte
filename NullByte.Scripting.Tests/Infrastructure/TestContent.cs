@@ -1,5 +1,8 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
@@ -11,8 +14,41 @@ internal static class TestContent
     private static ImmutableDictionary<string, double> Rates(string skillId, double rate) =>
         ImmutableDictionary<string, double>.Empty.Add(skillId, rate);
 
+    private static readonly ImmutableArray<EventRuleDefinition> TutorialRules =
+    [
+        new EventRuleDefinition(
+            "tutorial.expansion.first-script",
+            Milestone: true,
+            Triggers: [new EventTriggerDefinition("ScriptStarted")],
+            Requirements: null,
+            Effects:
+            [
+                new GrantUnlockEffect(UnlockIds.ScriptsInspect),
+                new GrantUnlockEffect(UnlockIds.ScriptsControl),
+                new GrantUnlockEffect(UnlockIds.BotnetInspect),
+                new GrantUnlockEffect(UnlockIds.BotnetPurchase),
+                new GrantUnlockEffect(UnlockIds.BotnetUpgrade),
+                new GrantUnlockEffect(UnlockIds.ActivitiesLearn),
+                new GrantUnlockEffect(UnlockIds.ActivitiesWork),
+                new GrantUnlockEffect(UnlockIds.ActivitiesCrime),
+                new GrantUnlockEffect(UnlockIds.ActivitiesManage),
+                new GrantUnlockEffect(UnlockIds.SystemDialog)
+            ],
+            Lifetime.Run,
+            TutorialOnly: true)
+    ];
+
+    private static readonly ImmutableArray<UnlockDefinition> TutorialUnlocks =
+    [
+        .. TutorialRules[0].Effects
+            .OfType<GrantUnlockEffect>()
+            .Select(effect => new UnlockDefinition(effect.UnlockId, effect.UnlockId, effect.UnlockId))
+    ];
+
     public static GameContent Starter { get; } = new()
     {
+        Rules = TutorialRules,
+        Unlocks = TutorialUnlocks,
         Facilities =
         [
             new FacilityDefinition("rothman-university", "Rothman University", FacilityKind.University, 1d, 1m),

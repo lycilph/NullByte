@@ -1,0 +1,39 @@
+{
+    "files": [
+        {
+            "serverId": "5840a14e-5081-3c77-e3aa-ce786aeef7f4",
+            "path": "readme.txt",
+            "content": "NullByte starter node\n\nType 'help' for terminal commands.\nScan the network, connect to adjacent hosts, and run hack to earn money and experience."
+        },
+        {
+            "serverId": "5840a14e-5081-3c77-e3aa-ce786aeef7f4",
+            "path": "notes/boot.txt",
+            "content": "SYSTEM: NB-0001 initialized.\nOperator connection established."
+        },
+        {
+            "serverId": "5840a14e-5081-3c77-e3aa-ce786aeef7f4",
+            "path": "scripts/hello.cs",
+            "content": "using NullByte.ScriptApi;\n\nvar skills = await nb.Player.GetSkillsAsync();\nnb.Print($\"Hello from home: ${nb.Player.Money:0}, hacking level {skills.Hacking.Level}.\");\n\ntry\n{\n    var hack = await nb.Server.HackAsync();\n    nb.Print(hack.Succeeded\n        ? $\"Hacked {hack.Hostname} for ${hack.MoneyTransferred:0}.\"\n        : $\"Hack failed on {hack.Hostname}.\");\n}\ncatch (ScriptApiException exception)\n{\n    nb.Print($\"Hack skipped: {exception.Message}\");\n}"
+        },
+        {
+            "serverId": "34ec737d-6ee1-bf5d-bcfd-44d4f29d1744",
+            "path": "advert/new-cyberdeck.msg",
+            "content": "ADVERT: Kestrel-IX â€” premium operator cyberdeck.\nBuilt for long sessions and heavy network work.\nBrowse the hardware catalogue from your terminal to order yours."
+        },
+        {
+            "serverId": "34ec737d-6ee1-bf5d-bcfd-44d4f29d1744",
+            "path": "etc/system/profile.cfg",
+            "content": "NULLBYTE SYSTEMS // RECOVERED CONFIGURATION\n\nProject: NX-17\nStatus: archived\nOwner: [REDACTED]\n\nThis host was used as a staging point for a wider infrastructure project. The original profile has been partially erased.\n\nLast known route: /var/archive/worker-pool.cfg\n"
+        },
+        {
+            "serverId": "34907b29-87fc-2fcf-d365-9b01764a3039",
+            "path": "var/archive/worker-pool.cfg",
+            "content": "NULLBYTE SYSTEMS // ARCHIVE RECORD\n\nRecord: worker-pool\nProject: NX-17\n\nWorkers were distributed across several network segments. Dispatch policy was changed shortly before this archive was sealed.\n\nRelated trace: /var/log/runtime/dispatch-archive.log\n"
+        },
+        {
+            "serverId": "7b067dda-3482-615c-220b-cec1e1be717a",
+            "path": "var/log/runtime/dispatch-archive.log",
+            "content": "NULLBYTE SYSTEMS // RUNTIME TRACE\n\nController: dispatch\nProject: NX-17\n\nThe worker pool received instructions from an automated controller. Destination metadata is absent from this copy.\n\nTrace terminated unexpectedly. No further records available.\n"
+        }
+    ]
+}

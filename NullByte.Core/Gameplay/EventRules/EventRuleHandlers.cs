@@ -10,7 +10,7 @@ internal static class EventRuleHandlers
         if (command.TriggeringEvent is null)
             return CommandResult<bool>.Rejected("invalid-triggering-event", "A triggering event is required.");
 
-        var rule = EventRules.Find(command.RuleId);
+        var rule = context.Content.FindRule(command.RuleId);
         if (rule is null)
             return CommandResult<bool>.Rejected("rule-not-found", $"Rule '{command.RuleId}' does not exist.");
 

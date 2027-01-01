@@ -126,7 +126,7 @@ public sealed class ProgressionTests
         Assert.Equal(["journal.status"], initial.Entries.Select(entry => entry.Id));
 
         Assert.True(engine.ExecuteCommand(
-            new ApplyRuleCommand(NarrativeMilestoneIds.StatusUsed, new StatusInspected()),
+            new ApplyRuleCommand(TestRuleIds.StatusUsed, new StatusInspected()),
             Actor.System).IsSuccess);
         engine.Commit();
         var afterStatus = engine.ExecuteQuery(new GetJournalGuideQuery());
@@ -191,7 +191,7 @@ public sealed class ProgressionTests
         Assert.Contains(
             snapshot.Chronicle.DialoguePaths,
             path => path.EntryId == "topic.what-am-i" && path.ReplyIds.IsEmpty);
-        Assert.DoesNotContain(NarrativeMilestoneIds.ExpansionFirstScript, snapshot.Chronicle.RunCompletedRules);
+        Assert.DoesNotContain(TestRuleIds.ExpansionFirstScript, snapshot.Chronicle.RunCompletedRules);
         if (mode == GameMode.Tutorial)
         {
             Assert.Contains(
@@ -199,7 +199,7 @@ public sealed class ProgressionTests
                 entry => entry.DefinitionId == GameContent.InitializationEntryId);
             Assert.DoesNotContain(
                 publication.View.Narrative.Entries,
-                entry => entry.DefinitionId == EventRules.ScriptStartedEntryId);
+                entry => entry.DefinitionId == TestRuleIds.ScriptStartedEntryId);
         }
         else
         {

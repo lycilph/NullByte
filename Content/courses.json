@@ -1,0 +1,86 @@
+{
+    "courses": [
+        {
+            "id": "computer-science",
+            "name": "Computer Science",
+            "kind": "university",
+            "costPerSecond": 0,
+            "experiencePerSecond": {
+                "hacking": 0.5
+            },
+            "allowedFacilityIds": [
+                "rothman-university"
+            ]
+        },
+        {
+            "id": "algorithms",
+            "name": "Algorithms",
+            "kind": "university",
+            "costPerSecond": 40,
+            "experiencePerSecond": {
+                "hacking": 2
+            },
+            "allowedFacilityIds": []
+        },
+        {
+            "id": "management",
+            "name": "Management",
+            "kind": "university",
+            "costPerSecond": 40,
+            "experiencePerSecond": {
+                "charisma": 1
+            },
+            "allowedFacilityIds": []
+        },
+        {
+            "id": "leadership",
+            "name": "Leadership",
+            "kind": "university",
+            "costPerSecond": 80,
+            "experiencePerSecond": {
+                "charisma": 2
+            },
+            "allowedFacilityIds": []
+        },
+        {
+            "id": "strength",
+            "name": "Strength",
+            "kind": "gym",
+            "costPerSecond": 30,
+            "experiencePerSecond": {
+                "strength": 1
+            },
+            "allowedFacilityIds": []
+        },
+        {
+            "id": "defense",
+            "name": "Defense",
+            "kind": "gym",
+            "costPerSecond": 30,
+            "experiencePerSecond": {
+                "defense": 1
+            },
+            "allowedFacilityIds": []
+        },
+        {
+            "id": "dexterity",
+            "name": "Dexterity",
+            "kind": "gym",
+            "costPerSecond": 30,
+            "experiencePerSecond": {
+                "dexterity": 1
+            },
+            "allowedFacilityIds": []
+        },
+        {
+            "id": "agility",
+            "name": "Agility",
+            "kind": "gym",
+            "costPerSecond": 30,
+            "experiencePerSecond": {
+                "agility": 1
+            },
+            "allowedFacilityIds": []
+        }
+    ]
+}

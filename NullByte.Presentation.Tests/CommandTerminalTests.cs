@@ -142,7 +142,7 @@ public sealed class CommandTerminalTests
 
         var applied = await runtime.SendAsync(
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System,
             TestCancellation);

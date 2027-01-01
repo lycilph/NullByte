@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Programs;
+using System.Text.Json;
 
 namespace NullByte.Presentation.Content;
 
@@ -9,9 +10,9 @@ internal sealed record ContentManifest
 {
     public required int FormatVersion { get; init; }
 
-    public required string Narrative { get; init; }
+    public required NarrativeManifestSections Narrative { get; init; }
 
-    public required string Activities { get; init; }
+    public required ActivityManifestSections Activities { get; init; }
 
     public required string Factions { get; init; }
 
@@ -21,21 +22,70 @@ internal sealed record ContentManifest
 
     public required string Balance { get; init; }
 
-    public required string Network { get; init; }
+    public required NetworkManifestSections Network { get; init; }
 
     public required string Programs { get; init; }
+
+    public required string EventRules { get; init; }
 }
 
-internal sealed record NarrativeContentDocument
+internal sealed record NarrativeManifestSections
+{
+    public required string Entries { get; init; }
+
+    public required string Discoveries { get; init; }
+
+    public required string Dialogues { get; init; }
+
+    public required string Unlocks { get; init; }
+
+    public required string JournalGuideEntries { get; init; }
+}
+
+internal sealed record ActivityManifestSections
+{
+    public required string Facilities { get; init; }
+
+    public required string Courses { get; init; }
+
+    public required string Companies { get; init; }
+
+    public required string Crimes { get; init; }
+}
+
+internal sealed record NetworkManifestSections
+{
+    public required string Setup { get; init; }
+
+    public required string Servers { get; init; }
+
+    public required string Connections { get; init; }
+
+    public required string Files { get; init; }
+}
+
+internal sealed record NarrativeEntriesDocument
 {
     public required NarrativeEntryDocument[] Entries { get; init; }
+}
 
+internal sealed record DiscoveriesDocument
+{
     public required DiscoveryDocument[] Discoveries { get; init; }
+}
 
+internal sealed record DialoguesDocument
+{
     public required DialogueEntryDocument[] Dialogues { get; init; }
+}
 
+internal sealed record UnlocksDocument
+{
     public required UnlockDocument[] Unlocks { get; init; }
+}
 
+internal sealed record JournalGuideEntriesDocument
+{
     public required JournalGuideEntryDocument[] JournalGuideEntries { get; init; }
 }
 
@@ -130,6 +180,66 @@ internal sealed record ConditionDocument
     public string? ProgramId { get; init; }
 }
 
+internal sealed record EventRuleContentDocument
+{
+    public required EventRuleDocument[] Rules { get; init; }
+}
+
+internal sealed record EventRuleDocument
+{
+    public required string Id { get; init; }
+
+    public bool Milestone { get; init; }
+
+    public required EventRuleTriggerDocument Trigger { get; init; }
+
+    public ConditionDocument? Requirements { get; init; }
+
+    public required NullByte.Core.Gameplay.Lifetime Lifetime { get; init; }
+
+    public bool Repeatable { get; init; }
+
+    public bool TutorialOnly { get; init; }
+
+    public required RuleEffectDocument[] Effects { get; init; }
+}
+
+internal sealed record EventRuleTriggerDocument
+{
+    public required EventRuleTriggerEventDocument[] Events { get; init; }
+}
+
+internal sealed record EventRuleTriggerEventDocument
+{
+    public required string Event { get; init; }
+
+    public EventRuleFilterDocument[]? Filters { get; init; }
+}
+
+internal sealed record EventRuleFilterDocument
+{
+    public required string Property { get; init; }
+
+    public required string Operator { get; init; }
+
+    public JsonElement? Value { get; init; }
+
+    public JsonElement? Values { get; init; }
+
+    public string? Comparison { get; init; }
+}
+
+internal sealed record RuleEffectDocument
+{
+    public required string Type { get; init; }
+
+    public string? UnlockId { get; init; }
+
+    public string? EntryId { get; init; }
+
+    public string? DiscoveryId { get; init; }
+}
+
 internal sealed record UnlockDocument
 {
     public required string Id { get; init; }
@@ -152,14 +262,23 @@ internal sealed record JournalGuideEntryDocument
     public required string[] RequiredUnlockIds { get; init; }
 }
 
-internal sealed record ActivityContentDocument
+internal sealed record FacilitiesDocument
 {
     public required FacilityDocument[] Facilities { get; init; }
+}
 
+internal sealed record CoursesDocument
+{
     public required CourseDocument[] Courses { get; init; }
+}
 
+internal sealed record CompaniesDocument
+{
     public required CompanyDocument[] Companies { get; init; }
+}
 
+internal sealed record CrimesDocument
+{
     public required CrimeDocument[] Crimes { get; init; }
 }
 
@@ -500,14 +619,23 @@ internal sealed record BalanceDocument
     public required decimal StartingMoney { get; init; }
 }
 
-internal sealed record NetworkContentDocument
+internal sealed record NetworkSetupDocument
 {
     public required string HomeServerId { get; init; }
+}
 
+internal sealed record ServersDocument
+{
     public required ServerDocument[] Servers { get; init; }
+}
 
+internal sealed record ConnectionsDocument
+{
     public required ConnectionDocument[] Connections { get; init; }
+}
 
+internal sealed record NetworkFilesDocument
+{
     public required FileDocument[] Files { get; init; }
 }
 
