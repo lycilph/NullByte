@@ -170,6 +170,58 @@ public sealed class ContentJsonEditorTests
     }
 
     [Fact]
+    public void Completions_IncompletePropertyQuoteOnNewLine_ReplacesOnlyCurrentQuote()
+    {
+        var schema = ContentJsonSchemaCatalog.GetSchema("narrative")!;
+        var text = "{\n  \"\n  \"entries\": []\n}";
+        var caret = text.IndexOf('"', 3) + 1;
+
+        var suggestions = ContentJsonCompletionProvider.GetCompletions(text, caret, schema);
+
+        Assert.Contains(suggestions, suggestion => suggestion.Text == "\"entries\"");
+        Assert.All(suggestions, suggestion =>
+        {
+            Assert.Equal(caret - 1, suggestion.ReplacementStart);
+            Assert.Equal(1, suggestion.ReplacementLength);
+        });
+    }
+
+    [Fact]
+    public void Completions_IncompleteValueQuoteOnNewLine_ReplacesOnlyCurrentQuote()
+    {
+        var schema = ContentJsonSchemaCatalog.GetSchema("programs")!;
+        var text = "{\n  \"programs\": [\n    {\n      \"category\": \"\n    }\n  ]\n}";
+        var quote = text.IndexOf("\"category\": \"", StringComparison.Ordinal) + "\"category\": ".Length;
+        var caret = quote + 1;
+
+        var suggestions = ContentJsonCompletionProvider.GetCompletions(text, caret, schema);
+
+        Assert.Contains(suggestions, suggestion => suggestion.Text == "\"network\"");
+        Assert.All(suggestions, suggestion =>
+        {
+            Assert.Equal(quote, suggestion.ReplacementStart);
+            Assert.Equal(1, suggestion.ReplacementLength);
+        });
+    }
+
+    [Fact]
+    public void Completions_IncompletePropertyQuoteBeforeExistingPropertyOnSameLine_ReplacesOnlyCurrentQuote()
+    {
+        var schema = ContentJsonSchemaCatalog.GetSchema("narrative")!;
+        var text = "{\"\"entries\": []}";
+        const int caret = 2;
+
+        var suggestions = ContentJsonCompletionProvider.GetCompletions(text, caret, schema);
+
+        Assert.Contains(suggestions, suggestion => suggestion.Text == "\"entries\"");
+        Assert.All(suggestions, suggestion =>
+        {
+            Assert.Equal(1, suggestion.ReplacementStart);
+            Assert.Equal(1, suggestion.ReplacementLength);
+        });
+    }
+
+    [Fact]
     public void ReferenceIds_MapAuthoredCollections()
     {
         var viewModel = CreateViewModel();

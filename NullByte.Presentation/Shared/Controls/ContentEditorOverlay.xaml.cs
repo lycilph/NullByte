@@ -252,6 +252,8 @@ public partial class ContentEditorOverlay : UserControl
             return;
         if (e.Text is "\"" or ":")
             ShowJsonCompletion();
+        else if (e.Text is "," or "}" or "]" or "\n" or "\r")
+            CloseCompletionWindow();
     }
 
     private void OnJsonSearchKeyDown(object sender, KeyEventArgs e)
@@ -292,11 +294,11 @@ public partial class ContentEditorOverlay : UserControl
         if (workspaceViewModel?.IsJsonMode != true || jsonEditorViewModel is null)
             return;
 
+        CloseCompletionWindow();
         var suggestions = jsonEditorViewModel.GetCompletions(JsonTextEditor.CaretOffset);
         if (suggestions.Count == 0)
             return;
 
-        CloseCompletionWindow();
         var first = suggestions[0];
         var start = Math.Clamp(first.ReplacementStart, 0, JsonTextEditor.Document.TextLength);
         var end = Math.Clamp(

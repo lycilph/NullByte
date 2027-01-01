@@ -452,6 +452,8 @@ public static class ContentJsonCompletionProvider
         for (var index = start + 1; index < text.Length; index++)
         {
             var current = text[index];
+            if (current is '\r' or '\n')
+                return -1;
             if (escaped)
             {
                 escaped = false;
@@ -463,7 +465,14 @@ public static class ContentJsonCompletionProvider
                 continue;
             }
             if (current == '"')
-                return index;
+            {
+                var next = index + 1;
+                while (next < text.Length && text[next] is ' ' or '\t' or '\r' or '\n')
+                    next++;
+                if (next >= text.Length || text[next] is ':' or ',' or '}' or ']' or '/')
+                    return index;
+                return -1;
+            }
         }
         return -1;
     }
