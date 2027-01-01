@@ -44,6 +44,8 @@ public sealed class ContentUnlockGraphViewTests
 
             var search = Assert.IsType<TextBox>(view.FindName("GraphSearchBox"));
             Assert.Equal("SearchText", BindingOperations.GetBinding(search, TextBox.TextProperty)?.Path.Path);
+            Assert.Same(view.FindResource("EnhancedTextBoxStyle"), search.Style);
+            Assert.NotNull(view.FindResource("ScrollBarThumbStyle"));
             var editor = Assert.IsType<NodifyEditor>(view.FindName("Editor"));
             Assert.Equal("Nodes", BindingOperations.GetBinding(editor, NodifyEditor.ItemsSourceProperty)?.Path.Path);
             Assert.Equal("Edges", BindingOperations.GetBinding(editor, NodifyEditor.ConnectionsProperty)?.Path.Path);

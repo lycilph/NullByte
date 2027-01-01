@@ -8,7 +8,11 @@
              d:DataContext="{d:DesignInstance Type=eventRules:EventRuleEditorViewModel}"
              Background="Transparent">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NullByte;component/Interfaces/Enhanced/Resources/EnhancedStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
         <Style x:Key="RuleSectionHeaderStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
@@ -30,29 +34,6 @@
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="Padding" Value="8" />
             <Setter Property="Margin" Value="0,0,0,6" />
-        </Style>
-
-        <Style x:Key="RuleTextBoxStyle" TargetType="TextBox">
-            <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="CaretBrush" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Padding" Value="6,3" />
-            <Setter Property="Margin" Value="0,2,0,0" />
-        </Style>
-
-        <Style x:Key="RuleComboBoxStyle" TargetType="ComboBox">
-            <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Padding" Value="4,2" />
-            <Setter Property="Margin" Value="0,2,0,0" />
         </Style>
 
         <Style x:Key="RuleButtonStyle" TargetType="Button">
@@ -87,7 +68,7 @@
                 <TextBlock Text="{Binding DisplayName}" Style="{StaticResource RuleLabelStyle}" ToolTip="{Binding Description}" />
                 <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
                     <TextBox.Style>
-                        <Style TargetType="TextBox" BasedOn="{StaticResource RuleTextBoxStyle}">
+                        <Style TargetType="TextBox" BasedOn="{StaticResource EnhancedTextBoxStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HasOptions}" Value="True">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -97,11 +78,11 @@
                     </TextBox.Style>
                 </TextBox>
                 <ComboBox ItemsSource="{Binding Options}"
-                          DisplayMemberPath="Id"
-                          IsEditable="True"
-                          Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+                          DisplayMemberPath="Label"
+                          SelectedValuePath="Id"
+                          SelectedValue="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                     <ComboBox.Style>
-                        <Style TargetType="ComboBox" BasedOn="{StaticResource RuleComboBoxStyle}">
+                        <Style TargetType="ComboBox" BasedOn="{StaticResource EnhancedComboBoxStyle}">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HasOptions}" Value="True">
@@ -126,7 +107,7 @@
                                   ItemsSource="{Binding TypeOptions}"
                                   SelectedItem="{Binding SelectedType}"
                                   DisplayMemberPath="Label"
-                                  Style="{StaticResource RuleComboBoxStyle}" />
+                                  Style="{StaticResource EnhancedComboBoxStyle}" />
                         <Button Grid.Column="1"
                                 Content="Remove"
                                 Command="{Binding RemoveCommand}"
@@ -162,6 +143,7 @@
                 </StackPanel>
             </Border>
         </DataTemplate>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -196,7 +178,7 @@
             <TextBlock Text="ID" Style="{StaticResource RuleLabelStyle}" Margin="0,8,0,0" />
             <TextBox x:Name="RuleIdBox"
                      Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"
-                     Style="{StaticResource RuleTextBoxStyle}" />
+                     Style="{StaticResource EnhancedTextBoxStyle}" />
 
             <WrapPanel Margin="0,6,0,0">
                 <CheckBox Content="Milestone" IsChecked="{Binding Milestone, Mode=TwoWay}"
@@ -212,7 +194,7 @@
                       ItemsSource="{Binding LifetimeOptions}"
                       SelectedItem="{Binding SelectedLifetime}"
                       DisplayMemberPath="Label"
-                      Style="{StaticResource RuleComboBoxStyle}" />
+                      Style="{StaticResource EnhancedComboBoxStyle}" />
 
             <DockPanel Margin="0,14,0,4" LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Text="TRIGGERS" Style="{StaticResource RuleSectionHeaderStyle}" Margin="0" />
@@ -236,7 +218,7 @@
                                               ItemsSource="{Binding EventOptions}"
                                               SelectedItem="{Binding SelectedEvent}"
                                               DisplayMemberPath="Label"
-                                              Style="{StaticResource RuleComboBoxStyle}" />
+                                              Style="{StaticResource EnhancedComboBoxStyle}" />
                                     <Button Grid.Column="1"
                                             Content="Remove"
                                             Command="{Binding RemoveCommand}"
@@ -253,30 +235,50 @@
                                                     <ComboBox ItemsSource="{Binding PropertyOptions}"
                                                               SelectedItem="{Binding SelectedProperty}"
                                                               DisplayMemberPath="Label"
-                                                              Style="{StaticResource RuleComboBoxStyle}" />
+                                                              Style="{StaticResource EnhancedComboBoxStyle}" />
                                                     <TextBlock Text="Operator" Style="{StaticResource RuleLabelStyle}" />
                                                     <ComboBox ItemsSource="{Binding OperatorOptions}"
                                                               SelectedItem="{Binding SelectedOperator}"
                                                               DisplayMemberPath="Label"
-                                                              Style="{StaticResource RuleComboBoxStyle}" />
+                                                              Style="{StaticResource EnhancedComboBoxStyle}" />
                                                     <StackPanel Visibility="{Binding CanEditComparison, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Text="String comparison" Style="{StaticResource RuleLabelStyle}" />
                                                         <ComboBox ItemsSource="{Binding ComparisonOptions}"
                                                                   SelectedItem="{Binding SelectedComparison}"
                                                                   DisplayMemberPath="Label"
-                                                                  Style="{StaticResource RuleComboBoxStyle}" />
+                                                                  Style="{StaticResource EnhancedComboBoxStyle}" />
                                                     </StackPanel>
                                                     <StackPanel Visibility="{Binding IsScalarValue, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Text="Value" Style="{StaticResource RuleLabelStyle}" />
+                                                        <TextBox Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}">
+                                                            <TextBox.Style>
+                                                                <Style TargetType="TextBox" BasedOn="{StaticResource EnhancedTextBoxStyle}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HasValueOptions}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBox.Style>
+                                                        </TextBox>
                                                         <ComboBox ItemsSource="{Binding ValueOptions}"
-                                                                  IsEditable="True"
-                                                                  Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}"
-                                                                  Style="{StaticResource RuleComboBoxStyle}" />
+                                                                  SelectedItem="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                                            <ComboBox.Style>
+                                                                <Style TargetType="ComboBox" BasedOn="{StaticResource EnhancedComboBoxStyle}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HasValueOptions}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </ComboBox.Style>
+                                                        </ComboBox>
                                                     </StackPanel>
                                                     <StackPanel Visibility="{Binding IsMembership, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Text="Values (comma-separated)" Style="{StaticResource RuleLabelStyle}" />
                                                         <TextBox Text="{Binding ValuesText, UpdateSourceTrigger=PropertyChanged}"
-                                                                 Style="{StaticResource RuleTextBoxStyle}" />
+                                                                 Style="{StaticResource EnhancedTextBoxStyle}" />
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding Error}" Style="{StaticResource RuleErrorStyle}" />
                                                     <Button Content="Remove filter"
@@ -325,7 +327,7 @@
                                 <ComboBox ItemsSource="{Binding TypeOptions}"
                                           SelectedItem="{Binding SelectedType}"
                                           DisplayMemberPath="Label"
-                                          Style="{StaticResource RuleComboBoxStyle}" />
+                                          Style="{StaticResource EnhancedComboBoxStyle}" />
                                 <ItemsControl ItemsSource="{Binding Fields}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

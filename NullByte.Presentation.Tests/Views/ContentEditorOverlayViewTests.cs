@@ -71,6 +71,8 @@ public sealed class ContentEditorOverlayViewTests
                 Button.CommandProperty)?.Path.Path);
             Assert.IsType<ContentUnlockGraphView>(view.FindName("UnlockGraphPanel"));
             Assert.IsType<EventRuleEditorView>(view.FindName("EventRuleEditorPanel"));
+            Assert.NotNull(view.FindResource("ScrollBarThumbStyle"));
+            Assert.NotNull(view.FindResource(typeof(ScrollBar)));
             Assert.Equal("Editor.JsonEditor.FormatCommand", BindingOperations.GetBinding(
                 Assert.IsType<Button>(view.FindName("FormatJsonButton")),
                 Button.CommandProperty)?.Path.Path);

@@ -67,8 +67,14 @@ public sealed class EventRuleFilterEditorViewModel : ObservableObject
     public IReadOnlyList<string> ValueOptions
     {
         get => valueOptions;
-        private set => SetProperty(ref valueOptions, value);
+        private set
+        {
+            if (SetProperty(ref valueOptions, value))
+                OnPropertyChanged(nameof(HasValueOptions));
+        }
     }
+
+    public bool HasValueOptions => ValueOptions.Count > 0;
 
     public RuleChoice? SelectedProperty
     {

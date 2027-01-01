@@ -6,6 +6,7 @@ using NullByte.Presentation.Shared.Controls;
 using NullByte.Presentation.Tests.Infrastructure;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Threading;
 
@@ -14,6 +15,26 @@ namespace NullByte.Presentation.Tests.Views;
 [Collection("ContentEditorViews")]
 public sealed class EventRuleEditorViewTests
 {
+    [Fact]
+    public void ClassicThemes_IncludeSharedEditorScrollBarAndSelectionBrushes()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var dark = ThemeTestHelper.LoadTheme(ThemeTestHelper.ClassicTheme);
+            var light = ThemeTestHelper.LoadTheme(ThemeTestHelper.ClassicLightTheme);
+
+            foreach (var theme in new[] { dark, light })
+            {
+                Assert.NotNull(theme["AccentHoverBrush"]);
+                Assert.NotNull(theme["NavigationSelectedBrush"]);
+                Assert.NotNull(theme["NavigationSelectedTextBrush"]);
+                Assert.NotNull(theme["ScrollBarThumbBrush"]);
+                Assert.NotNull(theme["ScrollBarThumbHoverBrush"]);
+                Assert.NotNull(theme["ScrollBarThumbPressedBrush"]);
+            }
+        });
+    }
+
     private static EventRuleEditorViewModel CreateEditor()
     {
         var workspace = new ContentEditorWorkspaceViewModel(
@@ -42,8 +63,12 @@ public sealed class EventRuleEditorViewTests
 
             var id = Assert.IsType<TextBox>(view.FindName("RuleIdBox"));
             Assert.Equal("Id", BindingOperations.GetBinding(id, TextBox.TextProperty)?.Path.Path);
+            Assert.Same(view.FindResource("EnhancedTextBoxStyle"), id.Style);
             var lifetime = Assert.IsType<ComboBox>(view.FindName("LifetimeBox"));
             Assert.Equal("LifetimeOptions", BindingOperations.GetBinding(lifetime, ItemsControl.ItemsSourceProperty)?.Path.Path);
+            Assert.Same(view.FindResource("EnhancedComboBoxStyle"), lifetime.Style);
+            Assert.NotNull(view.FindResource("ScrollBarThumbStyle"));
+            Assert.NotNull(view.FindResource(typeof(ScrollBar)));
             var triggers = Assert.IsType<ItemsControl>(view.FindName("TriggersList"));
             Assert.Equal("Triggers", BindingOperations.GetBinding(triggers, ItemsControl.ItemsSourceProperty)?.Path.Path);
             var effects = Assert.IsType<ItemsControl>(view.FindName("EffectsList"));
