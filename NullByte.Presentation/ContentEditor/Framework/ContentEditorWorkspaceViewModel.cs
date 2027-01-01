@@ -18,6 +18,8 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 {
     private readonly ContentTypeRegistration[] registrations;
     private readonly Dictionary<string, ContentJsonEditorViewModel> jsonEditors = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (ContentJsonObject File, ContentJsonObject Discovery)> autoCreatedDiscoveryFiles =
+        new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateDefinitionCommand))]
@@ -381,6 +383,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 
     private void OnDefinitionEdited()
     {
+        EnsureDiscoveryFilesForSelectedContentType();
         Workspace.Validate();
         RefreshNavigationCounts();
         RebuildOverview(preserveSelection: true);
@@ -391,6 +394,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 
     private void AfterStructuralChange(int? preferredIndex, string? preferredIdentity)
     {
+        EnsureDiscoveryFilesForSelectedContentType();
         Workspace.Validate();
         RefreshNavigationCounts();
         RebuildOverview(preferredIndex, preferredIdentity, preserveSelection: false);
@@ -403,6 +407,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     {
         if (JsonEditor?.IsValid == true)
         {
+            EnsureDiscoveryFilesForSelectedContentType();
             Workspace.Validate();
             RefreshNavigationCounts();
             RebuildOverview(preserveSelection: true);
@@ -410,6 +415,109 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         UpdateDiagnostics();
         NotifyStateChanged();
     }
+
+    private void EnsureDiscoveryFilesForSelectedContentType()
+    {
+        if (SelectedContentType?.Registration is not { ManifestSection: "narrative.discoveries" })
+            return;
+
+        var discoveriesDocument = Workspace.FindDocumentBySection("narrative.discoveries");
+        if (discoveriesDocument?.Root is not ContentJsonObject discoveriesRoot ||
+            !ContentJsonPath.TryResolve(discoveriesRoot, "/discoveries", out var discoveriesNode) ||
+            discoveriesNode is not ContentJsonArray discoveries)
+        {
+            return;
+        }
+
+        var filesDocument = Workspace.FindDocumentBySection("network.files");
+        if (filesDocument?.Root is not ContentJsonObject filesRoot ||
+            !ContentJsonPath.TryResolve(filesRoot, "/files", out var filesNode) ||
+            filesNode is not ContentJsonArray files)
+        {
+            return;
+        }
+
+        var serversDocument = Workspace.FindDocumentBySection("network.servers");
+        if (serversDocument?.Root is not ContentJsonObject serversRoot ||
+            !ContentJsonPath.TryResolve(serversRoot, "/servers", out var serversNode) ||
+            serversNode is not ContentJsonArray servers)
+        {
+            return;
+        }
+
+        Dictionary<string, string>? serverIdsByHostname = null;
+        foreach (var discoveryItem in discoveries.Items)
+        {
+            if (discoveryItem.Value is not ContentJsonObject discovery)
+                continue;
+            var hostname = ReadString(discovery, "hostname")?.Trim();
+            var path = ReadString(discovery, "path")?.Trim().Trim('/');
+            if (string.IsNullOrEmpty(hostname) || string.IsNullOrEmpty(path))
+                continue;
+
+            serverIdsByHostname ??= ReadServerIdsByHostname(servers);
+            if (!serverIdsByHostname.TryGetValue(hostname, out var serverId))
+                continue;
+
+            var content = ReadString(discovery, "textTemplate") ?? string.Empty;
+            var key = CreateDiscoveryFileKey(serverId, path);
+            var existing = FindNetworkFile(files, serverId, path);
+            if (existing is not null)
+            {
+                if (autoCreatedDiscoveryFiles.TryGetValue(key, out var tracked) &&
+                    ReferenceEquals(tracked.File, existing) &&
+                    ReferenceEquals(tracked.Discovery, discovery) &&
+                    !string.Equals(ReadString(existing, "content") ?? string.Empty, content, StringComparison.Ordinal))
+                {
+                    existing.Set("content", ContentJsonScalar.FromString(content));
+                }
+                continue;
+            }
+
+            var file = new ContentJsonObject()
+                .Set("serverId", ContentJsonScalar.FromString(serverId))
+                .Set("path", ContentJsonScalar.FromString(path))
+                .Set("content", ContentJsonScalar.FromString(content));
+            files.Add(file);
+            autoCreatedDiscoveryFiles[key] = (file, discovery);
+        }
+    }
+
+    private static Dictionary<string, string> ReadServerIdsByHostname(ContentJsonArray servers)
+    {
+        var serverIdsByHostname = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in servers.Items)
+        {
+            if (item.Value is not ContentJsonObject server)
+                continue;
+            var hostname = ReadString(server, "hostname")?.Trim();
+            var id = ReadString(server, "id");
+            if (!string.IsNullOrEmpty(hostname) && !string.IsNullOrEmpty(id))
+                serverIdsByHostname.TryAdd(hostname, id);
+        }
+        return serverIdsByHostname;
+    }
+
+    private static ContentJsonObject? FindNetworkFile(
+        ContentJsonArray files,
+        string serverId,
+        string path)
+    {
+        foreach (var item in files.Items)
+        {
+            if (item.Value is not ContentJsonObject file)
+                continue;
+            if (!string.Equals(ReadString(file, "serverId"), serverId, StringComparison.Ordinal))
+                continue;
+            var existingPath = ReadString(file, "path")?.Trim().Trim('/');
+            if (string.Equals(existingPath, path, StringComparison.OrdinalIgnoreCase))
+                return file;
+        }
+        return null;
+    }
+
+    private static string CreateDiscoveryFileKey(string serverId, string path) =>
+        $"{serverId}\0{path}";
 
     private void EnsureJsonEditorForSelectedContentType(bool reloadValidEditor)
     {

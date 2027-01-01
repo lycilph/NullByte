@@ -261,6 +261,62 @@ public sealed class ContentEditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public void EditingDiscovery_AutomaticallyAddsMatchingSeededFileAndUpdatesItsContent()
+    {
+        using var content = new TemporaryContent();
+        var viewModel = CreateDefaultViewModel(content.Path);
+        viewModel.SelectedContentType = viewModel.ContentTypes.Single(item =>
+            item.Registration.Identifier == "narrative.discoveries");
+        viewModel.CreateDefinitionCommand.Execute(null);
+        var editor = Assert.IsType<ContentDefinitionEditorViewModel>(viewModel.DefinitionEditor);
+        var filesDocument = viewModel.Workspace.FindDocumentBySection("network.files")!;
+        var files = Assert.IsType<ContentJsonArray>(
+            Assert.IsType<ContentJsonObject>(filesDocument.Root).Get("files"));
+
+        editor.FindField("textTemplate")!.Value = "This is a test";
+        editor.FindField("hostname")!.Value = "sigma-cosmetics";
+        editor.FindField("path")!.Value = "msg/editor-auto-test.txt";
+
+        var seeded = files.Items
+            .Select(item => Assert.IsType<ContentJsonObject>(item.Value))
+            .Single(file => ReadString(file, "path") == "msg/editor-auto-test.txt");
+        Assert.Equal("dcf0f596-ae64-addb-280a-c8a80b85623d", ReadString(seeded, "serverId"));
+        Assert.Equal("This is a test", ReadString(seeded, "content"));
+        Assert.Contains("network-files.json", viewModel.DirtyDocumentPaths);
+        Assert.Empty(viewModel.Diagnostics);
+
+        editor.FindField("textTemplate")!.Value = "Updated discovery text";
+
+        Assert.Single(
+            files.Items,
+            item => item.Value is ContentJsonObject file &&
+                ReadString(file, "path") == "msg/editor-auto-test.txt");
+        Assert.Equal("Updated discovery text", ReadString(seeded, "content"));
+    }
+
+    [Fact]
+    public void EditingExistingDiscovery_DoesNotOverwriteExistingSeededFile()
+    {
+        using var content = new TemporaryContent();
+        var viewModel = CreateDefaultViewModel(content.Path);
+        viewModel.SelectedContentType = viewModel.ContentTypes.Single(item =>
+            item.Registration.Identifier == "narrative.discoveries");
+        viewModel.SelectedDefinition = viewModel.OverviewItems.Single(item =>
+            item.Identity == "archive.project-profile");
+        var editor = Assert.IsType<ContentDefinitionEditorViewModel>(viewModel.DefinitionEditor);
+        var files = Assert.IsType<ContentJsonArray>(Assert.IsType<ContentJsonObject>(
+            viewModel.Workspace.FindDocumentBySection("network.files")!.Root).Get("files"));
+        var seeded = files.Items
+            .Select(item => Assert.IsType<ContentJsonObject>(item.Value))
+            .Single(file => ReadString(file, "path") == "etc/system/profile.cfg");
+        var originalContent = ReadString(seeded, "content");
+
+        editor.FindField("textTemplate")!.Value = "Updated discovery text";
+
+        Assert.Equal(originalContent, ReadString(seeded, "content"));
+    }
+
+    [Fact]
     public void CreateDefinition_AddsUniqueEntryRefreshesOverviewCountsAndDirtyState()
     {
         using var content = new TemporaryContent();
@@ -358,4 +414,14 @@ public sealed class ContentEditorWorkspaceViewModelTests
         new(
             ContentPackWorkspace.Load(contentDirectory),
             TestRegistrations);
+
+    private static ContentEditorWorkspaceViewModel CreateDefaultViewModel(string contentDirectory) =>
+        new(
+            ContentPackWorkspace.Load(contentDirectory),
+            ContentTypeCatalog.CreateDefault());
+
+    private static string? ReadString(ContentJsonObject obj, string property) =>
+        obj.Get(property) is ContentJsonScalar { Kind: ContentJsonNodeKind.String } scalar
+            ? scalar.StringValue
+            : null;
 }
