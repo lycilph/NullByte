@@ -195,7 +195,7 @@ public sealed partial class ContentEditorHostViewModel : ObservableObject
         try
         {
             workspace = ContentPackWorkspace.Load(ContentRoot);
-            Editor = new ContentEditorWorkspaceViewModel(workspace, registrations);
+            Editor = new ContentEditorWorkspaceViewModel(workspace, registrations, dialogs);
             LoadError = null;
             PublishStatus = string.Empty;
             loaded = true;

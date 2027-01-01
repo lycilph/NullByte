@@ -306,6 +306,68 @@ public sealed class ContentEditorOverlayViewTests
     }
 
     [Fact]
+    public void ContentEditorOverlay_ViewArchetypes_ShowGraphTableAndDialoguePanels()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid { Width = 1200, Height = 800 };
+            root.Children.Add(view);
+            root.Measure(new Size(1200, 800));
+            root.Arrange(new Rect(0, 0, 1200, 800));
+            root.UpdateLayout();
+            var editor = host.Editor!;
+
+            editor.SelectedContentType = editor.ContentTypes.Single(item =>
+                item.Registration.Identifier == "network.servers");
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            var graphPanel = Assert.IsType<Border>(view.FindName("GraphPanel"));
+            var graphInspector = Assert.IsType<Border>(view.FindName("GraphInspectorPanel"));
+            var overview = Assert.IsType<Border>(view.FindName("StructuredOverviewPanel"));
+            var definition = Assert.IsType<Border>(view.FindName("DefinitionPanel"));
+            var balancePanel = Assert.IsType<Border>(view.FindName("BalanceTablePanel"));
+            var canvas = Assert.IsType<ContentGraphCanvasView>(view.FindName("GraphCanvas"));
+            Assert.Equal(Visibility.Visible, graphPanel.Visibility);
+            Assert.Equal(Visibility.Visible, graphInspector.Visibility);
+            Assert.Equal(Visibility.Collapsed, overview.Visibility);
+            Assert.Equal(Visibility.Collapsed, definition.Visibility);
+            Assert.Equal(Visibility.Collapsed, balancePanel.Visibility);
+            Assert.Same(editor.ActiveGraph, canvas.DataContext);
+            Assert.NotNull(canvas.FindName("GraphSearchBox"));
+            Assert.NotNull(canvas.FindResource("ScrollBarThumbStyle"));
+
+            editor.SelectedContentType = editor.ContentTypes.Single(item =>
+                item.Registration.Identifier == "balance.balance");
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            Assert.Equal(Visibility.Visible, balancePanel.Visibility);
+            Assert.Equal(Visibility.Collapsed, graphPanel.Visibility);
+            Assert.Equal(Visibility.Collapsed, graphInspector.Visibility);
+            Assert.Equal(Visibility.Collapsed, definition.Visibility);
+
+            editor.SelectedContentType = editor.ContentTypes.Single(item =>
+                item.Registration.Identifier == "narrative.dialogues");
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            var levelBar = Assert.IsType<Border>(view.FindName("DialogueLevelBar"));
+            var back = Assert.IsType<Button>(view.FindName("DialogueBackButton"));
+            var open = Assert.IsType<Button>(view.FindName("DialogueOpenButton"));
+            var setRoot = Assert.IsType<Button>(view.FindName("DialogueSetRootButton"));
+            Assert.Equal(Visibility.Visible, graphPanel.Visibility);
+            Assert.Equal(Visibility.Visible, levelBar.Visibility);
+            Assert.Equal("Editor.DialogueGraph.BackToEntryGraphCommand", BindingOperations.GetBinding(back, Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.DialogueGraph.OpenConversationCommand", BindingOperations.GetBinding(open, Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.DialogueGraph.SetAsRootCommand", BindingOperations.GetBinding(setRoot, Button.CommandProperty)?.Path.Path);
+            Assert.True(editor.IsDialogueGraphView);
+        });
+    }
+
+    [Fact]
     public void ContentEditorOverlay_Close_HidesOverlayAndRaisesDismissed()
     {
         StaTestRunner.Run(() =>

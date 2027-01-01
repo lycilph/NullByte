@@ -79,6 +79,8 @@ public partial class ContentEditorOverlay : UserControl
             UnlockGraphPanel.FocusSearch();
         else if (workspaceViewModel?.IsJsonMode == true && JsonTextEditor.Visibility == Visibility.Visible)
             FocusJsonTextArea();
+        else if (workspaceViewModel?.IsGraphView == true)
+            GraphCanvas.FocusSearch();
         else
             FocusSearchBox();
     }

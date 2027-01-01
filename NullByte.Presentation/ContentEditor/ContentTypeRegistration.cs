@@ -13,6 +13,13 @@ public enum ContentSpecializedEditor
     EventRule
 }
 
+public enum ContentViewArchetype
+{
+    ListForm,
+    Graph,
+    Table
+}
+
 public sealed record ContentOverviewColumn(string Header, string Property);
 
 /// <summary>
@@ -29,7 +36,8 @@ public sealed record ContentTypeRegistration
         string? identityProperty = null,
         string? titleProperty = null,
         IReadOnlyList<ContentOverviewColumn>? overviewColumns = null,
-        ContentSpecializedEditor specializedEditor = ContentSpecializedEditor.None)
+        ContentSpecializedEditor specializedEditor = ContentSpecializedEditor.None,
+        ContentViewArchetype viewArchetype = ContentViewArchetype.ListForm)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -56,6 +64,7 @@ public sealed record ContentTypeRegistration
         TitleProperty = titleProperty;
         OverviewColumns = overviewColumns?.ToArray() ?? [];
         SpecializedEditor = specializedEditor;
+        ViewArchetype = viewArchetype;
     }
 
     public string Identifier { get; }
@@ -76,4 +85,6 @@ public sealed record ContentTypeRegistration
     public IReadOnlyList<ContentOverviewColumn> OverviewColumns { get; }
 
     public ContentSpecializedEditor SpecializedEditor { get; }
+
+    public ContentViewArchetype ViewArchetype { get; }
 }
