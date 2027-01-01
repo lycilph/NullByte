@@ -11,7 +11,8 @@ internal static class NarrativeConditionEvaluator
         GameMode mode,
         NarrativeCondition? condition,
         string? activeEntryId = null,
-        IReadOnlyList<string>? tentativeReplyIds = null)
+        IReadOnlyList<string>? tentativeReplyIds = null,
+        Func<bool>? factionInvitationEligible = null)
     {
         ArgumentNullException.ThrowIfNull(chronicle);
         ArgumentNullException.ThrowIfNull(programs);
@@ -21,16 +22,17 @@ internal static class NarrativeConditionEvaluator
         return condition switch
         {
             AllOfCondition allOf => allOf.Conditions.All(child =>
-                Evaluate(chronicle, programs, mode, child, activeEntryId, tentativeReplyIds)),
+                Evaluate(chronicle, programs, mode, child, activeEntryId, tentativeReplyIds, factionInvitationEligible)),
             AnyOfCondition anyOf => anyOf.Conditions.Any(child =>
-                Evaluate(chronicle, programs, mode, child, activeEntryId, tentativeReplyIds)),
+                Evaluate(chronicle, programs, mode, child, activeEntryId, tentativeReplyIds, factionInvitationEligible)),
             NotCondition not => !Evaluate(
                 chronicle,
                 programs,
                 mode,
                 not.Condition,
                 activeEntryId,
-                tentativeReplyIds),
+                tentativeReplyIds,
+                factionInvitationEligible),
             MilestoneCompletedCondition milestone =>
                 chronicle.IsRuleCompleted(Lifetime.Run, milestone.MilestoneId),
             DialogueEntryCompletedCondition completed =>
@@ -48,6 +50,7 @@ internal static class NarrativeConditionEvaluator
                 mode == GameMode.Freeplay || chronicle.IsUnlocked(capability.CapabilityId),
             ProgramOwnedCondition program =>
                 programs.IsOwned(program.ProgramId),
+            FactionInvitationEligibleCondition => factionInvitationEligible?.Invoke() == true,
             _ => false
         };
     }

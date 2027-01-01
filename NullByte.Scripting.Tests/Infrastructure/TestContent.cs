@@ -1,5 +1,7 @@
 using NullByte.Core.Content;
 using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay.Chronicle;
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Skills;
 using System.Collections.Immutable;
@@ -11,8 +13,22 @@ internal static class TestContent
     private static ImmutableDictionary<string, double> Rates(string skillId, double rate) =>
         ImmutableDictionary<string, double>.Empty.Add(skillId, rate);
 
+    private static readonly ImmutableArray<EventRuleDefinition> TutorialRules =
+    [
+        EventRules.All.Single(rule => rule.Id == NarrativeMilestoneIds.ExpansionFirstScript)
+    ];
+
+    private static readonly ImmutableArray<UnlockDefinition> TutorialUnlocks =
+    [
+        .. TutorialRules[0].Effects
+            .OfType<GrantUnlockEffect>()
+            .Select(effect => new UnlockDefinition(effect.UnlockId, effect.UnlockId, effect.UnlockId))
+    ];
+
     public static GameContent Starter { get; } = new()
     {
+        Rules = TutorialRules,
+        Unlocks = TutorialUnlocks,
         Facilities =
         [
             new FacilityDefinition("rothman-university", "Rothman University", FacilityKind.University, 1d, 1m),

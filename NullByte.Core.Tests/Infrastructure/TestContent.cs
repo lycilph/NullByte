@@ -375,6 +375,7 @@ internal static class TestContent
 
     public static GameContent Starter { get; } = new()
     {
+        Rules = EventRules.All,
         NarrativeEntries = CreateEntries(),
         Discoveries = CreateDiscoveries(),
         Dialogues = CreateDialogues(),

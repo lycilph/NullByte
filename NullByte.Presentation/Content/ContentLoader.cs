@@ -3,6 +3,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Programs;
+using EventRuleEffect = NullByte.Core.Gameplay.EventRules.RuleEffect;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
@@ -124,6 +125,20 @@ public sealed class ContentLoader
         var networkFile = readSection(manifest.Network, "network");
         var programsFile = readSection(manifest.Programs, "programs");
 
+        string? eventRulesFile = null;
+        ImmutableArray<EventRuleDefinition> rules;
+        if (manifest.EventRules is not null)
+        {
+            var rulesSection = readSection(manifest.EventRules, "eventRules");
+            eventRulesFile = rulesSection.RelativePath;
+            var eventRules = ReadJson<EventRuleContentDocument>(rulesSection.Json, rulesSection.RelativePath);
+            rules = MapEventRules(eventRules, rulesSection.RelativePath);
+        }
+        else
+        {
+            rules = NullByte.Core.Gameplay.EventRules.EventRules.All;
+        }
+
         var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.Json, narrativeFile.RelativePath);
         var activities = ReadJson<ActivityContentDocument>(activitiesFile.Json, activitiesFile.RelativePath);
         var content = new GameContent
@@ -140,7 +155,8 @@ public sealed class ContentLoader
             Factions = MapFactions(ReadJson<FactionContentDocument>(factionsFile.Json, factionsFile.RelativePath), factionsFile.RelativePath),
             Augmentations = MapAugmentations(ReadJson<AugmentationContentDocument>(augmentationsFile.Json, augmentationsFile.RelativePath), augmentationsFile.RelativePath),
             Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.Json, hardwareFile.RelativePath), hardwareFile.RelativePath),
-            Programs = MapPrograms(ReadJson<ProgramContentDocument>(programsFile.Json, programsFile.RelativePath), programsFile.RelativePath)
+            Programs = MapPrograms(ReadJson<ProgramContentDocument>(programsFile.Json, programsFile.RelativePath), programsFile.RelativePath),
+            Rules = rules
         };
         var balance = MapBalance(ReadJson<BalanceDocument>(balanceFile.Json, balanceFile.RelativePath));
         var network = ReadJson<NetworkContentDocument>(networkFile.Json, networkFile.RelativePath);
@@ -160,7 +176,12 @@ public sealed class ContentLoader
         }
         catch (ArgumentException exception)
         {
-            throw new ContentLoadException($"Content validation failed: {exception.Message}", exception);
+            var sourceFile = eventRulesFile is not null &&
+                (exception.Message.Contains("Rule '", StringComparison.Ordinal) ||
+                 exception.Message.StartsWith("Duplicate rule ID", StringComparison.Ordinal))
+                    ? eventRulesFile
+                    : null;
+            throw new ContentLoadException($"Content validation failed: {exception.Message}", exception, sourceFile);
         }
 
         return setup;
@@ -420,9 +441,227 @@ public sealed class ContentLoader
                 RejectConditionFields(condition, file, field, allowProgram: true);
                 return new ProgramOwnedCondition(
                     RequireString(condition.ProgramId, file, $"{field}.programId"));
+            case "factionInvitationEligible":
+                RejectConditionFields(condition, file, field);
+                return new FactionInvitationEligibleCondition();
             default:
                 throw Invalid(file, $"Unknown condition type '{type}' at '{field}'.");
         }
+    }
+
+    private static ImmutableArray<EventRuleDefinition> MapEventRules(
+        EventRuleContentDocument document,
+        string file)
+    {
+        var rules = RequireCollection(document.Rules, file, "rules");
+        var mapped = ImmutableArray.CreateBuilder<EventRuleDefinition>(rules.Length);
+        for (var index = 0; index < rules.Length; index++)
+        {
+            var rule = rules[index];
+            var field = $"rules[{index}]";
+            if (rule is null)
+                throw Invalid(file, $"'{field}' cannot be null.");
+            var id = RequireString(rule.Id, file, $"{field}.id");
+            var triggers = MapRuleTrigger(rule.Trigger, file, $"{field}.trigger", id);
+            var requirements = rule.Requirements is null
+                ? null
+                : MapCondition(rule.Requirements, file, $"{field}.requirements");
+            var effects = MapRuleEffects(rule.Effects, file, $"{field}.effects");
+            mapped.Add(new EventRuleDefinition(
+                id,
+                rule.Milestone,
+                triggers,
+                requirements,
+                effects,
+                rule.Lifetime,
+                rule.Repeatable,
+                rule.TutorialOnly));
+        }
+
+        return mapped.MoveToImmutable();
+    }
+
+    private static ImmutableArray<EventTriggerDefinition> MapRuleTrigger(
+        EventRuleTriggerDocument? trigger,
+        string file,
+        string field,
+        string ruleId)
+    {
+        if (trigger is null)
+            throw Invalid(file, $"'{field}' is required for rule '{ruleId}'.");
+        var events = RequireCollection(trigger.Events, file, $"{field}.events");
+        if (events.Length == 0)
+            throw Invalid(file, $"Rule '{ruleId}' requires at least one event in '{field}.events'.");
+        var mapped = ImmutableArray.CreateBuilder<EventTriggerDefinition>(events.Length);
+        for (var index = 0; index < events.Length; index++)
+        {
+            var triggerEvent = events[index];
+            var eventField = $"{field}.events[{index}]";
+            if (triggerEvent is null)
+                throw Invalid(file, $"'{eventField}' cannot be null for rule '{ruleId}'.");
+            var eventId = RequireString(triggerEvent.Event, file, $"{eventField}.event");
+            var filters = ImmutableArray<EventFilterDefinition>.Empty;
+            if (triggerEvent.Filters is not null)
+            {
+                var filterBuilder = ImmutableArray.CreateBuilder<EventFilterDefinition>(triggerEvent.Filters.Length);
+                for (var filterIndex = 0; filterIndex < triggerEvent.Filters.Length; filterIndex++)
+                {
+                    var filter = triggerEvent.Filters[filterIndex];
+                    if (filter is null)
+                    {
+                        throw Invalid(
+                            file,
+                            $"'{eventField}.filters[{filterIndex}]' cannot be null for rule '{ruleId}'.");
+                    }
+                    filterBuilder.Add(MapRuleFilter(
+                        filter,
+                        file,
+                        $"{eventField}.filters[{filterIndex}]"));
+                }
+                filters = filterBuilder.MoveToImmutable();
+            }
+            mapped.Add(new EventTriggerDefinition(eventId, filters));
+        }
+
+        return mapped.MoveToImmutable();
+    }
+
+    private static EventFilterDefinition MapRuleFilter(
+        EventRuleFilterDocument filter,
+        string file,
+        string field)
+    {
+        var property = RequireString(filter.Property, file, $"{field}.property");
+        var operatorText = RequireString(filter.Operator, file, $"{field}.operator");
+        var @operator = operatorText switch
+        {
+            "equals" => RuleFilterOperator.Equals,
+            "notEquals" => RuleFilterOperator.NotEquals,
+            "in" => RuleFilterOperator.In,
+            "greaterThan" => RuleFilterOperator.GreaterThan,
+            "greaterThanOrEqual" => RuleFilterOperator.GreaterThanOrEqual,
+            "lessThan" => RuleFilterOperator.LessThan,
+            "lessThanOrEqual" => RuleFilterOperator.LessThanOrEqual,
+            _ => throw Invalid(file, $"Unknown filter operator '{operatorText}' at '{field}.operator'.")
+        };
+        RuleStringComparison? comparison = null;
+        if (filter.Comparison is not null)
+        {
+            comparison = filter.Comparison switch
+            {
+                "ordinal" => RuleStringComparison.Ordinal,
+                "ordinalIgnoreCase" => RuleStringComparison.OrdinalIgnoreCase,
+                _ => throw Invalid(file, $"Unknown string comparison '{filter.Comparison}' at '{field}.comparison'.")
+            };
+        }
+
+        if (@operator == RuleFilterOperator.In)
+        {
+            if (filter.Value is not null)
+                throw Invalid(file, $"'{field}' uses 'value' with operator 'in'; use 'values'.");
+            if (filter.Values is not { } values || values.ValueKind != JsonValueKind.Array)
+                throw Invalid(file, $"'{field}.values' must be a non-empty array for operator 'in'.");
+            var parsed = ImmutableArray.CreateBuilder<RuleFilterValue>();
+            var valueIndex = 0;
+            foreach (var item in values.EnumerateArray())
+            {
+                parsed.Add(MapRuleFilterValue(item, file, $"{field}.values[{valueIndex}]"));
+                valueIndex++;
+            }
+            if (parsed.Count == 0)
+                throw Invalid(file, $"'{field}.values' must contain at least one value.");
+            return new EventFilterDefinition(
+                property,
+                @operator,
+                Value: null,
+                parsed.ToImmutable(),
+                comparison);
+        }
+
+        if (filter.Values is not null)
+            throw Invalid(file, $"'{field}' uses 'values' with operator '{operatorText}'; use 'value'.");
+        if (filter.Value is null)
+            throw Invalid(file, $"'{field}.value' is required for operator '{operatorText}'.");
+        return new EventFilterDefinition(
+            property,
+            @operator,
+            MapRuleFilterValue(filter.Value.Value, file, $"{field}.value"),
+            Values: default,
+            comparison);
+    }
+
+    private static RuleFilterValue MapRuleFilterValue(JsonElement element, string file, string field) =>
+        element.ValueKind switch
+        {
+            JsonValueKind.True => new RuleBooleanFilterValue(true),
+            JsonValueKind.False => new RuleBooleanFilterValue(false),
+            JsonValueKind.String => new RuleStringFilterValue(element.GetString() ?? string.Empty),
+            JsonValueKind.Number when element.TryGetDecimal(out var number) => new RuleNumberFilterValue(number),
+            JsonValueKind.Number => throw Invalid(file, $"'{field}' must be a finite decimal number."),
+            _ => throw Invalid(file, $"'{field}' must be a boolean, string, or number.")
+        };
+
+    private static ImmutableArray<EventRuleEffect> MapRuleEffects(
+        RuleEffectDocument[]? effects,
+        string file,
+        string field)
+    {
+        var entries = RequireCollection(effects, file, field);
+        var mapped = ImmutableArray.CreateBuilder<EventRuleEffect>(entries.Length);
+        for (var index = 0; index < entries.Length; index++)
+        {
+            var effect = entries[index];
+            var effectField = $"{field}[{index}]";
+            if (effect is null)
+                throw Invalid(file, $"'{effectField}' cannot be null.");
+            mapped.Add(MapRuleEffect(effect, file, effectField));
+        }
+        return mapped.MoveToImmutable();
+    }
+
+    private static EventRuleEffect MapRuleEffect(RuleEffectDocument effect, string file, string field)
+    {
+        var type = RequireString(effect.Type, file, $"{field}.type");
+        switch (type)
+        {
+            case "grantUnlock":
+                RejectRuleEffectFields(effect, file, field, allowUnlockId: true);
+                return new NullByte.Core.Gameplay.EventRules.GrantUnlockEffect(
+                    RequireString(effect.UnlockId, file, $"{field}.unlockId"));
+            case "logEntry":
+                RejectRuleEffectFields(effect, file, field, allowEntryId: true);
+                return new NullByte.Core.Gameplay.EventRules.LogEntryEffect(
+                    RequireString(effect.EntryId, file, $"{field}.entryId"));
+            case "recordDiscovery":
+                RejectRuleEffectFields(effect, file, field, allowDiscoveryId: true);
+                return new NullByte.Core.Gameplay.EventRules.RecordDiscoveryEffect(
+                    RequireString(effect.DiscoveryId, file, $"{field}.discoveryId"));
+            case "queueDialogueScene":
+                RejectRuleEffectFields(effect, file, field, allowEntryId: true);
+                return new NullByte.Core.Gameplay.EventRules.QueueDialogueSceneEffect(
+                    RequireString(effect.EntryId, file, $"{field}.entryId"));
+            case "evaluateFactionInvitations":
+                RejectRuleEffectFields(effect, file, field);
+                return new NullByte.Core.Gameplay.EventRules.EvaluateFactionInvitationsEffect();
+            default:
+                throw Invalid(file, $"Unknown rule effect type '{type}' at '{field}.type'.");
+        }
+    }
+
+    private static void RejectRuleEffectFields(
+        RuleEffectDocument effect,
+        string file,
+        string field,
+        bool allowUnlockId = false,
+        bool allowEntryId = false,
+        bool allowDiscoveryId = false)
+    {
+        if (!allowUnlockId && effect.UnlockId is not null)
+            throw Invalid(file, $"Unexpected 'unlockId' at '{field}'.");
+        if (!allowEntryId && effect.EntryId is not null)
+            throw Invalid(file, $"Unexpected 'entryId' at '{field}'.");
+        if (!allowDiscoveryId && effect.DiscoveryId is not null)
+            throw Invalid(file, $"Unexpected 'discoveryId' at '{field}'.");
     }
 
     private static void RejectConditionFields(

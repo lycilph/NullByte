@@ -22,6 +22,8 @@ public sealed record CapabilityAvailableCondition(string CapabilityId) : Narrati
 
 public sealed record ProgramOwnedCondition(string ProgramId) : NarrativeCondition;
 
+public sealed record FactionInvitationEligibleCondition : NarrativeCondition;
+
 public static class NarrativeMilestoneIds
 {
     public const string StatusUsed = "tutorial.status.used";

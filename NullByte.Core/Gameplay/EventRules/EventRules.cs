@@ -1,20 +1,14 @@
 using NullByte.Core.Content;
-using NullByte.Core.Contracts;
-using NullByte.Core.Gameplay.Activities;
-using NullByte.Core.Gameplay.Augmentations;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
-using NullByte.Core.Gameplay.Companies;
-using NullByte.Core.Gameplay.Files;
-using NullByte.Core.Gameplay.Hardware;
-using NullByte.Core.Gameplay.Network;
-using NullByte.Core.Gameplay.Operations;
-using NullByte.Core.Gameplay.Player;
-using NullByte.Core.Gameplay.Scripting;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.EventRules;
 
-internal static class EventRules
+/// <summary>
+/// Transitional built-in definitions retained until the checked-in pack migrates to event-rules.json.
+/// </summary>
+public static class EventRules
 {
     public const string ReadHardwareAdvertId = "rules.read-hardware-advert";
     public const string HardwarePurchasedId = "rules.hardware-purchased";
@@ -34,45 +28,45 @@ internal static class EventRules
     public const string CrimeCompletedEntryId = "system.crime-completed";
     public const string ScriptStartedEntryId = "system.script-started";
 
-    public static ImmutableArray<EventRule> All { get; } =
+    public static ImmutableArray<EventRuleDefinition> All { get; } =
     [
         Milestone(
             NarrativeMilestoneIds.StatusUsed,
-            static gameEvent => gameEvent is StatusInspected,
+            [Trigger("StatusInspected")],
             UnlockIds.HostControls,
             UnlockIds.NetworkScan,
             UnlockIds.PlayerProfile),
         Milestone(
             NarrativeMilestoneIds.NetworkFirstScan,
-            static gameEvent => gameEvent is ServersDiscovered { Servers.Length: > 0 },
+            [Trigger("ServersDiscovered", Filter("servers.length", RuleFilterOperator.GreaterThan, Number(0)))],
             UnlockIds.NetworkAnalyze),
         Milestone(
             NarrativeMilestoneIds.NetworkFirstAnalysis,
-            static gameEvent => gameEvent is AnalyzeCompleted,
+            [Trigger("AnalyzeCompleted")],
             UnlockIds.NetworkConnect,
             UnlockIds.NetworkInspect),
         Milestone(
             NarrativeMilestoneIds.NetworkFirstConnection,
-            static gameEvent => gameEvent is ServerConnected,
+            [Trigger("ServerConnected")],
             UnlockIds.ServerRootAccess),
         Milestone(
             NarrativeMilestoneIds.NetworkFirstRoot,
-            static gameEvent => gameEvent is RootAccessGranted,
+            [Trigger("RootAccessGranted")],
             UnlockIds.ServerOperations,
             UnlockIds.ServerBackdoor),
         Milestone(
             NarrativeMilestoneIds.NetworkFirstHack,
-            static gameEvent => gameEvent is HackCompleted { Succeeded: true },
+            [Trigger("HackCompleted", Filter("succeeded", RuleFilterOperator.Equals, Boolean(true)))],
             UnlockIds.FilesNavigation,
             UnlockIds.FilesRead,
             UnlockIds.FilesManage),
         Milestone(
             NarrativeMilestoneIds.FilesFirstCreated,
-            static gameEvent => gameEvent is FileCreated { IsDirectory: false },
+            [Trigger("FileCreated", Filter("isDirectory", RuleFilterOperator.Equals, Boolean(false)))],
             UnlockIds.ScriptsExecute),
         Milestone(
             NarrativeMilestoneIds.ExpansionFirstScript,
-            static gameEvent => gameEvent is ScriptStarted,
+            [Trigger("ScriptStarted")],
             UnlockIds.ScriptsInspect,
             UnlockIds.ScriptsControl,
             UnlockIds.BotnetInspect,
@@ -85,28 +79,28 @@ internal static class EventRules
             UnlockIds.SystemDialog),
         Milestone(
             NarrativeMilestoneIds.ExpansionFirstBotnetNode,
-            static gameEvent => gameEvent is Botnet.BotnetNodePurchased,
+            [Trigger("BotnetNodePurchased")],
             UnlockIds.CloudInspect,
             UnlockIds.CloudPurchase,
             UnlockIds.CloudManage),
         Milestone(
             NarrativeMilestoneIds.ExpansionFirstCloudServer,
-            static gameEvent => gameEvent is CloudServers.CloudServerPurchased),
+            [Trigger("CloudServerPurchased")]),
         Milestone(
             NarrativeMilestoneIds.ActivitiesFirstStudy,
-            static gameEvent => gameEvent is ActivityStarted { Target: ActivityTarget.Study }),
+            [Trigger("ActivityStarted", Filter("target", RuleFilterOperator.Equals, String("study")))]),
         Milestone(
             NarrativeMilestoneIds.ActivitiesFirstTraining,
-            static gameEvent => gameEvent is ActivityStarted { Target: ActivityTarget.Training }),
+            [Trigger("ActivityStarted", Filter("target", RuleFilterOperator.Equals, String("training")))]),
         Milestone(
             NarrativeMilestoneIds.ActivitiesFirstWork,
-            static gameEvent => gameEvent is ActivityStarted { Target: ActivityTarget.CompanyWork }),
+            [Trigger("ActivityStarted", Filter("target", RuleFilterOperator.Equals, String("companyWork")))]),
         Milestone(
             NarrativeMilestoneIds.ActivitiesFirstCrime,
-            static gameEvent => gameEvent is CrimeCompleted { Succeeded: true }),
+            [Trigger("CrimeCompleted", Filter("succeeded", RuleFilterOperator.Equals, Boolean(true)))]),
         Milestone(
             NarrativeMilestoneIds.ExpansionFirstBackdoor,
-            static gameEvent => gameEvent is BackdoorCompleted,
+            [Trigger("BackdoorCompleted")],
             UnlockIds.FactionsInspect,
             UnlockIds.FactionsManage,
             UnlockIds.AugmentationsInspect,
@@ -115,94 +109,146 @@ internal static class EventRules
 
         NarrativeEvent(
             HostControlsEntryId,
-            static gameEvent => gameEvent is StatusInspected),
+            [Trigger("StatusInspected")]),
         NarrativeEvent(
             NetworkDiscoveredEntryId,
-            static gameEvent => gameEvent is ServersDiscovered { Servers.Length: > 0 }),
+            [Trigger("ServersDiscovered", Filter("servers.length", RuleFilterOperator.GreaterThan, Number(0)))]),
         NarrativeEvent(
             NetworkAnalyzedEntryId,
-            static gameEvent => gameEvent is AnalyzeCompleted),
+            [Trigger("AnalyzeCompleted")]),
         NarrativeEvent(
             NetworkConnectedEntryId,
-            static gameEvent => gameEvent is ServerConnected),
+            [Trigger("ServerConnected")]),
         NarrativeEvent(
             RootAccessEntryId,
-            static gameEvent => gameEvent is RootAccessGranted),
+            [Trigger("RootAccessGranted")]),
         NarrativeEvent(
             FirstExternalActionEntryId,
-            static gameEvent => gameEvent is HackCompleted { Succeeded: true }),
+            [Trigger("HackCompleted", Filter("succeeded", RuleFilterOperator.Equals, Boolean(true)))]),
         NarrativeEvent(
             BackdoorInstalledEntryId,
-            static gameEvent => gameEvent is BackdoorCompleted),
+            [Trigger("BackdoorCompleted")]),
         NarrativeEvent(
             CloudServerPurchasedEntryId,
-            static gameEvent => gameEvent is CloudServers.CloudServerPurchased),
+            [Trigger("CloudServerPurchased")]),
         NarrativeEvent(
             FileCreatedEntryId,
-            static gameEvent => gameEvent is FileCreated { IsDirectory: false }),
+            [Trigger("FileCreated", Filter("isDirectory", RuleFilterOperator.Equals, Boolean(false)))]),
         NarrativeEvent(
             BotnetNodePurchasedEntryId,
-            static gameEvent => gameEvent is Botnet.BotnetNodePurchased),
+            [Trigger("BotnetNodePurchased")]),
         NarrativeEvent(
             ActivityStartedEntryId,
-            static gameEvent => gameEvent is ActivityStarted
-            {
-                Target: ActivityTarget.Study or ActivityTarget.Training or ActivityTarget.CompanyWork
-            }),
+            [Trigger("ActivityStarted", Filter("target", RuleFilterOperator.In, values: [
+                String("study"),
+                String("training"),
+                String("companyWork")
+            ]))]),
         NarrativeEvent(
             CrimeCompletedEntryId,
-            static gameEvent => gameEvent is CrimeCompleted { Succeeded: true }),
+            [Trigger("CrimeCompleted", Filter("succeeded", RuleFilterOperator.Equals, Boolean(true)))]),
         NarrativeEvent(
             ScriptStartedEntryId,
-            static gameEvent => gameEvent is ScriptStarted),
+            [Trigger("ScriptStarted")]),
 
-        new EventRule(
+        new EventRuleDefinition(
             ReadHardwareAdvertId,
-            Lifetime.Permanent,
-            static gameEvent => gameEvent is FileRead file &&
-                string.Equals(file.Hostname, GameContent.HardwareAdvertHostname, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(file.Path, GameContent.HardwareAdvertPath, StringComparison.OrdinalIgnoreCase),
-            [new GrantUnlockEffect(UnlockIds.HardwareCommand),
-             new LogEntryEffect(GameContent.HardwareAdvertEntryId)]),
-        new EventRule(
+            Milestone: false,
+            Triggers:
+            [
+                Trigger(
+                    "FileRead",
+                    Filter(
+                        "hostname",
+                        RuleFilterOperator.Equals,
+                        String(GameContent.HardwareAdvertHostname),
+                        comparison: RuleStringComparison.OrdinalIgnoreCase),
+                    Filter(
+                        "path",
+                        RuleFilterOperator.Equals,
+                        String(GameContent.HardwareAdvertPath),
+                        comparison: RuleStringComparison.OrdinalIgnoreCase))
+            ],
+            Requirements: null,
+            Effects:
+            [
+                new GrantUnlockEffect(UnlockIds.HardwareCommand),
+                new LogEntryEffect(GameContent.HardwareAdvertEntryId)
+            ],
+            Lifetime.Permanent),
+        new EventRuleDefinition(
             HardwarePurchasedId,
-            Lifetime.Permanent,
-            static gameEvent => gameEvent is HardwarePurchased,
-            [new LogEntryEffect(GameContent.HardwarePurchasedEntryId)]),
-        new EventRule(
+            Milestone: false,
+            Triggers: [Trigger("HardwarePurchased")],
+            Requirements: null,
+            Effects: [new LogEntryEffect(GameContent.HardwarePurchasedEntryId)],
+            Lifetime.Permanent),
+        new EventRuleDefinition(
             EvaluateFactionInvitationsId,
+            Milestone: false,
+            Triggers:
+            [
+                Trigger("SkillLevelGained"),
+                Trigger("MoneyEarned"),
+                Trigger("HackCompleted", Filter("succeeded", RuleFilterOperator.Equals, Boolean(true))),
+                Trigger("AugmentationInstalled"),
+                Trigger("PrestigeCompleted"),
+                Trigger("CompanyHired"),
+                Trigger("CompanyPromoted"),
+                Trigger("CrimeCompleted")
+            ],
+            Requirements: new FactionInvitationEligibleCondition(),
+            Effects: [new EvaluateFactionInvitationsEffect()],
             Lifetime.Run,
-            static gameEvent => gameEvent is SkillLevelGained
-                or MoneyEarned
-                or HackCompleted { Succeeded: true }
-                or AugmentationInstalled
-                or PrestigeCompleted
-                or CompanyHired
-                or CompanyPromoted
-                or CrimeCompleted,
-            [new EvaluateFactionInvitationsEffect()],
             Repeatable: true)
     ];
 
-    public static EventRule? Find(string ruleId) =>
-        All.FirstOrDefault(rule => string.Equals(rule.Id, ruleId, StringComparison.Ordinal));
-
-    private static EventRule Milestone(
+    private static EventRuleDefinition Milestone(
         string id,
-        Func<GameEvent, bool> matches,
+        ImmutableArray<EventTriggerDefinition> triggers,
         params string[] grantedUnlocks) =>
         new(
             id,
+            Milestone: true,
+            triggers,
+            Requirements: null,
+            Effects: [.. grantedUnlocks.Select(unlockId => (RuleEffect)new GrantUnlockEffect(unlockId))],
             Lifetime.Run,
-            matches,
-            grantedUnlocks.Select(unlockId => (RuleEffect)new GrantUnlockEffect(unlockId)).ToImmutableArray(),
             TutorialOnly: true);
 
-    private static EventRule NarrativeEvent(string entryId, Func<GameEvent, bool> matches) =>
+    private static EventRuleDefinition NarrativeEvent(
+        string entryId,
+        ImmutableArray<EventTriggerDefinition> triggers) =>
         new(
             entryId,
+            Milestone: false,
+            triggers,
+            Requirements: null,
+            Effects: [new LogEntryEffect(entryId)],
             Lifetime.Run,
-            matches,
-            [new LogEntryEffect(entryId)],
             TutorialOnly: true);
+
+    private static EventTriggerDefinition Trigger(
+        string eventId,
+        params EventFilterDefinition[] filters) =>
+        new(eventId, [.. filters]);
+
+    private static EventFilterDefinition Filter(
+        string property,
+        RuleFilterOperator @operator,
+        RuleFilterValue value,
+        RuleStringComparison? comparison = null) =>
+        new(property, @operator, value, Comparison: comparison);
+
+    private static EventFilterDefinition Filter(
+        string property,
+        RuleFilterOperator @operator,
+        ImmutableArray<RuleFilterValue> values) =>
+        new(property, @operator, Value: null, values);
+
+    private static RuleFilterValue Boolean(bool value) => new RuleBooleanFilterValue(value);
+
+    private static RuleFilterValue Number(decimal value) => new RuleNumberFilterValue(value);
+
+    private static RuleFilterValue String(string value) => new RuleStringFilterValue(value);
 }

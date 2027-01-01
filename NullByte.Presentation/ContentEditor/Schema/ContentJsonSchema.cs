@@ -56,7 +56,8 @@ public static class ContentJsonSchemaCatalog
         ["hardware"] = typeof(HardwareContentDocument),
         ["balance"] = typeof(BalanceDocument),
         ["network"] = typeof(NetworkContentDocument),
-        ["programs"] = typeof(ProgramContentDocument)
+        ["programs"] = typeof(ProgramContentDocument),
+        ["eventRules"] = typeof(EventRuleContentDocument)
     };
 
     private static readonly Dictionary<string, ContentJsonSchema> Schemas = BuildSchemas();
@@ -104,6 +105,9 @@ public static class ContentJsonSchemaCatalog
                 cache[type] = enumSchema;
                 return enumSchema;
             }
+
+            if (type == typeof(JsonElement) || type == typeof(JsonElement?))
+                return Cache(type, new ContentJsonSchema { Kind = ContentJsonSchemaKind.Any });
 
             if (type == typeof(string))
                 return Cache(type, new ContentJsonSchema { Kind = ContentJsonSchemaKind.String });

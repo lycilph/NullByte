@@ -72,8 +72,8 @@
 
 ## Rules, milestones, events and rendering
 
-- Rules run synchronously on the game-owner loop after every successful command and every simulation step, before the result completes and before publication. Events emitted by rule effects are appended after their trigger in the same publication. Rejected/failed commands trigger no rules; one-shot rules record completion before effects; reloading/restoring emits no events.
-- `EventRules` contains:
+- Rules run synchronously on the game-owner loop after every successful command and every simulation step, before the result completes and before publication. Events emitted by rule effects are appended after their trigger in the same publication. Rejected/failed commands trigger no rules; one-shot rules record completion before effects; reloading/restoring emits no events. Runtime rules come from the loaded `GameContent.Rules` ordered list, matched through Core's event catalogue (`allOf` filter semantics; multi-trigger rules use OR). Requirements evaluate read-only before effect validation, effect validation occurs before mutation, and `factionInvitationEligible` is available as a rule-only requirement condition. Milestone IDs are derived from loaded rules marked `milestone: true`. Core exposes `EventCatalogue`, `EffectCatalogue` and `ConditionCatalogue` metadata for runtime validation and editor projection.
+- Until the format-6 `event-rules.json` migration lands, the checked-in format-5 pack uses Core's transitional built-in `EventRules.All` definitions (expressed as `EventRuleDefinition` records) with the same behaviour, including the `factionInvitationEligible` requirement on the repeatable faction rule:
   1. 15 Tutorial milestone rules (run lifetime, skipped in Freeplay, old milestone IDs) granting exact legacy capabilities in order:
      - `tutorial.status.used` on `StatusInspected` → `host.controls`, `network.scan`, `player.profile`;
      - `tutorial.network.first-scan` on `ServersDiscovered` → `network.analyze`;

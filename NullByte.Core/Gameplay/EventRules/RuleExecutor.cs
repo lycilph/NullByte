@@ -1,3 +1,4 @@
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.Factions;
@@ -10,7 +11,7 @@ internal static class RuleExecutor
 {
     public static CommandResult<bool> TryApply(
         IGameContext context,
-        EventRule rule,
+        EventRuleDefinition rule,
         GameEvent triggeringEvent)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -21,8 +22,17 @@ internal static class RuleExecutor
             return CommandResult<bool>.Success(false);
         if (!rule.Repeatable && context.Chronicle.IsCompleted(rule.Lifetime, rule.Id))
             return CommandResult<bool>.Success(false);
-        if (rule.Repeatable && context.Factions.GetEligibleInvitations(RequirementRules.From(context)).IsEmpty)
+        if (rule.Requirements is not null &&
+            !NarrativeConditionEvaluator.Evaluate(
+                context.Chronicle,
+                context.Programs,
+                context.Mode,
+                rule.Requirements,
+                factionInvitationEligible: () =>
+                    !context.Factions.GetEligibleInvitations(RequirementRules.From(context)).IsEmpty))
+        {
             return CommandResult<bool>.Success(false);
+        }
 
         var validation = ValidateEffects(context, rule);
         if (!validation.IsSuccess)
@@ -35,8 +45,11 @@ internal static class RuleExecutor
         return CommandResult<bool>.Success(true);
     }
 
-    public static CommandResult<bool> ValidateEffects(IGameContext context, EventRule rule)
+    public static CommandResult<bool> ValidateEffects(IGameContext context, EventRuleDefinition rule)
     {
+        if (rule.Effects.IsDefaultOrEmpty)
+            return CommandResult<bool>.Success(true);
+
         foreach (var effect in rule.Effects)
         {
             switch (effect)
@@ -88,7 +101,7 @@ internal static class RuleExecutor
                 case EvaluateFactionInvitationsEffect:
                     break;
                 default:
-                    throw new InvalidOperationException($"Unsupported rule effect '{effect.GetType().Name}'.");
+                    throw new InvalidOperationException($"Unsupported rule effect '{effect?.GetType().Name ?? "null"}'.");
             }
         }
 
@@ -97,9 +110,12 @@ internal static class RuleExecutor
 
     public static void ApplyEffects(
         IGameContext context,
-        EventRule rule,
+        EventRuleDefinition rule,
         GameEvent triggeringEvent)
     {
+        if (rule.Effects.IsDefaultOrEmpty)
+            return;
+
         foreach (var effect in rule.Effects)
         {
             switch (effect)
@@ -143,7 +159,7 @@ internal static class RuleExecutor
                         context.Emit(new FactionInvited(factionId));
                     break;
                 default:
-                    throw new InvalidOperationException($"Unsupported rule effect '{effect.GetType().Name}'.");
+                    throw new InvalidOperationException($"Unsupported rule effect '{effect?.GetType().Name ?? "null"}'.");
             }
         }
     }

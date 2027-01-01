@@ -1,3 +1,4 @@
+using NullByte.Core.Gameplay.EventRules;
 using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
@@ -58,6 +59,13 @@ public sealed record GameContent
 
     public ImmutableArray<ProgramDefinition> Programs { get; init; } = [];
 
+    public ImmutableArray<EventRuleDefinition> Rules { get; init; } = [];
+
+    public ImmutableArray<string> MilestoneIds =>
+        Rules.IsDefaultOrEmpty
+            ? []
+            : [.. Rules.Where(rule => rule is not null && rule.Milestone).Select(rule => rule.Id)];
+
     public NarrativeEntryDefinition? FindNarrativeEntry(string id) =>
         NarrativeEntries.FirstOrDefault(entry =>
             entry is not null && string.Equals(entry.Id, id, StringComparison.Ordinal));
@@ -107,6 +115,15 @@ public sealed record GameContent
     public ProgramDefinition? FindProgram(string id) =>
         FindTrimmed(Programs, id, program => program.Id);
 
+    public EventRuleDefinition? FindRule(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id) || Rules.IsDefaultOrEmpty)
+            return null;
+        return Rules.FirstOrDefault(rule =>
+            rule is not null &&
+            string.Equals(rule.Id, id, StringComparison.Ordinal));
+    }
+
     private static T? FindTrimmed<T>(ImmutableArray<T> items, string? id, Func<T, string> idSelector)
         where T : class
     {
@@ -145,6 +162,7 @@ public sealed record GameContent
         ValidateHardwareContent();
         ValidateProgramContent();
         ValidateUnlockAndGuideContent();
+        ValidateRules();
         ValidateNarrativeConditions();
     }
 
@@ -225,7 +243,10 @@ public sealed record GameContent
             }
 
             if (entry.Requirements is not null)
-                ValidateConditionShape(entry.Requirements, $"Dialogue entry '{entry.Id}' requirements");
+                ValidateConditionShape(
+                    entry.Requirements,
+                    $"Dialogue entry '{entry.Id}' requirements",
+                    ConditionContext.Dialogue);
 
             var nodeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var repliesByNode = new List<(string NodeId, ImmutableArray<DialogueReplyDefinition> Replies)>();
@@ -256,7 +277,10 @@ public sealed record GameContent
                             throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition '{addition.Id}' requires text.", nameof(Dialogues));
                         if (addition.Condition is null)
                             throw new ArgumentException($"Dialogue entry '{entry.Id}' node '{node.Id}' addition '{addition.Id}' requires a condition.", nameof(Dialogues));
-                        ValidateConditionShape(addition.Condition, $"Dialogue entry '{entry.Id}' addition '{addition.Id}'");
+                        ValidateConditionShape(
+                            addition.Condition,
+                            $"Dialogue entry '{entry.Id}' addition '{addition.Id}'",
+                            ConditionContext.Dialogue);
                     }
                 }
                 repliesByNode.Add((node.Id, node.Replies));
@@ -297,20 +321,33 @@ public sealed record GameContent
         }
     }
 
-    private static void ValidateConditionShape(NarrativeCondition condition, string owner)
+    private static void ValidateConditionShape(
+        NarrativeCondition condition,
+        string owner,
+        ConditionContext context)
     {
+        var conditionId = ConditionCatalogue.GetIdentifier(condition);
+        if (conditionId is null)
+            throw new ArgumentException($"{owner} uses an unknown condition type.", nameof(Dialogues));
+        if (!ConditionCatalogue.IsAllowed(condition, context))
+        {
+            throw new ArgumentException(
+                $"{owner} uses condition '{conditionId}', which is not allowed in {context} context.",
+                nameof(Dialogues));
+        }
+
         switch (condition)
         {
             case AllOfCondition allOf:
-                ValidateConditionList(allOf.Conditions, owner);
+                ValidateConditionList(allOf.Conditions, owner, context);
                 break;
             case AnyOfCondition anyOf:
-                ValidateConditionList(anyOf.Conditions, owner);
+                ValidateConditionList(anyOf.Conditions, owner, context);
                 break;
             case NotCondition not:
                 if (not.Condition is null)
                     throw new ArgumentException($"{owner} has a null inner condition.", nameof(Dialogues));
-                ValidateConditionShape(not.Condition, owner);
+                ValidateConditionShape(not.Condition, owner, context);
                 break;
             case MilestoneCompletedCondition milestone:
                 RequireConditionId(milestone.MilestoneId, owner, "milestone");
@@ -331,12 +368,17 @@ public sealed record GameContent
             case ProgramOwnedCondition program:
                 RequireConditionId(program.ProgramId, owner, "program");
                 break;
+            case FactionInvitationEligibleCondition:
+                break;
             default:
                 throw new ArgumentException($"{owner} uses an unknown condition type.", nameof(Dialogues));
         }
     }
 
-    private static void ValidateConditionList(ImmutableArray<NarrativeCondition> conditions, string owner)
+    private static void ValidateConditionList(
+        ImmutableArray<NarrativeCondition> conditions,
+        string owner,
+        ConditionContext context)
     {
         if (conditions.IsDefaultOrEmpty)
             throw new ArgumentException($"{owner} requires at least one condition.", nameof(Dialogues));
@@ -344,7 +386,7 @@ public sealed record GameContent
         {
             if (child is null)
                 throw new ArgumentException($"{owner} contains a null condition.", nameof(Dialogues));
-            ValidateConditionShape(child, owner);
+            ValidateConditionShape(child, owner, context);
         }
     }
 
@@ -409,12 +451,292 @@ public sealed record GameContent
         }
     }
 
+    private void ValidateRules()
+    {
+        if (Rules.IsDefault)
+            throw new ArgumentException("Rules cannot be default.", nameof(Rules));
+
+        var ruleIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rule in Rules)
+        {
+            if (rule is null)
+                throw new ArgumentException("Rules cannot contain null values.", nameof(Rules));
+            if (string.IsNullOrWhiteSpace(rule.Id) || rule.Id != rule.Id.Trim())
+                throw new ArgumentException("Rule IDs must be non-empty and trimmed.", nameof(Rules));
+            if (!ruleIds.Add(rule.Id))
+                throw new ArgumentException($"Duplicate rule ID '{rule.Id}'.", nameof(Rules));
+            if (!Enum.IsDefined(rule.Lifetime))
+                throw new ArgumentException($"Rule '{rule.Id}' has an unknown lifetime.", nameof(Rules));
+            if (rule.Triggers.IsDefaultOrEmpty)
+                throw new ArgumentException($"Rule '{rule.Id}' requires at least one trigger event.", nameof(Rules));
+
+            foreach (var trigger in rule.Triggers)
+            {
+                if (trigger is null)
+                    throw new ArgumentException($"Rule '{rule.Id}' contains a null trigger.", nameof(Rules));
+                if (string.IsNullOrWhiteSpace(trigger.Event) || trigger.Event != trigger.Event.Trim())
+                {
+                    throw new ArgumentException(
+                        $"Rule '{rule.Id}' trigger events must be non-empty identifiers.",
+                        nameof(Rules));
+                }
+                if (!EventCatalogue.TryGetEvent(trigger.Event, out var eventDefinition))
+                {
+                    throw new ArgumentException(
+                        $"Rule '{rule.Id}' references unknown event '{trigger.Event}'.",
+                        nameof(Rules));
+                }
+                if (!trigger.Filters.IsDefaultOrEmpty)
+                {
+                    foreach (var filter in trigger.Filters)
+                        ValidateRuleFilter(rule.Id, eventDefinition, filter);
+                }
+            }
+
+            if (rule.Requirements is not null)
+            {
+                ValidateConditionShape(
+                    rule.Requirements,
+                    $"Rule '{rule.Id}' requirements",
+                    ConditionContext.Rule);
+            }
+
+            if (rule.Effects.IsDefault)
+                throw new ArgumentException($"Rule '{rule.Id}' requires an effects collection.", nameof(Rules));
+            foreach (var effect in rule.Effects)
+            {
+                if (effect is null)
+                    throw new ArgumentException($"Rule '{rule.Id}' contains a null effect.", nameof(Rules));
+                ValidateRuleEffect(rule.Id, effect);
+            }
+        }
+
+        var milestoneIds = MilestoneIds.ToHashSet(StringComparer.Ordinal);
+        foreach (var rule in Rules)
+        {
+            if (rule.Requirements is not null)
+            {
+                ValidateConditionReferences(
+                    rule.Requirements,
+                    $"Rule '{rule.Id}' requirements",
+                    milestoneIds);
+            }
+        }
+    }
+
+    private static void ValidateRuleFilter(
+        string ruleId,
+        EventTypeDefinition eventDefinition,
+        EventFilterDefinition? filter)
+    {
+        if (filter is null)
+            throw new ArgumentException($"Rule '{ruleId}' contains a null event filter.", nameof(Rules));
+        if (string.IsNullOrWhiteSpace(filter.Property) || filter.Property != filter.Property.Trim())
+        {
+            throw new ArgumentException(
+                $"Rule '{ruleId}' filter properties must be non-empty identifiers.",
+                nameof(Rules));
+        }
+
+        var property = eventDefinition.Properties.FirstOrDefault(candidate =>
+            string.Equals(candidate.Name, filter.Property, StringComparison.Ordinal));
+        if (property is null)
+        {
+            throw new ArgumentException(
+                $"Rule '{ruleId}' references unknown filter property '{filter.Property}' on event '{eventDefinition.Id}'.",
+                nameof(Rules));
+        }
+        if (!Enum.IsDefined(filter.Operator) || !property.Operators.Contains(filter.Operator))
+        {
+            throw new ArgumentException(
+                $"Rule '{ruleId}' uses unsupported operator '{filter.Operator}' for property '{filter.Property}' on event '{eventDefinition.Id}'.",
+                nameof(Rules));
+        }
+        if (filter.Comparison is { } comparison)
+        {
+            if (!Enum.IsDefined(comparison))
+            {
+                throw new ArgumentException(
+                    $"Rule '{ruleId}' filter for property '{filter.Property}' has an unknown string comparison.",
+                    nameof(Rules));
+            }
+            if (!property.AllowsStringComparison || property.Type != RuleFieldType.String)
+            {
+                throw new ArgumentException(
+                    $"Rule '{ruleId}' filter for non-string property '{filter.Property}' on event '{eventDefinition.Id}' cannot specify a comparison.",
+                    nameof(Rules));
+            }
+        }
+
+        if (filter.Operator == RuleFilterOperator.In)
+        {
+            if (filter.Value is not null)
+            {
+                throw new ArgumentException(
+                    $"Rule '{ruleId}' filter for property '{filter.Property}' with operator 'In' must use 'values' instead of 'value'.",
+                    nameof(Rules));
+            }
+            if (filter.Values.IsDefaultOrEmpty)
+            {
+                throw new ArgumentException(
+                    $"Rule '{ruleId}' filter for property '{filter.Property}' with operator 'In' requires at least one value.",
+                    nameof(Rules));
+            }
+            foreach (var value in filter.Values)
+            {
+                if (value is null)
+                {
+                    throw new ArgumentException(
+                        $"Rule '{ruleId}' filter for property '{filter.Property}' contains a null value.",
+                        nameof(Rules));
+                }
+                ValidateRuleFilterValue(ruleId, eventDefinition, property, value);
+            }
+            return;
+        }
+
+        if (filter.Value is null)
+        {
+            throw new ArgumentException(
+                $"Rule '{ruleId}' filter for property '{filter.Property}' with operator '{filter.Operator}' requires a value.",
+                nameof(Rules));
+        }
+        if (!filter.Values.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException(
+                $"Rule '{ruleId}' filter for property '{filter.Property}' uses 'values' only with operator 'In'.",
+                nameof(Rules));
+        }
+        ValidateRuleFilterValue(ruleId, eventDefinition, property, filter.Value);
+    }
+
+    private static void ValidateRuleFilterValue(
+        string ruleId,
+        EventTypeDefinition eventDefinition,
+        EventPropertyDefinition property,
+        RuleFilterValue value)
+    {
+        switch (property.Type)
+        {
+            case RuleFieldType.Boolean:
+                if (value is not RuleBooleanFilterValue)
+                    throw IncompatibleFilterValue(ruleId, eventDefinition, property, value);
+                break;
+            case RuleFieldType.String:
+                if (value is not RuleStringFilterValue text)
+                    throw IncompatibleFilterValue(ruleId, eventDefinition, property, value);
+                if (!property.AllowedValues.IsDefaultOrEmpty &&
+                    !property.AllowedValues.Contains(text.Value, StringComparer.Ordinal))
+                {
+                    throw new ArgumentException(
+                        $"Rule '{ruleId}' filter value '{text.Value}' is not allowed for property '{property.Name}' on event '{eventDefinition.Id}'.",
+                        nameof(Rules));
+                }
+                break;
+            case RuleFieldType.Integer:
+                if (value is not RuleNumberFilterValue integer || decimal.Truncate(integer.Value) != integer.Value)
+                    throw IncompatibleFilterValue(ruleId, eventDefinition, property, value);
+                break;
+            case RuleFieldType.Number:
+                if (value is not RuleNumberFilterValue)
+                    throw IncompatibleFilterValue(ruleId, eventDefinition, property, value);
+                break;
+            default:
+                throw IncompatibleFilterValue(ruleId, eventDefinition, property, value);
+        }
+    }
+
+    private static ArgumentException IncompatibleFilterValue(
+        string ruleId,
+        EventTypeDefinition eventDefinition,
+        EventPropertyDefinition property,
+        RuleFilterValue value) =>
+        new(
+            $"Rule '{ruleId}' filter value of type '{value.GetType().Name}' is incompatible with property '{property.Name}' on event '{eventDefinition.Id}'.",
+            nameof(Rules));
+
+    private void ValidateRuleEffect(string ruleId, RuleEffect effect)
+    {
+        if (!EffectCatalogue.TryGetDefinition(effect, out var definition))
+        {
+            throw new ArgumentException(
+                $"Rule '{ruleId}' uses unknown effect type '{effect.GetType().Name}'.",
+                nameof(Rules));
+        }
+
+        switch (effect)
+        {
+            case NullByte.Core.Gameplay.EventRules.GrantUnlockEffect grantUnlock:
+                RequireRuleEffectReference(ruleId, definition.Id, "unlockId", grantUnlock.UnlockId);
+                if (FindUnlock(grantUnlock.UnlockId) is null)
+                {
+                    throw new ArgumentException(
+                        $"Rule '{ruleId}' effect '{definition.Id}' references unknown unlock '{grantUnlock.UnlockId}'.",
+                        nameof(Rules));
+                }
+                break;
+            case LogEntryEffect logEntry:
+                RequireRuleEffectReference(ruleId, definition.Id, "entryId", logEntry.EntryId);
+                if (FindNarrativeEntry(logEntry.EntryId) is null)
+                {
+                    throw new ArgumentException(
+                        $"Rule '{ruleId}' effect '{definition.Id}' references unknown narrative entry '{logEntry.EntryId}'.",
+                        nameof(Rules));
+                }
+                break;
+            case RecordDiscoveryEffect recordDiscovery:
+                RequireRuleEffectReference(ruleId, definition.Id, "discoveryId", recordDiscovery.DiscoveryId);
+                if (FindDiscovery(recordDiscovery.DiscoveryId) is null)
+                {
+                    throw new ArgumentException(
+                        $"Rule '{ruleId}' effect '{definition.Id}' references unknown discovery '{recordDiscovery.DiscoveryId}'.",
+                        nameof(Rules));
+                }
+                break;
+            case QueueDialogueSceneEffect queueDialogue:
+                RequireRuleEffectReference(ruleId, definition.Id, "entryId", queueDialogue.EntryId);
+                if (FindDialogueEntry(queueDialogue.EntryId) is null)
+                {
+                    throw new ArgumentException(
+                        $"Rule '{ruleId}' effect '{definition.Id}' references unknown dialogue entry '{queueDialogue.EntryId}'.",
+                        nameof(Rules));
+                }
+                break;
+            case EvaluateFactionInvitationsEffect:
+                break;
+            default:
+                throw new ArgumentException(
+                    $"Rule '{ruleId}' uses unknown effect type '{effect.GetType().Name}'.",
+                    nameof(Rules));
+        }
+    }
+
+    private static void RequireRuleEffectReference(
+        string ruleId,
+        string effectId,
+        string property,
+        string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value != value.Trim())
+        {
+            throw new ArgumentException(
+                $"Rule '{ruleId}' effect '{effectId}' requires a non-empty trimmed '{property}'.",
+                nameof(Rules));
+        }
+    }
+
     private void ValidateNarrativeConditions()
     {
+        var milestoneIds = MilestoneIds.ToHashSet(StringComparer.Ordinal);
         foreach (var entry in Dialogues)
         {
             if (entry.Requirements is not null)
-                ValidateConditionReferences(entry.Requirements, $"Dialogue entry '{entry.Id}' requirements");
+            {
+                ValidateConditionReferences(
+                    entry.Requirements,
+                    $"Dialogue entry '{entry.Id}' requirements",
+                    milestoneIds);
+            }
             foreach (var node in entry.Nodes)
             {
                 if (node.Additions.IsDefault)
@@ -423,29 +745,33 @@ public sealed record GameContent
                 {
                     ValidateConditionReferences(
                         addition.Condition,
-                        $"Dialogue entry '{entry.Id}' addition '{addition.Id}'");
+                        $"Dialogue entry '{entry.Id}' addition '{addition.Id}'",
+                        milestoneIds);
                 }
             }
         }
     }
 
-    private void ValidateConditionReferences(NarrativeCondition condition, string owner)
+    private void ValidateConditionReferences(
+        NarrativeCondition condition,
+        string owner,
+        IReadOnlySet<string> milestoneIds)
     {
         switch (condition)
         {
             case AllOfCondition allOf:
                 foreach (var child in allOf.Conditions)
-                    ValidateConditionReferences(child, owner);
+                    ValidateConditionReferences(child, owner, milestoneIds);
                 break;
             case AnyOfCondition anyOf:
                 foreach (var child in anyOf.Conditions)
-                    ValidateConditionReferences(child, owner);
+                    ValidateConditionReferences(child, owner, milestoneIds);
                 break;
             case NotCondition not:
-                ValidateConditionReferences(not.Condition, owner);
+                ValidateConditionReferences(not.Condition, owner, milestoneIds);
                 break;
             case MilestoneCompletedCondition milestone:
-                if (!NarrativeMilestoneIds.All.Contains(milestone.MilestoneId, StringComparer.Ordinal))
+                if (!milestoneIds.Contains(milestone.MilestoneId))
                     throw new ArgumentException($"{owner} references unknown milestone '{milestone.MilestoneId}'.", nameof(Dialogues));
                 break;
             case DialogueEntryCompletedCondition completed:
@@ -475,6 +801,8 @@ public sealed record GameContent
             case ProgramOwnedCondition program:
                 if (FindProgram(program.ProgramId) is null)
                     throw new ArgumentException($"{owner} references unknown program '{program.ProgramId}'.", nameof(Dialogues));
+                break;
+            case FactionInvitationEligibleCondition:
                 break;
             default:
                 throw new ArgumentException($"{owner} uses an unknown condition type.", nameof(Dialogues));
@@ -536,7 +864,7 @@ public sealed record GameContent
                                 nameof(Programs));
                         }
                         break;
-                    case GrantUnlockEffect grant:
+                    case NullByte.Core.Gameplay.Programs.GrantUnlockEffect grant:
                         if (string.IsNullOrWhiteSpace(grant.UnlockId))
                             throw new ArgumentException($"Program '{program.Id}' requires a non-empty unlock ID.", nameof(Programs));
                         if (!grantedUnlocks.Add(grant.UnlockId))

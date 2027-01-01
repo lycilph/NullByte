@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay.Factions;
 using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Gameplay.Network;
 using NullByte.Core.Gameplay.Programs;
+using System.Text.Json;
 
 namespace NullByte.Presentation.Content;
 
@@ -24,6 +25,8 @@ internal sealed record ContentManifest
     public required string Network { get; init; }
 
     public required string Programs { get; init; }
+
+    public string? EventRules { get; init; }
 }
 
 internal sealed record NarrativeContentDocument
@@ -128,6 +131,66 @@ internal sealed record ConditionDocument
     public string? CapabilityId { get; init; }
 
     public string? ProgramId { get; init; }
+}
+
+internal sealed record EventRuleContentDocument
+{
+    public required EventRuleDocument[] Rules { get; init; }
+}
+
+internal sealed record EventRuleDocument
+{
+    public required string Id { get; init; }
+
+    public bool Milestone { get; init; }
+
+    public required EventRuleTriggerDocument Trigger { get; init; }
+
+    public ConditionDocument? Requirements { get; init; }
+
+    public required NullByte.Core.Gameplay.Lifetime Lifetime { get; init; }
+
+    public bool Repeatable { get; init; }
+
+    public bool TutorialOnly { get; init; }
+
+    public required RuleEffectDocument[] Effects { get; init; }
+}
+
+internal sealed record EventRuleTriggerDocument
+{
+    public required EventRuleTriggerEventDocument[] Events { get; init; }
+}
+
+internal sealed record EventRuleTriggerEventDocument
+{
+    public required string Event { get; init; }
+
+    public EventRuleFilterDocument[]? Filters { get; init; }
+}
+
+internal sealed record EventRuleFilterDocument
+{
+    public required string Property { get; init; }
+
+    public required string Operator { get; init; }
+
+    public JsonElement? Value { get; init; }
+
+    public JsonElement? Values { get; init; }
+
+    public string? Comparison { get; init; }
+}
+
+internal sealed record RuleEffectDocument
+{
+    public required string Type { get; init; }
+
+    public string? UnlockId { get; init; }
+
+    public string? EntryId { get; init; }
+
+    public string? DiscoveryId { get; init; }
 }
 
 internal sealed record UnlockDocument
