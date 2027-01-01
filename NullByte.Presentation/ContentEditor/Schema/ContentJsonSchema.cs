@@ -75,6 +75,32 @@ public static class ContentJsonSchemaCatalog
     public static ContentJsonSchema? GetSchema(string? sectionKey) =>
         sectionKey is not null && Schemas.TryGetValue(sectionKey, out var schema) ? schema : null;
 
+    public static ContentJsonSchema? GetDefinitionSchema(string? sectionKey, string jsonPath)
+    {
+        var schema = GetSchema(sectionKey);
+        if (schema is null)
+            return null;
+        if (string.IsNullOrEmpty(jsonPath))
+            return schema;
+        if (jsonPath[0] != '/')
+            return null;
+
+        foreach (var rawToken in jsonPath[1..].Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (schema.Kind != ContentJsonSchemaKind.Object)
+                return null;
+            var token = rawToken
+                .Replace("~1", "/", StringComparison.Ordinal)
+                .Replace("~0", "~", StringComparison.Ordinal);
+            var property = schema.PropertiesByName.GetValueOrDefault(token);
+            if (property is null)
+                return null;
+            schema = property.Schema;
+        }
+
+        return schema.Kind == ContentJsonSchemaKind.Array ? schema.ElementSchema : schema;
+    }
+
     public static string? GetSectionKeyForDocument(string relativePath, string? sectionKey)
     {
         if (!string.IsNullOrWhiteSpace(sectionKey))

@@ -1,10 +1,14 @@
 using NullByte.Presentation.ContentEditor.Documents;
+using NullByte.Presentation.ContentEditor.Schema;
 
 namespace NullByte.Presentation.ContentEditor.Framework;
 
 public sealed class ContentDefinitionEditorViewModel
 {
-    public ContentDefinitionEditorViewModel(ContentJsonNode node, Action onChanged)
+    public ContentDefinitionEditorViewModel(
+        ContentJsonNode node,
+        Action onChanged,
+        ContentJsonSchema? definitionSchema = null)
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(onChanged);
@@ -12,8 +16,10 @@ public sealed class ContentDefinitionEditorViewModel
         Node = node;
         Fields = node is ContentJsonObject obj
             ? obj.Properties
-                .Where(property => property.Value is ContentJsonScalar)
-                .Select(property => new ContentDefinitionFieldViewModel(property, onChanged))
+                .Select(property => new ContentDefinitionFieldViewModel(
+                    property,
+                    definitionSchema?.PropertiesByName.GetValueOrDefault(property.Name),
+                    onChanged))
                 .ToArray()
             : [];
     }

@@ -164,16 +164,11 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         }
 
         var identity = NextUniqueId(array, registration, "new");
-        var node = new ContentJsonObject();
-        node.Add(registration.IdentityProperty!, ContentJsonScalar.FromString(identity));
-        if (!string.IsNullOrWhiteSpace(registration.TitleProperty) &&
-            !string.Equals(registration.TitleProperty, registration.IdentityProperty, StringComparison.Ordinal))
-        {
-            node.Add(registration.TitleProperty, ContentJsonScalar.FromString($"New {registration.DisplayName}"));
-        }
-
+        ContentJsonObject node;
         if (registration.SpecializedEditor == ContentSpecializedEditor.EventRule)
         {
+            node = new ContentJsonObject();
+            node.Add(registration.IdentityProperty!, ContentJsonScalar.FromString(identity));
             var trigger = new ContentJsonObject();
             var events = new ContentJsonArray();
             var eventObject = new ContentJsonObject();
@@ -184,9 +179,88 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             node.Add("lifetime", ContentJsonScalar.FromString("run"));
             node.Add("effects", new ContentJsonArray());
         }
+        else
+        {
+            var definitionSchema = ContentJsonSchemaCatalog.GetDefinitionSchema(
+                registration.ManifestSection,
+                registration.JsonPath);
+            node = CreateDefinitionNode(registration, identity, definitionSchema);
+        }
 
         array.Add(node);
         AfterStructuralChange(array.Items.Count - 1, identity);
+    }
+
+    private static ContentJsonObject CreateDefinitionNode(
+        ContentTypeRegistration registration,
+        string identity,
+        ContentJsonSchema? definitionSchema)
+    {
+        var node = new ContentJsonObject();
+        if (definitionSchema is null)
+        {
+            node.Add(registration.IdentityProperty!, ContentJsonScalar.FromString(identity));
+            if (!string.IsNullOrWhiteSpace(registration.TitleProperty) &&
+                !string.Equals(registration.TitleProperty, registration.IdentityProperty, StringComparison.Ordinal))
+            {
+                node.Add(registration.TitleProperty, ContentJsonScalar.FromString($"New {registration.DisplayName}"));
+            }
+            return node;
+        }
+
+        foreach (var property in definitionSchema.Properties)
+        {
+            ContentJsonNode value;
+            if (string.Equals(property.Name, registration.IdentityProperty, StringComparison.Ordinal))
+            {
+                value = ContentJsonScalar.FromString(identity);
+            }
+            else if (!string.IsNullOrWhiteSpace(registration.TitleProperty) &&
+                string.Equals(property.Name, registration.TitleProperty, StringComparison.Ordinal) &&
+                !string.Equals(registration.TitleProperty, registration.IdentityProperty, StringComparison.Ordinal) &&
+                property.Schema.Kind == ContentJsonSchemaKind.String)
+            {
+                value = ContentJsonScalar.FromString($"New {registration.DisplayName}");
+            }
+            else
+            {
+                value = CreateDefaultValue(property);
+            }
+
+            node.Add(property.Name, value);
+        }
+
+        if (node.Get(registration.IdentityProperty!) is null)
+            node.Insert(0, registration.IdentityProperty!, ContentJsonScalar.FromString(identity));
+        return node;
+    }
+
+    private static ContentJsonNode CreateDefaultValue(ContentJsonPropertySchema property)
+    {
+        if (!property.Required && property.AllowsNull)
+            return ContentJsonScalar.CreateNull();
+        return CreateDefaultValue(property.Schema);
+    }
+
+    private static ContentJsonNode CreateDefaultValue(ContentJsonSchema schema) =>
+        schema.Kind switch
+        {
+            ContentJsonSchemaKind.String => ContentJsonScalar.FromString(string.Empty),
+            ContentJsonSchemaKind.Number => ContentJsonScalar.FromNumber(0),
+            ContentJsonSchemaKind.Integer => ContentJsonScalar.FromNumber(0),
+            ContentJsonSchemaKind.Boolean => ContentJsonScalar.FromBoolean(false),
+            ContentJsonSchemaKind.Enum => ContentJsonScalar.FromString(schema.EnumValues.FirstOrDefault() ?? string.Empty),
+            ContentJsonSchemaKind.Array => new ContentJsonArray(),
+            ContentJsonSchemaKind.Object => CreateDefaultObject(schema),
+            _ => ContentJsonScalar.CreateNull()
+        };
+
+    private static ContentJsonObject CreateDefaultObject(ContentJsonSchema schema)
+    {
+        var obj = new ContentJsonObject();
+        foreach (var property in schema.Properties)
+            obj.Add(property.Name, CreateDefaultValue(property));
+        return obj;
     }
 
     [RelayCommand(CanExecute = nameof(CanDuplicateDefinition))]
@@ -299,7 +373,10 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         if (DefinitionEditor is not null && ReferenceEquals(DefinitionEditor.Node, value.Node))
             return;
         SelectedPropertyPath = null;
-        DefinitionEditor = new ContentDefinitionEditorViewModel(value.Node, OnDefinitionEdited);
+        var definitionSchema = SelectedContentType?.Registration is { } registration
+            ? ContentJsonSchemaCatalog.GetDefinitionSchema(registration.ManifestSection, registration.JsonPath)
+            : null;
+        DefinitionEditor = new ContentDefinitionEditorViewModel(value.Node, OnDefinitionEdited, definitionSchema);
     }
 
     private void OnDefinitionEdited()

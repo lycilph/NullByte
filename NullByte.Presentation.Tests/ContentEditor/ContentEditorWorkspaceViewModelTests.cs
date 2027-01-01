@@ -209,6 +209,58 @@ public sealed class ContentEditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public void CreateDefinition_PopulatesAllSchemaFieldsAndShowsThemInDefinitionEditor()
+    {
+        using var content = new TemporaryContent();
+        var viewModel = CreateViewModel(content.Path);
+        viewModel.SelectedContentType = viewModel.ContentTypes[0];
+
+        viewModel.CreateDefinitionCommand.Execute(null);
+
+        var editor = Assert.IsType<ContentDefinitionEditorViewModel>(viewModel.DefinitionEditor);
+        Assert.Equal(
+            ["id", "name", "kind", "costPerSecond", "experiencePerSecond", "allowedFacilityIds"],
+            editor.Fields.Select(field => field.Name));
+        Assert.Equal("new", editor.FindField("id")!.Value);
+        Assert.Equal("New Courses", editor.FindField("name")!.Value);
+        Assert.Equal("university", editor.FindField("kind")!.Value);
+        Assert.Equal("0", editor.FindField("costPerSecond")!.Value);
+        Assert.Equal("{}", editor.FindField("experiencePerSecond")!.Value);
+        Assert.Equal("[]", editor.FindField("allowedFacilityIds")!.Value);
+        var document = viewModel.Workspace.FindDocumentBySection("activities.courses")!;
+        var courses = Assert.IsType<ContentJsonArray>(Assert.IsType<ContentJsonObject>(document.Root).Get("courses"));
+        var created = Assert.IsType<ContentJsonObject>(courses.Items[^1].Value);
+        Assert.Equal(
+            ["id", "name", "kind", "costPerSecond", "experiencePerSecond", "allowedFacilityIds"],
+            created.Properties.Select(property => property.Name));
+    }
+
+    [Fact]
+    public void EditingComplexDefinitionField_UpdatesBackingDocumentAndRejectsInvalidJson()
+    {
+        using var content = new TemporaryContent();
+        var viewModel = CreateViewModel(content.Path);
+        viewModel.SelectedContentType = viewModel.ContentTypes[0];
+        viewModel.SelectedDefinition = viewModel.OverviewItems.Single(item => item.Identity == "algorithms");
+        var field = Assert.IsType<ContentDefinitionEditorViewModel>(viewModel.DefinitionEditor)
+            .FindField("experiencePerSecond")!;
+
+        field.Value = "{\"hacking\": 1}";
+
+        Assert.Null(field.Error);
+        var document = viewModel.Workspace.FindDocumentBySection("activities.courses")!;
+        Assert.Contains("\"hacking\": 1", document.Serialize(), StringComparison.Ordinal);
+        Assert.Empty(viewModel.Diagnostics);
+
+        field.Value = "{\"hacking\":";
+
+        Assert.NotNull(field.Error);
+        Assert.Equal("{\"hacking\":", field.Value);
+        Assert.Contains("\"hacking\": 1", document.Serialize(), StringComparison.Ordinal);
+        Assert.NotNull(viewModel.Workspace.ValidatedSetup);
+    }
+
+    [Fact]
     public void CreateDefinition_AddsUniqueEntryRefreshesOverviewCountsAndDirtyState()
     {
         using var content = new TemporaryContent();

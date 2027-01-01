@@ -1,27 +1,32 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Presentation.ContentEditor.Documents;
+using NullByte.Presentation.ContentEditor.Schema;
+using System.Globalization;
 
 namespace NullByte.Presentation.ContentEditor.Framework;
 
-/// <summary>Editable scalar field over a shared backing property.</summary>
+/// <summary>Editable field over a shared backing property.</summary>
 public sealed class ContentDefinitionFieldViewModel : ObservableObject
 {
     private readonly ContentJsonProperty property;
+    private readonly ContentJsonPropertySchema? schema;
     private readonly Action onChanged;
     private string value;
     private string? error;
     private bool isHighlighted;
 
-    internal ContentDefinitionFieldViewModel(ContentJsonProperty property, Action onChanged)
+    internal ContentDefinitionFieldViewModel(
+        ContentJsonProperty property,
+        ContentJsonPropertySchema? schema,
+        Action onChanged)
     {
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(onChanged);
-        if (property.Value is not ContentJsonScalar)
-            throw new ArgumentException("Only scalar properties can be edited as common fields.", nameof(property));
 
         this.property = property;
+        this.schema = schema;
         this.onChanged = onChanged;
-        value = ReadDisplayValue((ContentJsonScalar)property.Value);
+        value = ReadDisplayValue(property.Value, schema);
     }
 
     public string Name => property.Name;
@@ -53,7 +58,7 @@ public sealed class ContentDefinitionFieldViewModel : ObservableObject
                 return;
             }
 
-            var changed = HasChanged((ContentJsonScalar)property.Value, node);
+            var changed = !NodesEqual(property.Value, node);
             SetProperty(ref this.value, normalized, nameof(Value));
             Error = null;
             if (!changed)
@@ -66,21 +71,41 @@ public sealed class ContentDefinitionFieldViewModel : ObservableObject
 
     private bool TryCreateNode(
         string incoming,
-        out ContentJsonScalar node,
+        out ContentJsonNode node,
         out string normalized,
         out string? validationError)
     {
-        var current = (ContentJsonScalar)property.Value;
-        switch (current.Kind)
+        var expectedKind = schema?.Schema.Kind;
+        var trimmed = incoming.Trim();
+        if (schema is { AllowsNull: true } &&
+            expectedKind == ContentJsonSchemaKind.String &&
+            incoming.Length == 0)
         {
-            case ContentJsonNodeKind.String:
+            node = ContentJsonScalar.CreateNull();
+            normalized = string.Empty;
+            validationError = null;
+            return true;
+        }
+        if (schema is { AllowsNull: true } &&
+            string.Equals(trimmed, "null", StringComparison.Ordinal))
+        {
+            node = ContentJsonScalar.CreateNull();
+            normalized = "null";
+            validationError = null;
+            return true;
+        }
+
+        var kind = expectedKind ?? KindFromNode(property.Value);
+        switch (kind)
+        {
+            case ContentJsonSchemaKind.String:
                 node = ContentJsonScalar.FromString(incoming);
                 normalized = incoming;
                 validationError = null;
                 return true;
 
-            case ContentJsonNodeKind.Number:
-                normalized = incoming.Trim();
+            case ContentJsonSchemaKind.Number:
+                normalized = trimmed;
                 if (!ContentJsonScalar.IsValidNumberLiteral(normalized))
                 {
                     node = null!;
@@ -91,8 +116,20 @@ public sealed class ContentDefinitionFieldViewModel : ObservableObject
                 validationError = null;
                 return true;
 
-            case ContentJsonNodeKind.Boolean:
-                normalized = incoming.Trim().ToLowerInvariant();
+            case ContentJsonSchemaKind.Integer:
+                normalized = trimmed;
+                if (!long.TryParse(normalized, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _))
+                {
+                    node = null!;
+                    validationError = $"'{incoming}' is not a valid whole number.";
+                    return false;
+                }
+                node = ContentJsonScalar.FromNumber(normalized);
+                validationError = null;
+                return true;
+
+            case ContentJsonSchemaKind.Boolean:
+                normalized = trimmed.ToLowerInvariant();
                 if (normalized is not ("true" or "false"))
                 {
                     node = null!;
@@ -103,35 +140,148 @@ public sealed class ContentDefinitionFieldViewModel : ObservableObject
                 validationError = null;
                 return true;
 
-            case ContentJsonNodeKind.Null:
-                normalized = incoming.Trim();
-                if (!string.Equals(normalized, "null", StringComparison.Ordinal))
+            case ContentJsonSchemaKind.Enum:
+                normalized = incoming;
+                if (schema is { Schema.EnumValues.Count: > 0 } &&
+                    !schema.Schema.EnumValues.Contains(incoming, StringComparer.Ordinal))
                 {
                     node = null!;
-                    validationError = "Expected 'null'.";
+                    validationError = $"Expected one of: {string.Join(", ", schema.Schema.EnumValues)}.";
                     return false;
                 }
-                node = ContentJsonScalar.CreateNull();
+                node = ContentJsonScalar.FromString(incoming);
                 validationError = null;
                 return true;
 
+            case ContentJsonSchemaKind.Array:
+                return TryParseStructuredNode(
+                    incoming,
+                    ContentJsonSchemaKind.Array,
+                    out node,
+                    out normalized,
+                    out validationError);
+
+            case ContentJsonSchemaKind.Object:
+            case ContentJsonSchemaKind.Any:
+                return TryParseStructuredNode(
+                    incoming,
+                    expectedKind ?? ContentJsonSchemaKind.Any,
+                    out node,
+                    out normalized,
+                    out validationError);
+
+            case null:
+                if (property.Value is ContentJsonScalar { Kind: ContentJsonNodeKind.Null })
+                {
+                    normalized = trimmed;
+                    if (!string.Equals(trimmed, "null", StringComparison.Ordinal))
+                    {
+                        node = null!;
+                        validationError = "Expected 'null'.";
+                        return false;
+                    }
+                    node = ContentJsonScalar.CreateNull();
+                    validationError = null;
+                    return true;
+                }
+                return TryParseStructuredNode(
+                    incoming,
+                    ContentJsonSchemaKind.Any,
+                    out node,
+                    out normalized,
+                    out validationError);
+
             default:
-                throw new InvalidOperationException($"Unsupported scalar kind '{current.Kind}'.");
+                throw new InvalidOperationException($"Unsupported schema kind '{kind}'.");
         }
     }
 
-    private static bool HasChanged(ContentJsonScalar current, ContentJsonScalar updated) =>
-        current.Kind switch
+    private static bool TryParseStructuredNode(
+        string incoming,
+        ContentJsonSchemaKind expectedKind,
+        out ContentJsonNode node,
+        out string normalized,
+        out string? validationError)
+    {
+        try
         {
-            ContentJsonNodeKind.String =>
-                !string.Equals(current.StringValue ?? string.Empty, updated.StringValue ?? string.Empty, StringComparison.Ordinal),
-            _ => !string.Equals(current.RawText, updated.RawText, StringComparison.Ordinal)
+            var parsed = ContentJsonDocument.Parse(incoming).Root;
+            if (expectedKind == ContentJsonSchemaKind.Array && parsed is not ContentJsonArray)
+            {
+                node = null!;
+                normalized = incoming;
+                validationError = "Expected a JSON array.";
+                return false;
+            }
+            if (expectedKind == ContentJsonSchemaKind.Object && parsed is not ContentJsonObject)
+            {
+                node = null!;
+                normalized = incoming;
+                validationError = "Expected a JSON object.";
+                return false;
+            }
+
+            node = parsed;
+            normalized = incoming;
+            validationError = null;
+            return true;
+        }
+        catch (ContentJsonParseException exception)
+        {
+            node = null!;
+            normalized = incoming;
+            validationError = $"Invalid JSON: {exception.Message}";
+            return false;
+        }
+    }
+
+    private static ContentJsonSchemaKind? KindFromNode(ContentJsonNode node) =>
+        node switch
+        {
+            ContentJsonObject => ContentJsonSchemaKind.Object,
+            ContentJsonArray => ContentJsonSchemaKind.Array,
+            ContentJsonScalar { Kind: ContentJsonNodeKind.String } => ContentJsonSchemaKind.String,
+            ContentJsonScalar { Kind: ContentJsonNodeKind.Number } => ContentJsonSchemaKind.Number,
+            ContentJsonScalar { Kind: ContentJsonNodeKind.Boolean } => ContentJsonSchemaKind.Boolean,
+            _ => null
         };
 
-    private static string ReadDisplayValue(ContentJsonScalar scalar) =>
-        scalar.Kind switch
+    private static bool NodesEqual(ContentJsonNode current, ContentJsonNode updated)
+    {
+        if (current is ContentJsonScalar currentScalar &&
+            updated is ContentJsonScalar updatedScalar)
         {
-            ContentJsonNodeKind.String => scalar.StringValue ?? string.Empty,
-            _ => scalar.RawText
-        };
+            if (currentScalar.Kind != updatedScalar.Kind)
+                return false;
+            return currentScalar.Kind == ContentJsonNodeKind.String
+                ? string.Equals(
+                    currentScalar.StringValue ?? string.Empty,
+                    updatedScalar.StringValue ?? string.Empty,
+                    StringComparison.Ordinal)
+                : string.Equals(currentScalar.RawText, updatedScalar.RawText, StringComparison.Ordinal);
+        }
+        if (current.GetType() != updated.GetType())
+            return false;
+        return string.Equals(SerializeNode(current), SerializeNode(updated), StringComparison.Ordinal);
+    }
+
+    private static string SerializeNode(ContentJsonNode node) =>
+        new ContentJsonDocument(node, [], []).Serialize().TrimEnd('\n');
+
+    private static string ReadDisplayValue(ContentJsonNode node, ContentJsonPropertySchema? schema)
+    {
+        if (node is ContentJsonScalar scalar)
+        {
+            if (scalar.Kind == ContentJsonNodeKind.String)
+                return scalar.StringValue ?? string.Empty;
+            if (scalar.Kind == ContentJsonNodeKind.Null &&
+                schema is { AllowsNull: true, Schema.Kind: ContentJsonSchemaKind.String })
+            {
+                return string.Empty;
+            }
+            return scalar.RawText;
+        }
+
+        return SerializeNode(node);
+    }
 }
