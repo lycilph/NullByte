@@ -152,7 +152,7 @@ public sealed class ContentEditorOverlayViewTests
             var original = editor.Text;
             editor.Text = "{\n  \"entries\": [";
             Assert.False(host.Editor.JsonEditor.IsValid);
-            Assert.Equal(original, host.Editor.Workspace.FindDocumentBySection("narrative")!.Serialize());
+            Assert.Equal(original, host.Editor.Workspace.FindDocumentBySection("narrative.entries")!.Serialize());
             editor.Text = original;
             Assert.True(host.Editor.JsonEditor.IsValid);
         });

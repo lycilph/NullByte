@@ -766,21 +766,35 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 
     public IReadOnlyList<RuleChoice> GetReferenceChoices(ContentReferenceKind kind)
     {
-        var narrative = Workspace.FindDocumentBySection("narrative")?.Root as ContentJsonObject;
         return kind switch
         {
-            ContentReferenceKind.Unlock => ReadChoices(narrative, "/unlocks", "name"),
-            ContentReferenceKind.NarrativeEntry => ReadChoices(narrative, "/entries", null),
-            ContentReferenceKind.Discovery => ReadChoices(narrative, "/discoveries", null),
-            ContentReferenceKind.DialogueEntry => ReadChoices(narrative, "/dialogues", "title"),
+            ContentReferenceKind.Unlock => ReadChoices(
+                GetSectionRoot("narrative.unlocks"),
+                "/unlocks",
+                "name"),
+            ContentReferenceKind.NarrativeEntry => ReadChoices(
+                GetSectionRoot("narrative.entries"),
+                "/entries",
+                null),
+            ContentReferenceKind.Discovery => ReadChoices(
+                GetSectionRoot("narrative.discoveries"),
+                "/discoveries",
+                null),
+            ContentReferenceKind.DialogueEntry => ReadChoices(
+                GetSectionRoot("narrative.dialogues"),
+                "/dialogues",
+                "title"),
             ContentReferenceKind.Program => ReadChoices(
-                Workspace.FindDocumentBySection("programs")?.Root as ContentJsonObject,
+                GetSectionRoot("programs"),
                 "/programs",
                 "name"),
             ContentReferenceKind.Milestone => ReadMilestoneChoices(),
             _ => []
         };
     }
+
+    private ContentJsonObject? GetSectionRoot(string section) =>
+        Workspace.FindDocumentBySection(section)?.Root as ContentJsonObject;
 
     private IReadOnlyList<RuleChoice> ReadMilestoneChoices()
     {
@@ -840,25 +854,25 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         var collections = propertyName switch
         {
             "unlockId" or "capabilityId" or "requiredUnlockIds" =>
-                new[] { ("narrative", "/unlocks") },
+                new[] { ("narrative.unlocks", "/unlocks") },
             "entryId" =>
-                new[] { ("narrative", "/entries"), ("narrative", "/dialogues") },
+                new[] { ("narrative.entries", "/entries"), ("narrative.dialogues", "/dialogues") },
             "discoveryId" =>
-                new[] { ("narrative", "/discoveries") },
+                new[] { ("narrative.discoveries", "/discoveries") },
             "programId" =>
                 new[] { ("programs", "/programs") },
             "factionId" or "sellerFactionIds" or "enemies" =>
                 new[] { ("factions", "/factions") },
             "companyId" or "companyReputation" =>
-                new[] { ("activities", "/companies") },
+                new[] { ("activities.companies", "/companies") },
             "crimeId" =>
-                new[] { ("activities", "/crimes") },
+                new[] { ("activities.crimes", "/crimes") },
             "facilityId" or "allowedFacilityIds" =>
-                new[] { ("activities", "/facilities") },
+                new[] { ("activities.facilities", "/facilities") },
             "courseId" =>
-                new[] { ("activities", "/courses") },
+                new[] { ("activities.courses", "/courses") },
             "serverId" or "from" or "to" or "homeServerId" =>
-                new[] { ("network", "/servers") },
+                new[] { ("network.servers", "/servers") },
             "hardwareId" =>
                 new[] { ("hardware", "/hardware") },
             "augmentationId" or "prerequisites" =>
@@ -871,7 +885,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             AddCollectionIds(section, path, "id", ids);
 
         if (propertyName is "hostname" or "hostnames")
-            AddCollectionIds("network", "/servers", "hostname", ids);
+            AddCollectionIds("network.servers", "/servers", "hostname", ids);
 
         return ids
             .Where(id => !string.IsNullOrWhiteSpace(id))

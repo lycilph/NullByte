@@ -10,9 +10,9 @@ internal sealed record ContentManifest
 {
     public required int FormatVersion { get; init; }
 
-    public required string Narrative { get; init; }
+    public required NarrativeManifestSections Narrative { get; init; }
 
-    public required string Activities { get; init; }
+    public required ActivityManifestSections Activities { get; init; }
 
     public required string Factions { get; init; }
 
@@ -22,23 +22,70 @@ internal sealed record ContentManifest
 
     public required string Balance { get; init; }
 
-    public required string Network { get; init; }
+    public required NetworkManifestSections Network { get; init; }
 
     public required string Programs { get; init; }
 
     public required string EventRules { get; init; }
 }
 
-internal sealed record NarrativeContentDocument
+internal sealed record NarrativeManifestSections
+{
+    public required string Entries { get; init; }
+
+    public required string Discoveries { get; init; }
+
+    public required string Dialogues { get; init; }
+
+    public required string Unlocks { get; init; }
+
+    public required string JournalGuideEntries { get; init; }
+}
+
+internal sealed record ActivityManifestSections
+{
+    public required string Facilities { get; init; }
+
+    public required string Courses { get; init; }
+
+    public required string Companies { get; init; }
+
+    public required string Crimes { get; init; }
+}
+
+internal sealed record NetworkManifestSections
+{
+    public required string Setup { get; init; }
+
+    public required string Servers { get; init; }
+
+    public required string Connections { get; init; }
+
+    public required string Files { get; init; }
+}
+
+internal sealed record NarrativeEntriesDocument
 {
     public required NarrativeEntryDocument[] Entries { get; init; }
+}
 
+internal sealed record DiscoveriesDocument
+{
     public required DiscoveryDocument[] Discoveries { get; init; }
+}
 
+internal sealed record DialoguesDocument
+{
     public required DialogueEntryDocument[] Dialogues { get; init; }
+}
 
+internal sealed record UnlocksDocument
+{
     public required UnlockDocument[] Unlocks { get; init; }
+}
 
+internal sealed record JournalGuideEntriesDocument
+{
     public required JournalGuideEntryDocument[] JournalGuideEntries { get; init; }
 }
 
@@ -215,14 +262,23 @@ internal sealed record JournalGuideEntryDocument
     public required string[] RequiredUnlockIds { get; init; }
 }
 
-internal sealed record ActivityContentDocument
+internal sealed record FacilitiesDocument
 {
     public required FacilityDocument[] Facilities { get; init; }
+}
 
+internal sealed record CoursesDocument
+{
     public required CourseDocument[] Courses { get; init; }
+}
 
+internal sealed record CompaniesDocument
+{
     public required CompanyDocument[] Companies { get; init; }
+}
 
+internal sealed record CrimesDocument
+{
     public required CrimeDocument[] Crimes { get; init; }
 }
 
@@ -563,14 +619,23 @@ internal sealed record BalanceDocument
     public required decimal StartingMoney { get; init; }
 }
 
-internal sealed record NetworkContentDocument
+internal sealed record NetworkSetupDocument
 {
     public required string HomeServerId { get; init; }
+}
 
+internal sealed record ServersDocument
+{
     public required ServerDocument[] Servers { get; init; }
+}
 
+internal sealed record ConnectionsDocument
+{
     public required ConnectionDocument[] Connections { get; init; }
+}
 
+internal sealed record NetworkFilesDocument
+{
     public required FileDocument[] Files { get; init; }
 }
 

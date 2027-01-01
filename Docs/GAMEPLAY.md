@@ -73,7 +73,7 @@
 ## Rules, milestones, events and rendering
 
 - Rules run synchronously on the game-owner loop after every successful command and every simulation step, before the result completes and before publication. Events emitted by rule effects are appended after their trigger in the same publication. Rejected/failed commands trigger no rules; one-shot rules record completion before effects; reloading/restoring emits no events. Runtime rules come from the loaded `GameContent.Rules` ordered list, matched through Core's event catalogue (`allOf` filter semantics; multi-trigger rules use OR). Requirements evaluate read-only before effect validation, effect validation occurs before mutation, and `factionInvitationEligible` is available as a rule-only requirement condition. Milestone IDs are derived from loaded rules marked `milestone: true`. Core exposes `EventCatalogue`, `EffectCatalogue` and `ConditionCatalogue` metadata for runtime validation and editor projection.
-- `Content/event-rules.json` is the authoritative authored rule pack loaded through the format-6 manifest; Core has no hardcoded production rule definitions or milestone list. It preserves the legacy behaviour, including the `factionInvitationEligible` requirement on the repeatable faction rule:
+- `Content/event-rules.json` is the authoritative authored rule pack loaded through the format-7 manifest; Core has no hardcoded production rule definitions or milestone list. It preserves the legacy behaviour, including the `factionInvitationEligible` requirement on the repeatable faction rule:
   1. 15 Tutorial milestone rules (run lifetime, skipped in Freeplay, old milestone IDs) granting exact legacy capabilities in order:
      - `tutorial.status.used` on `StatusInspected` → `host.controls`, `network.scan`, `player.profile`;
      - `tutorial.network.first-scan` on `ServersDiscovered` → `network.analyze`;
@@ -92,7 +92,7 @@
   3. Retained permanent hardware rules `rules.read-hardware-advert` and `rules.hardware-purchased`.
   4. Repeatable run rule `rules.evaluate-faction-invitations` for relevant skill/money/hack/augmentation/prestige/company/crime events.
 - Rule effects apply in order (unlock grants before the milestone/narrative message), then scene eligibility evaluation queues/announces newly eligible scenes (notice emitted once and `Announced` stored).
-- `TemplateRenderer` renders all legacy placeholders into exact legacy wording; unknown placeholders are preserved. The harvested `system.initialization` and journal guide prose live in `Content/narrative.json`; guides retained from `v0.8.5` are adapted to current commands and omit process inspection/control guides.
+- `TemplateRenderer` renders all legacy placeholders into exact legacy wording; unknown placeholders are preserved. The harvested `system.initialization` and journal guide prose live in `Content/narrative-entries.json` and `Content/narrative-journal-guide-entries.json`; guides retained from `v0.8.5` are adapted to current commands and omit process inspection/control guides.
 
 ## Terminal file management
 
@@ -124,7 +124,7 @@
 
 ## Content schema
 
-`Content/manifest.json` is format version `6` and includes `eventRules: "event-rules.json"`. `narrative.json` sections: `entries` (legacy event templates, initialization, retained hardware entries), `discoveries` (message template + hostname/path/optional classification), `dialogues` (legacy shape with conditions/additions), `unlocks` (legacy capability metadata with optional `initiallyAvailable` default false + hardware unlock), `journalGuideEntries`. `event-rules.json` contains the ordered `rules` list with triggers/filters, requirements, lifetime/repeatability/tutorial-only flags and ordered effects. Strict loader rejects missing/unknown fields, malformed conditions, dangling references and old formats. `Scripts/convert-legacy-content.ps1` reproduces the pack from tag `v0.8.5` and preserves authored event-rule content; runtime never reads legacy files.
+`Content/manifest.json` is format version `7` and includes `eventRules: "event-rules.json"`. Narrative content is split into `narrative-entries.json` (`entries`: legacy event templates, initialization, retained hardware entries), `narrative-discoveries.json` (`discoveries`: message template + hostname/path/optional classification), `narrative-dialogues.json` (`dialogues`: legacy shape with conditions/additions), `narrative-unlocks.json` (`unlocks`: legacy capability metadata with optional `initiallyAvailable` default false + hardware unlock) and `narrative-journal-guide-entries.json` (`journalGuideEntries`). Activities are split into `facilities.json`, `courses.json`, `companies.json` and `crimes.json`; network content into `network.json` (`homeServerId`), `servers.json`, `network-connections.json` and `network-files.json`. The manifest groups these under nested `narrative`, `activities` and `network` section objects. `event-rules.json` contains the ordered `rules` list with triggers/filters, requirements, lifetime/repeatability/tutorial-only flags and ordered effects. Strict loader rejects missing/unknown fields, malformed conditions, dangling references and old formats. `Scripts/convert-legacy-content.ps1` reproduces the pack from tag `v0.8.5` and preserves authored event-rule content; runtime never reads legacy files.
 
 ## Removed concepts
 

@@ -76,14 +76,30 @@ $balanceExtras = @(
 ) -join "`n"
 Set-Content -Path (Join-Path $OutputPath "balance.json") -Encoding UTF8 -Value ($balanceBody + "`n" + $balanceExtras + "`n}")
 Write-JsonFile "manifest.json" ([ordered]@{
-    formatVersion = 6
-    narrative = "narrative.json"
-    activities = "activities.json"
+    formatVersion = 7
+    narrative = [ordered]@{
+        entries = "narrative-entries.json"
+        discoveries = "narrative-discoveries.json"
+        dialogues = "narrative-dialogues.json"
+        unlocks = "narrative-unlocks.json"
+        journalGuideEntries = "narrative-journal-guide-entries.json"
+    }
+    activities = [ordered]@{
+        facilities = "facilities.json"
+        courses = "courses.json"
+        companies = "companies.json"
+        crimes = "crimes.json"
+    }
     factions = "factions.json"
     augmentations = "augmentations.json"
     hardware = "hardware.json"
     balance = "balance.json"
-    network = "network.json"
+    network = [ordered]@{
+        setup = "network.json"
+        servers = "servers.json"
+        connections = "network-connections.json"
+        files = "network-files.json"
+    }
     programs = "programs.json"
     eventRules = "event-rules.json"
 })
@@ -152,12 +168,10 @@ $crimes = @($legacyActivities.crimes | ForEach-Object {
         successWeights = $_.successWeights
     }
 })
-Write-JsonFile "activities.json" ([ordered]@{
-    facilities = $facilities
-    courses = $courses
-    companies = $companies
-    crimes = $crimes
-})
+Write-JsonFile "facilities.json" ([ordered]@{ facilities = $facilities })
+Write-JsonFile "courses.json" ([ordered]@{ courses = $courses })
+Write-JsonFile "companies.json" ([ordered]@{ companies = $companies })
+Write-JsonFile "crimes.json" ([ordered]@{ crimes = $crimes })
 
 # Factions.
 $legacyFactions = Get-LegacyFile "factions.json" | ConvertFrom-Json
@@ -251,7 +265,8 @@ Write-JsonFile "programs.json" ([ordered]@{ programs = $programs })
 
 # Network: old server stats/topology with stable hashed IDs, retained files and discovery bodies.
 $legacyNetwork = Get-LegacyFile "network.json" | ConvertFrom-Json
-$currentNetwork = Get-Content (Join-Path $OutputPath "network.json") -Raw | ConvertFrom-Json
+$currentServers = Get-Content (Join-Path $OutputPath "servers.json") -Raw | ConvertFrom-Json
+$currentFiles = Get-Content (Join-Path $OutputPath "network-files.json") -Raw | ConvertFrom-Json
 $legacyDiscoveries = Get-LegacyFile "narrative/discoveries.json" | ConvertFrom-Json
 $idsByHostname = @{}
 foreach ($server in $legacyNetwork.servers) {
@@ -290,8 +305,8 @@ $retainedPaths = @{
     "home|scripts/hello.cs" = $true
     "n00dles|advert/new-cyberdeck.msg" = $true
 }
-foreach ($file in $currentNetwork.files) {
-    $server = $currentNetwork.servers | Where-Object { $_.id -eq $file.serverId } | Select-Object -First 1
+foreach ($file in $currentFiles.files) {
+    $server = $currentServers.servers | Where-Object { $_.id -eq $file.serverId } | Select-Object -First 1
     if ($null -eq $server) { continue }
     $key = "$($server.hostname)|$($file.path)"
     if ($retainedPaths.ContainsKey($key)) {
@@ -311,10 +326,10 @@ foreach ($discovery in $legacyDiscoveries.discoveries) {
 }
 Write-JsonFile "network.json" ([ordered]@{
     homeServerId = $idsByHostname["home"]
-    servers = $servers
-    connections = $connections
-    files = $files
 })
+Write-JsonFile "servers.json" ([ordered]@{ servers = $servers })
+Write-JsonFile "network-connections.json" ([ordered]@{ connections = $connections })
+Write-JsonFile "network-files.json" ([ordered]@{ files = $files })
 
 # Stage 2 narrative: legacy events/discoveries/dialogues/unlocks, harvested prose and retained hardware bundle.
 $legacyEvents = Get-LegacyFile "narrative/events.json" | ConvertFrom-Json
@@ -541,12 +556,10 @@ $guides = @(
         requiredUnlockIds = @("unlocks.hardware-command")
     }
 )
-Write-JsonFile "narrative.json" ([ordered]@{
-    entries = $entries
-    discoveries = $discoveries
-    dialogues = $dialogues
-    unlocks = $unlocks
-    journalGuideEntries = $guides
-})
+Write-JsonFile "narrative-entries.json" ([ordered]@{ entries = $entries })
+Write-JsonFile "narrative-discoveries.json" ([ordered]@{ discoveries = $discoveries })
+Write-JsonFile "narrative-dialogues.json" ([ordered]@{ dialogues = $dialogues })
+Write-JsonFile "narrative-unlocks.json" ([ordered]@{ unlocks = $unlocks })
+Write-JsonFile "narrative-journal-guide-entries.json" ([ordered]@{ journalGuideEntries = $guides })
 
 Write-Host "Converted legacy content into $OutputPath"

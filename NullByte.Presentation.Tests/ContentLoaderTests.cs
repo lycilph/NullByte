@@ -246,21 +246,52 @@ public sealed class ContentLoaderTests
     }
 
     [Fact]
-    public void Load_MissingActivitiesFile_ThrowsContentLoadException()
+    public void Load_MissingCoursesFile_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.DeleteFile("activities.json");
+        content.DeleteFile("courses.json");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("activities.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("courses.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LoadForValidation_CrossContentErrorsInSplitFiles_ResolveOwningSourceFiles()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("network-connections.json", document =>
+            document["connections"]!.AsArray()[0]!["to"] = "11111111-1111-1111-1111-111111111111");
+        content.EditJson("courses.json", document =>
+            document["courses"]!.AsArray()[0]!["allowedFacilityIds"] = new JsonArray("missing-facility"));
+        content.EditJson("network.json", document =>
+            document["homeServerId"] = "22222222-2222-2222-2222-222222222222");
+
+        var result = new ContentLoader().LoadForValidation(content.Path);
+
+        Assert.True(result.HasErrors);
+        Assert.Contains(result.Issues, issue =>
+            issue.Code == "content.reference.missing" &&
+            issue.SourceFile == "network-connections.json" &&
+            issue.Section == "network" &&
+            issue.JsonPath == "/connections/0");
+        Assert.Contains(result.Issues, issue =>
+            issue.Code == "content.reference.missing" &&
+            issue.SourceFile == "courses.json" &&
+            issue.Section == "activities" &&
+            issue.JsonPath == "/courses/0/allowedFacilityIds/0");
+        Assert.Contains(result.Issues, issue =>
+            issue.Code == "content.reference.missing" &&
+            issue.SourceFile == "network.json" &&
+            issue.Section == "network" &&
+            issue.JsonPath == "/homeServerId");
     }
 
     [Fact]
     public void Load_UnknownSkillInCourse_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("activities.json", document =>
+        content.EditJson("courses.json", document =>
             document["courses"]!.AsArray()[0]!["experiencePerSecond"]!["luck"] = 1.0);
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
@@ -272,7 +303,7 @@ public sealed class ContentLoaderTests
     public void Load_CrimeWithNonPositiveDuration_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("activities.json", document =>
+        content.EditJson("crimes.json", document =>
             document["crimes"]!.AsArray()[0]!["durationSeconds"] = 0.0);
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
@@ -340,24 +371,24 @@ public sealed class ContentLoaderTests
     public void Load_ServerMissingId_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("network.json", document =>
+        content.EditJson("servers.json", document =>
             document["servers"]!.AsArray()[0]!.AsObject().Remove("id"));
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("servers.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Load_MalformedServerId_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("network.json", document =>
+        content.EditJson("servers.json", document =>
             document["servers"]!.AsArray()[0]!["id"] = "home");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("servers.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -379,7 +410,7 @@ public sealed class ContentLoaderTests
     public void Load_FileWithLegacyHostname_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("network.json", document =>
+        content.EditJson("network-files.json", document =>
         {
             var file = document["files"]!.AsArray()[0]!.AsObject();
             var id = file["serverId"]!.GetValue<string>();
@@ -389,7 +420,7 @@ public sealed class ContentLoaderTests
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("network-files.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -465,7 +496,7 @@ public sealed class ContentLoaderTests
     public void Load_ManifestPathEscapesContentDirectory_ThrowsContentLoadException(string path)
     {
         using var content = new TemporaryContent();
-        content.EditJson("manifest.json", manifest => manifest["narrative"] = path);
+        content.EditJson("manifest.json", manifest => manifest["narrative"]!.AsObject()["unlocks"] = path);
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
@@ -476,8 +507,10 @@ public sealed class ContentLoaderTests
     public void Load_ManifestPathInsideSubdirectory_Loads()
     {
         using var content = new TemporaryContent();
-        content.WriteFile("nested/narrative.json", File.ReadAllText(content.FilePath("narrative.json")));
-        content.EditJson("manifest.json", manifest => manifest["narrative"] = "nested/narrative.json");
+        content.WriteFile("nested/narrative-entries.json", File.ReadAllText(content.FilePath("narrative-entries.json")));
+        content.EditJson(
+            "manifest.json",
+            manifest => manifest["narrative"]!.AsObject()["entries"] = "nested/narrative-entries.json");
 
         var setup = new ContentLoader().Load(content.Path);
 
@@ -488,34 +521,34 @@ public sealed class ContentLoaderTests
     public void Load_MissingReferencedFile_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.DeleteFile("narrative.json");
+        content.DeleteFile("narrative-entries.json");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Load_MalformedJson_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.WriteFile("narrative.json", "{ not json");
+        content.WriteFile("narrative-entries.json", "{ not json");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Load_UnknownProperty_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-entries.json", document =>
             document["entries"]!.AsArray()[0]!.AsObject()["unexpectedProperty"] = "value");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -523,7 +556,7 @@ public sealed class ContentLoaderTests
     {
         using var content = new TemporaryContent();
         content.WriteFile(
-            "narrative.json",
+            "narrative-entries.json",
             """
             {
               "entries": [],
@@ -533,26 +566,26 @@ public sealed class ContentLoaderTests
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Load_MissingRequiredProperty_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-entries.json", document =>
             document["entries"]!.AsArray()[0]!.AsObject().Remove("textTemplate"));
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Load_MissingCollection_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document => document.Remove("entries"));
+        content.EditJson("narrative-entries.json", document => document.Remove("entries"));
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
@@ -564,8 +597,8 @@ public sealed class ContentLoaderTests
     {
         using var content = new TemporaryContent();
         content.WriteFile(
-            "narrative.json",
-            """{ "entries": [ null ], "discoveries": [], "dialogues": [], "unlocks": [], "journalGuideEntries": [] }""");
+            "narrative-entries.json",
+            """{ "entries": [ null ] }""");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
@@ -576,7 +609,7 @@ public sealed class ContentLoaderTests
     public void Load_DuplicateNarrativeEntryId_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-entries.json", document =>
         {
             var entries = document["entries"]!.AsArray();
             var duplicate = entries[0]!.DeepClone();
@@ -786,7 +819,7 @@ public sealed class ContentLoaderTests
     public void Load_ServerRequiredPortsExceedSupportedPorts_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("network.json", document =>
+        content.EditJson("servers.json", document =>
             document["servers"]!.AsArray()[2]!["requiredPorts"] = 2);
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
@@ -798,7 +831,7 @@ public sealed class ContentLoaderTests
     public void Load_MissingNarrativeCompletionCollection_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document => document.Remove("dialogues"));
+        content.EditJson("narrative-dialogues.json", document => document.Remove("dialogues"));
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
@@ -809,7 +842,7 @@ public sealed class ContentLoaderTests
     public void Load_DialogueWithUnknownNextNode_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-dialogues.json", document =>
         {
             var baseline = document["dialogues"]!.AsArray()
                 .Single(entry => entry!["id"]!.GetValue<string>() == "scene.baseline");
@@ -819,6 +852,17 @@ public sealed class ContentLoaderTests
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
         Assert.Contains("unknown node", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_FormatVersionSix_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 6);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("format version 6", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -877,7 +921,7 @@ public sealed class ContentLoaderTests
     public void Load_InvalidDialogueCondition_ThrowsContentLoadException(string caseName, string expectedMessage)
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-dialogues.json", document =>
         {
             var baseline = document["dialogues"]!.AsArray()
                 .Single(entry => entry!["id"]!.GetValue<string>() == "scene.baseline");
@@ -926,7 +970,7 @@ public sealed class ContentLoaderTests
     public void Load_GuideEntryWithUnknownUnlock_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-journal-guide-entries.json", document =>
             document["journalGuideEntries"]!.AsArray()[0]!["requiredUnlockIds"]!.AsArray()[0] = "unlocks.missing");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
@@ -938,7 +982,7 @@ public sealed class ContentLoaderTests
     public void Load_DuplicateUnlockId_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-unlocks.json", document =>
         {
             var unlocks = document["unlocks"]!.AsArray();
             unlocks.Add(unlocks[0]!.DeepClone());
@@ -953,23 +997,23 @@ public sealed class ContentLoaderTests
     public void Load_MissingDiscoveryTextTemplate_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-discoveries.json", document =>
             document["discoveries"]!.AsArray()[0]!.AsObject().Remove("textTemplate"));
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("narrative-discoveries.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Load_ServerMissingPortsFields_ThrowsContentLoadException()
     {
         using var content = new TemporaryContent();
-        content.EditJson("network.json", document =>
+        content.EditJson("servers.json", document =>
             document["servers"]!.AsArray()[0]!.AsObject().Remove("ports"));
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
-        Assert.Contains("network.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("servers.json", exception.Message, StringComparison.Ordinal);
     }
 }

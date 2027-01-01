@@ -37,7 +37,7 @@ public sealed class ContentJsonEditorTests
         var viewModel = CreateViewModel();
         viewModel.ShowJsonEditorCommand.Execute(null);
         var editor = Assert.IsType<ContentJsonEditorViewModel>(viewModel.JsonEditor);
-        var document = viewModel.Workspace.FindDocumentBySection("narrative")!;
+        var document = viewModel.Workspace.FindDocumentBySection("narrative.entries")!;
         var original = document.Serialize();
 
         editor.Text = "{\n  \"entries\": [\n";
@@ -45,7 +45,7 @@ public sealed class ContentJsonEditorTests
         Assert.False(editor.IsValid);
         Assert.Equal(original, document.Serialize());
         var syntax = Assert.Single(viewModel.Diagnostics, diagnostic => diagnostic.Code == "content.json-syntax");
-        Assert.Equal("narrative.json", syntax.SourceFile);
+        Assert.Equal("narrative-entries.json", syntax.SourceFile);
         Assert.Equal(3, syntax.Line);
         Assert.NotNull(syntax.Column);
         Assert.False(viewModel.ShowStructuredEditorCommand.CanExecute(null));
@@ -126,7 +126,7 @@ public sealed class ContentJsonEditorTests
     [Fact]
     public void Completions_SuggestSchemaPropertiesEnumValuesAndContentIds()
     {
-        var narrativeSchema = ContentJsonSchemaCatalog.GetSchema("narrative")!;
+        var narrativeSchema = ContentJsonSchemaCatalog.GetSchema("narrative.entries")!;
         var keyText = "{\n  \"";
         var keySuggestions = ContentJsonCompletionProvider.GetCompletions(
             keyText,
@@ -134,7 +134,7 @@ public sealed class ContentJsonEditorTests
             narrativeSchema);
 
         Assert.Contains(keySuggestions, suggestion => suggestion.Text == "\"entries\"");
-        Assert.Contains(keySuggestions, suggestion => suggestion.Text == "\"unlocks\"");
+        Assert.DoesNotContain(keySuggestions, suggestion => suggestion.Text == "\"unlocks\"");
         Assert.All(keySuggestions, suggestion =>
         {
             Assert.Equal(4, suggestion.ReplacementStart);
@@ -161,18 +161,21 @@ public sealed class ContentJsonEditorTests
         viewModel.SelectedContentType = viewModel.ContentTypes.Single(item => item.Registration.Identifier == "network.servers");
         viewModel.ShowJsonEditorCommand.Execute(null);
         var editor = Assert.IsType<ContentJsonEditorViewModel>(viewModel.JsonEditor);
-        var network = viewModel.Workspace.FindDocumentBySection("network")!;
-        var homeServerId = ((ContentJsonScalar)((ContentJsonObject)network.Root).Get("homeServerId")!).StringValue!;
-        var idText = "{\n  \"homeServerId\": \"";
+        var servers = viewModel.Workspace.FindDocumentBySection("network.servers")!;
+        var hostname = ((ContentJsonObject)((ContentJsonArray)((ContentJsonObject)servers.Root)
+            .Get("servers")!).Items[0].Value).Get("hostname") is ContentJsonScalar hostnameScalar
+                ? hostnameScalar.StringValue!
+                : throw new InvalidOperationException("Missing server hostname.");
+        var idText = "{\n  \"servers\": [\n    {\n      \"hostname\": \"";
         editor.Text = idText;
         var idSuggestions = editor.GetCompletions(idText.Length);
-        Assert.Contains(idSuggestions, suggestion => suggestion.Text == JsonSerializer.Serialize(homeServerId));
+        Assert.Contains(idSuggestions, suggestion => suggestion.Text == JsonSerializer.Serialize(hostname));
     }
 
     [Fact]
     public void Completions_IncompletePropertyQuoteOnNewLine_ReplacesOnlyCurrentQuote()
     {
-        var schema = ContentJsonSchemaCatalog.GetSchema("narrative")!;
+        var schema = ContentJsonSchemaCatalog.GetSchema("narrative.entries")!;
         var text = "{\n  \"\n  \"entries\": []\n}";
         var caret = text.IndexOf('"', 3) + 1;
 
@@ -207,7 +210,7 @@ public sealed class ContentJsonEditorTests
     [Fact]
     public void Completions_IncompletePropertyQuoteBeforeExistingPropertyOnSameLine_ReplacesOnlyCurrentQuote()
     {
-        var schema = ContentJsonSchemaCatalog.GetSchema("narrative")!;
+        var schema = ContentJsonSchemaCatalog.GetSchema("narrative.entries")!;
         var text = "{\"\"entries\": []}";
         const int caret = 2;
 

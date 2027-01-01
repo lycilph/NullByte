@@ -110,11 +110,11 @@ public sealed class ContentPackWorkspace
         var loadResult = new ContentLoader().LoadDocumentsForValidation(files);
         foreach (var issue in loadResult.Issues)
         {
-            var document = issue.Section is { Length: > 0 }
-                ? FindDocumentBySection(issue.Section)
+            var document = issue.SourceFile is { Length: > 0 }
+                ? FindDocument(issue.SourceFile)
                 : null;
-            if (document is null && issue.SourceFile is { Length: > 0 })
-                document = FindDocument(issue.SourceFile);
+            if (document is null && issue.Section is { Length: > 0 })
+                document = FindDocumentBySection(issue.Section);
             var severity = issue.Severity == ContentLoadIssueSeverity.Error
                 ? ContentDiagnosticSeverity.Error
                 : ContentDiagnosticSeverity.Warning;
@@ -204,16 +204,36 @@ public sealed class ContentPackWorkspace
 
     private void LoadManifestSections(ContentJsonObject manifest)
     {
-        foreach (var property in manifest.Properties)
+        LoadManifestSectionProperties(manifest, string.Empty, string.Empty);
+    }
+
+    private void LoadManifestSectionProperties(
+        ContentJsonObject container,
+        string sectionPrefix,
+        string manifestPathPrefix)
+    {
+        foreach (var property in container.Properties)
         {
-            if (string.Equals(property.Name, "formatVersion", StringComparison.Ordinal))
+            if (sectionPrefix.Length == 0 &&
+                string.Equals(property.Name, "formatVersion", StringComparison.Ordinal))
+            {
                 continue;
+            }
+
+            var sectionKey = sectionPrefix.Length == 0
+                ? property.Name
+                : $"{sectionPrefix}.{property.Name}";
+            var manifestPath = ContentJsonPath.Property(manifestPathPrefix, property.Name);
+            if (property.Value is ContentJsonObject nested)
+            {
+                LoadManifestSectionProperties(nested, sectionKey, manifestPath);
+                continue;
+            }
             if (property.Value is not ContentJsonScalar { Kind: ContentJsonNodeKind.String } scalar)
                 continue;
 
-            var manifestPath = ContentJsonPath.Property(string.Empty, property.Name);
             var relativePath = scalar.StringValue ?? string.Empty;
-            if (!TryResolveContentFile(relativePath, property.Name, manifestPath, out var fullPath, out var normalizedRelative))
+            if (!TryResolveContentFile(relativePath, sectionKey, manifestPath, out var fullPath, out var normalizedRelative))
                 continue;
 
             if (!File.Exists(fullPath))
@@ -221,7 +241,7 @@ public sealed class ContentPackWorkspace
                 loadDiagnostics.Add(new ContentDiagnostic(
                     ContentDiagnosticSeverity.Error,
                     "content.missing-file",
-                    $"Content file '{relativePath}' for section '{property.Name}' was not found.",
+                    $"Content file '{relativePath}' for section '{sectionKey}' was not found.",
                     SourceFile: relativePath,
                     JsonPath: manifestPath));
                 continue;
@@ -233,8 +253,8 @@ public sealed class ContentPackWorkspace
             if (!TryParse(normalizedRelative, sectionText, out var sectionJson))
                 continue;
 
-            var document = new ContentDocument(normalizedRelative, sectionJson, property.Name);
-            sectionDocuments[property.Name] = document;
+            var document = new ContentDocument(normalizedRelative, sectionJson, sectionKey);
+            sectionDocuments[sectionKey] = document;
             documents.Add(document);
         }
     }

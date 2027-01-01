@@ -13,7 +13,7 @@ public sealed class ContentEditorWorkspaceViewModelTests
         new(
             "activities.courses",
             "Courses",
-            "activities",
+            "activities.courses",
             "/courses",
             ContentTypeMultiplicity.Collection,
             "id",
@@ -22,7 +22,7 @@ public sealed class ContentEditorWorkspaceViewModelTests
         new(
             "narrative.entries",
             "Narrative entries",
-            "narrative",
+            "narrative.entries",
             "/entries",
             ContentTypeMultiplicity.Collection,
             "id"),
@@ -85,10 +85,10 @@ public sealed class ContentEditorWorkspaceViewModelTests
 
         Assert.Null(template.Error);
         Assert.True(viewModel.HasUnsavedChanges);
-        Assert.Contains("narrative.json", viewModel.DirtyDocumentPaths);
+        Assert.Contains("narrative-entries.json", viewModel.DirtyDocumentPaths);
         Assert.Contains(
             "Updated initialization text.",
-            viewModel.Workspace.FindDocumentBySection("narrative")!.Serialize(),
+            viewModel.Workspace.FindDocumentBySection("narrative.entries")!.Serialize(),
             StringComparison.Ordinal);
         Assert.Empty(viewModel.Diagnostics);
         Assert.NotNull(viewModel.Workspace.ValidatedSetup);
@@ -177,7 +177,7 @@ public sealed class ContentEditorWorkspaceViewModelTests
             viewModel.Diagnostics,
             diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Error &&
                 diagnostic.Code == "content.field.required" &&
-                diagnostic.SourceFile == "narrative.json" &&
+                diagnostic.SourceFile == "narrative-entries.json" &&
                 diagnostic.JsonPath == "/entries/0/id");
         Assert.Null(viewModel.Workspace.ValidatedSetup);
 
@@ -244,7 +244,7 @@ public sealed class ContentEditorWorkspaceViewModelTests
         Assert.Equal(9, viewModel.OverviewItems.Count);
         Assert.Equal("algorithms-copy", viewModel.SelectedDefinition!.Identity);
         Assert.Equal(viewModel.OverviewItems[2].Identity, viewModel.SelectedDefinition.Identity);
-        var document = viewModel.Workspace.FindDocumentBySection("activities")!;
+        var document = viewModel.Workspace.FindDocumentBySection("activities.courses")!;
         var root = Assert.IsType<ContentJsonObject>(document.Root);
         var courses = Assert.IsType<ContentJsonArray>(root.Get("courses"));
         Assert.Equal(9, courses.Items.Count);

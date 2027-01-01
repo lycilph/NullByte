@@ -29,22 +29,30 @@ public static class UnlockGraphProjector
         private readonly HashSet<string> sourceCandidates = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> unlockIndices = new(StringComparer.Ordinal);
         private int edgeSequence;
+        private string unlockSourceFile = "narrative-unlocks.json";
         private const string GraphDiagnosticCode = "content.unlock-graph";
 
         public Builder(ContentPackWorkspace workspace) => this.workspace = workspace;
 
         public UnlockGraphProjection Build()
         {
-            var narrative = workspace.FindDocumentBySection("narrative");
-            var narrativeRoot = narrative?.Root as ContentJsonObject;
-            var narrativeFile = narrative?.RelativePath ?? "narrative.json";
+            var unlocks = workspace.FindDocumentBySection("narrative.unlocks");
+            var unlocksRoot = unlocks?.Root as ContentJsonObject;
+            var unlocksFile = unlocks?.RelativePath ?? "narrative-unlocks.json";
+            unlockSourceFile = unlocksFile;
 
-            ReadUnlocks(narrativeRoot, narrativeFile);
-            ReadPrograms(narrativeFile);
-            ReadHardware(narrativeFile);
-            ReadRules(narrativeFile);
-            ReadJournalGuides(narrativeRoot, narrativeFile);
-            ReadDialogueConditions(narrativeRoot, narrativeFile);
+            ReadUnlocks(unlocksRoot, unlocksFile);
+            ReadPrograms();
+            ReadHardware();
+            ReadRules();
+            var journalGuides = workspace.FindDocumentBySection("narrative.journalGuideEntries");
+            ReadJournalGuides(
+                journalGuides?.Root as ContentJsonObject,
+                journalGuides?.RelativePath ?? "narrative-journal-guide-entries.json");
+            var dialogues = workspace.FindDocumentBySection("narrative.dialogues");
+            ReadDialogueConditions(
+                dialogues?.Root as ContentJsonObject,
+                dialogues?.RelativePath ?? "narrative-dialogues.json");
 
             var nodeList = nodes.Values
                 .OrderBy(node => node.Id, StringComparer.Ordinal)
@@ -102,10 +110,10 @@ public static class UnlockGraphProjector
                     .ToArray());
         }
 
-        private void ReadUnlocks(ContentJsonObject? narrativeRoot, string narrativeFile)
+        private void ReadUnlocks(ContentJsonObject? unlocksRoot, string unlocksFile)
         {
-            if (narrativeRoot is null ||
-                !ContentJsonPath.TryResolve(narrativeRoot, "/unlocks", out var unlockNode) ||
+            if (unlocksRoot is null ||
+                !ContentJsonPath.TryResolve(unlocksRoot, "/unlocks", out var unlockNode) ||
                 unlockNode is not ContentJsonArray unlocks)
             {
                 return;
@@ -146,14 +154,14 @@ public static class UnlockGraphProjector
                         UnlockGraphEdgeKind.Initial,
                         "initial",
                         new UnlockGraphTarget("narrative.unlocks", id, $"{path}/initiallyAvailable"),
-                        narrativeFile,
+                        unlocksFile,
                         id,
                         $"{path}/initiallyAvailable");
                 }
             }
         }
 
-        private void ReadPrograms(string narrativeFile)
+        private void ReadPrograms()
         {
             var document = workspace.FindDocumentBySection("programs");
             var root = document?.Root as ContentJsonObject;
@@ -217,7 +225,7 @@ public static class UnlockGraphProjector
             }
         }
 
-        private void ReadHardware(string narrativeFile)
+        private void ReadHardware()
         {
             var document = workspace.FindDocumentBySection("hardware");
             var root = document?.Root as ContentJsonObject;
@@ -281,9 +289,8 @@ public static class UnlockGraphProjector
             }
         }
 
-        private void ReadRules(string narrativeFile)
+        private void ReadRules()
         {
-            _ = narrativeFile;
             var document = workspace.FindDocumentBySection("eventRules");
             var root = document?.Root as ContentJsonObject;
             var file = document?.RelativePath ?? "event-rules.json";
@@ -368,10 +375,10 @@ public static class UnlockGraphProjector
             }
         }
 
-        private void ReadJournalGuides(ContentJsonObject? narrativeRoot, string narrativeFile)
+        private void ReadJournalGuides(ContentJsonObject? guidesRoot, string guidesFile)
         {
-            if (narrativeRoot is null ||
-                !ContentJsonPath.TryResolve(narrativeRoot, "/journalGuideEntries", out var guideNode) ||
+            if (guidesRoot is null ||
+                !ContentJsonPath.TryResolve(guidesRoot, "/journalGuideEntries", out var guideNode) ||
                 guideNode is not ContentJsonArray guides)
             {
                 return;
@@ -411,7 +418,7 @@ public static class UnlockGraphProjector
                     var propertyPath = $"{path}/requiredUnlockIds/{requiredIndex}";
                     var targetId = EnsureUnlockReference(
                         unlockId,
-                        narrativeFile,
+                        guidesFile,
                         id!,
                         "narrative.journalGuideEntries",
                         propertyPath,
@@ -422,17 +429,17 @@ public static class UnlockGraphProjector
                         UnlockGraphEdgeKind.Requirement,
                         "requires",
                         new UnlockGraphTarget("narrative.journalGuideEntries", id!, propertyPath),
-                        narrativeFile,
+                        guidesFile,
                         id!,
                         propertyPath);
                 }
             }
         }
 
-        private void ReadDialogueConditions(ContentJsonObject? narrativeRoot, string narrativeFile)
+        private void ReadDialogueConditions(ContentJsonObject? dialoguesRoot, string dialoguesFile)
         {
-            if (narrativeRoot is null ||
-                !ContentJsonPath.TryResolve(narrativeRoot, "/dialogues", out var dialogueNode) ||
+            if (dialoguesRoot is null ||
+                !ContentJsonPath.TryResolve(dialoguesRoot, "/dialogues", out var dialogueNode) ||
                 dialogueNode is not ContentJsonArray dialogues)
             {
                 return;
@@ -452,7 +459,7 @@ public static class UnlockGraphProjector
                         dialogueId,
                         dialogueId,
                         "narrative.dialogues",
-                        narrativeFile,
+                        dialoguesFile,
                         requireConditionNode: true);
                 }
                 if (dialogue.Get("nodes") is not ContentJsonArray nodes)
@@ -477,7 +484,7 @@ public static class UnlockGraphProjector
                             dialogueId,
                             dialogueId,
                             "narrative.dialogues",
-                            narrativeFile,
+                            dialoguesFile,
                             requireConditionNode: true);
                     }
                 }
@@ -841,7 +848,7 @@ public static class UnlockGraphProjector
                         ContentDiagnosticSeverity.Warning,
                         $"{GraphDiagnosticCode}.orphan-unlock",
                         $"Unlock '{node.DefinitionId ?? node.Id}' has no grant or initial-availability source.",
-                        SourceFile: "narrative.json",
+                        SourceFile: unlockSourceFile,
                         ContentTypeId: "narrative.unlocks",
                         DefinitionId: node.DefinitionId,
                         JsonPath: node.JsonPath));

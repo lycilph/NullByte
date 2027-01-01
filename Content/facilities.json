@@ -1,0 +1,32 @@
+{
+    "facilities": [
+        {
+            "id": "rothman-university",
+            "name": "Rothman University",
+            "kind": "university",
+            "experienceMultiplier": 1,
+            "costMultiplier": 1
+        },
+        {
+            "id": "summit-university",
+            "name": "Summit University",
+            "kind": "university",
+            "experienceMultiplier": 2,
+            "costMultiplier": 3
+        },
+        {
+            "id": "iron-gym",
+            "name": "Iron Gym",
+            "kind": "gym",
+            "experienceMultiplier": 1,
+            "costMultiplier": 1
+        },
+        {
+            "id": "powerhouse-gym",
+            "name": "Powerhouse Gym",
+            "kind": "gym",
+            "experienceMultiplier": 2,
+            "costMultiplier": 4
+        }
+    ]
+}

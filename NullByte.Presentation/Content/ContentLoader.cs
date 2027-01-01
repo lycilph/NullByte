@@ -17,7 +17,7 @@ namespace NullByte.Presentation.Content;
 /// </summary>
 public sealed class ContentLoader
 {
-    public const int CurrentFormatVersion = 6;
+    public const int CurrentFormatVersion = 7;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -181,13 +181,25 @@ public sealed class ContentLoader
             return file;
         }
 
-        var narrativeFile = ReadSection(manifest.Narrative, "narrative");
-        var activitiesFile = ReadSection(manifest.Activities, "activities");
+        var entriesFile = ReadSection(manifest.Narrative.Entries, "narrative.entries");
+        var discoveriesFile = ReadSection(manifest.Narrative.Discoveries, "narrative.discoveries");
+        var dialoguesFile = ReadSection(manifest.Narrative.Dialogues, "narrative.dialogues");
+        var unlocksFile = ReadSection(manifest.Narrative.Unlocks, "narrative.unlocks");
+        var journalGuideEntriesFile = ReadSection(
+            manifest.Narrative.JournalGuideEntries,
+            "narrative.journalGuideEntries");
+        var facilitiesFile = ReadSection(manifest.Activities.Facilities, "activities.facilities");
+        var coursesFile = ReadSection(manifest.Activities.Courses, "activities.courses");
+        var companiesFile = ReadSection(manifest.Activities.Companies, "activities.companies");
+        var crimesFile = ReadSection(manifest.Activities.Crimes, "activities.crimes");
         var factionsFile = ReadSection(manifest.Factions, "factions");
         var augmentationsFile = ReadSection(manifest.Augmentations, "augmentations");
         var hardwareFile = ReadSection(manifest.Hardware, "hardware");
         var balanceFile = ReadSection(manifest.Balance, "balance");
-        var networkFile = ReadSection(manifest.Network, "network");
+        var networkSetupFile = ReadSection(manifest.Network.Setup, "network.setup");
+        var serversFile = ReadSection(manifest.Network.Servers, "network.servers");
+        var connectionsFile = ReadSection(manifest.Network.Connections, "network.connections");
+        var networkFilesFile = ReadSection(manifest.Network.Files, "network.files");
         var programsFile = ReadSection(manifest.Programs, "programs");
         var eventRulesFile = ReadSection(manifest.EventRules, "eventRules");
 
@@ -196,19 +208,35 @@ public sealed class ContentLoader
             eventRulesFile.RelativePath);
         var rules = MapEventRules(eventRules, eventRulesFile.RelativePath);
 
-        var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.Json, narrativeFile.RelativePath);
-        var activities = ReadJson<ActivityContentDocument>(activitiesFile.Json, activitiesFile.RelativePath);
         var content = new GameContent
         {
-            NarrativeEntries = MapNarrative(narrative, narrativeFile.RelativePath),
-            Discoveries = MapDiscoveries(narrative, narrativeFile.RelativePath),
-            Dialogues = MapDialogues(narrative, narrativeFile.RelativePath),
-            Unlocks = MapUnlocks(narrative, narrativeFile.RelativePath),
-            JournalGuideEntries = MapJournalGuideEntries(narrative, narrativeFile.RelativePath),
-            Facilities = MapFacilities(activities, activitiesFile.RelativePath),
-            Courses = MapCourses(activities, activitiesFile.RelativePath),
-            Companies = MapCompanies(activities, activitiesFile.RelativePath),
-            Crimes = MapCrimes(activities, activitiesFile.RelativePath),
+            NarrativeEntries = MapNarrative(
+                ReadJson<NarrativeEntriesDocument>(entriesFile.Json, entriesFile.RelativePath),
+                entriesFile.RelativePath),
+            Discoveries = MapDiscoveries(
+                ReadJson<DiscoveriesDocument>(discoveriesFile.Json, discoveriesFile.RelativePath),
+                discoveriesFile.RelativePath),
+            Dialogues = MapDialogues(
+                ReadJson<DialoguesDocument>(dialoguesFile.Json, dialoguesFile.RelativePath),
+                dialoguesFile.RelativePath),
+            Unlocks = MapUnlocks(
+                ReadJson<UnlocksDocument>(unlocksFile.Json, unlocksFile.RelativePath),
+                unlocksFile.RelativePath),
+            JournalGuideEntries = MapJournalGuideEntries(
+                ReadJson<JournalGuideEntriesDocument>(journalGuideEntriesFile.Json, journalGuideEntriesFile.RelativePath),
+                journalGuideEntriesFile.RelativePath),
+            Facilities = MapFacilities(
+                ReadJson<FacilitiesDocument>(facilitiesFile.Json, facilitiesFile.RelativePath),
+                facilitiesFile.RelativePath),
+            Courses = MapCourses(
+                ReadJson<CoursesDocument>(coursesFile.Json, coursesFile.RelativePath),
+                coursesFile.RelativePath),
+            Companies = MapCompanies(
+                ReadJson<CompaniesDocument>(companiesFile.Json, companiesFile.RelativePath),
+                companiesFile.RelativePath),
+            Crimes = MapCrimes(
+                ReadJson<CrimesDocument>(crimesFile.Json, crimesFile.RelativePath),
+                crimesFile.RelativePath),
             Factions = MapFactions(ReadJson<FactionContentDocument>(factionsFile.Json, factionsFile.RelativePath), factionsFile.RelativePath),
             Augmentations = MapAugmentations(ReadJson<AugmentationContentDocument>(augmentationsFile.Json, augmentationsFile.RelativePath), augmentationsFile.RelativePath),
             Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.Json, hardwareFile.RelativePath), hardwareFile.RelativePath),
@@ -216,13 +244,19 @@ public sealed class ContentLoader
             Rules = rules
         };
         var balance = MapBalance(ReadJson<BalanceDocument>(balanceFile.Json, balanceFile.RelativePath));
-        var network = ReadJson<NetworkContentDocument>(networkFile.Json, networkFile.RelativePath);
+        var networkSetup = ReadJson<NetworkSetupDocument>(networkSetupFile.Json, networkSetupFile.RelativePath);
         var setup = new GameSetup
         {
-            Servers = MapServers(network.Servers, networkFile.RelativePath),
-            Connections = MapConnections(network.Connections, networkFile.RelativePath),
-            Files = MapFiles(network.Files, networkFile.RelativePath),
-            HomeServerId = MapServerId(network.HomeServerId, networkFile.RelativePath, "homeServerId"),
+            Servers = MapServers(
+                ReadJson<ServersDocument>(serversFile.Json, serversFile.RelativePath).Servers,
+                serversFile.RelativePath),
+            Connections = MapConnections(
+                ReadJson<ConnectionsDocument>(connectionsFile.Json, connectionsFile.RelativePath).Connections,
+                connectionsFile.RelativePath),
+            Files = MapFiles(
+                ReadJson<NetworkFilesDocument>(networkFilesFile.Json, networkFilesFile.RelativePath).Files,
+                networkFilesFile.RelativePath),
+            HomeServerId = MapServerId(networkSetup.HomeServerId, networkSetupFile.RelativePath, "homeServerId"),
             Balance = balance,
             Content = content
         };
@@ -235,7 +269,7 @@ public sealed class ContentLoader
                     : ContentLoadIssueSeverity.Warning,
                 diagnostic.Code,
                 diagnostic.Message,
-                ResolveIssueSourceFile(diagnostic.Section, manifest, sourceFiles),
+                ResolveIssueSourceFile(diagnostic.Section, diagnostic.JsonPath, manifest, sourceFiles),
                 diagnostic.Section,
                 diagnostic.DefinitionId,
                 diagnostic.JsonPath))
@@ -246,6 +280,7 @@ public sealed class ContentLoader
 
     private static string? ResolveIssueSourceFile(
         string section,
+        string? jsonPath,
         ContentManifest manifest,
         IReadOnlyDictionary<string, string> sourceFiles)
     {
@@ -253,20 +288,54 @@ public sealed class ContentLoader
             return sourceFile;
         if (string.Equals(section, "manifest", StringComparison.Ordinal))
             return "manifest.json";
+        var leaf = TryGetFirstJsonPathToken(jsonPath);
         return section switch
         {
             "setup" => "manifest.json",
-            "narrative" => manifest.Narrative,
-            "activities" => manifest.Activities,
+            "narrative" => leaf switch
+            {
+                "entries" => manifest.Narrative.Entries,
+                "discoveries" => manifest.Narrative.Discoveries,
+                "dialogues" => manifest.Narrative.Dialogues,
+                "unlocks" => manifest.Narrative.Unlocks,
+                "journalGuideEntries" => manifest.Narrative.JournalGuideEntries,
+                _ => null
+            },
+            "activities" => leaf switch
+            {
+                "facilities" => manifest.Activities.Facilities,
+                "courses" => manifest.Activities.Courses,
+                "companies" => manifest.Activities.Companies,
+                "crimes" => manifest.Activities.Crimes,
+                _ => null
+            },
             "factions" => manifest.Factions,
             "augmentations" => manifest.Augmentations,
             "hardware" => manifest.Hardware,
             "balance" => manifest.Balance,
-            "network" => manifest.Network,
+            "network" => leaf switch
+            {
+                "homeServerId" => manifest.Network.Setup,
+                "servers" => manifest.Network.Servers,
+                "connections" => manifest.Network.Connections,
+                "files" => manifest.Network.Files,
+                _ => null
+            },
             "programs" => manifest.Programs,
             "eventRules" => manifest.EventRules,
             _ => null
         };
+    }
+
+    private static string? TryGetFirstJsonPathToken(string? jsonPath)
+    {
+        if (string.IsNullOrEmpty(jsonPath) || jsonPath[0] != '/')
+            return null;
+        var end = jsonPath.IndexOf('/', 1);
+        var token = end < 0 ? jsonPath[1..] : jsonPath[1..end];
+        return token
+            .Replace("~1", "/", StringComparison.Ordinal)
+            .Replace("~0", "~", StringComparison.Ordinal);
     }
 
     private static ContentLoadResult Failure(ContentLoadException exception) =>
@@ -379,7 +448,7 @@ public sealed class ContentLoader
                 $"Manifest section '{section}' requires a relative file path.",
                 "manifest.json",
                 "content.manifest-path",
-                jsonPath: $"/{section}");
+                jsonPath: $"/{section.Replace(".", "/", StringComparison.Ordinal)}");
         }
         if (Path.IsPathRooted(relativePath))
         {
@@ -387,7 +456,7 @@ public sealed class ContentLoader
                 $"Manifest section '{section}' path '{relativePath}' must be relative.",
                 "manifest.json",
                 "content.manifest-path",
-                jsonPath: $"/{section}");
+                jsonPath: $"/{section.Replace(".", "/", StringComparison.Ordinal)}");
         }
 
         var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
@@ -401,7 +470,7 @@ public sealed class ContentLoader
                 $"Manifest section '{section}' path '{relativePath}' escapes the content directory.",
                 "manifest.json",
                 "content.manifest-path",
-                jsonPath: $"/{section}");
+                jsonPath: $"/{section.Replace(".", "/", StringComparison.Ordinal)}");
         }
 
         return (fullPath, normalizedRelative);
@@ -434,7 +503,7 @@ public sealed class ContentLoader
 
     private static string NormalizeSeparators(string path) => path.Replace('\\', '/');
 
-    private static ImmutableArray<NarrativeEntryDefinition> MapNarrative(NarrativeContentDocument document, string file)
+    private static ImmutableArray<NarrativeEntryDefinition> MapNarrative(NarrativeEntriesDocument document, string file)
     {
         var entries = RequireCollection(document.Entries, file, "entries");
         return entries
@@ -444,7 +513,7 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<DiscoveryDefinition> MapDiscoveries(NarrativeContentDocument document, string file)
+    private static ImmutableArray<DiscoveryDefinition> MapDiscoveries(DiscoveriesDocument document, string file)
     {
         var discoveries = RequireCollection(document.Discoveries, file, "discoveries");
         return discoveries
@@ -462,7 +531,7 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<DialogueEntryDefinition> MapDialogues(NarrativeContentDocument document, string file)
+    private static ImmutableArray<DialogueEntryDefinition> MapDialogues(DialoguesDocument document, string file)
     {
         var dialogues = RequireCollection(document.Dialogues, file, "dialogues");
         return dialogues
@@ -855,7 +924,7 @@ public sealed class ContentLoader
             throw Invalid(file, $"Unexpected 'programId' at '{field}'.", $"{field}.programId", definitionId);
     }
 
-    private static ImmutableArray<UnlockDefinition> MapUnlocks(NarrativeContentDocument document, string file)
+    private static ImmutableArray<UnlockDefinition> MapUnlocks(UnlocksDocument document, string file)
     {
         var unlocks = RequireCollection(document.Unlocks, file, "unlocks");
         return unlocks
@@ -873,7 +942,7 @@ public sealed class ContentLoader
     }
 
     private static ImmutableArray<JournalGuideEntryDefinition> MapJournalGuideEntries(
-        NarrativeContentDocument document,
+        JournalGuideEntriesDocument document,
         string file)
     {
         var entries = RequireCollection(document.JournalGuideEntries, file, "journalGuideEntries");
@@ -889,7 +958,7 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<FacilityDefinition> MapFacilities(ActivityContentDocument document, string file)
+    private static ImmutableArray<FacilityDefinition> MapFacilities(FacilitiesDocument document, string file)
     {
         var facilities = RequireCollection(document.Facilities, file, "facilities");
         return facilities
@@ -902,7 +971,7 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<CourseDefinition> MapCourses(ActivityContentDocument document, string file)
+    private static ImmutableArray<CourseDefinition> MapCourses(CoursesDocument document, string file)
     {
         var courses = RequireCollection(document.Courses, file, "courses");
         return courses
@@ -916,7 +985,7 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<CompanyDefinition> MapCompanies(ActivityContentDocument document, string file)
+    private static ImmutableArray<CompanyDefinition> MapCompanies(CompaniesDocument document, string file)
     {
         var companies = RequireCollection(document.Companies, file, "companies");
         return companies
@@ -961,7 +1030,7 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static ImmutableArray<CrimeDefinition> MapCrimes(ActivityContentDocument document, string file)
+    private static ImmutableArray<CrimeDefinition> MapCrimes(CrimesDocument document, string file)
     {
         var crimes = RequireCollection(document.Crimes, file, "crimes");
         return crimes

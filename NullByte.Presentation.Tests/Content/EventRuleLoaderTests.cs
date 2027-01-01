@@ -309,7 +309,7 @@ public sealed class EventRuleLoaderTests
     public void Load_FactionConditionInDialogue_IsRejected()
     {
         using var content = new TemporaryContent();
-        content.EditJson("narrative.json", document =>
+        content.EditJson("narrative-dialogues.json", document =>
         {
             var baseline = document["dialogues"]!.AsArray()
                 .Single(entry => entry!["id"]!.GetValue<string>() == "scene.baseline");

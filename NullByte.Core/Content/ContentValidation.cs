@@ -18,7 +18,7 @@ public enum ContentValidationSeverity
 
 /// <summary>
 /// One structured validation finding produced by Core content validation. Sections use
-/// manifest section keys; JSON paths are relative to the owning section document.
+/// logical content groups; JSON paths are relative to the file that owns the content type.
 /// </summary>
 public sealed record ContentValidationDiagnostic(
     ContentValidationSeverity Severity,

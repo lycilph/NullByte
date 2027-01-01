@@ -49,13 +49,23 @@ public static class ContentJsonSchemaCatalog
     private static readonly Dictionary<string, Type> SectionTypes = new(StringComparer.Ordinal)
     {
         ["manifest"] = typeof(ContentManifest),
-        ["narrative"] = typeof(NarrativeContentDocument),
-        ["activities"] = typeof(ActivityContentDocument),
+        ["narrative.entries"] = typeof(NarrativeEntriesDocument),
+        ["narrative.discoveries"] = typeof(DiscoveriesDocument),
+        ["narrative.dialogues"] = typeof(DialoguesDocument),
+        ["narrative.unlocks"] = typeof(UnlocksDocument),
+        ["narrative.journalGuideEntries"] = typeof(JournalGuideEntriesDocument),
+        ["activities.facilities"] = typeof(FacilitiesDocument),
+        ["activities.courses"] = typeof(CoursesDocument),
+        ["activities.companies"] = typeof(CompaniesDocument),
+        ["activities.crimes"] = typeof(CrimesDocument),
         ["factions"] = typeof(FactionContentDocument),
         ["augmentations"] = typeof(AugmentationContentDocument),
         ["hardware"] = typeof(HardwareContentDocument),
         ["balance"] = typeof(BalanceDocument),
-        ["network"] = typeof(NetworkContentDocument),
+        ["network.setup"] = typeof(NetworkSetupDocument),
+        ["network.servers"] = typeof(ServersDocument),
+        ["network.connections"] = typeof(ConnectionsDocument),
+        ["network.files"] = typeof(NetworkFilesDocument),
         ["programs"] = typeof(ProgramContentDocument),
         ["eventRules"] = typeof(EventRuleContentDocument)
     };

@@ -10,12 +10,20 @@ public sealed class ContentJsonSchemaTests
     [Fact]
     public void SchemaCatalog_DescribesSectionsFromContentDtos()
     {
-        var narrative = Assert.IsType<ContentJsonSchema>(ContentJsonSchemaCatalog.GetSchema("narrative"));
-        Assert.Equal(ContentJsonSchemaKind.Object, narrative.Kind);
+        var entries = Assert.IsType<ContentJsonSchema>(ContentJsonSchemaCatalog.GetSchema("narrative.entries"));
+        Assert.Equal(ContentJsonSchemaKind.Object, entries.Kind);
+        Assert.True(entries.PropertiesByName["entries"].Required);
+        Assert.Equal(ContentJsonSchemaKind.Array, entries.PropertiesByName["entries"].Schema.Kind);
+
+        var manifest = Assert.IsType<ContentJsonSchema>(ContentJsonSchemaCatalog.GetSchema("manifest"));
+        var narrative = Assert.IsType<ContentJsonSchema>(manifest.PropertiesByName["narrative"].Schema);
         Assert.True(narrative.PropertiesByName["entries"].Required);
-        Assert.Equal(ContentJsonSchemaKind.Array, narrative.PropertiesByName["entries"].Schema.Kind);
-        Assert.True(ContentJsonSchemaCatalog.GetSchema("manifest") is not null);
+        Assert.True(narrative.PropertiesByName["discoveries"].Required);
+        var network = Assert.IsType<ContentJsonSchema>(manifest.PropertiesByName["network"].Schema);
+        Assert.True(network.PropertiesByName["setup"].Required);
+        Assert.True(network.PropertiesByName["servers"].Required);
         Assert.Null(ContentJsonSchemaCatalog.GetSchema("missing"));
+        Assert.Null(ContentJsonSchemaCatalog.GetSchema("narrative"));
 
         var programs = Assert.IsType<ContentJsonSchema>(ContentJsonSchemaCatalog.GetSchema("programs"));
         var programElement = programs.PropertiesByName["programs"].Schema.ElementSchema;
@@ -31,29 +39,29 @@ public sealed class ContentJsonSchemaTests
         var document = ContentJsonDocument.Parse(
             """
             {
-              "entries": "not-an-array",
-              "discoveries": [],
-              "dialogues": [],
-              "unlocks": []
+              "entries": "not-an-array"
             }
             """);
-        var schema = ContentJsonSchemaCatalog.GetSchema("narrative")!;
+        var schema = ContentJsonSchemaCatalog.GetSchema("narrative.entries")!;
 
-        var diagnostics = ContentJsonSchemaValidator.Validate(document, schema, "narrative.json");
+        var diagnostics = ContentJsonSchemaValidator.Validate(document, schema, "narrative-entries.json");
 
         var wrongType = Assert.Single(
             diagnostics,
             diagnostic => diagnostic.JsonPath == "/entries" &&
                 diagnostic.Message.Contains("Expected an array", StringComparison.Ordinal));
         Assert.Equal(ContentJsonSchemaValidator.DiagnosticCode, wrongType.Code);
-        Assert.Equal("narrative.json", wrongType.SourceFile);
+        Assert.Equal("narrative-entries.json", wrongType.SourceFile);
         Assert.Equal(2, wrongType.Line);
         Assert.Equal(14, wrongType.Column);
 
         var missing = Assert.Single(
-            diagnostics,
+            ContentJsonSchemaValidator.Validate(
+                ContentJsonDocument.Parse("{}"),
+                schema,
+                "narrative-entries.json"),
             diagnostic => diagnostic.JsonPath == "/" &&
-                diagnostic.Message.Contains("journalGuideEntries", StringComparison.Ordinal));
+                diagnostic.Message.Contains("entries", StringComparison.Ordinal));
         Assert.Equal(1, missing.Line);
         Assert.Equal(1, missing.Column);
 
@@ -61,17 +69,13 @@ public sealed class ContentJsonSchemaTests
             """
             {
               "entries": [],
-              "discoveries": [],
-              "dialogues": [],
-              "unlocks": [],
-              "journalGuideEntries": [],
               "unexpected": true
             }
             """);
-        var unknownDiagnostics = ContentJsonSchemaValidator.Validate(unknownDocument, schema, "narrative.json");
+        var unknownDiagnostics = ContentJsonSchemaValidator.Validate(unknownDocument, schema, "narrative-entries.json");
         var unknown = Assert.Single(unknownDiagnostics);
         Assert.Equal("/unexpected", unknown.JsonPath);
-        Assert.Equal(7, unknown.Line);
+        Assert.Equal(3, unknown.Line);
         Assert.Equal(3, unknown.Column);
     }
 

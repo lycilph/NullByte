@@ -8,23 +8,24 @@ namespace NullByte.Presentation.ContentEditor;
 /// </summary>
 public static class ContentDiagnosticEnricher
 {
-    private static readonly Dictionary<(string Section, string Property), string> ContentTypeIdentifiers = new()
+    private static readonly Dictionary<string, string> ContentTypeIdentifiers = new(StringComparer.OrdinalIgnoreCase)
     {
-        [("narrative", "entries")] = "narrative.entries",
-        [("narrative", "discoveries")] = "narrative.discoveries",
-        [("narrative", "dialogues")] = "narrative.dialogues",
-        [("narrative", "unlocks")] = "narrative.unlocks",
-        [("narrative", "journalGuideEntries")] = "narrative.journalGuideEntries",
-        [("activities", "facilities")] = "activities.facilities",
-        [("activities", "courses")] = "activities.courses",
-        [("activities", "companies")] = "activities.companies",
-        [("activities", "crimes")] = "activities.crimes",
-        [("factions", "factions")] = "factions.factions",
-        [("augmentations", "augmentations")] = "augmentations.augmentations",
-        [("hardware", "hardware")] = "hardware.hardware",
-        [("network", "servers")] = "network.servers",
-        [("programs", "programs")] = "programs.programs",
-        [("eventRules", "rules")] = "eventRules.rules"
+        ["narrative.entries"] = "narrative.entries",
+        ["narrative.discoveries"] = "narrative.discoveries",
+        ["narrative.dialogues"] = "narrative.dialogues",
+        ["narrative.unlocks"] = "narrative.unlocks",
+        ["narrative.journalGuideEntries"] = "narrative.journalGuideEntries",
+        ["activities.facilities"] = "activities.facilities",
+        ["activities.courses"] = "activities.courses",
+        ["activities.companies"] = "activities.companies",
+        ["activities.crimes"] = "activities.crimes",
+        ["factions"] = "factions.factions",
+        ["augmentations"] = "augmentations.augmentations",
+        ["hardware"] = "hardware.hardware",
+        ["network.servers"] = "network.servers",
+        ["programs"] = "programs.programs",
+        ["eventRules"] = "eventRules.rules",
+        ["balance"] = "balance.balance"
     };
 
     public static ContentDiagnostic Enrich(
@@ -50,7 +51,7 @@ public static class ContentDiagnosticEnricher
             column = location.Column;
         }
 
-        var contentTypeId = diagnostic.ContentTypeId ?? InferContentType(effectiveSection, jsonPath);
+        var contentTypeId = diagnostic.ContentTypeId ?? InferContentType(effectiveSection);
         return diagnostic with
         {
             SourceFile = diagnostic.SourceFile ?? document.RelativePath,
@@ -62,23 +63,11 @@ public static class ContentDiagnosticEnricher
         };
     }
 
-    private static string? InferContentType(string? sectionKey, string? jsonPath)
+    private static string? InferContentType(string? sectionKey)
     {
         if (string.IsNullOrWhiteSpace(sectionKey))
             return null;
-        if (string.Equals(sectionKey, "balance", StringComparison.OrdinalIgnoreCase))
-            return "balance.balance";
-        if (string.IsNullOrWhiteSpace(jsonPath))
-            return null;
-
-        var tokens = SplitPath(jsonPath);
-        if (tokens.Count == 0)
-            return null;
-        return ContentTypeIdentifiers.GetValueOrDefault((sectionKey.ToLowerInvariant() switch
-        {
-            "eventrules" => "eventRules",
-            _ => sectionKey
-        }, tokens[0]));
+        return ContentTypeIdentifiers.GetValueOrDefault(sectionKey);
     }
 
     private static string? TryReadDefinitionId(ContentJsonNode root, string jsonPath)

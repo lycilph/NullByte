@@ -35,12 +35,12 @@ public sealed class ContentLoaderDocumentsTests
     public void LoadDocuments_MissingSectionFile_ThrowsContentLoadException()
     {
         var files = ReadCheckedInDocuments();
-        files.Remove("narrative.json");
+        files.Remove("narrative-entries.json");
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().LoadDocuments(files));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
-        Assert.Equal("narrative.json", exception.SourceFile);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("narrative-entries.json", exception.SourceFile);
     }
 
     [Fact]
@@ -49,7 +49,8 @@ public sealed class ContentLoaderDocumentsTests
         var files = ReadCheckedInDocuments();
         var manifest = ContentJsonDocument.Parse(files["manifest.json"]);
         var root = Assert.IsType<ContentJsonObject>(manifest.Root);
-        root.Set("narrative", ContentJsonScalar.FromString("../outside.json"));
+        var narrative = Assert.IsType<ContentJsonObject>(root.Get("narrative"));
+        narrative.Set("entries", ContentJsonScalar.FromString("../outside.json"));
         files["manifest.json"] = manifest.Serialize();
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().LoadDocuments(files));
@@ -62,24 +63,24 @@ public sealed class ContentLoaderDocumentsTests
     public void LoadDocuments_InvalidJson_ReportsSourceFile()
     {
         var files = ReadCheckedInDocuments();
-        files["narrative.json"] = "{ not json";
+        files["narrative-entries.json"] = "{ not json";
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().LoadDocuments(files));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
-        Assert.Equal("narrative.json", exception.SourceFile);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("narrative-entries.json", exception.SourceFile);
     }
 
     [Fact]
     public void LoadDocuments_EmptySectionFile_ReportsSourceFile()
     {
         var files = ReadCheckedInDocuments();
-        files["narrative.json"] = "   ";
+        files["narrative-entries.json"] = "   ";
 
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().LoadDocuments(files));
 
-        Assert.Contains("narrative.json", exception.Message, StringComparison.Ordinal);
-        Assert.Equal("narrative.json", exception.SourceFile);
+        Assert.Contains("narrative-entries.json", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("narrative-entries.json", exception.SourceFile);
     }
 
     private static Dictionary<string, string> ReadCheckedInDocuments()

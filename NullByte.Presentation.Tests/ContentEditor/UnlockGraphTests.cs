@@ -107,9 +107,9 @@ public sealed class UnlockGraphTests
         using var content = new TemporaryContent();
         var workspace = ContentPackWorkspace.Load(content.Path);
 
-        var narrative = Assert.IsType<ContentJsonObject>(
-            workspace.FindDocumentBySection("narrative")!.Root);
-        var unlocks = Assert.IsType<ContentJsonArray>(narrative.Get("unlocks"));
+        var unlocksDocument = Assert.IsType<ContentJsonObject>(
+            workspace.FindDocumentBySection("narrative.unlocks")!.Root);
+        var unlocks = Assert.IsType<ContentJsonArray>(unlocksDocument.Get("unlocks"));
         unlocks.Add(Unlock("cycle.unlock", "Cycle unlock"));
         unlocks.Add(Unlock("orphan.unlock", "Orphan unlock"));
 
@@ -144,7 +144,9 @@ public sealed class UnlockGraphTests
             .Set("name", ContentJsonScalar.FromString("Empty program"))
             .Set("effects", new ContentJsonArray()));
 
-        var dialogues = Assert.IsType<ContentJsonArray>(narrative.Get("dialogues"));
+        var dialoguesDocument = Assert.IsType<ContentJsonObject>(
+            workspace.FindDocumentBySection("narrative.dialogues")!.Root);
+        var dialogues = Assert.IsType<ContentJsonArray>(dialoguesDocument.Get("dialogues"));
         var topic = dialogues.Items
             .Select(item => Assert.IsType<ContentJsonObject>(item.Value))
             .First(dialogue => ReadString(dialogue, "id") == "topic.what-am-i");

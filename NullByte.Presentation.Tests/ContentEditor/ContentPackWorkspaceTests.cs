@@ -16,13 +16,17 @@ public sealed class ContentPackWorkspaceTests
         Assert.Empty(workspace.Diagnostics);
         Assert.NotNull(workspace.ValidatedSetup);
         Assert.NotNull(workspace.Manifest);
-        Assert.Equal(10, workspace.Documents.Count);
+        Assert.Equal(20, workspace.Documents.Count);
         Assert.False(workspace.HasUnsavedChanges);
 
         var expectedSections = new[]
         {
-            "narrative", "activities", "factions", "augmentations",
-            "hardware", "balance", "network", "programs", "eventRules"
+            "narrative.entries", "narrative.discoveries", "narrative.dialogues",
+            "narrative.unlocks", "narrative.journalGuideEntries",
+            "activities.facilities", "activities.courses", "activities.companies", "activities.crimes",
+            "factions", "augmentations", "hardware", "balance",
+            "network.setup", "network.servers", "network.connections", "network.files",
+            "programs", "eventRules"
         };
         foreach (var section in expectedSections)
             Assert.NotNull(workspace.FindDocumentBySection(section));
@@ -51,7 +55,7 @@ public sealed class ContentPackWorkspaceTests
     public void Load_MissingReferencedFile_ReportsStructuredDiagnostic()
     {
         using var content = new TemporaryContent();
-        content.DeleteFile("narrative.json");
+        content.DeleteFile("narrative-entries.json");
 
         var workspace = ContentPackWorkspace.Load(content.Path);
 
@@ -59,22 +63,22 @@ public sealed class ContentPackWorkspaceTests
         var diagnostic = Assert.Single(workspace.Diagnostics);
         Assert.Equal(ContentDiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal("content.missing-file", diagnostic.Code);
-        Assert.Equal("narrative.json", diagnostic.SourceFile);
-        Assert.Equal("/narrative", diagnostic.JsonPath);
+        Assert.Equal("narrative-entries.json", diagnostic.SourceFile);
+        Assert.Equal("/narrative/entries", diagnostic.JsonPath);
     }
 
     [Fact]
     public void Load_MalformedSection_ReportsParseDiagnosticWithLocation()
     {
         using var content = new TemporaryContent();
-        content.WriteFile("narrative.json", "{\n  \"entries\": [\n}");
+        content.WriteFile("narrative-entries.json", "{\n  \"entries\": [\n}");
 
         var workspace = ContentPackWorkspace.Load(content.Path);
 
         Assert.Null(workspace.ValidatedSetup);
         var diagnostic = Assert.Single(workspace.Diagnostics);
         Assert.Equal("content.parse", diagnostic.Code);
-        Assert.Equal("narrative.json", diagnostic.SourceFile);
+        Assert.Equal("narrative-entries.json", diagnostic.SourceFile);
         Assert.Equal(3, diagnostic.Line);
         Assert.NotNull(diagnostic.Column);
         Assert.NotNull(diagnostic.JsonPath);
@@ -84,7 +88,7 @@ public sealed class ContentPackWorkspaceTests
     public void Load_ManifestPathEscapingContentRoot_ReportsDiagnosticWithoutReadingOutside()
     {
         using var content = new TemporaryContent();
-        content.EditJson("manifest.json", manifest => manifest["narrative"] = "../outside.json");
+        content.EditJson("manifest.json", manifest => manifest["narrative"]!.AsObject()["entries"] = "../outside.json");
 
         var workspace = ContentPackWorkspace.Load(content.Path);
 
@@ -92,7 +96,7 @@ public sealed class ContentPackWorkspaceTests
         var diagnostic = Assert.Single(workspace.Diagnostics);
         Assert.Equal("content.manifest-path", diagnostic.Code);
         Assert.Equal("manifest.json", diagnostic.SourceFile);
-        Assert.Equal("/narrative", diagnostic.JsonPath);
+        Assert.Equal("/narrative/entries", diagnostic.JsonPath);
         Assert.Contains("escapes", diagnostic.Message, StringComparison.Ordinal);
     }
 
@@ -130,8 +134,9 @@ public sealed class ContentPackWorkspaceTests
         using var content = new TemporaryContent();
         var workspace = ContentPackWorkspace.Load(content.Path);
 
-        var narrative = Assert.IsType<ContentJsonObject>(workspace.FindDocumentBySection("narrative")!.Root);
-        var discoveries = Assert.IsType<ContentJsonArray>(narrative.Get("discoveries"));
+        var discoveriesDocument = Assert.IsType<ContentJsonObject>(
+            workspace.FindDocumentBySection("narrative.discoveries")!.Root);
+        var discoveries = Assert.IsType<ContentJsonArray>(discoveriesDocument.Get("discoveries"));
         var discovery = Assert.IsType<ContentJsonObject>(discoveries.Items[0].Value);
         discovery.Set("hostname", ContentJsonScalar.FromString("missing-server"));
 
@@ -160,7 +165,7 @@ public sealed class ContentPackWorkspaceTests
         Assert.Contains(diagnostics, diagnostic =>
             diagnostic.Code == "content.reference.missing" &&
             diagnostic.ContentTypeId == "narrative.discoveries" &&
-            diagnostic.SourceFile == "narrative.json" &&
+            diagnostic.SourceFile == "narrative-discoveries.json" &&
             diagnostic.JsonPath == "/discoveries/0/hostname" &&
             diagnostic.Line is not null &&
             diagnostic.Column is not null);
