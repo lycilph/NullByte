@@ -17,7 +17,7 @@ namespace NullByte.Presentation.Content;
 /// </summary>
 public sealed class ContentLoader
 {
-    public const int CurrentFormatVersion = 5;
+    public const int CurrentFormatVersion = 6;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -124,20 +124,12 @@ public sealed class ContentLoader
         var balanceFile = readSection(manifest.Balance, "balance");
         var networkFile = readSection(manifest.Network, "network");
         var programsFile = readSection(manifest.Programs, "programs");
+        var eventRulesFile = readSection(manifest.EventRules, "eventRules");
 
-        string? eventRulesFile = null;
-        ImmutableArray<EventRuleDefinition> rules;
-        if (manifest.EventRules is not null)
-        {
-            var rulesSection = readSection(manifest.EventRules, "eventRules");
-            eventRulesFile = rulesSection.RelativePath;
-            var eventRules = ReadJson<EventRuleContentDocument>(rulesSection.Json, rulesSection.RelativePath);
-            rules = MapEventRules(eventRules, rulesSection.RelativePath);
-        }
-        else
-        {
-            rules = NullByte.Core.Gameplay.EventRules.EventRules.All;
-        }
+        var eventRules = ReadJson<EventRuleContentDocument>(
+            eventRulesFile.Json,
+            eventRulesFile.RelativePath);
+        var rules = MapEventRules(eventRules, eventRulesFile.RelativePath);
 
         var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.Json, narrativeFile.RelativePath);
         var activities = ReadJson<ActivityContentDocument>(activitiesFile.Json, activitiesFile.RelativePath);
@@ -176,10 +168,9 @@ public sealed class ContentLoader
         }
         catch (ArgumentException exception)
         {
-            var sourceFile = eventRulesFile is not null &&
-                (exception.Message.Contains("Rule '", StringComparison.Ordinal) ||
-                 exception.Message.StartsWith("Duplicate rule ID", StringComparison.Ordinal))
-                    ? eventRulesFile
+            var sourceFile = exception.Message.Contains("Rule '", StringComparison.Ordinal) ||
+                exception.Message.StartsWith("Duplicate rule ID", StringComparison.Ordinal)
+                    ? eventRulesFile.RelativePath
                     : null;
             throw new ContentLoadException($"Content validation failed: {exception.Message}", exception, sourceFile);
         }

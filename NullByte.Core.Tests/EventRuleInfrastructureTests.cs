@@ -547,7 +547,7 @@ public sealed class EventRuleInfrastructureTests
         engine.Commit();
 
         var missing = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.ReadHardwareAdvertId, new StatusInspected()),
+            new ApplyRuleCommand(TestRuleIds.ReadHardwareAdvertId, new StatusInspected()),
             Actor.System);
         Assert.False(missing.IsSuccess);
         Assert.Equal("rule-not-found", missing.RejectionCode);

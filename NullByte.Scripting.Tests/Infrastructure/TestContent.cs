@@ -1,4 +1,5 @@
 using NullByte.Core.Content;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Augmentations;
 using NullByte.Core.Gameplay.Chronicle;
 using NullByte.Core.Gameplay.EventRules;
@@ -15,7 +16,26 @@ internal static class TestContent
 
     private static readonly ImmutableArray<EventRuleDefinition> TutorialRules =
     [
-        EventRules.All.Single(rule => rule.Id == NarrativeMilestoneIds.ExpansionFirstScript)
+        new EventRuleDefinition(
+            "tutorial.expansion.first-script",
+            Milestone: true,
+            Triggers: [new EventTriggerDefinition("ScriptStarted")],
+            Requirements: null,
+            Effects:
+            [
+                new GrantUnlockEffect(UnlockIds.ScriptsInspect),
+                new GrantUnlockEffect(UnlockIds.ScriptsControl),
+                new GrantUnlockEffect(UnlockIds.BotnetInspect),
+                new GrantUnlockEffect(UnlockIds.BotnetPurchase),
+                new GrantUnlockEffect(UnlockIds.BotnetUpgrade),
+                new GrantUnlockEffect(UnlockIds.ActivitiesLearn),
+                new GrantUnlockEffect(UnlockIds.ActivitiesWork),
+                new GrantUnlockEffect(UnlockIds.ActivitiesCrime),
+                new GrantUnlockEffect(UnlockIds.ActivitiesManage),
+                new GrantUnlockEffect(UnlockIds.SystemDialog)
+            ],
+            Lifetime.Run,
+            TutorialOnly: true)
     ];
 
     private static readonly ImmutableArray<UnlockDefinition> TutorialUnlocks =

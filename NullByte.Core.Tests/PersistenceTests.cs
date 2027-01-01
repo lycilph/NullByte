@@ -1,4 +1,4 @@
-﻿using NullByte.Core.Content;
+using NullByte.Core.Content;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Chronicle;
@@ -33,13 +33,13 @@ public sealed class PersistenceTests
         TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                EventRules.HardwarePurchasedId,
+                TestRuleIds.HardwarePurchasedId,
                 new HardwarePurchased(
                     GameContent.KestrelIxHardwareId,
                     250_000m,
@@ -93,8 +93,8 @@ public sealed class PersistenceTests
                 Assert.False(entry.Seen);
             });
         Assert.Equal(3, snapshot.Chronicle.NextEntryId);
-        Assert.Contains(EventRules.ReadHardwareAdvertId, snapshot.Chronicle.PermanentCompletedRules);
-        Assert.Contains(EventRules.HardwarePurchasedId, snapshot.Chronicle.PermanentCompletedRules);
+        Assert.Contains(TestRuleIds.ReadHardwareAdvertId, snapshot.Chronicle.PermanentCompletedRules);
+        Assert.Contains(TestRuleIds.HardwarePurchasedId, snapshot.Chronicle.PermanentCompletedRules);
         Assert.Empty(snapshot.Chronicle.RunCompletedRules);
         Assert.Equal([UnlockIds.HardwareCommand], snapshot.Chronicle.PermanentUnlocks);
         Assert.Contains(UnlockIds.HardwareCommand, snapshot.Chronicle.RunUnlocks);
@@ -121,7 +121,7 @@ public sealed class PersistenceTests
         TestGame.ExecuteSuccess(
             original,
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         TestGame.ExecuteSuccess(original, new MarkNarrativeSeenCommand(1), Actor.Terminal);
@@ -178,7 +178,7 @@ public sealed class PersistenceTests
 
         var repeatedRule = restored.ExecuteCommand(
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         Assert.True(repeatedRule.IsSuccess);
@@ -408,7 +408,7 @@ public sealed class PersistenceTests
         TestGame.ExecuteSuccess(
             engine,
             new ApplyRuleCommand(
-                EventRules.ReadHardwareAdvertId,
+                TestRuleIds.ReadHardwareAdvertId,
                 new FileRead(GameContent.HardwareAdvertHostname, GameContent.HardwareAdvertPath)),
             Actor.System);
         engine.Commit();

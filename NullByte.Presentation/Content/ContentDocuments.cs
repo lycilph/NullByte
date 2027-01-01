@@ -26,7 +26,7 @@ internal sealed record ContentManifest
 
     public required string Programs { get; init; }
 
-    public string? EventRules { get; init; }
+    public required string EventRules { get; init; }
 }
 
 internal sealed record NarrativeContentDocument

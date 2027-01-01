@@ -16,13 +16,13 @@ public sealed class ContentPackWorkspaceTests
         Assert.Empty(workspace.Diagnostics);
         Assert.NotNull(workspace.ValidatedSetup);
         Assert.NotNull(workspace.Manifest);
-        Assert.Equal(9, workspace.Documents.Count);
+        Assert.Equal(10, workspace.Documents.Count);
         Assert.False(workspace.HasUnsavedChanges);
 
         var expectedSections = new[]
         {
             "narrative", "activities", "factions", "augmentations",
-            "hardware", "balance", "network", "programs"
+            "hardware", "balance", "network", "programs", "eventRules"
         };
         foreach (var section in expectedSections)
             Assert.NotNull(workspace.FindDocumentBySection(section));

@@ -1,5 +1,5 @@
 ﻿{
-    "formatVersion":  5,
+    "formatVersion":  6,
     "narrative":  "narrative.json",
     "activities":  "activities.json",
     "factions":  "factions.json",
@@ -7,5 +7,6 @@
     "hardware":  "hardware.json",
     "balance":  "balance.json",
     "network":  "network.json",
-    "programs":  "programs.json"
+    "programs":  "programs.json",
+    "eventRules":  "event-rules.json"
 }

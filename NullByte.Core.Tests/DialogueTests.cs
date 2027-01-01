@@ -176,7 +176,7 @@ public sealed class DialogueTests
         engine.Commit();
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.ActivitiesFirstStudy,
+            TestRuleIds.ActivitiesFirstStudy,
             new ActivityStarted(new ActivityTarget.Study("algorithms", "rothman-university"), ActivityMode.Focused));
         Assert.DoesNotContain(
             engine.ExecuteQuery(new GetDialogueEntriesQuery()).Entries,
@@ -184,7 +184,7 @@ public sealed class DialogueTests
 
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.ActivitiesFirstCrime,
+            TestRuleIds.ActivitiesFirstCrime,
             new CrimeCompleted("mug", true, 10m, TestContent.HackingRates(1d)));
 
         Assert.Contains(
@@ -233,11 +233,11 @@ public sealed class DialogueTests
 
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.ActivitiesFirstStudy,
+            TestRuleIds.ActivitiesFirstStudy,
             new ActivityStarted(new ActivityTarget.Study("algorithms", "rothman-university"), ActivityMode.Focused));
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.ActivitiesFirstWork,
+            TestRuleIds.ActivitiesFirstWork,
             new ActivityStarted(new ActivityTarget.CompanyWork("omnitech", "software", "intern"), ActivityMode.Focused));
         Assert.True(engine.ExecuteCommand(
             new CompleteDialogueEntryCommand("scene.objective", ["earn"]),
@@ -258,7 +258,7 @@ public sealed class DialogueTests
 
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.ExpansionFirstBotnetNode,
+            TestRuleIds.ExpansionFirstBotnetNode,
             new BotnetNodePurchased(0, 1_000m));
         Assert.Contains(
             engine.ExecuteQuery(new GetDialogueEntriesQuery()).Entries,
@@ -266,10 +266,10 @@ public sealed class DialogueTests
 
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.NetworkFirstAnalysis,
+            TestRuleIds.NetworkFirstAnalysis,
             new AnalyzeCompleted(1, new AnalyzeResult("n00dles", false, false, 0, [], 0m, 0m, 1d, 1d, 1, 1d, 1d, 4d)));
         Assert.Contains(
-            NarrativeMilestoneIds.NetworkFirstAnalysis,
+            TestRuleIds.NetworkFirstAnalysis,
             engine.ExecuteQuery(new GetSaveSnapshotQuery()).Chronicle.RunCompletedRules);
         Assert.DoesNotContain(
             engine.ExecuteQuery(new GetDialogueEntriesQuery()).Entries,
@@ -314,7 +314,7 @@ public sealed class DialogueTests
         engine.Commit();
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.ExpansionFirstCloudServer,
+            TestRuleIds.ExpansionFirstCloudServer,
             new CloudServerPurchased(default, "cloud", 8, 0m));
         Assert.Contains(
             engine.ExecuteQuery(new GetDialogueEntriesQuery()).Entries,
@@ -474,7 +474,7 @@ public sealed class DialogueTests
         engine.Commit();
         ApplyMilestone(
             engine,
-            NarrativeMilestoneIds.ExpansionFirstCloudServer,
+            TestRuleIds.ExpansionFirstCloudServer,
             new CloudServerPurchased(default, "cloud", 8, 0m));
         var valid = engine.ExecuteQuery(new GetSaveSnapshotQuery());
         var chronicle = valid.Chronicle;

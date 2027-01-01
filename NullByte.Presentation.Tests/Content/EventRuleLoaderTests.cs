@@ -129,13 +129,14 @@ public sealed class EventRuleLoaderTests
     }
 
     [Fact]
-    public void Load_CheckedInPackWithoutEventRules_UsesLegacyDefinitionsUntilMigration()
+    public void Load_CheckedInPack_LoadsAuthoredEventRulesFromManifest()
     {
         var setup = new ContentLoader().LoadDefault();
 
-        Assert.Contains(setup.Content.Rules, rule => rule.Id == NarrativeMilestoneIds.StatusUsed && rule.Milestone);
-        Assert.Contains(setup.Content.Rules, rule => rule.Id == EventRules.ReadHardwareAdvertId);
-        var factionRule = setup.Content.FindRule(EventRules.EvaluateFactionInvitationsId)!;
+        Assert.Equal(31, setup.Content.Rules.Length);
+        Assert.Contains(setup.Content.Rules, rule => rule.Id == TestRuleIds.StatusUsed && rule.Milestone);
+        Assert.Contains(setup.Content.Rules, rule => rule.Id == TestRuleIds.ReadHardwareAdvertId);
+        var factionRule = setup.Content.FindRule(TestRuleIds.EvaluateFactionInvitationsId)!;
         Assert.IsType<FactionInvitationEligibleCondition>(factionRule.Requirements);
         Assert.True(factionRule.Repeatable);
     }
@@ -324,7 +325,7 @@ public sealed class EventRuleLoaderTests
     private static string MilestoneRulesJson() =>
         string.Join(
             ",\n",
-            NarrativeMilestoneIds.All.Select(id =>
+            TestRuleIds.All.Select(id =>
                 $$"""
                 {
                   "id": "{{id}}",

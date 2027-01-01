@@ -47,6 +47,8 @@ public sealed class ContentLoaderTests
         Assert.Equal(10, setup.Content.Dialogues.Length);
         Assert.Equal(40, setup.Content.Unlocks.Length);
         Assert.Equal(14, setup.Content.JournalGuideEntries.Length);
+        Assert.Equal(31, setup.Content.Rules.Length);
+        Assert.Equal(15, setup.Content.MilestoneIds.Length);
         Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.PlayerInspect && unlock.InitiallyAvailable);
         Assert.Single(setup.Content.Unlocks, unlock => unlock.InitiallyAvailable);
         Assert.Contains(setup.Content.Unlocks, unlock => unlock.Id == UnlockIds.ActionNuke);
@@ -73,7 +75,7 @@ public sealed class ContentLoaderTests
         Assert.Equal("Expansion", baseline.Act);
         Assert.Equal("initialization", baseline.Category);
         Assert.Equal("I have a query regarding the new process.\n\nUse: system", baseline.PendingNotice);
-        Assert.Equal(new MilestoneCompletedCondition(NarrativeMilestoneIds.ExpansionFirstScript), baseline.Requirements);
+        Assert.Equal(new MilestoneCompletedCondition(TestRuleIds.ExpansionFirstScript), baseline.Requirements);
         Assert.Contains(
             setup.Content.FindDialogueEntry("topic.what-am-i")!.Nodes[0].Additions,
             addition => addition.Id == "baseline-why" &&
@@ -828,6 +830,40 @@ public sealed class ContentLoaderTests
         var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
 
         Assert.Contains("format version 4", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_LegacyFormatVersionFive_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("manifest.json", manifest => manifest["formatVersion"] = 5);
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("format version 5", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ManifestMissingEventRulesSection_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.EditJson("manifest.json", manifest => manifest.Remove("eventRules"));
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("eventRules", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("manifest.json", exception.SourceFile);
+    }
+
+    [Fact]
+    public void Load_MissingEventRulesFile_ThrowsContentLoadException()
+    {
+        using var content = new TemporaryContent();
+        content.DeleteFile("event-rules.json");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Contains("event-rules.json", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]

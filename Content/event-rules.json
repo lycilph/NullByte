@@ -1,0 +1,770 @@
+{
+    "rules":  [
+                  {
+                      "id":  "tutorial.status.used",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "StatusInspected"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "host.controls"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "network.scan"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "player.profile"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.network.first-scan",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ServersDiscovered",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "servers.length",
+                                                                             "operator":  "greaterThan",
+                                                                             "value":  0
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "network.analyze"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.network.first-analysis",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "AnalyzeCompleted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "network.connect"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "network.inspect"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.network.first-connection",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ServerConnected"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "server.root-access"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.network.first-root",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "RootAccessGranted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "server.operations"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "server.backdoor"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.network.first-hack",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "HackCompleted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "succeeded",
+                                                                             "operator":  "equals",
+                                                                             "value":  true
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "files.navigation"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "files.read"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "files.manage"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.files.first-created",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "FileCreated",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "isDirectory",
+                                                                             "operator":  "equals",
+                                                                             "value":  false
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "scripts.execute"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.expansion.first-script",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ScriptStarted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "scripts.inspect"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "scripts.control"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "botnet.inspect"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "botnet.purchase"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "botnet.upgrade"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "activities.learn"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "activities.work"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "activities.crime"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "activities.manage"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "system.dialog"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.expansion.first-botnet-node",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "BotnetNodePurchased"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "cloud.inspect"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "cloud.purchase"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "cloud.manage"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "tutorial.expansion.first-cloud-server",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "CloudServerPurchased"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  []
+                  },
+                  {
+                      "id":  "tutorial.activities.first-study",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ActivityStarted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "target",
+                                                                             "operator":  "equals",
+                                                                             "value":  "study"
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  []
+                  },
+                  {
+                      "id":  "tutorial.activities.first-training",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ActivityStarted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "target",
+                                                                             "operator":  "equals",
+                                                                             "value":  "training"
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  []
+                  },
+                  {
+                      "id":  "tutorial.activities.first-work",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ActivityStarted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "target",
+                                                                             "operator":  "equals",
+                                                                             "value":  "companyWork"
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  []
+                  },
+                  {
+                      "id":  "tutorial.activities.first-crime",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "CrimeCompleted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "succeeded",
+                                                                             "operator":  "equals",
+                                                                             "value":  true
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  []
+                  },
+                  {
+                      "id":  "tutorial.expansion.first-backdoor",
+                      "milestone":  true,
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "BackdoorCompleted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "factions.inspect"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "factions.manage"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "augmentations.inspect"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "augmentations.purchase"
+                                      },
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "prestige.install"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.host-controls",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "StatusInspected"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.host-controls"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.network-discovered",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ServersDiscovered",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "servers.length",
+                                                                             "operator":  "greaterThan",
+                                                                             "value":  0
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.network-discovered"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.network-analyzed",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "AnalyzeCompleted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.network-analyzed"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.network-connected",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ServerConnected"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.network-connected"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.root-access",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "RootAccessGranted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.root-access"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.first-external-action",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "HackCompleted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "succeeded",
+                                                                             "operator":  "equals",
+                                                                             "value":  true
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.first-external-action"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.backdoor-installed",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "BackdoorCompleted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.backdoor-installed"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.cloud-server-purchased",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "CloudServerPurchased"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.cloud-server-purchased"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.file-created",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "FileCreated",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "isDirectory",
+                                                                             "operator":  "equals",
+                                                                             "value":  false
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.file-created"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.botnet-node-purchased",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "BotnetNodePurchased"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.botnet-node-purchased"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.activity-started",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ActivityStarted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "target",
+                                                                             "operator":  "in",
+                                                                             "values":  [
+                                                                                            "study",
+                                                                                            "training",
+                                                                                            "companyWork"
+                                                                                        ]
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.activity-started"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.crime-completed",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "CrimeCompleted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "succeeded",
+                                                                             "operator":  "equals",
+                                                                             "value":  true
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.crime-completed"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "system.script-started",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "ScriptStarted"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "run",
+                      "tutorialOnly":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "system.script-started"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "rules.read-hardware-advert",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "FileRead",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "hostname",
+                                                                             "operator":  "equals",
+                                                                             "value":  "n00dles",
+                                                                             "comparison":  "ordinalIgnoreCase"
+                                                                         },
+                                                                         {
+                                                                             "property":  "path",
+                                                                             "operator":  "equals",
+                                                                             "value":  "advert/new-cyberdeck.msg",
+                                                                             "comparison":  "ordinalIgnoreCase"
+                                                                         }
+                                                                     ]
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "permanent",
+                      "effects":  [
+                                      {
+                                          "type":  "grantUnlock",
+                                          "unlockId":  "unlocks.hardware-command"
+                                      },
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "entries.hardware-advert"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "rules.hardware-purchased",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "HardwarePurchased"
+                                                     }
+                                                 ]
+                                  },
+                      "lifetime":  "permanent",
+                      "effects":  [
+                                      {
+                                          "type":  "logEntry",
+                                          "entryId":  "entries.hardware-purchased"
+                                      }
+                                  ]
+                  },
+                  {
+                      "id":  "rules.evaluate-faction-invitations",
+                      "trigger":  {
+                                      "events":  [
+                                                     {
+                                                         "event":  "SkillLevelGained"
+                                                     },
+                                                     {
+                                                         "event":  "MoneyEarned"
+                                                     },
+                                                     {
+                                                         "event":  "HackCompleted",
+                                                         "filters":  [
+                                                                         {
+                                                                             "property":  "succeeded",
+                                                                             "operator":  "equals",
+                                                                             "value":  true
+                                                                         }
+                                                                     ]
+                                                     },
+                                                     {
+                                                         "event":  "AugmentationInstalled"
+                                                     },
+                                                     {
+                                                         "event":  "PrestigeCompleted"
+                                                     },
+                                                     {
+                                                         "event":  "CompanyHired"
+                                                     },
+                                                     {
+                                                         "event":  "CompanyPromoted"
+                                                     },
+                                                     {
+                                                         "event":  "CrimeCompleted"
+                                                     }
+                                                 ]
+                                  },
+                      "requirements":  {
+                                           "type":  "factionInvitationEligible"
+                                       },
+                      "lifetime":  "run",
+                      "repeatable":  true,
+                      "effects":  [
+                                      {
+                                          "type":  "evaluateFactionInvitations"
+                                      }
+                                  ]
+                  }
+              ]
+}

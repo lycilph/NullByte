@@ -14,11 +14,12 @@ public sealed class ContentEditorHostingTests
         var workspace = ContentPackWorkspace.Load(ContentLoader.DefaultDirectory);
         var viewModel = new ContentEditorWorkspaceViewModel(workspace, ContentTypeCatalog.CreateDefault());
 
-        Assert.Equal(15, viewModel.ContentTypes.Count);
+        Assert.Equal(16, viewModel.ContentTypes.Count);
         var counts = viewModel.ContentTypes.ToDictionary(item => item.Registration.Identifier, item => item.DefinitionCount);
         Assert.Equal(16, counts["narrative.entries"]);
         Assert.Equal(8, counts["activities.courses"]);
         Assert.Equal(50, counts["network.servers"]);
+        Assert.Equal(31, counts["eventRules.rules"]);
         Assert.Equal(1, counts["balance.balance"]);
     }
 

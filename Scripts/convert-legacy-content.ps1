@@ -44,6 +44,17 @@ function Get-StableServerId([string]$hostname) {
 
 if (-not (Test-Path $OutputPath)) { New-Item -ItemType Directory -Path $OutputPath | Out-Null }
 
+# Event rules are authored content rather than legacy data: preserve an existing file and
+# seed a new output directory from the checked-in authored rules.
+$eventRulesPath = Join-Path $OutputPath "event-rules.json"
+$authoredEventRulesPath = Join-Path $repoRoot "Content/event-rules.json"
+if (-not (Test-Path $eventRulesPath)) {
+    if (-not (Test-Path $authoredEventRulesPath)) {
+        throw "Authored event rules file '$authoredEventRulesPath' was not found."
+    }
+    Copy-Item -Path $authoredEventRulesPath -Destination $eventRulesPath
+}
+
 # Balance: keep the legacy comments and verbatim values, plus analyzeDurationSeconds and startingMoney.
 $legacyBalanceText = Get-LegacyFile "balance.json"
 $currentBalance = ConvertFrom-JsonWithComments (Get-Content (Join-Path $OutputPath "balance.json") -Raw)
@@ -65,7 +76,7 @@ $balanceExtras = @(
 ) -join "`n"
 Set-Content -Path (Join-Path $OutputPath "balance.json") -Encoding UTF8 -Value ($balanceBody + "`n" + $balanceExtras + "`n}")
 Write-JsonFile "manifest.json" ([ordered]@{
-    formatVersion = 5
+    formatVersion = 6
     narrative = "narrative.json"
     activities = "activities.json"
     factions = "factions.json"
@@ -74,6 +85,7 @@ Write-JsonFile "manifest.json" ([ordered]@{
     balance = "balance.json"
     network = "network.json"
     programs = "programs.json"
+    eventRules = "event-rules.json"
 })
 
 # Activities.

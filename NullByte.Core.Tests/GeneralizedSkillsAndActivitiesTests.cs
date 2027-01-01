@@ -307,7 +307,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         engine.Commit();
 
         var before = engine.ExecuteCommand(
-            new ApplyRuleCommand(EventRules.EvaluateFactionInvitationsId, new MoneyEarned(100_000m, 100_000m, "test", Actor.System)),
+            new ApplyRuleCommand(TestRuleIds.EvaluateFactionInvitationsId, new MoneyEarned(100_000m, 100_000m, "test", Actor.System)),
             Actor.System);
         Assert.True(before.IsSuccess);
         Assert.False(before.Value);
@@ -321,7 +321,7 @@ public sealed class GeneralizedSkillsAndActivitiesTests
         var stepPublication = engine.Commit();
         Assert.Contains(
             stepPublication.Events,
-            gameEvent => gameEvent is RuleApplied { RuleId: EventRules.EvaluateFactionInvitationsId });
+            gameEvent => gameEvent is RuleApplied { RuleId: TestRuleIds.EvaluateFactionInvitationsId });
         Assert.Contains(
             stepPublication.Events,
             gameEvent => gameEvent is FactionInvited { FactionId: GameContent.RedlineFactionId });

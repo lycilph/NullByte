@@ -24,52 +24,52 @@ public sealed class NarrativeTests
         var hack = new HackCompleted(1, "n00dles", true, 12.5m, 3d, 1d);
         Assert.Equal(
             "Operation completed: n00dles\n\nFunds transferred: 12.5\nThe operation was successful.",
-            Render(EventRules.FirstExternalActionEntryId, hack));
+            Render(TestRuleIds.FirstExternalActionEntryId, hack));
 
         Assert.Equal(
             "Network scan complete.\n\nDiscovered hosts: n00dles, kiosk-04\nRemote systems can now be inspected.\n\nAvailable command: analyze <host>",
-            Render(EventRules.NetworkDiscoveredEntryId, new ServersDiscovered(["n00dles", "kiosk-04"])));
+            Render(TestRuleIds.NetworkDiscoveredEntryId, new ServersDiscovered(["n00dles", "kiosk-04"])));
 
         Assert.Contains("Analysis complete: kiosk-04", Render(
-            EventRules.NetworkAnalyzedEntryId,
+            TestRuleIds.NetworkAnalyzedEntryId,
             new AnalyzeCompleted(1, new AnalyzeResult("kiosk-04", false, false, 0, [], 0m, 0m, 1d, 1d, 1, 1d, 1d, 4d))));
-        Assert.Contains("Connection established: kiosk-04", Render(EventRules.NetworkConnectedEntryId, new ServerConnected("kiosk-04", "home")));
-        Assert.Contains("Administrative access acquired: kiosk-04", Render(EventRules.RootAccessEntryId, new RootAccessGranted("kiosk-04")));
-        Assert.Contains("Backdoor installed: kiosk-04", Render(EventRules.BackdoorInstalledEntryId, new BackdoorCompleted(1, "kiosk-04")));
+        Assert.Contains("Connection established: kiosk-04", Render(TestRuleIds.NetworkConnectedEntryId, new ServerConnected("kiosk-04", "home")));
+        Assert.Contains("Administrative access acquired: kiosk-04", Render(TestRuleIds.RootAccessEntryId, new RootAccessGranted("kiosk-04")));
+        Assert.Contains("Backdoor installed: kiosk-04", Render(TestRuleIds.BackdoorInstalledEntryId, new BackdoorCompleted(1, "kiosk-04")));
         Assert.Contains(
             "Cloud server acquired: cloud-one\n\nAllocated memory: 8 GB\nPurchase cost: 100000",
-            Render(EventRules.CloudServerPurchasedEntryId, new CloudServerPurchased(default, "cloud-one", 8, 100_000m)));
+            Render(TestRuleIds.CloudServerPurchasedEntryId, new CloudServerPurchased(default, "cloud-one", 8, 100_000m)));
         Assert.Contains(
             "File created: a.txt\n\nLocation: notes/a.txt\nHost: home",
-            Render(EventRules.FileCreatedEntryId, new FileCreated("home", "notes/a.txt", false)));
+            Render(TestRuleIds.FileCreatedEntryId, new FileCreated("home", "notes/a.txt", false)));
         Assert.Contains(
             "Botnet node acquired: 0\n\nPurchase cost: 1000",
-            Render(EventRules.BotnetNodePurchasedEntryId, new BotnetNodePurchased(0, 1000m)));
+            Render(TestRuleIds.BotnetNodePurchasedEntryId, new BotnetNodePurchased(0, 1000m)));
         Assert.Contains(
             "Activity started: Study\n\nDefinition: algorithms",
-            Render(EventRules.ActivityStartedEntryId, new ActivityStarted(
+            Render(TestRuleIds.ActivityStartedEntryId, new ActivityStarted(
                 new ActivityTarget.Study("algorithms", "rothman-university"),
                 ActivityMode.Focused)));
         Assert.Contains(
             "Activity started: Training\n\nDefinition: course",
-            Render(EventRules.ActivityStartedEntryId, new ActivityStarted(
+            Render(TestRuleIds.ActivityStartedEntryId, new ActivityStarted(
                 new ActivityTarget.Training("course", "gym"),
                 ActivityMode.Focused)));
         Assert.Contains(
             "Activity started: Work\n\nDefinition: omnitech",
-            Render(EventRules.ActivityStartedEntryId, new ActivityStarted(
+            Render(TestRuleIds.ActivityStartedEntryId, new ActivityStarted(
                 new ActivityTarget.CompanyWork("omnitech", "software", "intern"),
                 ActivityMode.Focused)));
         Assert.Contains(
             "Operation completed: mug\n\nReward: 150",
-            Render(EventRules.CrimeCompletedEntryId, new CrimeCompleted(
+            Render(TestRuleIds.CrimeCompletedEntryId, new CrimeCompleted(
                 "mug",
                 true,
                 150m,
                 TestContent.HackingRates(1d))));
         Assert.Contains(
             "Script launched: scripts/hello.cs\n\nHost: home\nThreads: 1\nRAM: 0 GB",
-            Render(EventRules.ScriptStartedEntryId, new ScriptStarted(0, "home", "scripts/hello.cs", 1, 0d)));
+            Render(TestRuleIds.ScriptStartedEntryId, new ScriptStarted(0, "home", "scripts/hello.cs", 1, 0d)));
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class NarrativeTests
             item =>
             {
                 var applied = Assert.IsType<RuleApplied>(item);
-                Assert.Equal(NarrativeMilestoneIds.StatusUsed, applied.RuleId);
+                Assert.Equal(TestRuleIds.StatusUsed, applied.RuleId);
                 Assert.Equal(Lifetime.Run, applied.Lifetime);
             },
             item => Assert.Equal(UnlockIds.HostControls, Assert.IsType<UnlockGranted>(item).UnlockId),
@@ -107,12 +107,12 @@ public sealed class NarrativeTests
             item =>
             {
                 var applied = Assert.IsType<RuleApplied>(item);
-                Assert.Equal(EventRules.HostControlsEntryId, applied.RuleId);
+                Assert.Equal(TestRuleIds.HostControlsEntryId, applied.RuleId);
             },
             item =>
             {
                 var added = Assert.IsType<NarrativeEntryAdded>(item);
-                Assert.Equal(EventRules.HostControlsEntryId, added.DefinitionId);
+                Assert.Equal(TestRuleIds.HostControlsEntryId, added.DefinitionId);
                 Assert.Equal(Lifetime.Run, added.Lifetime);
                 Assert.StartsWith("Status inspection complete.", added.Text, StringComparison.Ordinal);
             });
@@ -139,14 +139,14 @@ public sealed class NarrativeTests
             .Where(item => item.gameEvent is RuleApplied)
             .ToDictionary(item => ((RuleApplied)item.gameEvent).RuleId, item => item.index);
         var narrativeIndex = publication.Events.ToList().FindIndex(
-            gameEvent => gameEvent is NarrativeEntryAdded { DefinitionId: EventRules.ScriptStartedEntryId });
+            gameEvent => gameEvent is NarrativeEntryAdded { DefinitionId: TestRuleIds.ScriptStartedEntryId });
         var unlockIndexes = publication.Events
             .Select((gameEvent, index) => (gameEvent, index))
             .Where(item => item.gameEvent is UnlockGranted)
             .Select(item => (Unlock: ((UnlockGranted)item.gameEvent).UnlockId, item.index))
             .ToArray();
 
-        Assert.Equal(1, appliedIndexes[NarrativeMilestoneIds.ExpansionFirstScript]);
+        Assert.Equal(1, appliedIndexes[TestRuleIds.ExpansionFirstScript]);
         string[] expectedUnlocks =
         [
             UnlockIds.ScriptsInspect,
@@ -162,7 +162,7 @@ public sealed class NarrativeTests
         ];
         Assert.Equal(expectedUnlocks, unlockIndexes.Select(item => item.Unlock));
         Assert.True(unlockIndexes.Max(item => item.index) < narrativeIndex);
-        Assert.True(appliedIndexes[EventRules.ScriptStartedEntryId] < narrativeIndex);
+        Assert.True(appliedIndexes[TestRuleIds.ScriptStartedEntryId] < narrativeIndex);
         Assert.True(narrativeIndex < sceneQueuedIndex);
 
         var added = Assert.IsType<NarrativeEntryAdded>(publication.Events[narrativeIndex]);

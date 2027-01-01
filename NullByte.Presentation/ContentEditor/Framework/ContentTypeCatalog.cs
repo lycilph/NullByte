@@ -33,6 +33,8 @@ public static class ContentTypeCatalog
             [new("ID", "id"), new("Hostname", "hostname"), new("RAM", "ramGb")]),
         Collection("programs.programs", "Programs", "programs", "/programs", "id", "name",
             [new("ID", "id"), new("Name", "name")]),
+        Collection("eventRules.rules", "Event rules", "eventRules", "/rules", "id", null,
+            [new("ID", "id"), new("Milestone", "milestone"), new("Lifetime", "lifetime")]),
         new ContentTypeRegistration(
             "balance.balance",
             "Balance",
