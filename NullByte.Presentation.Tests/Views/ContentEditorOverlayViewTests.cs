@@ -103,6 +103,55 @@ public sealed class ContentEditorOverlayViewTests
     }
 
     [Fact]
+    public void ContentEditorOverlay_JsonMode_SwitchesVisiblePanel()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid { Width = 1200, Height = 800 };
+            root.Children.Add(view);
+            host.Editor!.ShowJsonEditorCommand.Execute(null);
+            root.Measure(new Size(1200, 800));
+            root.Arrange(new Rect(0, 0, 1200, 800));
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            var structured = Assert.IsType<Border>(view.FindName("StructuredOverviewPanel"));
+            var json = Assert.IsType<Border>(view.FindName("JsonEditorPanel"));
+            var editor = Assert.IsType<ICSharpCode.AvalonEdit.TextEditor>(view.FindName("JsonTextEditor"));
+            Assert.Equal(Visibility.Collapsed, structured.Visibility);
+            Assert.Equal(Visibility.Visible, json.Visibility);
+            Assert.True(editor.IsEnabled);
+            Assert.True(editor.IsHitTestVisible);
+            Assert.True(editor.TextArea.IsEnabled);
+            Assert.True(editor.TextArea.Focusable);
+        });
+    }
+
+    [Fact]
+    public void ContentEditorOverlay_JsonMode_AcceptsTextInputThroughTextArea()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host };
+            var editor = Assert.IsType<ICSharpCode.AvalonEdit.TextEditor>(view.FindName("JsonTextEditor"));
+            host.Editor!.ShowJsonEditorCommand.Execute(null);
+            var original = editor.Text;
+
+            editor.TextArea.Caret.Offset = original.Length;
+            editor.TextArea.PerformTextInput(" ");
+
+            Assert.NotEqual(original, editor.Text);
+            Assert.Equal(editor.Text, host.Editor.JsonEditor!.Text);
+            Assert.False(editor.IsReadOnly);
+            Assert.False(editor.TextArea.ReadOnlySectionProvider.CanInsert(0) == false &&
+                editor.TextArea.ReadOnlySectionProvider.CanInsert(editor.Document.TextLength) == false);
+        });
+    }
+
+    [Fact]
     public void ContentEditorOverlay_Close_HidesOverlayAndRaisesDismissed()
     {
         StaTestRunner.Run(() =>

@@ -75,7 +75,7 @@ public partial class ContentEditorOverlay : UserControl
         if (viewModel?.IsOpen != true || !IsLoaded)
             return;
         if (workspaceViewModel?.IsJsonMode == true && JsonTextEditor.Visibility == Visibility.Visible)
-            JsonTextEditor.Focus();
+            FocusJsonTextArea();
         else
             FocusSearchBox();
     }
@@ -166,7 +166,7 @@ public partial class ContentEditorOverlay : UserControl
                     Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
                     {
                         if (workspaceViewModel?.IsJsonMode == true && jsonEditorViewModel is not null)
-                            JsonTextEditor.Focus();
+                            FocusJsonTextArea();
                     });
                 }
             }
@@ -275,7 +275,7 @@ public partial class ContentEditorOverlay : UserControl
 
         JsonTextEditor.Select(index, needle.Length);
         JsonTextEditor.ScrollToLine(JsonTextEditor.Document.GetLineByOffset(index).LineNumber);
-        JsonTextEditor.Focus();
+        FocusJsonTextArea();
     }
 
     private void ShowJsonCompletion()
@@ -463,6 +463,14 @@ public partial class ContentEditorOverlay : UserControl
     {
         SearchBox.Focus();
         SearchBox.SelectAll();
+    }
+
+    private void FocusJsonTextArea()
+    {
+        JsonTextEditor.IsEnabled = true;
+        JsonTextEditor.IsReadOnly = false;
+        JsonTextEditor.TextArea.Focus();
+        Keyboard.Focus(JsonTextEditor.TextArea);
     }
 
     private sealed class JsonCompletionData(ContentCompletionSuggestion suggestion) : ICompletionData
