@@ -33,6 +33,7 @@ public partial class ShellWindow : MetroWindow
         PreviewKeyDown += OnStartupPreviewKeyDown;
         StartupOverlay.PreviewMouseDown += OnStartupPreviewMouseDown;
         DebugPanel.Dismissed += OnDebugPanelDismissed;
+        ContentEditorOverlay.Dismissed += OnContentEditorDismissed;
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -74,6 +75,12 @@ public partial class ShellWindow : MetroWindow
     }
 
     private void OnDebugPanelDismissed(object? sender, EventArgs e)
+    {
+        if (viewModel?.Startup is { IsShellVisible: true, IsOverlayVisible: false })
+            FocusActiveShell();
+    }
+
+    private void OnContentEditorDismissed(object? sender, EventArgs e)
     {
         if (viewModel?.Startup is { IsShellVisible: true, IsOverlayVisible: false })
             FocusActiveShell();
@@ -124,6 +131,13 @@ public partial class ShellWindow : MetroWindow
 
     private void FocusActiveShell()
     {
+        if (viewModel?.ContentEditor?.IsOpen == true)
+        {
+            if (ContentEditorOverlay.Visibility == Visibility.Visible)
+                ContentEditorOverlay.FocusEditor();
+            return;
+        }
+
         if (viewModel?.Debug?.IsPanelVisible == true)
         {
             DebugPanel.FocusPanel();

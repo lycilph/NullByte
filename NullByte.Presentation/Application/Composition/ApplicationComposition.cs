@@ -3,6 +3,7 @@ using NullByte.Core.Runtime;
 using NullByte.Presentation.Application.Interface;
 using NullByte.Presentation.Application.Theme;
 using NullByte.Presentation.Content;
+using NullByte.Presentation.ContentEditor.Framework;
 using NullByte.Presentation.Interfaces.Classic;
 using NullByte.Presentation.Interfaces.Enhanced;
 using NullByte.Presentation.Persistence;
@@ -40,6 +41,7 @@ public sealed class ApplicationComposition : IDisposable
     private TerminalViewModel? terminalViewModel;
     private ActivityBlockingBinding? activityBinding;
     private DebugViewModel? debug;
+    private ContentEditorHostViewModel? contentEditor;
     private int disposed;
 
     public ApplicationComposition(
@@ -146,6 +148,7 @@ public sealed class ApplicationComposition : IDisposable
         if (!string.IsNullOrWhiteSpace(startupNotice))
             terminalViewModel.Lines.Add(new TerminalEntry(startupNotice, TerminalEntryKind.System));
         debug = new DebugViewModel(session, dispatcher);
+        contentEditor = new ContentEditorHostViewModel(ContentEditorContentRoot.ResolveDefault());
         activityBinding = new ActivityBlockingBinding(activity, terminalViewModel);
 
         var classic = new ClassicInterfaceComposition(
@@ -168,7 +171,7 @@ public sealed class ApplicationComposition : IDisposable
         enhanced = enhancedComposition;
         interfaces.Add(classic);
         interfaces.Add(enhancedComposition);
-        Host.AttachPresentation(interfaceSelection, debug, interfaces);
+        Host.AttachPresentation(interfaceSelection, debug, interfaces, contentEditor);
 
         _ = WarmUpInterfaceAsync(enhancedComposition);
         await scriptRuntime.RestartPendingAsync();
