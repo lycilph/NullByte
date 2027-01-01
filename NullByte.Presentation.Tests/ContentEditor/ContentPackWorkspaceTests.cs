@@ -111,13 +111,71 @@ public sealed class ContentPackWorkspaceTests
         var diagnostics = workspace.Validate();
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(ContentDiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Equal("content.validation", diagnostic.Code);
+        Assert.Equal("content.balance.range", diagnostic.Code);
         Assert.Contains("HackChanceSkillFactor", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Equal("balance.json", diagnostic.SourceFile);
+        Assert.Equal("/hackChanceSkillFactor", diagnostic.JsonPath);
+        Assert.Equal("balance.balance", diagnostic.ContentTypeId);
+        Assert.NotNull(diagnostic.Line);
         Assert.Null(workspace.ValidatedSetup);
 
         root.Set("hackChanceSkillFactor", original!);
         Assert.Empty(workspace.Validate());
         Assert.NotNull(workspace.ValidatedSetup);
+    }
+
+    [Fact]
+    public void Validate_MultipleCrossContentErrors_ReportsAllDiagnosticsWithStructuredContext()
+    {
+        using var content = new TemporaryContent();
+        var workspace = ContentPackWorkspace.Load(content.Path);
+
+        var narrative = Assert.IsType<ContentJsonObject>(workspace.FindDocumentBySection("narrative")!.Root);
+        var discoveries = Assert.IsType<ContentJsonArray>(narrative.Get("discoveries"));
+        var discovery = Assert.IsType<ContentJsonObject>(discoveries.Items[0].Value);
+        discovery.Set("hostname", ContentJsonScalar.FromString("missing-server"));
+
+        var programs = Assert.IsType<ContentJsonObject>(
+            workspace.FindDocumentBySection("programs")!.Root);
+        var programArray = Assert.IsType<ContentJsonArray>(programs.Get("programs"));
+        var networkMap = programArray.Items
+            .Select(item => Assert.IsType<ContentJsonObject>(item.Value))
+            .Single(program => program.Get("id") is ContentJsonScalar { StringValue: "network-map" });
+        var programEffects = Assert.IsType<ContentJsonArray>(networkMap.Get("effects"));
+        var programEffect = Assert.IsType<ContentJsonObject>(programEffects.Items[0].Value);
+        programEffect.Set("unlockId", ContentJsonScalar.FromString("missing.program.unlock"));
+
+        var eventRules = Assert.IsType<ContentJsonObject>(
+            workspace.FindDocumentBySection("eventRules")!.Root);
+        var rules = Assert.IsType<ContentJsonArray>(eventRules.Get("rules"));
+        var firstRule = Assert.IsType<ContentJsonObject>(rules.Items[0].Value);
+        var ruleEffects = Assert.IsType<ContentJsonArray>(firstRule.Get("effects"));
+        var ruleEffect = Assert.IsType<ContentJsonObject>(ruleEffects.Items[0].Value);
+        ruleEffect.Set("unlockId", ContentJsonScalar.FromString("missing.rule.unlock"));
+
+        var diagnostics = workspace.Validate();
+
+        Assert.Null(workspace.ValidatedSetup);
+        Assert.Equal(3, diagnostics.Count(diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Error));
+        Assert.Contains(diagnostics, diagnostic =>
+            diagnostic.Code == "content.reference.missing" &&
+            diagnostic.ContentTypeId == "narrative.discoveries" &&
+            diagnostic.SourceFile == "narrative.json" &&
+            diagnostic.JsonPath == "/discoveries/0/hostname" &&
+            diagnostic.Line is not null &&
+            diagnostic.Column is not null);
+        Assert.Contains(diagnostics, diagnostic =>
+            diagnostic.Code == "content.reference.missing" &&
+            diagnostic.ContentTypeId == "programs.programs" &&
+            diagnostic.DefinitionId == "network-map" &&
+            diagnostic.SourceFile == "programs.json" &&
+            diagnostic.JsonPath == "/programs/0/effects/0/unlockId");
+        Assert.Contains(diagnostics, diagnostic =>
+            diagnostic.Code == "content.reference.missing" &&
+            diagnostic.ContentTypeId == "eventRules.rules" &&
+            diagnostic.DefinitionId == "tutorial.status.used" &&
+            diagnostic.SourceFile == "event-rules.json" &&
+            diagnostic.JsonPath == "/rules/0/effects/0/unlockId");
     }
 
     [Fact]

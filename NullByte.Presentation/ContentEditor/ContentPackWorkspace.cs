@@ -44,9 +44,13 @@ public sealed class ContentPackWorkspace
     public static ContentPackWorkspace Load(string contentDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentDirectory);
-        var workspace = new ContentPackWorkspace(Path.GetFullPath(contentDirectory));
-        workspace.LoadCore();
-        return workspace;
+        var root = Path.GetFullPath(contentDirectory);
+        return ContentRootTransaction.Read(root, () =>
+        {
+            var workspace = new ContentPackWorkspace(root);
+            workspace.LoadCore();
+            return workspace;
+        });
     }
 
     public ContentDocument? FindDocumentBySection(string sectionKey)
@@ -71,38 +75,64 @@ public sealed class ContentPackWorkspace
         if (loadDiagnostics.Count > 0)
             return Diagnostics;
 
+        var schemaErrors = false;
         foreach (var document in documents)
         {
             var sectionKey = ContentJsonSchemaCatalog.GetSectionKeyForDocument(
                 document.RelativePath,
                 document.SectionKey);
             var schema = ContentJsonSchemaCatalog.GetSchema(sectionKey);
-            if (schema is not null)
+            if (schema is null)
+                continue;
+
+            var schemaDiagnostics = ContentJsonSchemaValidator.Validate(
+                document.Json,
+                schema,
+                document.RelativePath);
+            foreach (var diagnostic in schemaDiagnostics)
             {
-                validationDiagnostics.AddRange(ContentJsonSchemaValidator.Validate(
-                    document.Json,
-                    schema,
-                    document.RelativePath));
+                if (diagnostic.Severity == ContentDiagnosticSeverity.Error)
+                    schemaErrors = true;
+                validationDiagnostics.Add(ContentDiagnosticEnricher.Enrich(
+                    diagnostic,
+                    document,
+                    sectionKey));
             }
         }
+
+        if (schemaErrors)
+            return Diagnostics;
 
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var document in documents)
             files.TryAdd(document.RelativePath, document.Serialize());
 
-        try
+        var loadResult = new ContentLoader().LoadDocumentsForValidation(files);
+        foreach (var issue in loadResult.Issues)
         {
-            ValidatedSetup = new ContentLoader().LoadDocuments(files);
-        }
-        catch (ContentLoadException exception)
-        {
-            validationDiagnostics.Add(new ContentDiagnostic(
-                ContentDiagnosticSeverity.Error,
-                "content.validation",
-                exception.Message,
-                SourceFile: exception.SourceFile));
+            var document = issue.Section is { Length: > 0 }
+                ? FindDocumentBySection(issue.Section)
+                : null;
+            if (document is null && issue.SourceFile is { Length: > 0 })
+                document = FindDocument(issue.SourceFile);
+            var severity = issue.Severity == ContentLoadIssueSeverity.Error
+                ? ContentDiagnosticSeverity.Error
+                : ContentDiagnosticSeverity.Warning;
+            var diagnostic = new ContentDiagnostic(
+                severity,
+                issue.Code,
+                issue.Message,
+                issue.SourceFile ?? document?.RelativePath,
+                DefinitionId: issue.DefinitionId,
+                JsonPath: issue.JsonPath,
+                Line: issue.Line,
+                Column: issue.Column);
+            validationDiagnostics.Add(document is null
+                ? diagnostic
+                : ContentDiagnosticEnricher.Enrich(diagnostic, document, document.SectionKey));
         }
 
+        ValidatedSetup = loadResult.Setup;
         return Diagnostics;
     }
 
@@ -110,6 +140,28 @@ public sealed class ContentPackWorkspace
     {
         foreach (var document in documents)
             document.MarkSaved();
+    }
+
+    public ContentPublishResult Publish()
+    {
+        Validate();
+        var errors = validationDiagnostics
+            .Where(diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Error)
+            .ToArray();
+        if (errors.Length > 0 || loadDiagnostics.Count > 0)
+        {
+            throw new ContentPublishException(
+                "The content pack contains validation errors and cannot be published.",
+                errors.Length > 0 ? errors : Diagnostics);
+        }
+
+        var files = documents.ToDictionary(
+            document => document.RelativePath,
+            document => document.Serialize(),
+            StringComparer.OrdinalIgnoreCase);
+        var result = ContentPublishService.Publish(RootPath, files);
+        MarkAllSaved();
+        return result;
     }
 
     private void LoadCore()

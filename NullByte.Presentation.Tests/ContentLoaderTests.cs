@@ -431,13 +431,13 @@ public sealed class ContentLoaderTests
         using var content = new TemporaryContent();
         content.EditJson("hardware.json", document =>
             document["hardware"]!.AsArray()[0]!["effects"] = new JsonArray(
-                new JsonObject { ["kind"] = "grantGameplayUnlock", ["unlockId"] = "unlocks.test" }));
+                new JsonObject { ["kind"] = "grantGameplayUnlock", ["unlockId"] = "host.controls" }));
 
         var setup = new ContentLoader().Load(content.Path);
 
         var hardware = Assert.Single(setup.Content.Hardware);
         var effect = Assert.IsType<GrantGameplayUnlockEffect>(Assert.Single(hardware.Effects));
-        Assert.Equal("unlocks.test", effect.UnlockId);
+        Assert.Equal("host.controls", effect.UnlockId);
     }
 
     [Fact]

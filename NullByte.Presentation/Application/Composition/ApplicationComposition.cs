@@ -148,7 +148,7 @@ public sealed class ApplicationComposition : IDisposable
         if (!string.IsNullOrWhiteSpace(startupNotice))
             terminalViewModel.Lines.Add(new TerminalEntry(startupNotice, TerminalEntryKind.System));
         debug = new DebugViewModel(session, dispatcher);
-        contentEditor = new ContentEditorHostViewModel(ContentEditorContentRoot.ResolveDefault());
+        contentEditor = new ContentEditorHostViewModel(ContentEditorContentRoot.ResolveDefault(), dialogs: Dialogs);
         activityBinding = new ActivityBlockingBinding(activity, terminalViewModel);
 
         var classic = new ClassicInterfaceComposition(
@@ -180,6 +180,9 @@ public sealed class ApplicationComposition : IDisposable
 
     public async Task<bool> ConfirmShutdownAsync()
     {
+        if (contentEditor is not null && !await contentEditor.ConfirmShutdownAsync())
+            return false;
+
         foreach (var presentation in interfaces)
         {
             if (!await presentation.ConfirmShutdownAsync().ConfigureAwait(false))

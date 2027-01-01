@@ -10,6 +10,7 @@ using NullByte.Core.Gameplay.Hardware;
 using NullByte.Core.Persistence;
 using NullByte.Core.Runtime;
 using NullByte.Core.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
 
@@ -19,8 +20,12 @@ public sealed class HardwareTests
     private const string PermanentHardwareId = "permanent-upgrade";
     private const string PrerequisiteHardwareId = "prerequisite-upgrade";
 
+    private static ImmutableArray<UnlockDefinition> UnlocksWith(params string[] ids) =>
+        [.. TestContent.Starter.Unlocks, .. ids.Select(id => new UnlockDefinition(id, id, id))];
+
     private static readonly GameContent HardwareContent = TestContent.Starter with
     {
+        Unlocks = UnlocksWith("unlocks.run-upgrade", "unlocks.permanent-upgrade"),
         Hardware =
         [
             .. TestContent.Starter.Hardware,
@@ -254,6 +259,7 @@ public sealed class HardwareTests
     {
         var content = TestContent.Starter with
         {
+            Unlocks = UnlocksWith("unlocks.first", "unlocks.second"),
             Hardware =
             [
                 new HardwareDefinition(
@@ -313,6 +319,7 @@ public sealed class HardwareTests
         const string unlockId = "unlocks.already";
         var content = TestContent.Starter with
         {
+            Unlocks = UnlocksWith(unlockId),
             Hardware =
             [
                 new HardwareDefinition(

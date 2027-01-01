@@ -45,9 +45,22 @@ public sealed class ContentEditorOverlayViewTests
             var overview = Assert.IsType<ListBox>(view.FindName("OverviewList"));
             Assert.Equal("Editor.OverviewItems", BindingOperations.GetBinding(overview, ItemsControl.ItemsSourceProperty)?.Path.Path);
             Assert.Equal("Editor.SelectedDefinition", BindingOperations.GetBinding(overview, Selector.SelectedItemProperty)?.Path.Path);
+            var diagnosticsList = Assert.IsType<ListBox>(view.FindName("DiagnosticsList"));
             Assert.Equal("Editor.Diagnostics", BindingOperations.GetBinding(
-                Assert.IsType<ListBox>(view.FindName("DiagnosticsList")),
+                diagnosticsList,
                 ItemsControl.ItemsSourceProperty)?.Path.Path);
+            Assert.Equal("Editor.SelectedDiagnostic", BindingOperations.GetBinding(
+                diagnosticsList,
+                Selector.SelectedItemProperty)?.Path.Path);
+            Assert.Equal("Editor.ValidationSummary", BindingOperations.GetBinding(
+                Assert.IsType<TextBlock>(view.FindName("ValidationSummaryText")),
+                TextBlock.TextProperty)?.Path.Path);
+            Assert.Equal("PublishStatus", BindingOperations.GetBinding(
+                Assert.IsType<TextBlock>(view.FindName("PublishStatusText")),
+                TextBlock.TextProperty)?.Path.Path);
+            Assert.Equal("PublishCommand", BindingOperations.GetBinding(
+                Assert.IsType<Button>(view.FindName("PublishButton")),
+                Button.CommandProperty)?.Path.Path);
             Assert.Equal("Editor.CreateDefinitionCommand", BindingOperations.GetBinding(
                 Assert.IsType<Button>(view.FindName("NewDefinitionButton")),
                 Button.CommandProperty)?.Path.Path);

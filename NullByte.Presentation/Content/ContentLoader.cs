@@ -46,15 +46,46 @@ public sealed class ContentLoader
 
     public GameSetup Load(string contentDirectory)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(contentDirectory);
+        var result = LoadForValidation(contentDirectory);
+        ThrowIfFailed(result);
+        return result.Setup!;
+    }
 
+    /// <summary>
+    /// Loads a content directory through the normal runtime path and returns every
+    /// Core validation diagnostic instead of throwing on the first failure.
+    /// </summary>
+    public ContentLoadResult LoadForValidation(string contentDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentDirectory);
         var root = Path.GetFullPath(contentDirectory);
+        return ContentRootTransaction.Read(root, () =>
+        {
+            try
+            {
+                return LoadUnsafe(root);
+            }
+            catch (ContentLoadException exception)
+            {
+                return Failure(exception);
+            }
+        });
+    }
+
+    private static ContentLoadResult LoadUnsafe(string root)
+    {
         if (!Directory.Exists(root))
-            throw new ContentLoadException($"Content directory '{root}' was not found.");
+            throw new ContentLoadException(
+                $"Content directory '{root}' was not found.",
+                code: "content.directory-missing");
 
         var manifestPath = Path.Combine(root, "manifest.json");
         if (!File.Exists(manifestPath))
-            throw new ContentLoadException($"Content manifest '{manifestPath}' was not found.", "manifest.json");
+            throw new ContentLoadException(
+                $"Content manifest '{manifestPath}' was not found.",
+                "manifest.json",
+                "content.manifest-missing",
+                jsonPath: "/");
 
         var manifest = ReadJson<ContentManifest>(ReadTextFile(manifestPath, "manifest.json"), "manifest.json");
         ValidateFormatVersion(manifest);
@@ -72,6 +103,13 @@ public sealed class ContentLoader
     /// </summary>
     public GameSetup LoadDocuments(IReadOnlyDictionary<string, string> documents)
     {
+        var result = LoadDocumentsForValidation(documents);
+        ThrowIfFailed(result);
+        return result.Setup!;
+    }
+
+    public ContentLoadResult LoadDocumentsForValidation(IReadOnlyDictionary<string, string> documents)
+    {
         ArgumentNullException.ThrowIfNull(documents);
 
         var normalized = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -83,23 +121,37 @@ public sealed class ContentLoader
                 throw new ArgumentException($"Duplicate content document '{pair.Key}'.", nameof(documents));
         }
 
-        if (!normalized.TryGetValue("manifest.json", out var manifestJson))
-            throw new ContentLoadException("Content manifest 'manifest.json' was not found.", "manifest.json");
-
-        var manifest = ReadJson<ContentManifest>(manifestJson, "manifest.json");
-        ValidateFormatVersion(manifest);
-
-        return LoadPack(manifest, (relativePath, section) =>
+        try
         {
-            var resolvedKey = ResolveMemoryFile(relativePath, section);
-            if (!normalized.TryGetValue(resolvedKey, out var json))
+            if (!normalized.TryGetValue("manifest.json", out var manifestJson))
             {
                 throw new ContentLoadException(
-                    $"Content file '{relativePath}' for section '{section}' was not found.",
-                    relativePath);
+                    "Content manifest 'manifest.json' was not found.",
+                    "manifest.json",
+                    "content.manifest-missing",
+                    jsonPath: "/");
             }
-            return (resolvedKey, json);
-        });
+
+            var manifest = ReadJson<ContentManifest>(manifestJson, "manifest.json");
+            ValidateFormatVersion(manifest);
+
+            return LoadPack(manifest, (relativePath, section) =>
+            {
+                var resolvedKey = ResolveMemoryFile(relativePath, section);
+                if (!normalized.TryGetValue(resolvedKey, out var json))
+                {
+                    throw new ContentLoadException(
+                        $"Content file '{relativePath}' for section '{section}' was not found.",
+                        relativePath,
+                        "content.missing-file");
+                }
+                return (resolvedKey, json);
+            });
+        }
+        catch (ContentLoadException exception)
+        {
+            return Failure(exception);
+        }
     }
 
     private static void ValidateFormatVersion(ContentManifest manifest)
@@ -108,23 +160,36 @@ public sealed class ContentLoader
         {
             throw new ContentLoadException(
                 $"Unsupported content format version {manifest.FormatVersion}; expected {CurrentFormatVersion}.",
-                "manifest.json");
+                "manifest.json",
+                "content.format-version",
+                jsonPath: "/formatVersion");
         }
     }
 
-    private static GameSetup LoadPack(
+    private static ContentLoadResult LoadPack(
         ContentManifest manifest,
         Func<string?, string, (string RelativePath, string Json)> readSection)
     {
-        var narrativeFile = readSection(manifest.Narrative, "narrative");
-        var activitiesFile = readSection(manifest.Activities, "activities");
-        var factionsFile = readSection(manifest.Factions, "factions");
-        var augmentationsFile = readSection(manifest.Augmentations, "augmentations");
-        var hardwareFile = readSection(manifest.Hardware, "hardware");
-        var balanceFile = readSection(manifest.Balance, "balance");
-        var networkFile = readSection(manifest.Network, "network");
-        var programsFile = readSection(manifest.Programs, "programs");
-        var eventRulesFile = readSection(manifest.EventRules, "eventRules");
+        var sourceFiles = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["manifest"] = "manifest.json"
+        };
+        (string RelativePath, string Json) ReadSection(string? relativePath, string section)
+        {
+            var file = readSection(relativePath, section);
+            sourceFiles[section] = file.RelativePath;
+            return file;
+        }
+
+        var narrativeFile = ReadSection(manifest.Narrative, "narrative");
+        var activitiesFile = ReadSection(manifest.Activities, "activities");
+        var factionsFile = ReadSection(manifest.Factions, "factions");
+        var augmentationsFile = ReadSection(manifest.Augmentations, "augmentations");
+        var hardwareFile = ReadSection(manifest.Hardware, "hardware");
+        var balanceFile = ReadSection(manifest.Balance, "balance");
+        var networkFile = ReadSection(manifest.Network, "network");
+        var programsFile = ReadSection(manifest.Programs, "programs");
+        var eventRulesFile = ReadSection(manifest.EventRules, "eventRules");
 
         var eventRules = ReadJson<EventRuleContentDocument>(
             eventRulesFile.Json,
@@ -162,20 +227,80 @@ public sealed class ContentLoader
             Content = content
         };
 
-        try
-        {
-            setup.Validate();
-        }
-        catch (ArgumentException exception)
-        {
-            var sourceFile = exception.Message.Contains("Rule '", StringComparison.Ordinal) ||
-                exception.Message.StartsWith("Duplicate rule ID", StringComparison.Ordinal)
-                    ? eventRulesFile.RelativePath
-                    : null;
-            throw new ContentLoadException($"Content validation failed: {exception.Message}", exception, sourceFile);
-        }
+        var diagnostics = setup.ValidateDiagnostics();
+        var issues = diagnostics
+            .Select(diagnostic => new ContentLoadIssue(
+                diagnostic.Severity == NullByte.Core.Content.ContentValidationSeverity.Error
+                    ? ContentLoadIssueSeverity.Error
+                    : ContentLoadIssueSeverity.Warning,
+                diagnostic.Code,
+                diagnostic.Message,
+                ResolveIssueSourceFile(diagnostic.Section, manifest, sourceFiles),
+                diagnostic.Section,
+                diagnostic.DefinitionId,
+                diagnostic.JsonPath))
+            .ToArray();
+        var hasErrors = issues.Any(issue => issue.Severity == ContentLoadIssueSeverity.Error);
+        return new ContentLoadResult(hasErrors ? null : setup, issues);
+    }
 
-        return setup;
+    private static string? ResolveIssueSourceFile(
+        string section,
+        ContentManifest manifest,
+        IReadOnlyDictionary<string, string> sourceFiles)
+    {
+        if (sourceFiles.TryGetValue(section, out var sourceFile))
+            return sourceFile;
+        if (string.Equals(section, "manifest", StringComparison.Ordinal))
+            return "manifest.json";
+        return section switch
+        {
+            "setup" => "manifest.json",
+            "narrative" => manifest.Narrative,
+            "activities" => manifest.Activities,
+            "factions" => manifest.Factions,
+            "augmentations" => manifest.Augmentations,
+            "hardware" => manifest.Hardware,
+            "balance" => manifest.Balance,
+            "network" => manifest.Network,
+            "programs" => manifest.Programs,
+            "eventRules" => manifest.EventRules,
+            _ => null
+        };
+    }
+
+    private static ContentLoadResult Failure(ContentLoadException exception) =>
+        new(
+            null,
+            [
+                new ContentLoadIssue(
+                    ContentLoadIssueSeverity.Error,
+                    exception.Code ?? "content.load",
+                    exception.Message,
+                    exception.SourceFile,
+                    DefinitionId: exception.DefinitionId,
+                    JsonPath: exception.JsonPath,
+                    Line: exception.Line,
+                    Column: exception.Column)
+            ]);
+
+    private static void ThrowIfFailed(ContentLoadResult result)
+    {
+        if (result.Setup is not null && !result.HasErrors)
+            return;
+        var failure = result.Issues.FirstOrDefault(issue =>
+                issue.Severity == ContentLoadIssueSeverity.Error)
+            ?? result.Issues.FirstOrDefault();
+        if (failure is null)
+            throw new ContentLoadException("Content load failed.", code: "content.load");
+        throw new ContentLoadException(
+            failure.Message,
+            failure.SourceFile,
+            failure.Code,
+            failure.DefinitionId,
+            failure.JsonPath,
+            failure.Line,
+            failure.Column);
     }
 
     private static string ReadTextFile(string fullPath, string relativePath)
@@ -189,7 +314,8 @@ public sealed class ContentLoader
             throw new ContentLoadException(
                 $"Invalid content file '{relativePath}': {exception.Message}",
                 exception,
-                relativePath);
+                relativePath,
+                "content.read-failed");
         }
     }
 
@@ -199,9 +325,9 @@ public sealed class ContentLoader
         try
         {
             if (string.IsNullOrWhiteSpace(json))
-                throw new ContentLoadException($"Content file '{relativePath}' is empty.", relativePath);
+                throw new ContentLoadException($"Content file '{relativePath}' is empty.", relativePath, "content.empty");
             return JsonSerializer.Deserialize<T>(json, JsonOptions)
-                ?? throw new ContentLoadException($"Content file '{relativePath}' is empty.", relativePath);
+                ?? throw new ContentLoadException($"Content file '{relativePath}' is empty.", relativePath, "content.empty");
         }
         catch (ContentLoadException)
         {
@@ -209,10 +335,23 @@ public sealed class ContentLoader
         }
         catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
+            int? line = exception is JsonException { LineNumber: { } jsonLine }
+                ? checked((int)jsonLine) + 1
+                : null;
+            int? column = exception is JsonException { BytePositionInLine: { } jsonColumn }
+                ? checked((int)jsonColumn) + 1
+                : null;
+            var jsonPath = exception is JsonException { Path: { Length: > 0 } path }
+                ? JsonPathToPointer(path)
+                : null;
             throw new ContentLoadException(
                 $"Invalid content file '{relativePath}': {exception.Message}",
                 exception,
-                relativePath);
+                relativePath,
+                exception is JsonException ? "content.json-invalid" : "content.mapping",
+                jsonPath: jsonPath,
+                line: line,
+                column: column);
         }
     }
 
@@ -223,7 +362,8 @@ public sealed class ContentLoader
         {
             throw new ContentLoadException(
                 $"Content file '{relativePath}' for section '{section}' was not found.",
-                relativePath);
+                relativePath,
+                "content.missing-file");
         }
         return resolved;
     }
@@ -237,13 +377,17 @@ public sealed class ContentLoader
         {
             throw new ContentLoadException(
                 $"Manifest section '{section}' requires a relative file path.",
-                "manifest.json");
+                "manifest.json",
+                "content.manifest-path",
+                jsonPath: $"/{section}");
         }
         if (Path.IsPathRooted(relativePath))
         {
             throw new ContentLoadException(
                 $"Manifest section '{section}' path '{relativePath}' must be relative.",
-                "manifest.json");
+                "manifest.json",
+                "content.manifest-path",
+                jsonPath: $"/{section}");
         }
 
         var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
@@ -255,7 +399,9 @@ public sealed class ContentLoader
         {
             throw new ContentLoadException(
                 $"Manifest section '{section}' path '{relativePath}' escapes the content directory.",
-                "manifest.json");
+                "manifest.json",
+                "content.manifest-path",
+                jsonPath: $"/{section}");
         }
 
         return (fullPath, normalizedRelative);
@@ -351,7 +497,8 @@ public sealed class ContentLoader
                                     MapCondition(
                                         addition.Condition ?? throw Invalid(file, "'dialogues[].nodes[].additions[].condition' is required."),
                                         file,
-                                        "dialogues[].nodes[].additions[].condition"));
+                                        "dialogues[].nodes[].additions[].condition",
+                                        entry.Id));
                             })
                             .ToImmutableArray();
                         return new DialogueNodeDefinition(
@@ -371,72 +518,79 @@ public sealed class ContentLoader
                     RequireString(entry.Category, file, "dialogues[].category"),
                     entry.Requirements is null
                         ? null
-                        : MapCondition(entry.Requirements, file, "dialogues[].requirements"),
+                        : MapCondition(entry.Requirements, file, "dialogues[].requirements", entry.Id),
                     entry.PendingNotice);
             })
             .ToImmutableArray();
     }
 
-    private static NarrativeCondition MapCondition(ConditionDocument condition, string file, string field)
+    private static NarrativeCondition MapCondition(
+        ConditionDocument condition,
+        string file,
+        string field,
+        string? definitionId = null)
     {
-        var type = RequireString(condition.Type, file, $"{field}.type");
+        var type = RequireString(condition.Type, file, $"{field}.type", definitionId);
         switch (type)
         {
             case "allOf":
-                RejectConditionFields(condition, file, field, allowConditions: true);
+                RejectConditionFields(condition, file, field, definitionId, allowConditions: true);
                 return new AllOfCondition(
-                    RequireCollection(condition.Conditions, file, $"{field}.conditions")
-                        .Select(child => MapCondition(
-                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries."),
+                    RequireCollection(condition.Conditions, file, $"{field}.conditions", definitionId)
+                        .Select((child, index) => MapCondition(
+                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries.", $"{field}.conditions.{index}", definitionId),
                             file,
-                            $"{field}.conditions[]"))
+                            $"{field}.conditions[{index}]",
+                            definitionId))
                         .ToImmutableArray());
             case "anyOf":
-                RejectConditionFields(condition, file, field, allowConditions: true);
+                RejectConditionFields(condition, file, field, definitionId, allowConditions: true);
                 return new AnyOfCondition(
-                    RequireCollection(condition.Conditions, file, $"{field}.conditions")
-                        .Select(child => MapCondition(
-                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries."),
+                    RequireCollection(condition.Conditions, file, $"{field}.conditions", definitionId)
+                        .Select((child, index) => MapCondition(
+                            child ?? throw Invalid(file, $"'{field}.conditions' cannot contain null entries.", $"{field}.conditions.{index}", definitionId),
                             file,
-                            $"{field}.conditions[]"))
+                            $"{field}.conditions[{index}]",
+                            definitionId))
                         .ToImmutableArray());
             case "not":
-                RejectConditionFields(condition, file, field, allowCondition: true);
+                RejectConditionFields(condition, file, field, definitionId, allowCondition: true);
                 return new NotCondition(
                     MapCondition(
-                        condition.Condition ?? throw Invalid(file, $"'{field}.condition' is required."),
+                        condition.Condition ?? throw Invalid(file, $"'{field}.condition' is required.", $"{field}.condition", definitionId),
                         file,
-                        $"{field}.condition"));
+                        $"{field}.condition",
+                        definitionId));
             case "milestoneCompleted":
-                RejectConditionFields(condition, file, field, allowMilestone: true);
+                RejectConditionFields(condition, file, field, definitionId, allowMilestone: true);
                 return new MilestoneCompletedCondition(
-                    RequireString(condition.MilestoneId, file, $"{field}.milestoneId"));
+                    RequireString(condition.MilestoneId, file, $"{field}.milestoneId", definitionId));
             case "dialogueEntryCompleted":
-                RejectConditionFields(condition, file, field, allowEntry: true);
+                RejectConditionFields(condition, file, field, definitionId, allowEntry: true);
                 return new DialogueEntryCompletedCondition(
-                    RequireString(condition.EntryId, file, $"{field}.entryId"));
+                    RequireString(condition.EntryId, file, $"{field}.entryId", definitionId));
             case "dialogueChoiceRecorded":
-                RejectConditionFields(condition, file, field, allowEntry: true, allowReply: true);
+                RejectConditionFields(condition, file, field, definitionId, allowEntry: true, allowReply: true);
                 return new DialogueChoiceRecordedCondition(
-                    RequireString(condition.EntryId, file, $"{field}.entryId"),
-                    RequireString(condition.ReplyId, file, $"{field}.replyId"));
+                    RequireString(condition.EntryId, file, $"{field}.entryId", definitionId),
+                    RequireString(condition.ReplyId, file, $"{field}.replyId", definitionId));
             case "discoveryRead":
-                RejectConditionFields(condition, file, field, allowDiscovery: true);
+                RejectConditionFields(condition, file, field, definitionId, allowDiscovery: true);
                 return new DiscoveryReadCondition(
-                    RequireString(condition.DiscoveryId, file, $"{field}.discoveryId"));
+                    RequireString(condition.DiscoveryId, file, $"{field}.discoveryId", definitionId));
             case "capabilityAvailable":
-                RejectConditionFields(condition, file, field, allowCapability: true);
+                RejectConditionFields(condition, file, field, definitionId, allowCapability: true);
                 return new CapabilityAvailableCondition(
-                    RequireString(condition.CapabilityId, file, $"{field}.capabilityId"));
+                    RequireString(condition.CapabilityId, file, $"{field}.capabilityId", definitionId));
             case "programOwned":
-                RejectConditionFields(condition, file, field, allowProgram: true);
+                RejectConditionFields(condition, file, field, definitionId, allowProgram: true);
                 return new ProgramOwnedCondition(
-                    RequireString(condition.ProgramId, file, $"{field}.programId"));
+                    RequireString(condition.ProgramId, file, $"{field}.programId", definitionId));
             case "factionInvitationEligible":
-                RejectConditionFields(condition, file, field);
+                RejectConditionFields(condition, file, field, definitionId);
                 return new FactionInvitationEligibleCondition();
             default:
-                throw Invalid(file, $"Unknown condition type '{type}' at '{field}'.");
+                throw Invalid(file, $"Unknown condition type '{type}' at '{field}'.", $"{field}.type", definitionId);
         }
     }
 
@@ -451,13 +605,13 @@ public sealed class ContentLoader
             var rule = rules[index];
             var field = $"rules[{index}]";
             if (rule is null)
-                throw Invalid(file, $"'{field}' cannot be null.");
-            var id = RequireString(rule.Id, file, $"{field}.id");
+                throw Invalid(file, $"'{field}' cannot be null.", field);
+            var id = RequireString(rule.Id, file, $"{field}.id", definitionId: null);
             var triggers = MapRuleTrigger(rule.Trigger, file, $"{field}.trigger", id);
             var requirements = rule.Requirements is null
                 ? null
-                : MapCondition(rule.Requirements, file, $"{field}.requirements");
-            var effects = MapRuleEffects(rule.Effects, file, $"{field}.effects");
+                : MapCondition(rule.Requirements, file, $"{field}.requirements", id);
+            var effects = MapRuleEffects(rule.Effects, file, $"{field}.effects", id);
             mapped.Add(new EventRuleDefinition(
                 id,
                 rule.Milestone,
@@ -479,18 +633,18 @@ public sealed class ContentLoader
         string ruleId)
     {
         if (trigger is null)
-            throw Invalid(file, $"'{field}' is required for rule '{ruleId}'.");
-        var events = RequireCollection(trigger.Events, file, $"{field}.events");
+            throw Invalid(file, $"'{field}' is required for rule '{ruleId}'.", field, ruleId);
+        var events = RequireCollection(trigger.Events, file, $"{field}.events", ruleId);
         if (events.Length == 0)
-            throw Invalid(file, $"Rule '{ruleId}' requires at least one event in '{field}.events'.");
+            throw Invalid(file, $"Rule '{ruleId}' requires at least one event in '{field}.events'.", $"{field}.events", ruleId);
         var mapped = ImmutableArray.CreateBuilder<EventTriggerDefinition>(events.Length);
         for (var index = 0; index < events.Length; index++)
         {
             var triggerEvent = events[index];
             var eventField = $"{field}.events[{index}]";
             if (triggerEvent is null)
-                throw Invalid(file, $"'{eventField}' cannot be null for rule '{ruleId}'.");
-            var eventId = RequireString(triggerEvent.Event, file, $"{eventField}.event");
+                throw Invalid(file, $"'{eventField}' cannot be null for rule '{ruleId}'.", eventField, ruleId);
+            var eventId = RequireString(triggerEvent.Event, file, $"{eventField}.event", ruleId);
             var filters = ImmutableArray<EventFilterDefinition>.Empty;
             if (triggerEvent.Filters is not null)
             {
@@ -502,12 +656,15 @@ public sealed class ContentLoader
                     {
                         throw Invalid(
                             file,
-                            $"'{eventField}.filters[{filterIndex}]' cannot be null for rule '{ruleId}'.");
+                            $"'{eventField}.filters[{filterIndex}]' cannot be null for rule '{ruleId}'.",
+                            $"{eventField}.filters[{filterIndex}]",
+                            ruleId);
                     }
                     filterBuilder.Add(MapRuleFilter(
                         filter,
                         file,
-                        $"{eventField}.filters[{filterIndex}]"));
+                        $"{eventField}.filters[{filterIndex}]",
+                        ruleId));
                 }
                 filters = filterBuilder.MoveToImmutable();
             }
@@ -520,10 +677,11 @@ public sealed class ContentLoader
     private static EventFilterDefinition MapRuleFilter(
         EventRuleFilterDocument filter,
         string file,
-        string field)
+        string field,
+        string ruleId)
     {
-        var property = RequireString(filter.Property, file, $"{field}.property");
-        var operatorText = RequireString(filter.Operator, file, $"{field}.operator");
+        var property = RequireString(filter.Property, file, $"{field}.property", ruleId);
+        var operatorText = RequireString(filter.Operator, file, $"{field}.operator", ruleId);
         var @operator = operatorText switch
         {
             "equals" => RuleFilterOperator.Equals,
@@ -533,7 +691,7 @@ public sealed class ContentLoader
             "greaterThanOrEqual" => RuleFilterOperator.GreaterThanOrEqual,
             "lessThan" => RuleFilterOperator.LessThan,
             "lessThanOrEqual" => RuleFilterOperator.LessThanOrEqual,
-            _ => throw Invalid(file, $"Unknown filter operator '{operatorText}' at '{field}.operator'.")
+            _ => throw Invalid(file, $"Unknown filter operator '{operatorText}' at '{field}.operator'.", $"{field}.operator", ruleId)
         };
         RuleStringComparison? comparison = null;
         if (filter.Comparison is not null)
@@ -542,25 +700,25 @@ public sealed class ContentLoader
             {
                 "ordinal" => RuleStringComparison.Ordinal,
                 "ordinalIgnoreCase" => RuleStringComparison.OrdinalIgnoreCase,
-                _ => throw Invalid(file, $"Unknown string comparison '{filter.Comparison}' at '{field}.comparison'.")
+                _ => throw Invalid(file, $"Unknown string comparison '{filter.Comparison}' at '{field}.comparison'.", $"{field}.comparison", ruleId)
             };
         }
 
         if (@operator == RuleFilterOperator.In)
         {
             if (filter.Value is not null)
-                throw Invalid(file, $"'{field}' uses 'value' with operator 'in'; use 'values'.");
+                throw Invalid(file, $"'{field}' uses 'value' with operator 'in'; use 'values'.", $"{field}.value", ruleId);
             if (filter.Values is not { } values || values.ValueKind != JsonValueKind.Array)
-                throw Invalid(file, $"'{field}.values' must be a non-empty array for operator 'in'.");
+                throw Invalid(file, $"'{field}.values' must be a non-empty array for operator 'in'.", $"{field}.values", ruleId);
             var parsed = ImmutableArray.CreateBuilder<RuleFilterValue>();
             var valueIndex = 0;
             foreach (var item in values.EnumerateArray())
             {
-                parsed.Add(MapRuleFilterValue(item, file, $"{field}.values[{valueIndex}]"));
+                parsed.Add(MapRuleFilterValue(item, file, $"{field}.values[{valueIndex}]", ruleId));
                 valueIndex++;
             }
             if (parsed.Count == 0)
-                throw Invalid(file, $"'{field}.values' must contain at least one value.");
+                throw Invalid(file, $"'{field}.values' must contain at least one value.", $"{field}.values", ruleId);
             return new EventFilterDefinition(
                 property,
                 @operator,
@@ -570,72 +728,81 @@ public sealed class ContentLoader
         }
 
         if (filter.Values is not null)
-            throw Invalid(file, $"'{field}' uses 'values' with operator '{operatorText}'; use 'value'.");
+            throw Invalid(file, $"'{field}' uses 'values' with operator '{operatorText}'; use 'value'.", $"{field}.values", ruleId);
         if (filter.Value is null)
-            throw Invalid(file, $"'{field}.value' is required for operator '{operatorText}'.");
+            throw Invalid(file, $"'{field}.value' is required for operator '{operatorText}'.", $"{field}.value", ruleId);
         return new EventFilterDefinition(
             property,
             @operator,
-            MapRuleFilterValue(filter.Value.Value, file, $"{field}.value"),
+            MapRuleFilterValue(filter.Value.Value, file, $"{field}.value", ruleId),
             Values: default,
             comparison);
     }
 
-    private static RuleFilterValue MapRuleFilterValue(JsonElement element, string file, string field) =>
+    private static RuleFilterValue MapRuleFilterValue(
+        JsonElement element,
+        string file,
+        string field,
+        string ruleId) =>
         element.ValueKind switch
         {
             JsonValueKind.True => new RuleBooleanFilterValue(true),
             JsonValueKind.False => new RuleBooleanFilterValue(false),
             JsonValueKind.String => new RuleStringFilterValue(element.GetString() ?? string.Empty),
             JsonValueKind.Number when element.TryGetDecimal(out var number) => new RuleNumberFilterValue(number),
-            JsonValueKind.Number => throw Invalid(file, $"'{field}' must be a finite decimal number."),
-            _ => throw Invalid(file, $"'{field}' must be a boolean, string, or number.")
+            JsonValueKind.Number => throw Invalid(file, $"'{field}' must be a finite decimal number.", field, ruleId),
+            _ => throw Invalid(file, $"'{field}' must be a boolean, string, or number.", field, ruleId)
         };
 
     private static ImmutableArray<EventRuleEffect> MapRuleEffects(
         RuleEffectDocument[]? effects,
         string file,
-        string field)
+        string field,
+        string ruleId)
     {
-        var entries = RequireCollection(effects, file, field);
+        var entries = RequireCollection(effects, file, field, ruleId);
         var mapped = ImmutableArray.CreateBuilder<EventRuleEffect>(entries.Length);
         for (var index = 0; index < entries.Length; index++)
         {
             var effect = entries[index];
             var effectField = $"{field}[{index}]";
             if (effect is null)
-                throw Invalid(file, $"'{effectField}' cannot be null.");
-            mapped.Add(MapRuleEffect(effect, file, effectField));
+                throw Invalid(file, $"'{effectField}' cannot be null.", effectField, ruleId);
+            mapped.Add(MapRuleEffect(effect, file, effectField, ruleId));
         }
         return mapped.MoveToImmutable();
     }
 
-    private static EventRuleEffect MapRuleEffect(RuleEffectDocument effect, string file, string field)
+    private static EventRuleEffect MapRuleEffect(
+        RuleEffectDocument effect,
+        string file,
+        string field,
+        string ruleId)
     {
-        var type = RequireString(effect.Type, file, $"{field}.type");
+        var type = RequireString(effect.Type, file, $"{field}.type", ruleId);
         switch (type)
         {
             case "grantUnlock":
-                RejectRuleEffectFields(effect, file, field, allowUnlockId: true);
+                RejectRuleEffectFields(effect, file, field, ruleId, allowUnlockId: true);
                 return new NullByte.Core.Gameplay.EventRules.GrantUnlockEffect(
-                    RequireString(effect.UnlockId, file, $"{field}.unlockId"));
+                    RequireString(effect.UnlockId, file, $"{field}.unlockId", ruleId));
             case "logEntry":
-                RejectRuleEffectFields(effect, file, field, allowEntryId: true);
+                RejectRuleEffectFields(effect, file, field, ruleId, allowEntryId: true);
                 return new NullByte.Core.Gameplay.EventRules.LogEntryEffect(
-                    RequireString(effect.EntryId, file, $"{field}.entryId"));
+                    RequireString(effect.EntryId, file, $"{field}.entryId", ruleId));
             case "recordDiscovery":
-                RejectRuleEffectFields(effect, file, field, allowDiscoveryId: true);
+                RejectRuleEffectFields(effect, file, field, ruleId, allowDiscoveryId: true);
                 return new NullByte.Core.Gameplay.EventRules.RecordDiscoveryEffect(
-                    RequireString(effect.DiscoveryId, file, $"{field}.discoveryId"));
+                    RequireString(effect.DiscoveryId, file, $"{field}.discoveryId", ruleId));
             case "queueDialogueScene":
-                RejectRuleEffectFields(effect, file, field, allowEntryId: true);
+                RejectRuleEffectFields(effect, file, field, ruleId, allowEntryId: true);
                 return new NullByte.Core.Gameplay.EventRules.QueueDialogueSceneEffect(
-                    RequireString(effect.EntryId, file, $"{field}.entryId"));
+                    RequireString(effect.EntryId, file, $"{field}.entryId", ruleId));
             case "evaluateFactionInvitations":
-                RejectRuleEffectFields(effect, file, field);
+                RejectRuleEffectFields(effect, file, field, ruleId);
                 return new NullByte.Core.Gameplay.EventRules.EvaluateFactionInvitationsEffect();
             default:
-                throw Invalid(file, $"Unknown rule effect type '{type}' at '{field}.type'.");
+                throw Invalid(file, $"Unknown rule effect type '{type}' at '{field}.type'.", $"{field}.type", ruleId);
         }
     }
 
@@ -643,22 +810,24 @@ public sealed class ContentLoader
         RuleEffectDocument effect,
         string file,
         string field,
+        string ruleId,
         bool allowUnlockId = false,
         bool allowEntryId = false,
         bool allowDiscoveryId = false)
     {
         if (!allowUnlockId && effect.UnlockId is not null)
-            throw Invalid(file, $"Unexpected 'unlockId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'unlockId' at '{field}'.", $"{field}.unlockId", ruleId);
         if (!allowEntryId && effect.EntryId is not null)
-            throw Invalid(file, $"Unexpected 'entryId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'entryId' at '{field}'.", $"{field}.entryId", ruleId);
         if (!allowDiscoveryId && effect.DiscoveryId is not null)
-            throw Invalid(file, $"Unexpected 'discoveryId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'discoveryId' at '{field}'.", $"{field}.discoveryId", ruleId);
     }
 
     private static void RejectConditionFields(
         ConditionDocument condition,
         string file,
         string field,
+        string? definitionId,
         bool allowConditions = false,
         bool allowCondition = false,
         bool allowMilestone = false,
@@ -669,21 +838,21 @@ public sealed class ContentLoader
         bool allowProgram = false)
     {
         if (!allowConditions && condition.Conditions is not null)
-            throw Invalid(file, $"Unexpected 'conditions' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'conditions' at '{field}'.", $"{field}.conditions", definitionId);
         if (!allowCondition && condition.Condition is not null)
-            throw Invalid(file, $"Unexpected 'condition' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'condition' at '{field}'.", $"{field}.condition", definitionId);
         if (!allowMilestone && condition.MilestoneId is not null)
-            throw Invalid(file, $"Unexpected 'milestoneId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'milestoneId' at '{field}'.", $"{field}.milestoneId", definitionId);
         if (!allowEntry && condition.EntryId is not null)
-            throw Invalid(file, $"Unexpected 'entryId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'entryId' at '{field}'.", $"{field}.entryId", definitionId);
         if (!allowReply && condition.ReplyId is not null)
-            throw Invalid(file, $"Unexpected 'replyId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'replyId' at '{field}'.", $"{field}.replyId", definitionId);
         if (!allowDiscovery && condition.DiscoveryId is not null)
-            throw Invalid(file, $"Unexpected 'discoveryId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'discoveryId' at '{field}'.", $"{field}.discoveryId", definitionId);
         if (!allowCapability && condition.CapabilityId is not null)
-            throw Invalid(file, $"Unexpected 'capabilityId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'capabilityId' at '{field}'.", $"{field}.capabilityId", definitionId);
         if (!allowProgram && condition.ProgramId is not null)
-            throw Invalid(file, $"Unexpected 'programId' at '{field}'.");
+            throw Invalid(file, $"Unexpected 'programId' at '{field}'.", $"{field}.programId", definitionId);
     }
 
     private static ImmutableArray<UnlockDefinition> MapUnlocks(NarrativeContentDocument document, string file)
@@ -1125,26 +1294,127 @@ public sealed class ContentLoader
             .ToImmutableArray();
     }
 
-    private static T[] RequireCollection<T>(T[]? values, string file, string field)
+    private static T[] RequireCollection<T>(
+        T[]? values,
+        string file,
+        string field,
+        string? definitionId = null)
     {
         if (values is null)
-            throw Invalid(file, $"'{field}' is required.");
+            throw Invalid(file, $"'{field}' is required.", field, definitionId);
         if (values.Any(value => value is null))
-            throw Invalid(file, $"'{field}' cannot contain null entries.");
+            throw Invalid(file, $"'{field}' cannot contain null entries.", field, definitionId);
         return values;
     }
 
-    private static string RequireString(string? value, string file, string field) =>
-        value ?? throw Invalid(file, $"'{field}' is required.");
+    private static string RequireString(
+        string? value,
+        string file,
+        string field,
+        string? definitionId = null) =>
+        value ?? throw Invalid(file, $"'{field}' is required.", field, definitionId);
 
     private static NullByte.Core.Gameplay.Network.ServerId MapServerId(string? value, string file, string field)
     {
         var text = RequireString(value, file, field);
         if (!NullByte.Core.Gameplay.Network.ServerId.TryCreate(text, out var serverId))
-            throw Invalid(file, $"'{field}' must be a non-empty trimmed server ID.");
+            throw Invalid(file, $"'{field}' must be a non-empty trimmed server ID.", field);
         return serverId;
     }
 
-    private static ContentLoadException Invalid(string file, string message) =>
-        new($"Invalid content file '{file}': {message}", file);
+    private static ContentLoadException Invalid(
+        string file,
+        string message,
+        string? field = null,
+        string? definitionId = null) =>
+        new(
+            $"Invalid content file '{file}': {message}",
+            file,
+            "content.mapping",
+            definitionId,
+            FieldToJsonPointer(field));
+
+    private static string? FieldToJsonPointer(string? field)
+    {
+        if (string.IsNullOrWhiteSpace(field) || field.Contains("[]", StringComparison.Ordinal))
+            return null;
+
+        var pointer = new System.Text.StringBuilder();
+        var index = 0;
+        while (index < field.Length)
+        {
+            if (field[index] == '.')
+            {
+                index++;
+                continue;
+            }
+
+            string token;
+            if (field[index] == '[')
+            {
+                var end = field.IndexOf(']', index + 1);
+                if (end < 0)
+                    return null;
+                token = field[(index + 1)..end];
+                index = end + 1;
+            }
+            else
+            {
+                var start = index;
+                while (index < field.Length && field[index] is not ('.' or '['))
+                    index++;
+                token = field[start..index];
+            }
+
+            if (token.Length == 0)
+                return null;
+            pointer.Append('/');
+            pointer.Append(token.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal));
+        }
+
+        return pointer.Length == 0 ? null : pointer.ToString();
+    }
+
+    private static string? JsonPathToPointer(string path)
+    {
+        if (string.IsNullOrEmpty(path) || path == "$")
+            return path == "$" ? "/" : null;
+        if (path[0] != '$')
+            return null;
+
+        var pointer = new System.Text.StringBuilder();
+        var index = 1;
+        while (index < path.Length)
+        {
+            if (path[index] == '.')
+            {
+                index++;
+                var start = index;
+                while (index < path.Length && path[index] is not ('.' or '['))
+                    index++;
+                if (index == start)
+                    return null;
+                pointer.Append('/');
+                pointer.Append(path[start..index].Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal));
+            }
+            else if (path[index] == '[')
+            {
+                var end = path.IndexOf(']', index + 1);
+                if (end < 0)
+                    return null;
+                var token = path[(index + 1)..end];
+                if (token.Length >= 2 && token[0] == '\'' && token[^1] == '\'')
+                    token = token[1..^1];
+                pointer.Append('/');
+                pointer.Append(token.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal));
+                index = end + 1;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        return pointer.Length == 0 ? "/" : pointer.ToString();
+    }
 }

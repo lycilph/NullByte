@@ -178,6 +178,12 @@
                                VerticalAlignment="Center"
                                Margin="0,0,12,0"
                                Visibility="{Binding Editor.HasErrors, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="WARNINGS"
+                               Foreground="{DynamicResource WarningBrush}"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Margin="0,0,12,0"
+                               Visibility="{Binding Editor.HasWarnings, Converter={StaticResource BoolToVisibility}}" />
                     <Button x:Name="StructuredModeButton"
                             Content="Structured"
                             Command="{Binding Editor.ShowStructuredEditorCommand}"
@@ -188,6 +194,12 @@
                             Command="{Binding Editor.ShowJsonEditorCommand}"
                             Style="{StaticResource EditorButtonStyle}"
                             Margin="0,0,6,0" />
+                    <Button x:Name="PublishButton"
+                            Content="Publish"
+                            Command="{Binding PublishCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Margin="0,0,6,0"
+                            ToolTip="{Binding PublishStatus}" />
                     <Button x:Name="CloseButton"
                             Content="Close"
                             Command="{Binding CloseCommand}"
@@ -534,10 +546,33 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="DIAGNOSTICS" Style="{StaticResource EditorSectionHeaderStyle}" />
+                <DockPanel LastChildFill="False">
+                    <TextBlock Text="DIAGNOSTICS"
+                               Style="{StaticResource EditorSectionHeaderStyle}"
+                               DockPanel.Dock="Left" />
+                    <TextBlock x:Name="ValidationSummaryText"
+                               Text="{Binding Editor.ValidationSummary}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontFamily="Consolas"
+                               FontSize="10"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0"
+                               DockPanel.Dock="Left" />
+                    <TextBlock x:Name="PublishStatusText"
+                               Text="{Binding PublishStatus}"
+                               Foreground="{DynamicResource AccentBrush}"
+                               FontFamily="Consolas"
+                               FontSize="10"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="12,0,0,0"
+                               DockPanel.Dock="Right" />
+                </DockPanel>
                 <ListBox x:Name="DiagnosticsList"
                          Grid.Row="1"
                          ItemsSource="{Binding Editor.Diagnostics}"
+                         SelectedItem="{Binding Editor.SelectedDiagnostic, Mode=TwoWay}"
+                         SelectionMode="Single"
                          ItemContainerStyle="{StaticResource EditorListItemStyle}"
                          Background="Transparent"
                          BorderThickness="0"
@@ -554,11 +589,24 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Severity}"
-                                               Foreground="{DynamicResource DangerBrush}"
                                                FontFamily="Consolas"
                                                FontSize="10"
                                                FontWeight="Bold"
-                                               Margin="0,0,8,0" />
+                                               Margin="0,0,8,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsError}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding Code}"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
@@ -572,10 +620,20 @@
                                                TextWrapping="Wrap" />
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <TextBlock Text="{Binding ContentTypeId}"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="10" />
+                                    <TextBlock Text="{Binding DefinitionId}"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               Margin="8,0,0,0" />
                                     <TextBlock Text="{Binding SourceFile}"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
                                                FontFamily="Consolas"
-                                               FontSize="10" />
+                                               FontSize="10"
+                                               Margin="8,0,0,0" />
                                     <TextBlock Text="{Binding Location}"
                                                Foreground="{DynamicResource AccentBrush}"
                                                FontFamily="Consolas"

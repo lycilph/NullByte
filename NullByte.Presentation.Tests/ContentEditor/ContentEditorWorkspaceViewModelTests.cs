@@ -155,7 +155,9 @@ public sealed class ContentEditorWorkspaceViewModelTests
         Assert.Contains(
             viewModel.Diagnostics,
             diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Error &&
-                diagnostic.Code == "content.validation");
+                diagnostic.Code == "content.field.required" &&
+                diagnostic.SourceFile == "narrative.json" &&
+                diagnostic.JsonPath == "/entries/0/id");
         Assert.Null(viewModel.Workspace.ValidatedSetup);
 
         id.Value = "system.initialization";
@@ -163,6 +165,26 @@ public sealed class ContentEditorWorkspaceViewModelTests
         Assert.False(viewModel.HasErrors);
         Assert.Empty(viewModel.Diagnostics);
         Assert.NotNull(viewModel.Workspace.ValidatedSetup);
+    }
+
+    [Fact]
+    public void SelectedDiagnostic_NavigatesToOwningContentAndHighlightsProperty()
+    {
+        using var content = new TemporaryContent();
+        var viewModel = CreateViewModel(content.Path);
+        var balance = Assert.IsType<ContentJsonObject>(
+            viewModel.Workspace.FindDocumentBySection("balance")!.Root);
+        balance.Set("hackBalanceFactor", ContentJsonScalar.FromNumber(-1));
+        viewModel.ValidateCommand.Execute(null);
+        var diagnostic = Assert.Single(viewModel.Diagnostics);
+        viewModel.SelectedContentType = viewModel.ContentTypes[0];
+
+        viewModel.SelectedDiagnostic = diagnostic;
+
+        Assert.Same(viewModel.ContentTypes[2], viewModel.SelectedContentType);
+        Assert.Equal("/hackBalanceFactor", viewModel.SelectedPropertyPath);
+        Assert.NotNull(viewModel.DefinitionEditor);
+        Assert.True(viewModel.DefinitionEditor!.FindField("hackBalanceFactor")!.IsHighlighted);
     }
 
     [Fact]

@@ -272,6 +272,40 @@ public sealed class EventRuleLoaderTests
     }
 
     [Fact]
+    public void Load_RuleEffectWithUnknownUnlock_CarriesDefinitionAndJsonPath()
+    {
+        using var content = new TemporaryContent();
+        var rule = RuleJson(
+            "custom.bad",
+            """{"events":[{"event":"StatusInspected"}]}""",
+            Effects: """[{"type":"grantUnlock","unlockId":"missing.unlock"}]""");
+        WriteEventRules(content, $$"""{ "rules": [ {{rule}}, {{MilestoneRulesJson()}} ] }""");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Equal("content.reference.missing", exception.Code);
+        Assert.Equal("custom.bad", exception.DefinitionId);
+        Assert.Equal("/rules/0/effects/0/unlockId", exception.JsonPath);
+        Assert.Equal("event-rules.json", exception.SourceFile);
+    }
+
+    [Fact]
+    public void Load_InvalidRuleFilterOperator_CarriesDefinitionAndJsonPath()
+    {
+        using var content = new TemporaryContent();
+        var rule = RuleJson(
+            "custom.bad",
+            """{"events":[{"event":"HackCompleted","filters":[{"property":"succeeded","operator":"matches","value":true}]}]}""");
+        WriteEventRules(content, $$"""{ "rules": [ {{rule}}, {{MilestoneRulesJson()}} ] }""");
+
+        var exception = Assert.Throws<ContentLoadException>(() => new ContentLoader().Load(content.Path));
+
+        Assert.Equal("content.mapping", exception.Code);
+        Assert.Equal("custom.bad", exception.DefinitionId);
+        Assert.Equal("/rules/0/trigger/events/0/filters/0/operator", exception.JsonPath);
+    }
+
+    [Fact]
     public void Load_FactionConditionInDialogue_IsRejected()
     {
         using var content = new TemporaryContent();

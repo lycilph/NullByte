@@ -46,6 +46,9 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     public partial IReadOnlyList<ContentDiagnostic> Diagnostics { get; set; } = [];
 
     [ObservableProperty]
+    public partial ContentDiagnostic? SelectedDiagnostic { get; set; }
+
+    [ObservableProperty]
     public partial string? SelectedPropertyPath { get; set; }
 
     [ObservableProperty]
@@ -102,6 +105,16 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     public IReadOnlyList<string> DirtyDocumentPaths => Workspace.DirtyDocumentPaths;
 
     public bool HasErrors => Diagnostics.Any(diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Error);
+
+    public bool HasWarnings => Diagnostics.Any(diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Warning);
+
+    public int ErrorCount => Diagnostics.Count(diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Error);
+
+    public int WarningCount => Diagnostics.Count(diagnostic => diagnostic.Severity == ContentDiagnosticSeverity.Warning);
+
+    public string ValidationSummary => ErrorCount == 0 && WarningCount == 0
+        ? "No validation issues"
+        : $"{ErrorCount} error{(ErrorCount == 1 ? string.Empty : "s")}, {WarningCount} warning{(WarningCount == 1 ? string.Empty : "s")}";
 
     [RelayCommand]
     private void Validate()
@@ -249,6 +262,12 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         RebuildOverview(preserveSelection: true);
     }
 
+    partial void OnSelectedDiagnosticChanged(ContentDiagnostic? value)
+    {
+        if (value is not null)
+            NavigateToDiagnostic(value);
+    }
+
     partial void OnSelectedDefinitionChanged(ContentOverviewItem? value)
     {
         if (value is null)
@@ -361,6 +380,50 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         UnlockGraph?.Refresh(Diagnostics);
         ShowStructuredEditorCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(HasErrors));
+        OnPropertyChanged(nameof(HasWarnings));
+        OnPropertyChanged(nameof(ErrorCount));
+        OnPropertyChanged(nameof(WarningCount));
+        OnPropertyChanged(nameof(ValidationSummary));
+    }
+
+    private void NavigateToDiagnostic(ContentDiagnostic diagnostic)
+    {
+        if (string.IsNullOrWhiteSpace(diagnostic.SourceFile))
+            return;
+        var document = Workspace.FindDocument(diagnostic.SourceFile);
+        if (document is null)
+            return;
+        var registration = registrations.FirstOrDefault(candidate =>
+            string.Equals(
+                Workspace.FindDocumentBySection(candidate.ManifestSection)?.RelativePath,
+                document.RelativePath,
+                StringComparison.OrdinalIgnoreCase));
+        if (registration is null)
+            return;
+        var navigation = ContentTypes.FirstOrDefault(item =>
+            ReferenceEquals(item.Registration, registration));
+        if (navigation is null)
+            return;
+
+        IsUnlockGraphVisible = false;
+        SearchText = string.Empty;
+        if (!ReferenceEquals(SelectedContentType, navigation))
+            SelectedContentType = navigation;
+        else
+            RebuildOverview(preserveSelection: false);
+
+        if (!string.IsNullOrWhiteSpace(diagnostic.DefinitionId))
+        {
+            var definition = OverviewItems.FirstOrDefault(item =>
+                string.Equals(item.Identity, diagnostic.DefinitionId, StringComparison.Ordinal));
+            if (definition is not null)
+                SelectedDefinition = definition;
+        }
+
+        SelectedPropertyPath = diagnostic.JsonPath;
+        DefinitionEditor?.HighlightProperty(diagnostic.JsonPath);
+        if (EventRuleEditor is not null)
+            EventRuleEditor.HighlightedPath = diagnostic.JsonPath;
     }
 
     private void NavigateToUnlockGraphTarget(UnlockGraphTarget target)
@@ -605,6 +668,10 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         OnPropertyChanged(nameof(DirtyDocumentCount));
         OnPropertyChanged(nameof(DirtyDocumentPaths));
         OnPropertyChanged(nameof(HasErrors));
+        OnPropertyChanged(nameof(HasWarnings));
+        OnPropertyChanged(nameof(ErrorCount));
+        OnPropertyChanged(nameof(WarningCount));
+        OnPropertyChanged(nameof(ValidationSummary));
     }
 
     private bool CanMoveSelectedRule(int delta)

@@ -23,4 +23,10 @@ public sealed record ContentDiagnostic(
             ? $"{line}:{column}"
             : line.ToString()
         : string.Empty;
+
+    public bool IsError => Severity == ContentDiagnosticSeverity.Error;
+
+    public bool IsWarning => Severity == ContentDiagnosticSeverity.Warning;
+
+    public bool IsInfo => Severity == ContentDiagnosticSeverity.Info;
 }
