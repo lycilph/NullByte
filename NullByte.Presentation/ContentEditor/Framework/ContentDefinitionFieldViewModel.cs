@@ -10,6 +10,7 @@ public sealed class ContentDefinitionFieldViewModel : ObservableObject
     private readonly Action onChanged;
     private string value;
     private string? error;
+    private bool isHighlighted;
 
     internal ContentDefinitionFieldViewModel(ContentJsonProperty property, Action onChanged)
     {
@@ -31,6 +32,12 @@ public sealed class ContentDefinitionFieldViewModel : ObservableObject
     {
         get => error;
         private set => SetProperty(ref error, value);
+    }
+
+    public bool IsHighlighted
+    {
+        get => isHighlighted;
+        internal set => SetProperty(ref isHighlighted, value);
     }
 
     public string Value

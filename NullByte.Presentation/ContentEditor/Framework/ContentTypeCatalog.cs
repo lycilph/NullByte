@@ -34,7 +34,8 @@ public static class ContentTypeCatalog
         Collection("programs.programs", "Programs", "programs", "/programs", "id", "name",
             [new("ID", "id"), new("Name", "name")]),
         Collection("eventRules.rules", "Event rules", "eventRules", "/rules", "id", null,
-            [new("ID", "id"), new("Milestone", "milestone"), new("Lifetime", "lifetime")]),
+            [new("ID", "id"), new("Milestone", "milestone"), new("Lifetime", "lifetime")],
+            ContentSpecializedEditor.EventRule),
         new ContentTypeRegistration(
             "balance.balance",
             "Balance",
@@ -52,7 +53,8 @@ public static class ContentTypeCatalog
         string jsonPath,
         string identityProperty,
         string? titleProperty,
-        IReadOnlyList<ContentOverviewColumn> columns) =>
+        IReadOnlyList<ContentOverviewColumn> columns,
+        ContentSpecializedEditor specializedEditor = ContentSpecializedEditor.None) =>
         new(
             identifier,
             displayName,
@@ -61,5 +63,6 @@ public static class ContentTypeCatalog
             ContentTypeMultiplicity.Collection,
             identityProperty,
             titleProperty,
-            columns);
+            columns,
+            specializedEditor);
 }

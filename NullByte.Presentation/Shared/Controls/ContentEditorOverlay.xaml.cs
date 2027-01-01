@@ -75,7 +75,9 @@ public partial class ContentEditorOverlay : UserControl
     {
         if (viewModel?.IsOpen != true || !IsLoaded)
             return;
-        if (workspaceViewModel?.IsJsonMode == true && JsonTextEditor.Visibility == Visibility.Visible)
+        if (workspaceViewModel?.IsUnlockGraphVisible == true)
+            UnlockGraphPanel.FocusSearch();
+        else if (workspaceViewModel?.IsJsonMode == true && JsonTextEditor.Visibility == Visibility.Visible)
             FocusJsonTextArea();
         else
             FocusSearchBox();
@@ -160,6 +162,13 @@ public partial class ContentEditorOverlay : UserControl
         if (e.PropertyName == nameof(ContentEditorWorkspaceViewModel.JsonEditor))
         {
             AttachJsonEditor(workspaceViewModel?.JsonEditor);
+            return;
+        }
+
+        if (e.PropertyName == nameof(ContentEditorWorkspaceViewModel.IsUnlockGraphVisible) &&
+            workspaceViewModel?.IsUnlockGraphVisible == true && IsLoaded)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => UnlockGraphPanel.FocusSearch());
             return;
         }
 

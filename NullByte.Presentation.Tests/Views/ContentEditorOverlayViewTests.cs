@@ -66,6 +66,11 @@ public sealed class ContentEditorOverlayViewTests
             Assert.Equal("Editor.ShowJsonEditorCommand", BindingOperations.GetBinding(
                 Assert.IsType<Button>(view.FindName("JsonModeButton")),
                 Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.ShowUnlockGraphCommand", BindingOperations.GetBinding(
+                Assert.IsType<Button>(view.FindName("UnlockGraphButton")),
+                Button.CommandProperty)?.Path.Path);
+            Assert.IsType<ContentUnlockGraphView>(view.FindName("UnlockGraphPanel"));
+            Assert.IsType<EventRuleEditorView>(view.FindName("EventRuleEditorPanel"));
             Assert.Equal("Editor.JsonEditor.FormatCommand", BindingOperations.GetBinding(
                 Assert.IsType<Button>(view.FindName("FormatJsonButton")),
                 Button.CommandProperty)?.Path.Path);
@@ -207,6 +212,48 @@ public sealed class ContentEditorOverlayViewTests
             {
                 window.Close();
             }
+        });
+    }
+
+    [Fact]
+    public void ContentEditorOverlay_EventRulesAndUnlockGraph_ShowSpecializedSurfaces()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid { Width = 1200, Height = 800 };
+            root.Children.Add(view);
+            root.Measure(new Size(1200, 800));
+            root.Arrange(new Rect(0, 0, 1200, 800));
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            var editor = host.Editor!;
+            editor.SelectedContentType = editor.ContentTypes.Single(item =>
+                item.Registration.Identifier == "eventRules.rules");
+            editor.SelectedDefinition = editor.OverviewItems.Single(item =>
+                item.Identity == "rules.evaluate-faction-invitations");
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            var generic = Assert.IsType<Grid>(view.FindName("GenericDefinitionPanel"));
+            var specialized = Assert.IsType<EventRuleEditorView>(view.FindName("EventRuleEditorPanel"));
+            Assert.Equal(Visibility.Collapsed, generic.Visibility);
+            Assert.Equal(Visibility.Visible, specialized.Visibility);
+            Assert.NotNull(specialized.DataContext);
+            Assert.Equal("rules.evaluate-faction-invitations", Assert.IsType<NullByte.Presentation.ContentEditor.EventRules.EventRuleEditorViewModel>(specialized.DataContext).Id);
+
+            editor.ShowUnlockGraphCommand.Execute(null);
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            var graph = Assert.IsType<ContentUnlockGraphView>(view.FindName("UnlockGraphPanel"));
+            var overview = Assert.IsType<Border>(view.FindName("StructuredOverviewPanel"));
+            Assert.True(editor.IsUnlockGraphVisible);
+            Assert.Equal(Visibility.Visible, graph.Visibility);
+            Assert.Equal(Visibility.Collapsed, overview.Visibility);
+            Assert.NotNull(graph.DataContext);
         });
     }
 

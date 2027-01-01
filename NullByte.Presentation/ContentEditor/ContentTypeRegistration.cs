@@ -7,6 +7,12 @@ public enum ContentTypeMultiplicity
     Nested
 }
 
+public enum ContentSpecializedEditor
+{
+    None,
+    EventRule
+}
+
 public sealed record ContentOverviewColumn(string Header, string Property);
 
 /// <summary>
@@ -22,7 +28,8 @@ public sealed record ContentTypeRegistration
         ContentTypeMultiplicity multiplicity,
         string? identityProperty = null,
         string? titleProperty = null,
-        IReadOnlyList<ContentOverviewColumn>? overviewColumns = null)
+        IReadOnlyList<ContentOverviewColumn>? overviewColumns = null,
+        ContentSpecializedEditor specializedEditor = ContentSpecializedEditor.None)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -48,6 +55,7 @@ public sealed record ContentTypeRegistration
         IdentityProperty = identityProperty;
         TitleProperty = titleProperty;
         OverviewColumns = overviewColumns?.ToArray() ?? [];
+        SpecializedEditor = specializedEditor;
     }
 
     public string Identifier { get; }
@@ -66,4 +74,6 @@ public sealed record ContentTypeRegistration
     public string? TitleProperty { get; }
 
     public IReadOnlyList<ContentOverviewColumn> OverviewColumns { get; }
+
+    public ContentSpecializedEditor SpecializedEditor { get; }
 }

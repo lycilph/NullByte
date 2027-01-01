@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.Content;
 using NullByte.Presentation.ContentEditor.Documents;
+using NullByte.Presentation.ContentEditor.EventRules;
+using NullByte.Presentation.ContentEditor.Graph;
 using NullByte.Presentation.ContentEditor.Schema;
 using System.Globalization;
 
@@ -34,7 +37,22 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     public partial ContentDefinitionEditorViewModel? DefinitionEditor { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSpecializedEditor))]
+    public partial EventRuleEditorViewModel? EventRuleEditor { get; set; }
+
+    public bool HasSpecializedEditor => EventRuleEditor is not null;
+
+    [ObservableProperty]
     public partial IReadOnlyList<ContentDiagnostic> Diagnostics { get; set; } = [];
+
+    [ObservableProperty]
+    public partial string? SelectedPropertyPath { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsUnlockGraphVisible { get; set; }
+
+    [ObservableProperty]
+    public partial UnlockGraphViewModel UnlockGraph { get; set; } = null!;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsJsonMode))]
@@ -66,6 +84,8 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 
         ContentTypes = this.registrations.Select(registration => new ContentTypeNavigationItem(registration)).ToArray();
         Diagnostics = workspace.Diagnostics;
+        UnlockGraph = new UnlockGraphViewModel(workspace, NavigateToUnlockGraphTarget);
+        UnlockGraph.Refresh(Diagnostics);
         RefreshNavigationCounts();
         if (ContentTypes.Count > 0)
             SelectedContentType = ContentTypes[0];
@@ -91,8 +111,19 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ShowUnlockGraph()
+    {
+        Mode = ContentEditorMode.Structured;
+        SelectedContentType = null;
+        IsUnlockGraphVisible = true;
+        UnlockGraph.Refresh(Diagnostics);
+    }
+
+    [RelayCommand]
     private void ShowJsonEditor()
     {
+        if (IsUnlockGraphVisible)
+            return;
         Mode = ContentEditorMode.Json;
         EnsureJsonEditorForSelectedContentType(reloadValidEditor: true);
         UpdateDiagnostics();
@@ -126,6 +157,19 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             !string.Equals(registration.TitleProperty, registration.IdentityProperty, StringComparison.Ordinal))
         {
             node.Add(registration.TitleProperty, ContentJsonScalar.FromString($"New {registration.DisplayName}"));
+        }
+
+        if (registration.SpecializedEditor == ContentSpecializedEditor.EventRule)
+        {
+            var trigger = new ContentJsonObject();
+            var events = new ContentJsonArray();
+            var eventObject = new ContentJsonObject();
+            eventObject.Add("event", ContentJsonScalar.FromString(EventCatalogue.Events[0].Id));
+            events.Add(eventObject);
+            trigger.Add("events", events);
+            node.Add("trigger", trigger);
+            node.Add("lifetime", ContentJsonScalar.FromString("run"));
+            node.Add("effects", new ContentJsonArray());
         }
 
         array.Add(node);
@@ -189,6 +233,9 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 
     partial void OnSelectedContentTypeChanged(ContentTypeNavigationItem? value)
     {
+        if (value is not null)
+            IsUnlockGraphVisible = false;
+        SelectedPropertyPath = null;
         RebuildOverview(preserveSelection: false);
         if (IsJsonMode)
         {
@@ -207,12 +254,32 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         if (value is null)
         {
             DefinitionEditor = null;
+            EventRuleEditor = null;
             return;
         }
 
+        if (SelectedContentType?.Registration.SpecializedEditor == ContentSpecializedEditor.EventRule &&
+            value.Node is ContentJsonObject ruleObject)
+        {
+            if (EventRuleEditor is not null && ReferenceEquals(EventRuleEditor.RuleNode, ruleObject))
+                return;
+            SelectedPropertyPath = null;
+            DefinitionEditor = null;
+            EventRuleEditor = new EventRuleEditorViewModel(
+                ruleObject,
+                GetReferenceChoices,
+                OnDefinitionEdited,
+                () => CanMoveSelectedRule(-1),
+                () => MoveSelectedRule(-1),
+                () => CanMoveSelectedRule(1),
+                () => MoveSelectedRule(1));
+            return;
+        }
+
+        EventRuleEditor = null;
         if (DefinitionEditor is not null && ReferenceEquals(DefinitionEditor.Node, value.Node))
             return;
-
+        SelectedPropertyPath = null;
         DefinitionEditor = new ContentDefinitionEditorViewModel(value.Node, OnDefinitionEdited);
     }
 
@@ -291,8 +358,30 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         if (JsonEditor is { IsValid: false })
             combined.AddRange(JsonEditor.Diagnostics);
         Diagnostics = combined;
+        UnlockGraph?.Refresh(Diagnostics);
         ShowStructuredEditorCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(HasErrors));
+    }
+
+    private void NavigateToUnlockGraphTarget(UnlockGraphTarget target)
+    {
+        var navigation = ContentTypes.FirstOrDefault(item =>
+            string.Equals(item.Registration.Identifier, target.ContentTypeIdentifier, StringComparison.OrdinalIgnoreCase));
+        if (navigation is null)
+            return;
+        IsUnlockGraphVisible = false;
+        SearchText = string.Empty;
+        if (!ReferenceEquals(SelectedContentType, navigation))
+            SelectedContentType = navigation;
+        else
+            RebuildOverview(preserveSelection: false);
+        var definition = OverviewItems.FirstOrDefault(item =>
+            string.Equals(item.Identity, target.DefinitionIdentity, StringComparison.Ordinal));
+        SelectedDefinition = definition;
+        SelectedPropertyPath = target.JsonPath;
+        DefinitionEditor?.HighlightProperty(target.JsonPath);
+        if (EventRuleEditor is not null)
+            EventRuleEditor.HighlightedPath = target.JsonPath;
     }
 
     private void RebuildOverview(
@@ -516,6 +605,108 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         OnPropertyChanged(nameof(DirtyDocumentCount));
         OnPropertyChanged(nameof(DirtyDocumentPaths));
         OnPropertyChanged(nameof(HasErrors));
+    }
+
+    private bool CanMoveSelectedRule(int delta)
+    {
+        if (SelectedContentType?.Registration is not { SpecializedEditor: ContentSpecializedEditor.EventRule } registration ||
+            SelectedDefinition is not { Index: >= 0 } selected ||
+            !TryGetCollection(registration, out _, out var array))
+        {
+            return false;
+        }
+
+        var target = selected.Index + delta;
+        return target >= 0 && target < array.Items.Count;
+    }
+
+    private void MoveSelectedRule(int delta)
+    {
+        if (SelectedContentType?.Registration is not { SpecializedEditor: ContentSpecializedEditor.EventRule } registration ||
+            SelectedDefinition is not { Index: >= 0 } selected ||
+            !TryGetCollection(registration, out _, out var array))
+        {
+            return;
+        }
+
+        var target = selected.Index + delta;
+        if (target < 0 || target >= array.Items.Count)
+            return;
+        var item = array.Items[selected.Index];
+        array.RemoveAt(selected.Index);
+        array.Insert(target, item);
+        AfterStructuralChange(target, selected.Identity);
+        EventRuleEditor?.RefreshOrderState();
+    }
+
+    public IReadOnlyList<RuleChoice> GetReferenceChoices(ContentReferenceKind kind)
+    {
+        var narrative = Workspace.FindDocumentBySection("narrative")?.Root as ContentJsonObject;
+        return kind switch
+        {
+            ContentReferenceKind.Unlock => ReadChoices(narrative, "/unlocks", "name"),
+            ContentReferenceKind.NarrativeEntry => ReadChoices(narrative, "/entries", null),
+            ContentReferenceKind.Discovery => ReadChoices(narrative, "/discoveries", null),
+            ContentReferenceKind.DialogueEntry => ReadChoices(narrative, "/dialogues", "title"),
+            ContentReferenceKind.Program => ReadChoices(
+                Workspace.FindDocumentBySection("programs")?.Root as ContentJsonObject,
+                "/programs",
+                "name"),
+            ContentReferenceKind.Milestone => ReadMilestoneChoices(),
+            _ => []
+        };
+    }
+
+    private IReadOnlyList<RuleChoice> ReadMilestoneChoices()
+    {
+        var document = Workspace.FindDocumentBySection("eventRules");
+        if (document is null || !ContentJsonPath.TryResolve(document.Root, "/rules", out var node) ||
+            node is not ContentJsonArray rules)
+        {
+            return [];
+        }
+
+        var choices = new List<RuleChoice>();
+        foreach (var item in rules.Items)
+        {
+            if (item.Value is ContentJsonObject rule &&
+                rule.Get("milestone") is ContentJsonScalar { Kind: ContentJsonNodeKind.Boolean, BooleanValue: true } &&
+                rule.Get("id") is ContentJsonScalar { Kind: ContentJsonNodeKind.String } idScalar &&
+                idScalar.StringValue is { Length: > 0 } id)
+            {
+                choices.Add(new RuleChoice(id, id));
+            }
+        }
+        return choices;
+    }
+
+    private static IReadOnlyList<RuleChoice> ReadChoices(
+        ContentJsonObject? root,
+        string path,
+        string? labelProperty)
+    {
+        if (root is null || !ContentJsonPath.TryResolve(root, path, out var node) || node is not ContentJsonArray array)
+            return [];
+
+        var choices = new List<RuleChoice>();
+        foreach (var item in array.Items)
+        {
+            if (item.Value is not ContentJsonObject obj)
+                continue;
+            if (obj.Get("id") is not ContentJsonScalar { Kind: ContentJsonNodeKind.String } idScalar ||
+                idScalar.StringValue is not { Length: > 0 } id)
+            {
+                continue;
+            }
+            var label = labelProperty is null
+                ? id
+                : obj.Get(labelProperty) is ContentJsonScalar { Kind: ContentJsonNodeKind.String } labelScalar &&
+                  !string.IsNullOrWhiteSpace(labelScalar.StringValue)
+                    ? labelScalar.StringValue!
+                    : id;
+            choices.Add(new RuleChoice(id, label));
+        }
+        return choices;
     }
 
     public IReadOnlyList<string> GetReferenceIds(string propertyName)

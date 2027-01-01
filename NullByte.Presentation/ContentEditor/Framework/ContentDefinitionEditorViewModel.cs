@@ -24,4 +24,19 @@ public sealed class ContentDefinitionEditorViewModel
 
     public ContentDefinitionFieldViewModel? FindField(string name) =>
         Fields.FirstOrDefault(field => string.Equals(field.Name, name, StringComparison.Ordinal));
+
+    public void HighlightProperty(string? jsonPath)
+    {
+        var name = string.Empty;
+        if (!string.IsNullOrWhiteSpace(jsonPath))
+        {
+            var lastSlash = jsonPath.LastIndexOf('/');
+            name = (lastSlash >= 0 ? jsonPath[(lastSlash + 1)..] : jsonPath)
+                .Replace("~1", "/", StringComparison.Ordinal)
+                .Replace("~0", "~", StringComparison.Ordinal);
+        }
+
+        foreach (var field in Fields)
+            field.IsHighlighted = name.Length > 0 && string.Equals(field.Name, name, StringComparison.Ordinal);
+    }
 }
