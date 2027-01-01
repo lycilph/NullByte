@@ -1,0 +1,259 @@
+using NullByte.Core.Gameplay;
+using NullByte.Presentation.Content;
+using NullByte.Presentation.ContentEditor.Documents;
+using System.IO;
+
+namespace NullByte.Presentation.ContentEditor;
+
+/// <summary>
+/// Loads the manifest and manifest-referenced files into lossless documents and
+/// validates their serialized state through the normal Core content boundary.
+/// </summary>
+public sealed class ContentPackWorkspace
+{
+    private const string ManifestFileName = "manifest.json";
+
+    private readonly List<ContentDocument> documents = [];
+    private readonly List<ContentDiagnostic> loadDiagnostics = [];
+    private readonly List<ContentDiagnostic> validationDiagnostics = [];
+    private readonly Dictionary<string, ContentDocument> sectionDocuments = new(StringComparer.Ordinal);
+
+    private ContentPackWorkspace(string rootPath)
+    {
+        RootPath = rootPath;
+    }
+
+    public string RootPath { get; }
+
+    public ContentDocument? Manifest { get; private set; }
+
+    public IReadOnlyList<ContentDocument> Documents => documents;
+
+    public IReadOnlyList<ContentDiagnostic> Diagnostics => [.. loadDiagnostics, .. validationDiagnostics];
+
+    public IReadOnlyList<string> DirtyDocumentPaths =>
+        documents.Where(document => document.IsDirty).Select(document => document.RelativePath).ToArray();
+
+    public int DirtyDocumentCount => documents.Count(document => document.IsDirty);
+
+    public bool HasUnsavedChanges => documents.Any(document => document.IsDirty);
+
+    public GameSetup? ValidatedSetup { get; private set; }
+
+    public static ContentPackWorkspace Load(string contentDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentDirectory);
+        var workspace = new ContentPackWorkspace(Path.GetFullPath(contentDirectory));
+        workspace.LoadCore();
+        return workspace;
+    }
+
+    public ContentDocument? FindDocumentBySection(string sectionKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sectionKey);
+        return sectionDocuments.GetValueOrDefault(sectionKey);
+    }
+
+    public ContentDocument? FindDocument(string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        var normalized = NormalizeRelativePath(relativePath);
+        return documents.FirstOrDefault(document =>
+            string.Equals(document.RelativePath, normalized, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public IReadOnlyList<ContentDiagnostic> Validate()
+    {
+        validationDiagnostics.Clear();
+        ValidatedSetup = null;
+
+        if (loadDiagnostics.Count > 0)
+            return Diagnostics;
+
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var document in documents)
+            files.TryAdd(document.RelativePath, document.Serialize());
+
+        try
+        {
+            ValidatedSetup = new ContentLoader().LoadDocuments(files);
+        }
+        catch (ContentLoadException exception)
+        {
+            validationDiagnostics.Add(new ContentDiagnostic(
+                ContentDiagnosticSeverity.Error,
+                "content.validation",
+                exception.Message,
+                SourceFile: exception.SourceFile));
+        }
+
+        return Diagnostics;
+    }
+
+    public void MarkAllSaved()
+    {
+        foreach (var document in documents)
+            document.MarkSaved();
+    }
+
+    private void LoadCore()
+    {
+        if (!Directory.Exists(RootPath))
+        {
+            loadDiagnostics.Add(new ContentDiagnostic(
+                ContentDiagnosticSeverity.Error,
+                "content.directory-missing",
+                $"Content directory '{RootPath}' was not found."));
+            return;
+        }
+
+        var manifestFullPath = Path.Combine(RootPath, ManifestFileName);
+        if (!File.Exists(manifestFullPath))
+        {
+            loadDiagnostics.Add(new ContentDiagnostic(
+                ContentDiagnosticSeverity.Error,
+                "content.manifest-missing",
+                $"Content manifest '{manifestFullPath}' was not found.",
+                SourceFile: ManifestFileName));
+            return;
+        }
+
+        if (!TryReadText(manifestFullPath, ManifestFileName, out var manifestText))
+            return;
+
+        if (!TryParse(ManifestFileName, manifestText, out var manifestJson))
+            return;
+
+        Manifest = new ContentDocument(ManifestFileName, manifestJson);
+        documents.Add(Manifest);
+
+        if (manifestJson.Root is ContentJsonObject manifestObject)
+            LoadManifestSections(manifestObject);
+
+        if (loadDiagnostics.Count == 0)
+            Validate();
+    }
+
+    private void LoadManifestSections(ContentJsonObject manifest)
+    {
+        foreach (var property in manifest.Properties)
+        {
+            if (string.Equals(property.Name, "formatVersion", StringComparison.Ordinal))
+                continue;
+            if (property.Value is not ContentJsonScalar { Kind: ContentJsonNodeKind.String } scalar)
+                continue;
+
+            var manifestPath = ContentJsonPath.Property(string.Empty, property.Name);
+            var relativePath = scalar.StringValue ?? string.Empty;
+            if (!TryResolveContentFile(relativePath, property.Name, manifestPath, out var fullPath, out var normalizedRelative))
+                continue;
+
+            if (!File.Exists(fullPath))
+            {
+                loadDiagnostics.Add(new ContentDiagnostic(
+                    ContentDiagnosticSeverity.Error,
+                    "content.missing-file",
+                    $"Content file '{relativePath}' for section '{property.Name}' was not found.",
+                    SourceFile: relativePath,
+                    JsonPath: manifestPath));
+                continue;
+            }
+
+            if (!TryReadText(fullPath, normalizedRelative, out var sectionText))
+                continue;
+
+            if (!TryParse(normalizedRelative, sectionText, out var sectionJson))
+                continue;
+
+            var document = new ContentDocument(normalizedRelative, sectionJson, property.Name);
+            sectionDocuments[property.Name] = document;
+            documents.Add(document);
+        }
+    }
+
+    private bool TryReadText(string fullPath, string relativePath, out string text)
+    {
+        try
+        {
+            text = File.ReadAllText(fullPath);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            loadDiagnostics.Add(new ContentDiagnostic(
+                ContentDiagnosticSeverity.Error,
+                "content.read-failed",
+                $"Invalid content file '{relativePath}': {exception.Message}",
+                SourceFile: relativePath));
+            text = string.Empty;
+            return false;
+        }
+    }
+
+    private bool TryParse(string relativePath, string text, out ContentJsonDocument document)
+    {
+        try
+        {
+            document = ContentJsonDocument.Parse(text);
+            return true;
+        }
+        catch (ContentJsonParseException exception)
+        {
+            loadDiagnostics.Add(new ContentDiagnostic(
+                ContentDiagnosticSeverity.Error,
+                "content.parse",
+                exception.Message,
+                SourceFile: relativePath,
+                JsonPath: exception.JsonPath,
+                Line: exception.Line,
+                Column: exception.Column));
+            document = null!;
+            return false;
+        }
+    }
+
+    private bool TryResolveContentFile(
+        string relativePath,
+        string section,
+        string manifestPath,
+        out string fullPath,
+        out string normalizedRelative)
+    {
+        fullPath = string.Empty;
+        normalizedRelative = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(relativePath))
+            return AddManifestPathDiagnostic(manifestPath, $"Manifest section '{section}' requires a relative file path.");
+        if (Path.IsPathRooted(relativePath))
+            return AddManifestPathDiagnostic(manifestPath, $"Manifest section '{section}' path '{relativePath}' must be relative.");
+
+        var candidate = Path.GetFullPath(Path.Combine(RootPath, relativePath));
+        var relative = Path.GetRelativePath(RootPath, candidate);
+        if (relative == "." ||
+            relative == ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            Path.IsPathRooted(relative))
+        {
+            return AddManifestPathDiagnostic(
+                manifestPath,
+                $"Manifest section '{section}' path '{relativePath}' escapes the content directory.");
+        }
+
+        fullPath = candidate;
+        normalizedRelative = NormalizeRelativePath(relative);
+        return true;
+    }
+
+    private bool AddManifestPathDiagnostic(string manifestPath, string message)
+    {
+        loadDiagnostics.Add(new ContentDiagnostic(
+            ContentDiagnosticSeverity.Error,
+            "content.manifest-path",
+            message,
+            SourceFile: ManifestFileName,
+            JsonPath: manifestPath));
+        return false;
+    }
+
+    private static string NormalizeRelativePath(string path) => path.Replace('\\', '/');
+}

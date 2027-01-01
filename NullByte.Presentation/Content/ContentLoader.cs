@@ -40,6 +40,9 @@ public sealed class ContentLoader
 
     public GameSetup LoadDefault() => Load(DefaultDirectory);
 
+    private static readonly string MemoryRoot = Path.GetFullPath(
+        Path.Combine(Path.GetTempPath(), "nullbyte-content-root"));
+
     public GameSetup Load(string contentDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentDirectory);
@@ -50,26 +53,79 @@ public sealed class ContentLoader
 
         var manifestPath = Path.Combine(root, "manifest.json");
         if (!File.Exists(manifestPath))
-            throw new ContentLoadException($"Content manifest '{manifestPath}' was not found.");
+            throw new ContentLoadException($"Content manifest '{manifestPath}' was not found.", "manifest.json");
 
-        var manifest = ReadJson<ContentManifest>(manifestPath, "manifest.json");
+        var manifest = ReadJson<ContentManifest>(ReadTextFile(manifestPath, "manifest.json"), "manifest.json");
+        ValidateFormatVersion(manifest);
+
+        return LoadPack(manifest, (relativePath, section) =>
+        {
+            var file = ResolveFile(root, relativePath, section);
+            return (file.RelativePath, ReadTextFile(file.FullPath, file.RelativePath));
+        });
+    }
+
+    /// <summary>
+    /// Loads a content pack from in-memory JSON files keyed by content-relative path.
+    /// Used by the content editor to validate edited documents through the same Core boundary.
+    /// </summary>
+    public GameSetup LoadDocuments(IReadOnlyDictionary<string, string> documents)
+    {
+        ArgumentNullException.ThrowIfNull(documents);
+
+        var normalized = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in documents)
+        {
+            ArgumentNullException.ThrowIfNull(pair.Value);
+            var key = NormalizeMemoryKey(pair.Key);
+            if (!normalized.TryAdd(key, pair.Value))
+                throw new ArgumentException($"Duplicate content document '{pair.Key}'.", nameof(documents));
+        }
+
+        if (!normalized.TryGetValue("manifest.json", out var manifestJson))
+            throw new ContentLoadException("Content manifest 'manifest.json' was not found.", "manifest.json");
+
+        var manifest = ReadJson<ContentManifest>(manifestJson, "manifest.json");
+        ValidateFormatVersion(manifest);
+
+        return LoadPack(manifest, (relativePath, section) =>
+        {
+            var resolvedKey = ResolveMemoryFile(relativePath, section);
+            if (!normalized.TryGetValue(resolvedKey, out var json))
+            {
+                throw new ContentLoadException(
+                    $"Content file '{relativePath}' for section '{section}' was not found.",
+                    relativePath);
+            }
+            return (resolvedKey, json);
+        });
+    }
+
+    private static void ValidateFormatVersion(ContentManifest manifest)
+    {
         if (manifest.FormatVersion != CurrentFormatVersion)
         {
             throw new ContentLoadException(
-                $"Unsupported content format version {manifest.FormatVersion}; expected {CurrentFormatVersion}.");
+                $"Unsupported content format version {manifest.FormatVersion}; expected {CurrentFormatVersion}.",
+                "manifest.json");
         }
+    }
 
-        var narrativeFile = ResolveFile(root, manifest.Narrative, "narrative");
-        var activitiesFile = ResolveFile(root, manifest.Activities, "activities");
-        var factionsFile = ResolveFile(root, manifest.Factions, "factions");
-        var augmentationsFile = ResolveFile(root, manifest.Augmentations, "augmentations");
-        var hardwareFile = ResolveFile(root, manifest.Hardware, "hardware");
-        var balanceFile = ResolveFile(root, manifest.Balance, "balance");
-        var networkFile = ResolveFile(root, manifest.Network, "network");
-        var programsFile = ResolveFile(root, manifest.Programs, "programs");
+    private static GameSetup LoadPack(
+        ContentManifest manifest,
+        Func<string?, string, (string RelativePath, string Json)> readSection)
+    {
+        var narrativeFile = readSection(manifest.Narrative, "narrative");
+        var activitiesFile = readSection(manifest.Activities, "activities");
+        var factionsFile = readSection(manifest.Factions, "factions");
+        var augmentationsFile = readSection(manifest.Augmentations, "augmentations");
+        var hardwareFile = readSection(manifest.Hardware, "hardware");
+        var balanceFile = readSection(manifest.Balance, "balance");
+        var networkFile = readSection(manifest.Network, "network");
+        var programsFile = readSection(manifest.Programs, "programs");
 
-        var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.FullPath, narrativeFile.RelativePath);
-        var activities = ReadJson<ActivityContentDocument>(activitiesFile.FullPath, activitiesFile.RelativePath);
+        var narrative = ReadJson<NarrativeContentDocument>(narrativeFile.Json, narrativeFile.RelativePath);
+        var activities = ReadJson<ActivityContentDocument>(activitiesFile.Json, activitiesFile.RelativePath);
         var content = new GameContent
         {
             NarrativeEntries = MapNarrative(narrative, narrativeFile.RelativePath),
@@ -81,13 +137,13 @@ public sealed class ContentLoader
             Courses = MapCourses(activities, activitiesFile.RelativePath),
             Companies = MapCompanies(activities, activitiesFile.RelativePath),
             Crimes = MapCrimes(activities, activitiesFile.RelativePath),
-            Factions = MapFactions(ReadJson<FactionContentDocument>(factionsFile.FullPath, factionsFile.RelativePath), factionsFile.RelativePath),
-            Augmentations = MapAugmentations(ReadJson<AugmentationContentDocument>(augmentationsFile.FullPath, augmentationsFile.RelativePath), augmentationsFile.RelativePath),
-            Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.FullPath, hardwareFile.RelativePath), hardwareFile.RelativePath),
-            Programs = MapPrograms(ReadJson<ProgramContentDocument>(programsFile.FullPath, programsFile.RelativePath), programsFile.RelativePath)
+            Factions = MapFactions(ReadJson<FactionContentDocument>(factionsFile.Json, factionsFile.RelativePath), factionsFile.RelativePath),
+            Augmentations = MapAugmentations(ReadJson<AugmentationContentDocument>(augmentationsFile.Json, augmentationsFile.RelativePath), augmentationsFile.RelativePath),
+            Hardware = MapHardware(ReadJson<HardwareContentDocument>(hardwareFile.Json, hardwareFile.RelativePath), hardwareFile.RelativePath),
+            Programs = MapPrograms(ReadJson<ProgramContentDocument>(programsFile.Json, programsFile.RelativePath), programsFile.RelativePath)
         };
-        var balance = MapBalance(ReadJson<BalanceDocument>(balanceFile.FullPath, balanceFile.RelativePath));
-        var network = ReadJson<NetworkContentDocument>(networkFile.FullPath, networkFile.RelativePath);
+        var balance = MapBalance(ReadJson<BalanceDocument>(balanceFile.Json, balanceFile.RelativePath));
+        var network = ReadJson<NetworkContentDocument>(networkFile.Json, networkFile.RelativePath);
         var setup = new GameSetup
         {
             Servers = MapServers(network.Servers, networkFile.RelativePath),
@@ -110,33 +166,73 @@ public sealed class ContentLoader
         return setup;
     }
 
-    private static T ReadJson<T>(string fullPath, string relativePath)
+    private static string ReadTextFile(string fullPath, string relativePath)
+    {
+        try
+        {
+            return File.ReadAllText(fullPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            throw new ContentLoadException(
+                $"Invalid content file '{relativePath}': {exception.Message}",
+                exception,
+                relativePath);
+        }
+    }
+
+    private static T ReadJson<T>(string json, string relativePath)
         where T : class
     {
         try
         {
-            var json = File.ReadAllText(fullPath);
             if (string.IsNullOrWhiteSpace(json))
-                throw new ContentLoadException($"Content file '{relativePath}' is empty.");
+                throw new ContentLoadException($"Content file '{relativePath}' is empty.", relativePath);
             return JsonSerializer.Deserialize<T>(json, JsonOptions)
-                ?? throw new ContentLoadException($"Content file '{relativePath}' is empty.");
+                ?? throw new ContentLoadException($"Content file '{relativePath}' is empty.", relativePath);
         }
         catch (ContentLoadException)
         {
             throw;
         }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
-            throw new ContentLoadException($"Invalid content file '{relativePath}': {exception.Message}", exception);
+            throw new ContentLoadException(
+                $"Invalid content file '{relativePath}': {exception.Message}",
+                exception,
+                relativePath);
         }
     }
 
     private static (string FullPath, string RelativePath) ResolveFile(string root, string? relativePath, string section)
     {
+        var resolved = ResolveRelativePath(root, relativePath, section);
+        if (!File.Exists(resolved.FullPath))
+        {
+            throw new ContentLoadException(
+                $"Content file '{relativePath}' for section '{section}' was not found.",
+                relativePath);
+        }
+        return resolved;
+    }
+
+    private static (string FullPath, string RelativePath) ResolveRelativePath(
+        string root,
+        string? relativePath,
+        string section)
+    {
         if (string.IsNullOrWhiteSpace(relativePath))
-            throw new ContentLoadException($"Manifest section '{section}' requires a relative file path.");
+        {
+            throw new ContentLoadException(
+                $"Manifest section '{section}' requires a relative file path.",
+                "manifest.json");
+        }
         if (Path.IsPathRooted(relativePath))
-            throw new ContentLoadException($"Manifest section '{section}' path '{relativePath}' must be relative.");
+        {
+            throw new ContentLoadException(
+                $"Manifest section '{section}' path '{relativePath}' must be relative.",
+                "manifest.json");
+        }
 
         var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
         var normalizedRelative = Path.GetRelativePath(root, fullPath);
@@ -145,13 +241,40 @@ public sealed class ContentLoader
             normalizedRelative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
             Path.IsPathRooted(normalizedRelative))
         {
-            throw new ContentLoadException($"Manifest section '{section}' path '{relativePath}' escapes the content directory.");
+            throw new ContentLoadException(
+                $"Manifest section '{section}' path '{relativePath}' escapes the content directory.",
+                "manifest.json");
         }
 
-        if (!File.Exists(fullPath))
-            throw new ContentLoadException($"Content file '{relativePath}' for section '{section}' was not found.");
         return (fullPath, normalizedRelative);
     }
+
+    private static string NormalizeMemoryKey(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        if (Path.IsPathRooted(key))
+            throw new ArgumentException($"Document key '{key}' must be relative.", nameof(key));
+
+        var fullPath = Path.GetFullPath(Path.Combine(MemoryRoot, key));
+        var relative = Path.GetRelativePath(MemoryRoot, fullPath);
+        if (relative == "." ||
+            relative == ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            Path.IsPathRooted(relative))
+        {
+            throw new ArgumentException($"Document key '{key}' escapes the content directory.", nameof(key));
+        }
+
+        return NormalizeSeparators(relative);
+    }
+
+    private static string ResolveMemoryFile(string? relativePath, string section)
+    {
+        var resolved = ResolveRelativePath(MemoryRoot, relativePath, section);
+        return NormalizeSeparators(resolved.RelativePath);
+    }
+
+    private static string NormalizeSeparators(string path) => path.Replace('\\', '/');
 
     private static ImmutableArray<NarrativeEntryDefinition> MapNarrative(NarrativeContentDocument document, string file)
     {
@@ -793,5 +916,5 @@ public sealed class ContentLoader
     }
 
     private static ContentLoadException Invalid(string file, string message) =>
-        new($"Invalid content file '{file}': {message}");
+        new($"Invalid content file '{file}': {message}", file);
 }

@@ -1,0 +1,19 @@
+namespace NullByte.Presentation.ContentEditor;
+
+public enum ContentDiagnosticSeverity
+{
+    Info,
+    Warning,
+    Error
+}
+
+public sealed record ContentDiagnostic(
+    ContentDiagnosticSeverity Severity,
+    string Code,
+    string Message,
+    string? SourceFile = null,
+    string? ContentTypeId = null,
+    string? DefinitionId = null,
+    string? JsonPath = null,
+    int? Line = null,
+    int? Column = null);
