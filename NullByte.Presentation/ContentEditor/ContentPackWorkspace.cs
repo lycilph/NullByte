@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Presentation.Content;
 using NullByte.Presentation.ContentEditor.Documents;
+using NullByte.Presentation.ContentEditor.Schema;
 using System.IO;
 
 namespace NullByte.Presentation.ContentEditor;
@@ -70,6 +71,21 @@ public sealed class ContentPackWorkspace
         if (loadDiagnostics.Count > 0)
             return Diagnostics;
 
+        foreach (var document in documents)
+        {
+            var sectionKey = ContentJsonSchemaCatalog.GetSectionKeyForDocument(
+                document.RelativePath,
+                document.SectionKey);
+            var schema = ContentJsonSchemaCatalog.GetSchema(sectionKey);
+            if (schema is not null)
+            {
+                validationDiagnostics.AddRange(ContentJsonSchemaValidator.Validate(
+                    document.Json,
+                    schema,
+                    document.RelativePath));
+            }
+        }
+
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var document in documents)
             files.TryAdd(document.RelativePath, document.Serialize());
@@ -124,7 +140,7 @@ public sealed class ContentPackWorkspace
         if (!TryParse(ManifestFileName, manifestText, out var manifestJson))
             return;
 
-        Manifest = new ContentDocument(ManifestFileName, manifestJson);
+        Manifest = new ContentDocument(ManifestFileName, manifestJson, "manifest");
         documents.Add(Manifest);
 
         if (manifestJson.Root is ContentJsonObject manifestObject)

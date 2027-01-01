@@ -16,4 +16,11 @@ public sealed record ContentDiagnostic(
     string? DefinitionId = null,
     string? JsonPath = null,
     int? Line = null,
-    int? Column = null);
+    int? Column = null)
+{
+    public string Location => Line is { } line
+        ? Column is { } column
+            ? $"{line}:{column}"
+            : line.ToString()
+        : string.Empty;
+}

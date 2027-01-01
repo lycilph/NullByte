@@ -13,6 +13,10 @@ public sealed class ContentJsonArrayItem
 
     public IReadOnlyList<string> LeadingComments { get; }
 
+    public int Line { get; internal set; }
+
+    public int Column { get; internal set; }
+
     internal ContentJsonArrayItem Clone() =>
         new(Value.Clone(), [.. LeadingComments]);
 }

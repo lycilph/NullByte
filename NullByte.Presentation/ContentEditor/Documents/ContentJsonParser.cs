@@ -43,7 +43,9 @@ internal static class ContentJsonParser
             if (index >= text.Length)
                 throw Error("Expected a JSON value.", path, line, column);
 
-            return text[index] switch
+            var startLine = line;
+            var startColumn = column;
+            ContentJsonNode node = text[index] switch
             {
                 '{' => ParseObject(path),
                 '[' => ParseArray(path),
@@ -54,6 +56,9 @@ internal static class ContentJsonParser
                 '-' or >= '0' and <= '9' => ParseNumber(path),
                 _ => throw Error($"Unexpected character '{text[index]}'.", path, line, column)
             };
+            node.Line = startLine;
+            node.Column = startColumn;
+            return node;
         }
 
         private ContentJsonScalar ParseStringValue(string path)
@@ -92,9 +97,12 @@ internal static class ContentJsonParser
                 comments.AddRange(ReadTrivia(namePath));
 
                 var value = ParseValue(namePath);
-                result.Insert(
-                    result.Properties.Count,
-                    new ContentJsonProperty(nameToken.Decoded, value, nameToken.Raw, comments));
+                var parsedProperty = new ContentJsonProperty(nameToken.Decoded, value, nameToken.Raw, comments)
+                {
+                    Line = nameToken.Line,
+                    Column = nameToken.Column
+                };
+                result.Insert(result.Properties.Count, parsedProperty);
 
                 pendingComments = ReadTrivia(namePath);
                 if (TryConsume(','))
@@ -130,7 +138,12 @@ internal static class ContentJsonParser
 
                 var itemPath = ContentJsonPath.Index(path, result.Items.Count);
                 var value = ParseValue(itemPath);
-                result.Insert(result.Items.Count, new ContentJsonArrayItem(value, pendingComments));
+                var parsedItem = new ContentJsonArrayItem(value, pendingComments)
+                {
+                    Line = value.Line,
+                    Column = value.Column
+                };
+                result.Insert(result.Items.Count, parsedItem);
 
                 pendingComments = ReadTrivia(path);
                 if (TryConsume(','))

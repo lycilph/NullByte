@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Presentation.ContentEditor.Documents;
+using NullByte.Presentation.ContentEditor.Schema;
 using System.Globalization;
 
 namespace NullByte.Presentation.ContentEditor.Framework;
@@ -12,6 +13,7 @@ namespace NullByte.Presentation.ContentEditor.Framework;
 public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 {
     private readonly ContentTypeRegistration[] registrations;
+    private readonly Dictionary<string, ContentJsonEditorViewModel> jsonEditors = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateDefinitionCommand))]
@@ -33,6 +35,19 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 
     [ObservableProperty]
     public partial IReadOnlyList<ContentDiagnostic> Diagnostics { get; set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsJsonMode))]
+    [NotifyPropertyChangedFor(nameof(IsStructuredMode))]
+    [NotifyCanExecuteChangedFor(nameof(ShowStructuredEditorCommand))]
+    public partial ContentEditorMode Mode { get; set; } = ContentEditorMode.Structured;
+
+    [ObservableProperty]
+    public partial ContentJsonEditorViewModel? JsonEditor { get; set; }
+
+    public bool IsJsonMode => Mode == ContentEditorMode.Json;
+
+    public bool IsStructuredMode => Mode == ContentEditorMode.Structured;
 
     public ContentEditorWorkspaceViewModel(
         ContentPackWorkspace workspace,
@@ -72,8 +87,27 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     private void Validate()
     {
         Workspace.Validate();
-        Diagnostics = Workspace.Diagnostics;
-        OnPropertyChanged(nameof(HasErrors));
+        UpdateDiagnostics();
+    }
+
+    [RelayCommand]
+    private void ShowJsonEditor()
+    {
+        Mode = ContentEditorMode.Json;
+        EnsureJsonEditorForSelectedContentType(reloadValidEditor: true);
+        UpdateDiagnostics();
+    }
+
+    private bool CanShowStructuredEditor() =>
+        Mode != ContentEditorMode.Json || JsonEditor?.IsValid != false;
+
+    [RelayCommand(CanExecute = nameof(CanShowStructuredEditor))]
+    private void ShowStructuredEditor()
+    {
+        if (!CanShowStructuredEditor())
+            return;
+        Mode = ContentEditorMode.Structured;
+        UpdateDiagnostics();
     }
 
     [RelayCommand(CanExecute = nameof(CanCreateDefinition))]
@@ -156,6 +190,11 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     partial void OnSelectedContentTypeChanged(ContentTypeNavigationItem? value)
     {
         RebuildOverview(preserveSelection: false);
+        if (IsJsonMode)
+        {
+            EnsureJsonEditorForSelectedContentType(reloadValidEditor: true);
+            UpdateDiagnostics();
+        }
     }
 
     partial void OnSearchTextChanged(string value)
@@ -180,19 +219,80 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     private void OnDefinitionEdited()
     {
         Workspace.Validate();
-        Diagnostics = Workspace.Diagnostics;
         RefreshNavigationCounts();
         RebuildOverview(preserveSelection: true);
+        ReloadJsonEditorIfClean();
+        UpdateDiagnostics();
         NotifyStateChanged();
     }
 
     private void AfterStructuralChange(int? preferredIndex, string? preferredIdentity)
     {
         Workspace.Validate();
-        Diagnostics = Workspace.Diagnostics;
         RefreshNavigationCounts();
         RebuildOverview(preferredIndex, preferredIdentity, preserveSelection: false);
+        ReloadJsonEditorIfClean();
+        UpdateDiagnostics();
         NotifyStateChanged();
+    }
+
+    private void OnJsonEditorChanged()
+    {
+        if (JsonEditor?.IsValid == true)
+        {
+            Workspace.Validate();
+            RefreshNavigationCounts();
+            RebuildOverview(preserveSelection: true);
+        }
+        UpdateDiagnostics();
+        NotifyStateChanged();
+    }
+
+    private void EnsureJsonEditorForSelectedContentType(bool reloadValidEditor)
+    {
+        var document = SelectedContentType?.Registration is { } registration
+            ? Workspace.FindDocumentBySection(registration.ManifestSection)
+            : null;
+        if (document is null)
+        {
+            JsonEditor = null;
+            return;
+        }
+
+        if (!jsonEditors.TryGetValue(document.RelativePath, out var editor))
+        {
+            var sectionKey = ContentJsonSchemaCatalog.GetSectionKeyForDocument(
+                document.RelativePath,
+                document.SectionKey);
+            editor = new ContentJsonEditorViewModel(
+                document,
+                ContentJsonSchemaCatalog.GetSchema(sectionKey),
+                GetReferenceIds,
+                OnJsonEditorChanged);
+            jsonEditors[document.RelativePath] = editor;
+            JsonEditor = editor;
+            return;
+        }
+
+        if (reloadValidEditor && editor.IsValid)
+            editor.ReloadFromDocument();
+        JsonEditor = editor;
+    }
+
+    private void ReloadJsonEditorIfClean()
+    {
+        if (IsJsonMode && JsonEditor is { IsValid: true } editor)
+            editor.ReloadFromDocument();
+    }
+
+    private void UpdateDiagnostics()
+    {
+        var combined = Workspace.Diagnostics.ToList();
+        if (JsonEditor is { IsValid: false })
+            combined.AddRange(JsonEditor.Diagnostics);
+        Diagnostics = combined;
+        ShowStructuredEditorCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasErrors));
     }
 
     private void RebuildOverview(
@@ -416,6 +516,72 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         OnPropertyChanged(nameof(DirtyDocumentCount));
         OnPropertyChanged(nameof(DirtyDocumentPaths));
         OnPropertyChanged(nameof(HasErrors));
+    }
+
+    public IReadOnlyList<string> GetReferenceIds(string propertyName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(propertyName);
+        var collections = propertyName switch
+        {
+            "unlockId" or "capabilityId" or "requiredUnlockIds" =>
+                new[] { ("narrative", "/unlocks") },
+            "entryId" =>
+                new[] { ("narrative", "/entries"), ("narrative", "/dialogues") },
+            "discoveryId" =>
+                new[] { ("narrative", "/discoveries") },
+            "programId" =>
+                new[] { ("programs", "/programs") },
+            "factionId" or "sellerFactionIds" or "enemies" =>
+                new[] { ("factions", "/factions") },
+            "companyId" or "companyReputation" =>
+                new[] { ("activities", "/companies") },
+            "crimeId" =>
+                new[] { ("activities", "/crimes") },
+            "facilityId" or "allowedFacilityIds" =>
+                new[] { ("activities", "/facilities") },
+            "courseId" =>
+                new[] { ("activities", "/courses") },
+            "serverId" or "from" or "to" or "homeServerId" =>
+                new[] { ("network", "/servers") },
+            "hardwareId" =>
+                new[] { ("hardware", "/hardware") },
+            "augmentationId" or "prerequisites" =>
+                new[] { ("augmentations", "/augmentations"), ("hardware", "/hardware") },
+            _ => []
+        };
+
+        var ids = new List<string>();
+        foreach (var (section, path) in collections)
+            AddCollectionIds(section, path, "id", ids);
+
+        if (propertyName is "hostname" or "hostnames")
+            AddCollectionIds("network", "/servers", "hostname", ids);
+
+        return ids
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private void AddCollectionIds(string section, string path, string property, List<string> ids)
+    {
+        var document = Workspace.FindDocumentBySection(section);
+        if (document is null ||
+            !ContentJsonPath.TryResolve(document.Root, path, out var node) ||
+            node is not ContentJsonArray array)
+        {
+            return;
+        }
+
+        foreach (var item in array.Items)
+        {
+            if (item.Value is ContentJsonObject obj &&
+                obj.Get(property) is ContentJsonScalar { Kind: ContentJsonNodeKind.String } scalar &&
+                scalar.StringValue is { Length: > 0 } value)
+            {
+                ids.Add(value);
+            }
+        }
     }
 
     private static string NextUniqueId(ContentJsonArray array, ContentTypeRegistration registration, string baseId)

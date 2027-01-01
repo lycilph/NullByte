@@ -36,6 +36,12 @@ public sealed class ContentJsonProperty
 
     public IReadOnlyList<string> LeadingComments { get; }
 
+    /// <summary>1-based source line of the property name when parsed; zero when constructed or edited.</summary>
+    public int Line { get; internal set; }
+
+    /// <summary>1-based source column of the property name when parsed; zero when constructed or edited.</summary>
+    public int Column { get; internal set; }
+
     internal string RawName => rawName;
 
     internal ContentJsonProperty Clone() =>

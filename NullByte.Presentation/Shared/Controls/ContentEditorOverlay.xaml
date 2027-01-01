@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
              xmlns:vm="clr-namespace:NullByte.Presentation.ContentEditor.Framework"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ContentEditorHostViewModel}"
@@ -171,6 +172,16 @@
                                VerticalAlignment="Center"
                                Margin="0,0,12,0"
                                Visibility="{Binding Editor.HasErrors, Converter={StaticResource BoolToVisibility}}" />
+                    <Button x:Name="StructuredModeButton"
+                            Content="Structured"
+                            Command="{Binding Editor.ShowStructuredEditorCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Margin="0,0,6,0" />
+                    <Button x:Name="JsonModeButton"
+                            Content="JSON"
+                            Command="{Binding Editor.ShowJsonEditorCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Margin="0,0,6,0" />
                     <Button x:Name="CloseButton"
                             Content="Close"
                             Command="{Binding CloseCommand}"
@@ -229,7 +240,17 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="1" Style="{StaticResource EditorPanelBorderStyle}" Margin="0,0,12,0">
+            <Border x:Name="StructuredOverviewPanel" Grid.Column="1" Margin="0,0,12,0">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Editor.IsJsonMode}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -300,6 +321,65 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                </Grid>
+            </Border>
+
+            <Border x:Name="JsonEditorPanel"
+                    Grid.Column="1"
+                    Style="{StaticResource EditorPanelBorderStyle}"
+                    Margin="0,0,12,0"
+                    Visibility="{Binding Editor.IsJsonMode, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="12,10,12,8" LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="JSON EDITOR" Style="{StaticResource EditorSectionHeaderStyle}" />
+                            <TextBlock Text="{Binding Editor.JsonEditor.DocumentPath}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0,0,0" />
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBox x:Name="JsonSearchBox"
+                                     Width="140"
+                                     Style="{StaticResource EditorTextBoxStyle}"
+                                     Padding="6,3"
+                                     FontSize="11"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,6,0"
+                                     ToolTip="Find in JSON (Enter finds next)"
+                                     KeyDown="OnJsonSearchKeyDown" />
+                            <Button x:Name="FindJsonButton"
+                                    Content="Find"
+                                    Click="OnFindJsonClick"
+                                    Style="{StaticResource EditorButtonStyle}"
+                                    Margin="0,0,10,0" />
+                            <TextBlock x:Name="JsonStatusText"
+                                       Text="{Binding Editor.JsonEditor.Status}"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0" />
+                            <Button x:Name="FormatJsonButton"
+                                    Content="Format"
+                                    Command="{Binding Editor.JsonEditor.FormatCommand}"
+                                    Style="{StaticResource EditorButtonStyle}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <avalon:TextEditor x:Name="JsonTextEditor"
+                                       Grid.Row="1"
+                                       Margin="12,0,12,12"
+                                       ShowLineNumbers="True"
+                                       FontFamily="Consolas"
+                                       FontSize="12"
+                                       HorizontalScrollBarVisibility="Auto"
+                                       VerticalScrollBarVisibility="Auto"
+                                       WordWrap="False" />
                 </Grid>
             </Border>
 
@@ -391,11 +471,22 @@
                                                FontSize="11"
                                                TextWrapping="Wrap" />
                                 </Grid>
-                                <TextBlock Text="{Binding SourceFile}"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           FontFamily="Consolas"
-                                           FontSize="10"
-                                           Margin="0,2,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <TextBlock Text="{Binding SourceFile}"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="10" />
+                                    <TextBlock Text="{Binding Location}"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               Margin="8,0,0,0" />
+                                    <TextBlock Text="{Binding JsonPath}"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               Margin="8,0,0,0" />
+                                </StackPanel>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

@@ -21,7 +21,7 @@ public sealed class ContentDocument
 
     public string? SectionKey { get; }
 
-    public ContentJsonDocument Json { get; }
+    public ContentJsonDocument Json { get; private set; }
 
     public ContentJsonNode Root => Json.Root;
 
@@ -34,6 +34,12 @@ public sealed class ContentDocument
     }
 
     public string Serialize() => Json.Serialize();
+
+    public void ReplaceJson(ContentJsonDocument json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        Json = json;
+    }
 
     public void MarkSaved()
     {

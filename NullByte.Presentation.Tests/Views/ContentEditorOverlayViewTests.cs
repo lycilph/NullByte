@@ -57,8 +57,45 @@ public sealed class ContentEditorOverlayViewTests
             Assert.Equal("CloseCommand", BindingOperations.GetBinding(
                 Assert.IsType<Button>(view.FindName("CloseButton")),
                 Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.ShowStructuredEditorCommand", BindingOperations.GetBinding(
+                Assert.IsType<Button>(view.FindName("StructuredModeButton")),
+                Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.ShowJsonEditorCommand", BindingOperations.GetBinding(
+                Assert.IsType<Button>(view.FindName("JsonModeButton")),
+                Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.JsonEditor.FormatCommand", BindingOperations.GetBinding(
+                Assert.IsType<Button>(view.FindName("FormatJsonButton")),
+                Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.IsJsonMode", BindingOperations.GetBinding(
+                Assert.IsType<Border>(view.FindName("JsonEditorPanel")),
+                UIElement.VisibilityProperty)?.Path.Path);
+            Assert.IsType<ICSharpCode.AvalonEdit.TextEditor>(view.FindName("JsonTextEditor"));
+            Assert.IsType<TextBox>(view.FindName("JsonSearchBox"));
+            Assert.IsType<Button>(view.FindName("FindJsonButton"));
             Assert.Equal(1200d, view.ActualWidth, 0);
             Assert.Equal(800d, view.ActualHeight, 0);
+        });
+    }
+
+    [Fact]
+    public void ContentEditorOverlay_JsonMode_SynchronizesAvalonEditorText()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host };
+            var editor = Assert.IsType<ICSharpCode.AvalonEdit.TextEditor>(view.FindName("JsonTextEditor"));
+
+            host.Editor!.ShowJsonEditorCommand.Execute(null);
+
+            Assert.Equal(host.Editor.JsonEditor!.Text, editor.Text);
+            Assert.False(editor.IsReadOnly);
+            var original = editor.Text;
+            editor.Text = "{\n  \"entries\": [";
+            Assert.False(host.Editor.JsonEditor.IsValid);
+            Assert.Equal(original, host.Editor.Workspace.FindDocumentBySection("narrative")!.Serialize());
+            editor.Text = original;
+            Assert.True(host.Editor.JsonEditor.IsValid);
         });
     }
 
