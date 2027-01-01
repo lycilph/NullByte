@@ -115,6 +115,27 @@ public sealed class ContentEditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public void EditingDefinitionField_UpdatesOverviewItemInPlaceAndKeepsSelection()
+    {
+        using var content = new TemporaryContent();
+        var viewModel = CreateViewModel(content.Path);
+        viewModel.SelectedContentType = viewModel.ContentTypes[0];
+        var selected = viewModel.OverviewItems.Single(item => item.Identity == "algorithms");
+        viewModel.SelectedDefinition = selected;
+        var editor = Assert.IsType<ContentDefinitionEditorViewModel>(viewModel.DefinitionEditor);
+        var overviewItems = viewModel.OverviewItems;
+
+        var name = editor.FindField("name")!;
+        name.Value = "Algorithms Updated";
+
+        Assert.Same(overviewItems, viewModel.OverviewItems);
+        Assert.Same(selected, viewModel.SelectedDefinition);
+        Assert.Same(editor, viewModel.DefinitionEditor);
+        Assert.Equal("Algorithms Updated", selected.Title);
+        Assert.Contains(selected.Columns, column => column.Header == "Name" && column.Value == "Algorithms Updated");
+    }
+
+    [Fact]
     public void EditingSingleDefinitionField_ChangesDocumentAndKeepsEditorInstance()
     {
         using var content = new TemporaryContent();

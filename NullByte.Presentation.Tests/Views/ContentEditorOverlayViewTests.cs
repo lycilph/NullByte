@@ -101,6 +101,39 @@ public sealed class ContentEditorOverlayViewTests
     }
 
     [Fact]
+    public void ContentEditorOverlay_EditingDefinition_KeepsOverviewSelection()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid { Width = 1200, Height = 800 };
+            root.Children.Add(view);
+            root.Measure(new Size(1200, 800));
+            root.Arrange(new Rect(0, 0, 1200, 800));
+            root.UpdateLayout();
+            var editor = host.Editor!;
+            editor.SelectedContentType = editor.ContentTypes.Single(item =>
+                item.Registration.Identifier == "activities.courses");
+            var selected = editor.OverviewItems.Single(item => item.Identity == "algorithms");
+            editor.SelectedDefinition = selected;
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            var overview = Assert.IsType<ListBox>(view.FindName("OverviewList"));
+            Assert.Same(selected, overview.SelectedItem);
+
+            var definitionEditor = Assert.IsType<ContentDefinitionEditorViewModel>(editor.DefinitionEditor);
+            definitionEditor.FindField("name")!.Value = "Algorithms Updated";
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            Assert.Same(selected, editor.SelectedDefinition);
+            Assert.Same(selected, overview.SelectedItem);
+            Assert.Same(definitionEditor, editor.DefinitionEditor);
+        });
+    }
+
+    [Fact]
     public void ContentEditorOverlay_JsonMode_SynchronizesAvalonEditorText()
     {
         StaTestRunner.Run(() =>

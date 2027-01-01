@@ -5,6 +5,7 @@ using NullByte.Presentation.ContentEditor.Documents;
 using NullByte.Presentation.ContentEditor.EventRules;
 using NullByte.Presentation.ContentEditor.Graph;
 using NullByte.Presentation.ContentEditor.Schema;
+using System.Collections.ObjectModel;
 using System.Globalization;
 
 namespace NullByte.Presentation.ContentEditor.Framework;
@@ -30,8 +31,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(DeleteDefinitionCommand))]
     public partial ContentOverviewItem? SelectedDefinition { get; set; }
 
-    [ObservableProperty]
-    public partial IReadOnlyList<ContentOverviewItem> OverviewItems { get; set; } = [];
+    public ObservableCollection<ContentOverviewItem> OverviewItems { get; } = [];
 
     [ObservableProperty]
     public partial ContentDefinitionEditorViewModel? DefinitionEditor { get; set; }
@@ -453,8 +453,32 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         bool preserveSelection = true)
     {
         var registration = SelectedContentType?.Registration;
-        var items = BuildOverview(registration);
-        OverviewItems = items;
+        var entries = BuildOverview(registration);
+        var previous = SelectedDefinition;
+        var existingByNode = new Dictionary<ContentJsonNode, ContentOverviewItem>();
+        foreach (var item in OverviewItems)
+            existingByNode[item.Node] = item;
+
+        var items = new List<ContentOverviewItem>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (existingByNode.Remove(entry.Node, out var existing))
+            {
+                existing.Update(entry.Identity, entry.Title, entry.Columns, entry.Index);
+                items.Add(existing);
+            }
+            else
+            {
+                items.Add(new ContentOverviewItem(
+                    entry.Identity,
+                    entry.Title,
+                    entry.Columns,
+                    entry.Node,
+                    entry.Index));
+            }
+        }
+
+        SyncOverviewItems(items);
 
         ContentOverviewItem? match = null;
         if (!string.IsNullOrEmpty(preferredIdentity))
@@ -464,9 +488,10 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         }
         if (match is null && preferredIndex is int index && index >= 0)
             match = items.FirstOrDefault(item => item.Index == index);
-        if (match is null && preserveSelection && SelectedDefinition is { } previous)
+        if (match is null && preserveSelection && previous is not null)
         {
-            match = items.FirstOrDefault(item => ReferenceEquals(item.Node, previous.Node))
+            match = items.FirstOrDefault(item => ReferenceEquals(item, previous))
+                ?? items.FirstOrDefault(item => ReferenceEquals(item.Node, previous.Node))
                 ?? items.FirstOrDefault(item =>
                     string.Equals(item.Identity, previous.Identity, StringComparison.Ordinal));
         }
@@ -477,10 +502,36 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             match = items[0];
         }
 
-        SelectedDefinition = match;
+        if (!ReferenceEquals(SelectedDefinition, match))
+            SelectedDefinition = match;
     }
 
-    private IReadOnlyList<ContentOverviewItem> BuildOverview(ContentTypeRegistration? registration)
+    private void SyncOverviewItems(IReadOnlyList<ContentOverviewItem> items)
+    {
+        for (var targetIndex = 0; targetIndex < items.Count; targetIndex++)
+        {
+            var item = items[targetIndex];
+            var currentIndex = -1;
+            for (var currentCandidate = targetIndex; currentCandidate < OverviewItems.Count; currentCandidate++)
+            {
+                if (ReferenceEquals(OverviewItems[currentCandidate], item))
+                {
+                    currentIndex = currentCandidate;
+                    break;
+                }
+            }
+
+            if (currentIndex < 0)
+                OverviewItems.Insert(targetIndex, item);
+            else if (currentIndex != targetIndex)
+                OverviewItems.Move(currentIndex, targetIndex);
+        }
+
+        while (OverviewItems.Count > items.Count)
+            OverviewItems.RemoveAt(OverviewItems.Count - 1);
+    }
+
+    private IReadOnlyList<OverviewEntry> BuildOverview(ContentTypeRegistration? registration)
     {
         if (registration is null)
             return [];
@@ -488,21 +539,21 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         if (document is null || !ContentJsonPath.TryResolve(document.Root, registration.JsonPath, out var container))
             return [];
 
-        var items = new List<ContentOverviewItem>();
+        var items = new List<OverviewEntry>();
         if (registration.Multiplicity == ContentTypeMultiplicity.Collection)
         {
             if (container is not ContentJsonArray array)
                 return [];
             for (var index = 0; index < array.Items.Count; index++)
             {
-                var item = CreateOverviewItem(registration, array.Items[index].Value, index);
+                var item = CreateOverviewEntry(registration, array.Items[index].Value, index);
                 if (MatchesSearch(item, SearchText ?? string.Empty))
                     items.Add(item);
             }
         }
         else if (container is not null)
         {
-            var item = CreateOverviewItem(registration, container, -1);
+            var item = CreateOverviewEntry(registration, container, -1);
             if (MatchesSearch(item, SearchText ?? string.Empty))
                 items.Add(item);
         }
@@ -510,7 +561,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         return items;
     }
 
-    private static ContentOverviewItem CreateOverviewItem(
+    private static OverviewEntry CreateOverviewEntry(
         ContentTypeRegistration registration,
         ContentJsonNode node,
         int index)
@@ -552,10 +603,10 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             }
         }
 
-        return new ContentOverviewItem(identity, title, columns, node, index);
+        return new OverviewEntry(identity, title, columns, node, index);
     }
 
-    private static bool MatchesSearch(ContentOverviewItem item, string searchText)
+    private static bool MatchesSearch(OverviewEntry item, string searchText)
     {
         var query = searchText.Trim();
         if (query.Length == 0)
@@ -569,6 +620,13 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         return item.Columns.Any(column =>
             column.Value.Contains(query, StringComparison.OrdinalIgnoreCase));
     }
+
+    private sealed record OverviewEntry(
+        string Identity,
+        string Title,
+        IReadOnlyList<ContentOverviewColumnValue> Columns,
+        ContentJsonNode Node,
+        int Index);
 
     private static string? ReadString(ContentJsonObject? obj, string? propertyName)
     {
