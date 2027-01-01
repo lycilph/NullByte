@@ -90,6 +90,9 @@ public sealed class ContentEditorOverlayViewTests
 
             Assert.Equal(host.Editor.JsonEditor!.Text, editor.Text);
             Assert.False(editor.IsReadOnly);
+            host.Editor.ShowStructuredEditorCommand.Execute(null);
+            host.Editor.ShowJsonEditorCommand.Execute(null);
+            Assert.False(editor.IsReadOnly);
             var original = editor.Text;
             editor.Text = "{\n  \"entries\": [";
             Assert.False(host.Editor.JsonEditor.IsValid);

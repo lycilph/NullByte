@@ -159,7 +159,17 @@ public partial class ContentEditorOverlay : UserControl
             CloseCompletionWindow();
             ApplyJsonTheme();
             if (workspaceViewModel?.IsJsonMode == true)
+            {
                 SyncJsonEditorTextFromViewModel();
+                if (IsLoaded)
+                {
+                    Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                    {
+                        if (workspaceViewModel?.IsJsonMode == true && jsonEditorViewModel is not null)
+                            JsonTextEditor.Focus();
+                    });
+                }
+            }
         }
     }
 
@@ -172,7 +182,7 @@ public partial class ContentEditorOverlay : UserControl
         if (jsonEditorViewModel is not null)
             jsonEditorViewModel.PropertyChanged += OnJsonEditorPropertyChanged;
         SyncJsonEditorTextFromViewModel();
-        UpdateJsonEditorReadOnlyState();
+        JsonTextEditor.IsReadOnly = false;
     }
 
     private void OnJsonEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -203,11 +213,6 @@ public partial class ContentEditorOverlay : UserControl
         {
             syncingJson = false;
         }
-    }
-
-    private void UpdateJsonEditorReadOnlyState()
-    {
-        JsonTextEditor.IsReadOnly = workspaceViewModel?.IsJsonMode != true || jsonEditorViewModel is null;
     }
 
     private void OnJsonTextChanged(object? sender, EventArgs e)
@@ -360,6 +365,7 @@ public partial class ContentEditorOverlay : UserControl
 
     private void ConfigureJsonEditor()
     {
+        JsonTextEditor.IsReadOnly = false;
         JsonTextEditor.Options.HighlightCurrentLine = true;
         JsonTextEditor.Options.ConvertTabsToSpaces = true;
         JsonTextEditor.Options.IndentationSize = 2;
@@ -435,7 +441,6 @@ public partial class ContentEditorOverlay : UserControl
         var wasVisible = Visibility == Visibility.Visible;
         var isOpen = viewModel?.IsOpen == true;
         Visibility = isOpen ? Visibility.Visible : Visibility.Collapsed;
-        UpdateJsonEditorReadOnlyState();
 
         if (isOpen)
         {
