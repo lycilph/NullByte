@@ -62,6 +62,7 @@ public partial class ContentEditorOverlay : UserControl
         Unloaded += OnUnloaded;
         DataContextChanged += OnDataContextChanged;
         IsVisibleChanged += OnIsVisibleChanged;
+        Focusable = true;
         JsonTextEditor.TextChanged += OnJsonTextChanged;
         JsonTextEditor.TextArea.TextEntered += OnJsonTextEntered;
         JsonTextEditor.PreviewKeyDown += OnJsonPreviewKeyDown;
@@ -85,6 +86,8 @@ public partial class ContentEditorOverlay : UserControl
         AttachViewModel(DataContext as ContentEditorHostViewModel);
         ApplyState(raiseDismissed: false);
         ApplyJsonTheme();
+        if (viewModel?.IsOpen == true)
+            FocusEditor();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -102,9 +105,15 @@ public partial class ContentEditorOverlay : UserControl
     private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (e.NewValue is true)
+        {
             ApplyJsonTheme();
+            if (viewModel?.IsOpen == true)
+                FocusEditor();
+        }
         else
+        {
             CloseCompletionWindow();
+        }
     }
 
     private void AttachViewModel(ContentEditorHostViewModel? next)

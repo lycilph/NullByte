@@ -8,7 +8,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ContentEditorHostViewModel}"
              Visibility="Collapsed"
-             Focusable="False">
+             Focusable="True">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
@@ -375,6 +375,9 @@
                                        Grid.Row="1"
                                        Margin="12,0,12,12"
                                        ShowLineNumbers="True"
+                                       Focusable="True"
+                                       IsEnabled="True"
+                                       IsReadOnly="False"
                                        FontFamily="Consolas"
                                        FontSize="12"
                                        HorizontalScrollBarVisibility="Auto"
