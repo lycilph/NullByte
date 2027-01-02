@@ -7,6 +7,8 @@ description: Challenge and clarify a NullByte feature idea before it becomes a s
 
 Help the user turn an initial idea into a well-understood problem. Be constructively critical: test assumptions, expose ambiguity, and identify decisions that would materially change the solution.
 
+Briefly explain what you are doing as you work so the user can follow the clarification.
+
 ## Rules
 
 - Start by understanding the desired outcome, not by proposing an implementation.

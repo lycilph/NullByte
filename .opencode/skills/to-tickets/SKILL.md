@@ -7,6 +7,8 @@ description: Break an approved NullByte specification into independently actiona
 
 Translate an approved specification into a practical sequence of implementation tasks. The goal is to make dependencies, ownership, and completion conditions clear without fragmenting the work into trivial tickets.
 
+Briefly explain what you are doing as you work so the user can follow the task breakdown.
+
 ## Before splitting
 
 1. Read `AGENTS.md`, the approved specification, and only the relevant living docs.

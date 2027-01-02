@@ -7,6 +7,8 @@ description: Implement an approved NullByte specification or task using the repo
 
 Carry out the approved work as a focused, verifiable change. `AGENTS.md` and the living docs it identifies are authoritative; this skill defines the execution sequence, not a second set of project architecture rules.
 
+Briefly explain what you are doing as you work so the user can follow the implementation.
+
 ## 1. Confirm the work
 
 - Identify the approved specification or task and its acceptance criteria.

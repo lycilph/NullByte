@@ -7,6 +7,8 @@ description: Apply a focused red-green-refactor test-driven development loop whe
 
 Use tests to define behavior before implementing it. Keep the loop small and aligned with the approved acceptance criteria.
 
+Briefly explain what you are doing as you work so the user can follow the red-green-refactor loop.
+
 ## Red
 
 - Identify the behavior and the owning project/layer.

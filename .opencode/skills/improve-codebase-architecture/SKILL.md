@@ -9,6 +9,8 @@ Surface architectural friction and propose **deepening opportunities**: refactor
 
 This is a read-only review informed by NullByte's architecture and domain docs. It writes only a temporary HTML report; it does not change project code, docs, specs, or branches.
 
+Briefly explain what you are doing as you work so the user can follow the exploration.
+
 ## Shared vocabulary
 
 Use this shared design vocabulary exactly in every suggestion. Do not drift into "component," "service," "API," or "boundary."

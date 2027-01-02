@@ -7,6 +7,8 @@ description: Perform a read-only, critical review of NullByte changes against th
 
 Review changes as an independent quality gate. Find defects and risks; do not rewrite the implementation while reviewing.
 
+Briefly explain what you are doing as you work so the user can follow the review.
+
 ## Gather context
 
 1. Read `AGENTS.md` and the living docs relevant to the changed area.

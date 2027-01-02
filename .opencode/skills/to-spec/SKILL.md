@@ -7,6 +7,8 @@ description: Turn a clarified and agreed NullByte idea into an implementation-re
 
 Convert the agreed problem into a specification that is precise enough to guide implementation and verification. A specification describes **what** the system should do and the constraints on **how** it fits the architecture; it is not an excuse to design every implementation detail prematurely.
 
+Briefly explain what you are doing as you work so the user can follow the specification drafting.
+
 ## Before drafting
 
 1. Read `AGENTS.md` and the relevant living docs.

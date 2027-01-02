@@ -7,6 +7,8 @@ description: Simplify and refine recently modified NullByte code for clarity, co
 
 Refine code so it is clearer, more consistent, and easier to maintain without changing what it does. `AGENTS.md` and the living docs it identifies are authoritative; this skill defines the simplification process, not a second set of project architecture rules.
 
+Briefly explain what you are doing as you work so the user can follow the simplifications.
+
 ## 1. Gather context
 
 - Read `AGENTS.md` and the living docs relevant to the changed area (`Docs/ARCHITECTURE.md`, `Docs/GAMEPLAY.md`, `Docs/WPF.md`, `Docs/DEVELOPMENT.md`).
