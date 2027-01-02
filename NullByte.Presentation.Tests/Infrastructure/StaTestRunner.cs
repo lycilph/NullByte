@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
+using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
 
@@ -37,6 +38,12 @@ public static class StaTestRunner
                 catch (Exception exception)
                 {
                     failure = exception;
+                }
+                finally
+                {
+                    var dispatcher = Dispatcher.FromThread(Thread.CurrentThread);
+                    if (dispatcher is not null && !dispatcher.HasShutdownStarted)
+                        dispatcher.InvokeShutdown();
                 }
             })
             {

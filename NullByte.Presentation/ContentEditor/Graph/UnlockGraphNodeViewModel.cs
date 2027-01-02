@@ -4,14 +4,21 @@ namespace NullByte.Presentation.ContentEditor.Graph;
 
 public sealed class UnlockGraphNodeViewModel : ObservableObject
 {
+    private readonly Action<string, UnlockGraphPoint>? moved;
+    private UnlockGraphPoint position;
     private bool isSelected;
     private bool isDimmed;
+    private bool isVisible = true;
 
-    public UnlockGraphNodeViewModel(UnlockGraphNode definition, UnlockGraphPoint position)
+    public UnlockGraphNodeViewModel(
+        UnlockGraphNode definition,
+        UnlockGraphPoint position,
+        Action<string, UnlockGraphPoint>? moved = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         Definition = definition;
-        Position = position;
+        this.position = position;
+        this.moved = moved;
         BadgeText = BuildBadgeText(definition);
     }
 
@@ -57,17 +64,29 @@ public sealed class UnlockGraphNodeViewModel : ObservableObject
         _ => "NODE"
     };
 
-    public UnlockGraphPoint Position { get; }
+    public UnlockGraphPoint Position => position;
 
-    public double X => Position.X;
+    public double X => position.X;
 
-    public double Y => Position.Y;
+    public double Y => position.Y;
 
     public double NodeWidth => UnlockGraphLayoutEngine.NodeWidth;
 
     public double NodeHeight => UnlockGraphLayoutEngine.NodeHeight;
 
-    public UnlockGraphPoint LocationPoint => Position;
+    public UnlockGraphPoint LocationPoint
+    {
+        get => position;
+        set
+        {
+            if (!SetProperty(ref position, value))
+                return;
+            OnPropertyChanged(nameof(Position));
+            OnPropertyChanged(nameof(X));
+            OnPropertyChanged(nameof(Y));
+            moved?.Invoke(Id, value);
+        }
+    }
 
     public UnlockGraphConnectorViewModel InputConnector { get; } = new();
 
@@ -83,6 +102,12 @@ public sealed class UnlockGraphNodeViewModel : ObservableObject
     {
         get => isDimmed;
         set => SetProperty(ref isDimmed, value);
+    }
+
+    public bool IsVisible
+    {
+        get => isVisible;
+        set => SetProperty(ref isVisible, value);
     }
 
     public string AutomationName =>

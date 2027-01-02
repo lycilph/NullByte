@@ -52,10 +52,11 @@
             </Style>
 
             <Style x:Key="UnlockGraphItemContainerStyle" TargetType="nodify:ItemContainer">
-                <Setter Property="Location" Value="{Binding LocationPoint, Mode=OneWay, Converter={StaticResource GraphPointConverter}}" />
+                <Setter Property="Location" Value="{Binding LocationPoint, Mode=TwoWay, Converter={StaticResource GraphPointConverter}}" />
                 <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}" />
                 <Setter Property="IsDraggable" Value="False" />
                 <Setter Property="Focusable" Value="False" />
+                <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
             </Style>
 
             <Style x:Key="UnlockGraphConnectionStyle" TargetType="nodify:Connection"
@@ -140,12 +141,31 @@
                                    FontSize="11"
                                    VerticalAlignment="Center"
                                    Margin="0,0,8,0" />
-                        <TextBox x:Name="GraphSearchBox"
-                                 Width="240"
-                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource EnhancedTextBoxStyle}"
-                                 KeyDown="OnSearchKeyDown"
-                                 AutomationProperties.Name="Search unlock graph" />
+                        <Grid Width="240">
+                            <TextBox x:Name="GraphSearchBox"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource EnhancedTextBoxStyle}"
+                                     Padding="8,4,22,4"
+                                     KeyDown="OnSearchKeyDown"
+                                     AutomationProperties.Name="Search unlock graph" />
+                            <Button x:Name="GraphSearchClearButton"
+                                    Content="×"
+                                    Tag="{Binding ElementName=GraphSearchBox}"
+                                    Click="OnClearSearchClick"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,2,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=GraphSearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
                         <TextBlock Text="No matches"
                                    Foreground="{DynamicResource WarningBrush}"
                                    FontSize="11"
@@ -154,6 +174,12 @@
                                    Visibility="{Binding SearchNoMatch, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="UnlockGraphLayoutButton"
+                                Content="LAYOUT"
+                                Command="{Binding LayoutCommand}"
+                                ToolTip="Auto-layout visible nodes"
+                                Style="{StaticResource UnlockGraphButtonStyle}"
+                                Margin="0,0,5,0" />
                         <Button Content="FIT" Command="{Binding RequestFitCommand}"
                                 Style="{StaticResource UnlockGraphButtonStyle}" />
                         <Button Content="CENTRE" Command="{Binding CentreOnSelectionCommand}"
@@ -173,6 +199,25 @@
                                 Style="{StaticResource UnlockGraphButtonStyle}" />
                     </StackPanel>
                 </DockPanel>
+                <ItemsControl x:Name="UnlockGraphFilterList"
+                              ItemsSource="{Binding NodeFilters}"
+                              Margin="0,6,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="{Binding DisplayLabel}"
+                                      IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                      Foreground="{DynamicResource PrimaryTextBrush}"
+                                      FontSize="10"
+                                      Margin="0,0,12,2"
+                                      VerticalContentAlignment="Center" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <DockPanel Margin="0,6,0,0" LastChildFill="False">
                     <TextBlock DockPanel.Dock="Left"
                                Text="{Binding CountsText}"
@@ -204,8 +249,10 @@
                     <DataTemplate DataType="{x:Type graph:UnlockGraphNodeViewModel}">
                         <Button Tag="UnlockGraphNode"
                                 Style="{StaticResource UnlockGraphNodeButtonStyle}"
-                                Command="{Binding DataContext.SelectNodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"
+                                PreviewMouseLeftButtonDown="OnNodePreviewMouseLeftButtonDown"
+                                MouseMove="OnNodeMouseMove"
+                                PreviewMouseLeftButtonUp="OnNodePreviewMouseLeftButtonUp"
+                                LostMouseCapture="OnNodeLostMouseCapture"
                                 AutomationProperties.Name="{Binding AutomationName}"
                                 ToolTip="{Binding Detail}">
                             <Grid>
@@ -310,6 +357,7 @@
                                            Target="{Binding Target.Anchor, Converter={StaticResource GraphPointConverter}}"
                                            Text="{Binding Label}"
                                            ToolTip="{Binding AutomationName}"
+                                           Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}"
                                            MouseLeftButtonDown="OnConnectionMouseDown" />
                     </DataTemplate>
                 </nodify:NodifyEditor.ConnectionTemplate>
