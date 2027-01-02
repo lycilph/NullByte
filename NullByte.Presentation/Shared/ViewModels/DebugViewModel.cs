@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Contracts;
 using NullByte.Core.Gameplay.Player;
+using NullByte.Core.Runtime;
 using NullByte.Core.Views;
 using System.Globalization;
 using NullByte.Presentation.Shared.Infrastructure;
@@ -14,13 +15,29 @@ public sealed partial class DebugViewModel : ObservableObject, IDisposable
     private readonly IGame game;
     private readonly ViewProjection projection;
 
-    public DebugViewModel(IGame game, IDispatcher dispatcher)
+    public DebugViewModel(IGame game, IDispatcher dispatcher, GameLoopMonitor? loopMonitor = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         this.game = game;
+        LoopMonitor = loopMonitor;
         projection = ViewProjection.Bind(game, dispatcher, static view => view.Player, Apply);
+    }
+
+    public GameLoopMonitor? LoopMonitor { get; }
+
+    public bool IsLoopRecordingEnabled
+    {
+        get => LoopMonitor?.IsEnabled == true;
+        set
+        {
+            if (LoopMonitor is null || LoopMonitor.IsEnabled == value)
+                return;
+
+            LoopMonitor.IsEnabled = value;
+            OnPropertyChanged();
+        }
     }
 
     [ObservableProperty]

@@ -138,9 +138,13 @@ internal sealed class GameEngine
         return dispatcher.ExecuteQuery(query, context);
     }
 
+    /// <summary>Simulation time the last <see cref="Advance"/> discarded at the catch-up limit.</summary>
+    internal TimeSpan LastDroppedTime { get; private set; }
+
     /// <summary>Accumulates real elapsed time and advances due fixed steps.</summary>
     internal int Advance(TimeSpan realElapsed)
     {
+        LastDroppedTime = TimeSpan.Zero;
         if (realElapsed <= TimeSpan.Zero || state.IsPaused || state.Speed <= 0)
             return 0;
 
@@ -150,8 +154,14 @@ internal sealed class GameEngine
             return 0;
 
         accumulatedTime += TimeSpan.FromTicks(scaledTicks);
+        var dropped = TimeSpan.FromTicks((long)Math.Round(realElapsed.Ticks * state.Speed - scaled));
         if (accumulatedTime > maxAccumulatedTime)
+        {
+            dropped += accumulatedTime - maxAccumulatedTime;
             accumulatedTime = maxAccumulatedTime;
+        }
+
+        LastDroppedTime = dropped;
 
         var steps = 0;
         while (accumulatedTime >= options.FixedStep && steps < options.MaxStepsPerIteration)

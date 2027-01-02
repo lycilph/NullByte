@@ -1,0 +1,25 @@
+<Window x:Class="NullByte.Presentation.Shared.Controls.GameLoopMonitorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:scottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+        Title="Game loop monitor"
+        Width="900"
+        Height="500"
+        MinWidth="560"
+        MinHeight="320"
+        Background="#15181D"
+        ShowInTaskbar="False">
+    <DockPanel Margin="12">
+        <CheckBox DockPanel.Dock="Top"
+                  Content="Recording (turning it on starts a new chart)"
+                  Foreground="#E6E6E6"
+                  IsChecked="{Binding IsLoopRecordingEnabled}" />
+        <TextBlock x:Name="Summary"
+                   DockPanel.Dock="Top"
+                   Margin="0,8"
+                   Foreground="#E6E6E6"
+                   FontFamily="Consolas"
+                   TextWrapping="Wrap" />
+        <scottPlot:WpfPlot x:Name="Chart" />
+    </DockPanel>
+</Window>

@@ -202,7 +202,9 @@ public static class ContentJsonSchemaCatalog
                     var propertyType = property.PropertyType;
                     var nullableUnderlying = Nullable.GetUnderlyingType(propertyType);
                     var underlyingType = nullableUnderlying ?? propertyType;
-                    var required = property.IsDefined(typeof(RequiredMemberAttribute), inherit: false);
+                    // Matched by name: a ScottPlot dependency also declares this attribute.
+                    var required = property.CustomAttributes.Any(attribute =>
+                        attribute.AttributeType.FullName == "System.Runtime.CompilerServices.RequiredMemberAttribute");
                     bool allowsNull;
                     if (underlyingType.IsValueType)
                     {
