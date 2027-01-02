@@ -51,6 +51,10 @@ public sealed class ContentUnlockGraphViewTests
             Assert.Equal("Edges", BindingOperations.GetBinding(editor, NodifyEditor.ConnectionsProperty)?.Path.Path);
             Assert.Equal("ViewportLocation", BindingOperations.GetBinding(editor, NodifyEditor.ViewportLocationProperty)?.Path.Path);
             Assert.Equal("ViewportZoom", BindingOperations.GetBinding(editor, NodifyEditor.ViewportZoomProperty)?.Path.Path);
+            var layoutButton = Assert.IsType<Button>(view.FindName("UnlockGraphLayoutButton"));
+            Assert.Equal("LayoutCommand", BindingOperations.GetBinding(layoutButton, Button.CommandProperty)?.Path.Path);
+            var filterList = Assert.IsType<ItemsControl>(view.FindName("UnlockGraphFilterList"));
+            Assert.Equal("NodeFilters", BindingOperations.GetBinding(filterList, ItemsControl.ItemsSourceProperty)?.Path.Path);
             var gestures = Assert.IsType<EditorGestures>(editor.InputGestures);
             Assert.Equal(ModifierKeys.None, gestures.Editor.ZoomModifierKey);
             Assert.NotNull(view.FindName("GraphMinimap"));

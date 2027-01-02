@@ -125,6 +125,55 @@ public sealed class ContentViewArchetypeTests
     }
 
     [Fact]
+    public void TogglePanels_UpdatesCollapsedStateAndLabels()
+    {
+        using var content = new TemporaryContent();
+        var viewModel = new ContentEditorWorkspaceViewModel(
+            ContentPackWorkspace.Load(content.Path),
+            ContentTypeCatalog.CreateDefault());
+
+        Assert.False(viewModel.IsDefinitionPanelCollapsed);
+        Assert.False(viewModel.IsDiagnosticsPanelCollapsed);
+        Assert.Equal("Collapse", viewModel.DiagnosticsPanelToggleLabel);
+
+        viewModel.ToggleDefinitionPanelCommand.Execute(null);
+        viewModel.ToggleDiagnosticsPanelCommand.Execute(null);
+
+        Assert.True(viewModel.IsDefinitionPanelCollapsed);
+        Assert.True(viewModel.IsDiagnosticsPanelCollapsed);
+        Assert.Equal("Expand", viewModel.DiagnosticsPanelToggleLabel);
+
+        viewModel.ToggleDefinitionPanelCommand.Execute(null);
+        viewModel.ToggleDiagnosticsPanelCommand.Execute(null);
+
+        Assert.False(viewModel.IsDefinitionPanelCollapsed);
+        Assert.False(viewModel.IsDiagnosticsPanelCollapsed);
+        Assert.Equal("Collapse", viewModel.DiagnosticsPanelToggleLabel);
+    }
+
+    [Fact]
+    public void GraphLayout_ResetsMovedNodesToDeterministicLayoutAndRequestsFit()
+    {
+        using var content = new TemporaryContent();
+        var workspace = ContentPackWorkspace.Load(content.Path);
+        var viewModel = new ContentEditorWorkspaceViewModel(workspace, ContentTypeCatalog.CreateDefault());
+        viewModel.SelectedContentType = viewModel.ContentTypes.Single(item =>
+            item.Registration.Identifier == "network.servers");
+        var graph = Assert.IsType<ServerGraphEditorViewModel>(viewModel.ActiveGraph);
+        var node = graph.Nodes.Single(item => item.Label == "home");
+        var original = node.LocationPoint;
+        node.LocationPoint = new ContentGraphPoint(original.X + 501, original.Y + 222);
+        var fitBefore = graph.FitRequest;
+
+        graph.LayoutCommand.Execute(null);
+
+        var laidOut = graph.Nodes.Single(item => item.Label == "home");
+        Assert.Equal(original, laidOut.LocationPoint);
+        Assert.NotEqual(new ContentGraphPoint(original.X + 501, original.Y + 222), laidOut.LocationPoint);
+        Assert.Equal(fitBefore + 1, graph.FitRequest);
+    }
+
+    [Fact]
     public void GraphNodeMove_IsSessionOnlyAndSurvivesRefresh()
     {
         using var content = new TemporaryContent();

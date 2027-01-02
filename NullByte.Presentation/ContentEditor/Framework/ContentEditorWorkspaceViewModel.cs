@@ -70,6 +70,23 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     public partial ContentEditorMode Mode { get; set; } = ContentEditorMode.Structured;
 
     [ObservableProperty]
+    public partial bool IsDefinitionPanelCollapsed { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsDiagnosticsPanelCollapsed { get; set; }
+
+    public string DiagnosticsPanelToggleLabel => IsDiagnosticsPanelCollapsed ? "Expand" : "Collapse";
+
+    partial void OnIsDiagnosticsPanelCollapsedChanged(bool value) =>
+        OnPropertyChanged(nameof(DiagnosticsPanelToggleLabel));
+
+    [RelayCommand]
+    private void ToggleDefinitionPanel() => IsDefinitionPanelCollapsed = !IsDefinitionPanelCollapsed;
+
+    [RelayCommand]
+    private void ToggleDiagnosticsPanel() => IsDiagnosticsPanelCollapsed = !IsDiagnosticsPanelCollapsed;
+
+    [ObservableProperty]
     public partial ContentJsonEditorViewModel? JsonEditor { get; set; }
 
     [ObservableProperty]

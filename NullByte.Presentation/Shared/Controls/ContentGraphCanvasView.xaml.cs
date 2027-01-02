@@ -12,6 +12,7 @@ namespace NullByte.Presentation.Shared.Controls;
 
 public partial class ContentGraphCanvasView : UserControl
 {
+    private readonly GraphNodeDragController dragController = new();
     private ContentGraphEditorViewModel? subscribedViewModel;
 
     public ContentGraphCanvasView()
@@ -134,20 +135,46 @@ public partial class ContentGraphCanvasView : UserControl
         }
     }
 
-    private void OnNodeMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void OnNodePreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: ContentGraphNodeViewModel node } &&
-            DataContext is ContentGraphEditorViewModel viewModel)
+        if (sender is not FrameworkElement { DataContext: ContentGraphNodeViewModel node } element ||
+            DataContext is not ContentGraphEditorViewModel viewModel)
         {
-            viewModel.SelectNode(node);
-            if (e.ClickCount == 2 &&
-                viewModel is DialogueGraphEditorViewModel { IsEntryLevel: true } dialogue)
-            {
-                dialogue.OpenConversation(node);
-                e.Handled = true;
-            }
+            return;
         }
+        if (FindDataContext<ContentGraphAttachmentViewModel>(e.OriginalSource as DependencyObject) is not null)
+            return;
+        viewModel.SelectNode(node);
+        if (e.ClickCount == 2 &&
+            viewModel is DialogueGraphEditorViewModel { IsEntryLevel: true } dialogue)
+        {
+            dialogue.OpenConversation(node);
+            e.Handled = true;
+            return;
+        }
+        if (e.ChangedButton != MouseButton.Left)
+            return;
+        dragController.Begin(
+            Editor,
+            element,
+            node.X,
+            node.Y,
+            e,
+            (x, y) => node.LocationPoint = new ContentGraphPoint(x, y));
+        e.Handled = true;
     }
+
+    private void OnNodeMouseMove(object sender, MouseEventArgs e) => dragController.Move(e);
+
+    private void OnNodePreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!dragController.IsDragging)
+            return;
+        dragController.End();
+        e.Handled = true;
+    }
+
+    private void OnNodeLostMouseCapture(object sender, MouseEventArgs e) => dragController.End();
 
     private void OnAttachmentMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

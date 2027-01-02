@@ -6,6 +6,7 @@ public sealed class UnlockGraphEdgeViewModel : ObservableObject
 {
     private bool isSelected;
     private bool isDimmed;
+    private bool isVisible = true;
 
     public UnlockGraphEdgeViewModel(
         UnlockGraphEdge definition,
@@ -55,6 +56,12 @@ public sealed class UnlockGraphEdgeViewModel : ObservableObject
     {
         get => isDimmed;
         set => SetProperty(ref isDimmed, value);
+    }
+
+    public bool IsVisible
+    {
+        get => isVisible;
+        set => SetProperty(ref isVisible, value);
     }
 
     public string AutomationName =>

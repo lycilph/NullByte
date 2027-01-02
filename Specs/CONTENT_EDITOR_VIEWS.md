@@ -4,7 +4,7 @@
 **Owning projects:** `NullByte.Presentation` (`ContentEditor` editing model and `Shared/Controls` views)  
 **Related:** `Specs/CONTENT_EDITOR.md`, `Docs/WPF.md` § Content Editor Hosting, `Docs/ARCHITECTURE.md`, `Docs/DEVELOPMENT.md`
 
-This specification supersedes the read-only initial-scope restriction in `Specs/CONTENT_EDITOR.md` § 2.5 for the three type-local graph views (Servers, Dialogues, Augmentations). The cross-content unlock graph remains read-only and unchanged.
+This specification supersedes the read-only initial-scope restriction in `Specs/CONTENT_EDITOR.md` § 2.5 for the three type-local graph views (Servers, Dialogues, Augmentations). The cross-content unlock graph remains relationship-read-only (its edges never mutate content); a follow-up adds session-only node dragging, visible-node auto-layout and per-kind node filters, plus collapsible definition/inspector and diagnostics panels.
 
 ## 1. Context and problem
 
@@ -33,7 +33,7 @@ The lossless `ContentJson*` document layer, schema-backed validation, diagnostic
 - Changes to Core gameplay, content DTOs, `ContentJsonSchemaCatalog`, manifest format version or checked-in content format.
 - Persisting graph layout, camera or selection into content files or sidecar files.
 - Undo/redo; destructive graph operations rely on the confirmation step and the existing dirty-then-publish workflow.
-- Changing the existing read-only unlock graph, the specialized event-rule editor, or the list-and-form behavior for non-graph/non-table content.
+- Changing unlock graph edges/relationships or the specialized event-rule editor; node movement, kind filters and visible-node layout are presentation-only follow-up additions. List-and-form behavior for non-graph/non-table content stays otherwise unchanged.
 - Graph views for Event rules, Narrative entries, Discoveries, Factions, Companies, Facilities, Courses, Crimes, Hardware, Programs or Unlocks.
 - Non-dialogue nodes on the dialogue entry graph (milestones, discoveries, event rules) or faction nodes on the augmentation graph.
 - A separate registered list content type for `network-connections.json` or `network-files.json`.

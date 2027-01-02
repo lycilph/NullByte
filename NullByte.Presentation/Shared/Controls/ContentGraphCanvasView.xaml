@@ -35,7 +35,7 @@
             <Style x:Key="GraphItemContainerStyle" TargetType="nodify:ItemContainer">
                 <Setter Property="Location" Value="{Binding LocationPoint, Mode=TwoWay, Converter={StaticResource GraphPointConverter}}" />
                 <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}" />
-                <Setter Property="IsDraggable" Value="True" />
+                <Setter Property="IsDraggable" Value="False" />
                 <Setter Property="IsSelectable" Value="False" />
                 <Setter Property="Focusable" Value="False" />
             </Style>
@@ -156,10 +156,16 @@
                                 Command="{Binding DeleteSelectionCommand}"
                                 Style="{StaticResource GraphButtonStyle}"
                                 Margin="5,0,0,0" />
+                        <Button x:Name="GraphLayoutButton"
+                                Content="LAYOUT"
+                                Command="{Binding LayoutCommand}"
+                                ToolTip="Auto-layout visible nodes"
+                                Style="{StaticResource GraphButtonStyle}"
+                                Margin="12,0,0,0" />
                         <Button Content="FIT"
                                 Command="{Binding RequestFitCommand}"
                                 Style="{StaticResource GraphButtonStyle}"
-                                Margin="12,0,0,0" />
+                                Margin="5,0,0,0" />
                         <Button Content="CENTRE"
                                 Command="{Binding CentreOnSelectionCommand}"
                                 Style="{StaticResource GraphButtonStyle}"
@@ -236,7 +242,10 @@
                                     Padding="10,7"
                                     CornerRadius="6"
                                     BorderThickness="1"
-                                    MouseLeftButtonDown="OnNodeMouseLeftButtonDown"
+                                    PreviewMouseLeftButtonDown="OnNodePreviewMouseLeftButtonDown"
+                                    MouseMove="OnNodeMouseMove"
+                                    PreviewMouseLeftButtonUp="OnNodePreviewMouseLeftButtonUp"
+                                    LostMouseCapture="OnNodeLostMouseCapture"
                                     ToolTip="{Binding AutomationName}"
                                     AutomationProperties.Name="{Binding AutomationName}">
                                 <Border.Style>

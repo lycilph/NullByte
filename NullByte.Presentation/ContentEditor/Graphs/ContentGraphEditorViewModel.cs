@@ -354,6 +354,15 @@ public abstract partial class ContentGraphEditorViewModel : ObservableObject
     }
 
     [RelayCommand]
+    public void Layout()
+    {
+        sessionPositions.Clear();
+        RefreshFromCurrentDiagnostics();
+        IsCameraTouched = false;
+        FitRequest++;
+    }
+
+    [RelayCommand]
     public void CentreOnSelection()
     {
         if (SelectedNode is not null)

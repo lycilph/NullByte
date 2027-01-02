@@ -138,7 +138,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="150" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0"
@@ -212,7 +212,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="420" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource EditorPanelBorderStyle}" Margin="0,0,12,0">
@@ -649,7 +649,7 @@
                 </Grid>
             </Border>
 
-            <Border x:Name="GraphInspectorPanel" Grid.Column="2">
+            <Border x:Name="GraphInspectorPanel" Grid.Column="2" Width="420">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
                         <Setter Property="Visibility" Value="Visible" />
@@ -663,6 +663,9 @@
                             <DataTrigger Binding="{Binding Editor.IsGraphView}" Value="False">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsDefinitionPanelCollapsed}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
@@ -671,7 +674,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Margin="12,10,12,6">
+                    <StackPanel Grid.Row="0" Margin="12,10,34,6">
                         <TextBlock Text="{Binding Editor.ActiveGraph.InspectorTitle}"
                                    Style="{StaticResource EditorSectionHeaderStyle}" />
                         <TextBlock Text="{Binding Editor.ActiveGraph.InspectorIdentity}"
@@ -724,10 +727,21 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
+                    <Button x:Name="GraphInspectorCollapseButton"
+                            Content="›"
+                            Command="{Binding Editor.ToggleDefinitionPanelCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Padding="7,2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,8,8,0"
+                            Panel.ZIndex="2"
+                            ToolTip="Collapse definition panel"
+                            AutomationProperties.Name="Collapse definition panel" />
                 </Grid>
             </Border>
 
-            <Border x:Name="DefinitionPanel" Grid.Column="2">
+            <Border x:Name="DefinitionPanel" Grid.Column="2" Width="420">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
                         <Style.Triggers>
@@ -735,6 +749,9 @@
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Editor.IsListFormView}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsDefinitionPanelCollapsed}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -756,7 +773,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="12,10,12,6">
+                        <StackPanel Grid.Row="0" Margin="12,10,34,6">
                             <TextBlock Text="DEFINITION" Style="{StaticResource EditorSectionHeaderStyle}" />
                             <TextBlock Text="{Binding Editor.SelectedDefinition.Identity}"
                                        Foreground="{DynamicResource PrimaryTextBrush}"
@@ -816,7 +833,49 @@
                             </Style>
                         </controls:EventRuleEditorView.Style>
                     </controls:EventRuleEditorView>
+                    <Button x:Name="DefinitionCollapseButton"
+                            Content="›"
+                            Command="{Binding Editor.ToggleDefinitionPanelCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Padding="7,2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,8,8,0"
+                            Panel.ZIndex="2"
+                            ToolTip="Collapse definition panel"
+                            AutomationProperties.Name="Collapse definition panel" />
                 </Grid>
+            </Border>
+
+            <Border x:Name="DefinitionPanelCollapsedStrip"
+                    Grid.Column="2"
+                    Width="40">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Editor.IsDefinitionPanelCollapsed}" Value="True" />
+                                    <Condition Binding="{Binding Editor.IsStructuredMode}" Value="True" />
+                                    <Condition Binding="{Binding Editor.IsUnlockGraphVisible}" Value="False" />
+                                    <Condition Binding="{Binding Editor.IsBalanceView}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Button x:Name="DefinitionExpandButton"
+                        Content="‹"
+                        Command="{Binding Editor.ToggleDefinitionPanelCommand}"
+                        Style="{StaticResource EditorButtonStyle}"
+                        Padding="7,2"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="0,10,0,0"
+                        ToolTip="Expand definition panel"
+                        AutomationProperties.Name="Expand definition panel" />
             </Border>
 
             <controls:ContentUnlockGraphView x:Name="UnlockGraphPanel"
@@ -836,11 +895,22 @@
             </controls:ContentUnlockGraphView>
         </Grid>
 
-        <Border Grid.Row="2"
+        <Border x:Name="DiagnosticsPanel"
+                Grid.Row="2"
                 Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="12,8">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Height" Value="150" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Editor.IsDiagnosticsPanelCollapsed}" Value="True">
+                            <Setter Property="Height" Value="Auto" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -867,6 +937,13 @@
                                TextTrimming="CharacterEllipsis"
                                Margin="12,0,0,0"
                                DockPanel.Dock="Right" />
+                    <Button x:Name="DiagnosticsToggleButton"
+                            Content="{Binding Editor.DiagnosticsPanelToggleLabel}"
+                            Command="{Binding Editor.ToggleDiagnosticsPanelCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Padding="8,2"
+                            Margin="10,0,0,0"
+                            DockPanel.Dock="Right" />
                 </DockPanel>
                 <ListBox x:Name="DiagnosticsList"
                          Grid.Row="1"
@@ -879,6 +956,15 @@
                          Margin="0,4,0,0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Editor.IsDiagnosticsPanelCollapsed}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>

@@ -337,6 +337,8 @@ public sealed class ContentEditorOverlayViewTests
             Assert.Equal(Visibility.Collapsed, balancePanel.Visibility);
             Assert.Same(editor.ActiveGraph, canvas.DataContext);
             Assert.NotNull(canvas.FindName("GraphSearchBox"));
+            var layoutButton = Assert.IsType<Button>(canvas.FindName("GraphLayoutButton"));
+            Assert.Equal("LayoutCommand", BindingOperations.GetBinding(layoutButton, Button.CommandProperty)?.Path.Path);
             Assert.NotNull(canvas.FindResource("ScrollBarThumbStyle"));
 
             editor.SelectedContentType = editor.ContentTypes.Single(item =>
@@ -364,6 +366,67 @@ public sealed class ContentEditorOverlayViewTests
             Assert.Equal("Editor.DialogueGraph.OpenConversationCommand", BindingOperations.GetBinding(open, Button.CommandProperty)?.Path.Path);
             Assert.Equal("Editor.DialogueGraph.SetAsRootCommand", BindingOperations.GetBinding(setRoot, Button.CommandProperty)?.Path.Path);
             Assert.True(editor.IsDialogueGraphView);
+        });
+    }
+
+    [Fact]
+    public void ContentEditorOverlay_DefinitionAndDiagnosticsPanels_CollapseAndExpand()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid { Width = 1200, Height = 800 };
+            root.Children.Add(view);
+            root.Measure(new Size(1200, 800));
+            root.Arrange(new Rect(0, 0, 1200, 800));
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            var editor = host.Editor!;
+
+            var definition = Assert.IsType<Border>(view.FindName("DefinitionPanel"));
+            var strip = Assert.IsType<Border>(view.FindName("DefinitionPanelCollapsedStrip"));
+            var collapse = Assert.IsType<Button>(view.FindName("DefinitionCollapseButton"));
+            var expand = Assert.IsType<Button>(view.FindName("DefinitionExpandButton"));
+            var diagnostics = Assert.IsType<Border>(view.FindName("DiagnosticsPanel"));
+            var diagnosticsList = Assert.IsType<ListBox>(view.FindName("DiagnosticsList"));
+            var diagnosticsToggle = Assert.IsType<Button>(view.FindName("DiagnosticsToggleButton"));
+            Assert.Equal(Visibility.Visible, definition.Visibility);
+            Assert.Equal(Visibility.Collapsed, strip.Visibility);
+            Assert.Equal("Editor.ToggleDefinitionPanelCommand", BindingOperations.GetBinding(collapse, Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.ToggleDefinitionPanelCommand", BindingOperations.GetBinding(expand, Button.CommandProperty)?.Path.Path);
+            Assert.Equal("Editor.ToggleDiagnosticsPanelCommand", BindingOperations.GetBinding(diagnosticsToggle, Button.CommandProperty)?.Path.Path);
+            Assert.Equal(Visibility.Visible, diagnosticsList.Visibility);
+            Assert.Equal(150d, diagnostics.ActualHeight, 1);
+
+            editor.ToggleDefinitionPanelCommand.Execute(null);
+            editor.ToggleDiagnosticsPanelCommand.Execute(null);
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            Assert.Equal(Visibility.Collapsed, definition.Visibility);
+            Assert.Equal(Visibility.Visible, strip.Visibility);
+            Assert.Equal(Visibility.Collapsed, diagnosticsList.Visibility);
+            Assert.True(diagnostics.ActualHeight < 100d);
+
+            editor.SelectedContentType = editor.ContentTypes.Single(item =>
+                item.Registration.Identifier == "network.servers");
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            var inspector = Assert.IsType<Border>(view.FindName("GraphInspectorPanel"));
+            Assert.Equal(Visibility.Collapsed, inspector.Visibility);
+            Assert.Equal(Visibility.Visible, strip.Visibility);
+
+            editor.ToggleDefinitionPanelCommand.Execute(null);
+            editor.ToggleDiagnosticsPanelCommand.Execute(null);
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            Assert.Equal(Visibility.Visible, inspector.Visibility);
+            Assert.Equal(Visibility.Collapsed, strip.Visibility);
+            Assert.Equal(Visibility.Visible, diagnosticsList.Visibility);
+            Assert.Equal("Editor.DiagnosticsPanelToggleLabel",
+                BindingOperations.GetBinding(diagnosticsToggle, ContentControl.ContentProperty)?.Path.Path);
         });
     }
 
