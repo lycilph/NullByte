@@ -16,6 +16,7 @@ public partial class DebugPanel : UserControl
     private static readonly TimeSpan AnimationDuration = TimeSpan.FromMilliseconds(180);
 
     private DebugViewModel? viewModel;
+    private GameLoopMonitorWindow? loopMonitorWindow;
 
     public DebugPanel()
     {
@@ -93,6 +94,33 @@ public partial class DebugPanel : UserControl
             else
                 CollapseDrawer();
         });
+    }
+
+    private void OnOpenLoopMonitorClick(object sender, RoutedEventArgs e)
+    {
+        if (viewModel?.LoopMonitor is not { } monitor)
+            return;
+
+        if (loopMonitorWindow is not null)
+        {
+            loopMonitorWindow.WindowState = WindowState.Normal;
+            loopMonitorWindow.Activate();
+            return;
+        }
+
+        var owner = viewModel;
+        owner.IsLoopRecordingEnabled = true;
+        loopMonitorWindow = new GameLoopMonitorWindow(monitor)
+        {
+            DataContext = owner,
+            Owner = Window.GetWindow(this)
+        };
+        loopMonitorWindow.Closed += (_, _) =>
+        {
+            owner.IsLoopRecordingEnabled = false;
+            loopMonitorWindow = null;
+        };
+        loopMonitorWindow.Show();
     }
 
     private void OnScrimMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

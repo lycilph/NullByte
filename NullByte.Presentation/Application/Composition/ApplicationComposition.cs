@@ -87,12 +87,14 @@ public sealed class ApplicationComposition : IDisposable
             throw new InvalidOperationException("The application is already initialized.");
 
         var setup = new ContentLoader().LoadDefault();
+        var loopMonitor = new GameLoopMonitor();
+        var loopOptions = GameLoopOptions.Default with { Monitor = loopMonitor };
         var saves = new SaveGameService(
             saveDirectory,
-            snapshot => new GameRuntime(setup, GameLoopOptions.Default, snapshot));
+            snapshot => new GameRuntime(setup, loopOptions, snapshot));
         var restore = await AutosaveService.RestoreAsync(
             saves,
-            () => new GameRuntime(setup),
+            () => new GameRuntime(setup, loopOptions),
             settings.SaveOnCloseAndLoadOnStart);
         if (cancellationToken.IsCancellationRequested)
         {
@@ -107,7 +109,7 @@ public sealed class ApplicationComposition : IDisposable
             session,
             scriptRuntime,
             saves,
-            mode => new GameRuntime(setup with { Mode = mode }, GameLoopOptions.Default));
+            mode => new GameRuntime(setup with { Mode = mode }, loopOptions));
         interfaceSelection = new InterfaceSelectionService(
             session,
             settings,
@@ -147,7 +149,7 @@ public sealed class ApplicationComposition : IDisposable
               "A new game was started and automatic saves are disabled for this run.";
         if (!string.IsNullOrWhiteSpace(startupNotice))
             terminalViewModel.Lines.Add(new TerminalEntry(startupNotice, TerminalEntryKind.System));
-        debug = new DebugViewModel(session, dispatcher);
+        debug = new DebugViewModel(session, dispatcher, loopMonitor);
         contentEditor = new ContentEditorHostViewModel(ContentEditorContentRoot.ResolveDefault(), dialogs: Dialogs);
         activityBinding = new ActivityBlockingBinding(activity, terminalViewModel);
 

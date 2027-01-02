@@ -14,6 +14,12 @@ public sealed record GameLoopOptions
     /// <summary>Maximum number of queued commands/queries processed in one batch.</summary>
     public int MaxBatchSize { get; init; } = 64;
 
+    /// <summary>
+    /// Optional diagnostics sink for loop timings. Runtimes sharing these options share the
+    /// monitor, so recording survives a load or new game.
+    /// </summary>
+    public GameLoopMonitor? Monitor { get; init; }
+
     internal void Validate()
     {
         if (FixedStep <= TimeSpan.Zero)

@@ -159,6 +159,10 @@ public sealed class GameRuntime : IGame, IDisposable
     {
         Volatile.Write(ref loopThreadId, Environment.CurrentManagedThreadId);
         var lastTimestamp = timeProvider.GetTimestamp();
+        var monitor = options.Monitor;
+
+        // Work done by command-only iterations, charged to the next iteration that steps.
+        var unrecordedWork = TimeSpan.Zero;
 
         while (!stopping)
         {
@@ -171,6 +175,7 @@ public sealed class GameRuntime : IGame, IDisposable
             var now = timeProvider.GetTimestamp();
             var elapsed = timeProvider.GetElapsedTime(lastTimestamp, now);
             lastTimestamp = now;
+            var speed = engine.Clock.Speed;
             var steps = engine.Advance(elapsed);
 
             var batch = DrainBatch();
@@ -193,6 +198,20 @@ public sealed class GameRuntime : IGame, IDisposable
 
             foreach (var work in batch)
                 work.Complete();
+
+            // No steps are due while paused, so work done then belongs to no tick.
+            if (monitor is not { IsEnabled: true } || engine.TimeUntilNextStep is null)
+            {
+                unrecordedWork = TimeSpan.Zero;
+                continue;
+            }
+
+            unrecordedWork += timeProvider.GetElapsedTime(now);
+            if (steps > 0)
+            {
+                monitor.Record(unrecordedWork, options.FixedStep * (steps / speed), steps, engine.LastDroppedTime);
+                unrecordedWork = TimeSpan.Zero;
+            }
         }
     }
 

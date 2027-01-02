@@ -84,6 +84,7 @@ public interface IGameSession : IGame
 - Publication stamps event sequence numbers, publishes the immutable `GameView`, then emits the collected events. Events emitted by rule effects are appended to the same publication after the event that caused them.
 - Timed operations are explicit data advanced by fixed steps, not `Task.Delay`; `OperationWaiter` matches completion/cancellation events by operation ID.
 - `GameRuntime` runs a dedicated background thread named `NullByte Game`; default fixed step is 50 ms, up to 8 catch-up steps per iteration, accumulated time capped at `FixedStep * MaxStepsPerIteration`. Elapsed time is applied at the previous speed before queued commands execute.
+- Runtimes given `GameLoopOptions.Monitor` record one `GameLoopSample` per stepping iteration while it is enabled: busy time (including command-only iterations since the previous sample), real-time budget, steps and simulation time dropped at the catch-up limit.
 
 ## Content loading and validation
 
