@@ -101,6 +101,15 @@ public partial class ContentUnlockGraphView : UserControl
         }
     }
 
+    private void OnClearSearchClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: TextBox box })
+            return;
+        box.Text = string.Empty;
+        box.Focus();
+        e.Handled = true;
+    }
+
     private void OnConnectionMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: UnlockGraphEdgeViewModel edge } &&

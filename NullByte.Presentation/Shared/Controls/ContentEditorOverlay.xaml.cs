@@ -269,9 +269,32 @@ public partial class ContentEditorOverlay : UserControl
 
     private void OnJsonSearchKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape)
+        {
+            JsonSearchBox.Text = string.Empty;
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Enter)
             return;
         FindNextJson();
+        e.Handled = true;
+    }
+
+    private void OnClearableSearchKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || sender is not TextBox box)
+            return;
+        box.Text = string.Empty;
+        e.Handled = true;
+    }
+
+    private void OnClearSearchClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: TextBox box })
+            return;
+        box.Text = string.Empty;
+        box.Focus();
         e.Handled = true;
     }
 

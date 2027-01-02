@@ -128,12 +128,31 @@
                                    FontSize="11"
                                    VerticalAlignment="Center"
                                    Margin="0,0,8,0" />
-                        <TextBox x:Name="GraphSearchBox"
-                                 Width="200"
-                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource EnhancedTextBoxStyle}"
-                                 KeyDown="OnSearchKeyDown"
-                                 AutomationProperties.Name="Search graph" />
+                        <Grid Width="200">
+                            <TextBox x:Name="GraphSearchBox"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource EnhancedTextBoxStyle}"
+                                     Padding="8,4,22,4"
+                                     KeyDown="OnSearchKeyDown"
+                                     AutomationProperties.Name="Search graph" />
+                            <Button x:Name="GraphSearchClearButton"
+                                    Content="×"
+                                    Tag="{Binding ElementName=GraphSearchBox}"
+                                    Click="OnClearSearchClick"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,2,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=GraphSearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
                         <TextBlock Text="No matches"
                                    Foreground="{DynamicResource WarningBrush}"
                                    FontSize="11"

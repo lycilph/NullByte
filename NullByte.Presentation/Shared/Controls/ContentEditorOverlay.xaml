@@ -320,13 +320,32 @@
                                     Style="{StaticResource EditorButtonStyle}"
                                     Margin="6,0,0,0" />
                         </StackPanel>
-                        <TextBox x:Name="SearchBox"
-                                 Text="{Binding Editor.SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource EditorTextBoxStyle}"
-                                 MinWidth="220"
-                                 Margin="0,0,12,0"
-                                 VerticalContentAlignment="Center"
-                                 AutomationProperties.Name="Search definitions" />
+                        <Grid MinWidth="220" Margin="0,0,12,0">
+                            <TextBox x:Name="SearchBox"
+                                     Text="{Binding Editor.SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource EditorTextBoxStyle}"
+                                     Padding="8,4,22,4"
+                                     VerticalContentAlignment="Center"
+                                     KeyDown="OnClearableSearchKeyDown"
+                                     AutomationProperties.Name="Search definitions" />
+                            <Button x:Name="SearchClearButton"
+                                    Content="×"
+                                    Tag="{Binding ElementName=SearchBox}"
+                                    Click="OnClearSearchClick"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,2,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
                     </DockPanel>
                     <ListBox x:Name="OverviewList"
                              Grid.Row="1"
@@ -392,15 +411,31 @@
                                        Margin="10,0,0,0" />
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <TextBox x:Name="JsonSearchBox"
-                                     Width="140"
-                                     Style="{StaticResource EditorTextBoxStyle}"
-                                     Padding="6,3"
-                                     FontSize="11"
-                                     VerticalAlignment="Center"
-                                     Margin="0,0,6,0"
-                                     ToolTip="Find in JSON (Enter finds next)"
-                                     KeyDown="OnJsonSearchKeyDown" />
+                            <Grid Width="140" VerticalAlignment="Center" Margin="0,0,6,0">
+                                <TextBox x:Name="JsonSearchBox"
+                                         Style="{StaticResource EditorTextBoxStyle}"
+                                         Padding="6,3,22,3"
+                                         FontSize="11"
+                                         ToolTip="Find in JSON (Enter finds next, Esc clears)"
+                                         KeyDown="OnJsonSearchKeyDown" />
+                                <Button x:Name="JsonSearchClearButton"
+                                        Content="×"
+                                        Tag="{Binding ElementName=JsonSearchBox}"
+                                        Click="OnClearSearchClick"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,1,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=JsonSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </Grid>
                             <Button x:Name="FindJsonButton"
                                     Content="Find"
                                     Click="OnFindJsonClick"
@@ -428,7 +463,7 @@
                                        FontFamily="Consolas"
                                        FontSize="12"
                                        HorizontalScrollBarVisibility="Auto"
-                                       VerticalScrollBarVisibility="Auto"
+                                       VerticalScrollBarVisibility="Visible"
                                        WordWrap="False" />
                 </Grid>
             </Border>
@@ -469,13 +504,32 @@
                                    VerticalAlignment="Center"
                                    Margin="10,0,0,0"
                                    Visibility="{Binding Editor.BalanceTable.SearchNoMatch, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBox x:Name="BalanceSearchBox"
-                                 DockPanel.Dock="Right"
-                                 Width="240"
-                                 Style="{StaticResource EditorTextBoxStyle}"
-                                 Text="{Binding Editor.BalanceTable.SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 VerticalContentAlignment="Center"
-                                 AutomationProperties.Name="Search balance settings" />
+                        <Grid DockPanel.Dock="Right" Width="240">
+                            <TextBox x:Name="BalanceSearchBox"
+                                     Style="{StaticResource EditorTextBoxStyle}"
+                                     Text="{Binding Editor.BalanceTable.SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Padding="8,4,22,4"
+                                     VerticalContentAlignment="Center"
+                                     KeyDown="OnClearableSearchKeyDown"
+                                     AutomationProperties.Name="Search balance settings" />
+                            <Button x:Name="BalanceSearchClearButton"
+                                    Content="×"
+                                    Tag="{Binding ElementName=BalanceSearchBox}"
+                                    Click="OnClearSearchClick"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,2,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=BalanceSearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
                     </DockPanel>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Editor.BalanceTable.Groups}" Margin="12,0,12,12">

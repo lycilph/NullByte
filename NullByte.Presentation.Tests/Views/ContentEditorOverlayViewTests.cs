@@ -9,6 +9,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests.Views;
@@ -336,7 +338,15 @@ public sealed class ContentEditorOverlayViewTests
             Assert.Equal(Visibility.Collapsed, definition.Visibility);
             Assert.Equal(Visibility.Collapsed, balancePanel.Visibility);
             Assert.Same(editor.ActiveGraph, canvas.DataContext);
-            Assert.NotNull(canvas.FindName("GraphSearchBox"));
+            var graphSearch = Assert.IsType<TextBox>(canvas.FindName("GraphSearchBox"));
+            var graphClear = Assert.IsType<Button>(canvas.FindName("GraphSearchClearButton"));
+            graphSearch.Text = "n00dles";
+            root.UpdateLayout();
+            Assert.Equal("n00dles", editor.ActiveGraph!.SearchText);
+            Assert.Equal(Visibility.Visible, graphClear.Visibility);
+            graphClear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            root.UpdateLayout();
+            Assert.Equal(string.Empty, editor.ActiveGraph.SearchText);
             var layoutButton = Assert.IsType<Button>(canvas.FindName("GraphLayoutButton"));
             Assert.Equal("LayoutCommand", BindingOperations.GetBinding(layoutButton, Button.CommandProperty)?.Path.Path);
             Assert.NotNull(canvas.FindResource("ScrollBarThumbStyle"));
@@ -367,6 +377,106 @@ public sealed class ContentEditorOverlayViewTests
             Assert.Equal("Editor.DialogueGraph.SetAsRootCommand", BindingOperations.GetBinding(setRoot, Button.CommandProperty)?.Path.Path);
             Assert.True(editor.IsDialogueGraphView);
         });
+    }
+
+    [Fact]
+    public void ContentEditorOverlay_SearchFields_ClearWithButtonAndEscape()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid { Width = 1200, Height = 800 };
+            root.Children.Add(view);
+            root.Measure(new Size(1200, 800));
+            root.Arrange(new Rect(0, 0, 1200, 800));
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            var editor = host.Editor!;
+            var search = Assert.IsType<TextBox>(view.FindName("SearchBox"));
+            var clearButton = Assert.IsType<Button>(view.FindName("SearchClearButton"));
+            Assert.Equal(Visibility.Collapsed, clearButton.Visibility);
+
+            search.Text = "old";
+            root.UpdateLayout();
+            Assert.Equal("old", editor.SearchText);
+            Assert.Equal(Visibility.Visible, clearButton.Visibility);
+
+            clearButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            root.UpdateLayout();
+
+            Assert.Equal(string.Empty, search.Text);
+            Assert.Equal(string.Empty, editor.SearchText);
+            Assert.Equal(Visibility.Collapsed, clearButton.Visibility);
+
+            search.Text = "escape-me";
+            Assert.Equal("escape-me", editor.SearchText);
+            using var source = new HwndSource(new HwndSourceParameters("ContentEditorSearchKeyTest"));
+            search.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape)
+            {
+                RoutedEvent = UIElement.KeyDownEvent
+            });
+
+            Assert.Equal(string.Empty, search.Text);
+            Assert.Equal(string.Empty, editor.SearchText);
+
+            editor.ShowJsonEditorCommand.Execute(null);
+            var jsonSearch = Assert.IsType<TextBox>(view.FindName("JsonSearchBox"));
+            var jsonClear = Assert.IsType<Button>(view.FindName("JsonSearchClearButton"));
+            jsonSearch.Text = "needle";
+            root.UpdateLayout();
+            Assert.Equal(Visibility.Visible, jsonClear.Visibility);
+            jsonClear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(string.Empty, jsonSearch.Text);
+            Assert.Equal(Visibility.Collapsed, jsonClear.Visibility);
+
+            jsonSearch.Text = "escape-me";
+            jsonSearch.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape)
+            {
+                RoutedEvent = UIElement.KeyDownEvent
+            });
+            Assert.Equal(string.Empty, jsonSearch.Text);
+        });
+    }
+
+    [Fact]
+    public void ContentEditorOverlay_JsonEditor_ShowsVerticalScrollBar()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = CreateHost();
+            var view = new ContentEditorOverlay { DataContext = host }.WithTheme();
+            var root = new Grid { Width = 1200, Height = 800 };
+            root.Children.Add(view);
+            root.Measure(new Size(1200, 800));
+            root.Arrange(new Rect(0, 0, 1200, 800));
+            root.UpdateLayout();
+            host.Editor!.ShowJsonEditorCommand.Execute(null);
+            var jsonEditor = Assert.IsType<ICSharpCode.AvalonEdit.TextEditor>(view.FindName("JsonTextEditor"));
+            jsonEditor.Text = string.Join('\n', Enumerable.Range(0, 200).Select(index => $"{{\"line\": {index}}}"));
+            root.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+            Assert.Equal(ScrollBarVisibility.Visible, jsonEditor.VerticalScrollBarVisibility);
+            var scrollBars = FindVisualChildren<ScrollBar>(jsonEditor).ToArray();
+            Assert.Contains(scrollBars, bar =>
+                bar.Orientation == Orientation.Vertical &&
+                bar.Visibility == Visibility.Visible &&
+                bar.ActualWidth > 0);
+        });
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+                yield return match;
+            foreach (var descendant in FindVisualChildren<T>(child))
+                yield return descendant;
+        }
     }
 
     [Fact]

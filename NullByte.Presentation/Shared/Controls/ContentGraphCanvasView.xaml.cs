@@ -135,6 +135,15 @@ public partial class ContentGraphCanvasView : UserControl
         }
     }
 
+    private void OnClearSearchClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: TextBox box })
+            return;
+        box.Text = string.Empty;
+        box.Focus();
+        e.Handled = true;
+    }
+
     private void OnNodePreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: ContentGraphNodeViewModel node } element ||
