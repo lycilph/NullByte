@@ -236,6 +236,69 @@ public sealed class UnlockGraphTests
     }
 
     [Fact]
+    public void ViewModel_NodeFilters_HideMatchingNodesAndEdgesAndUpdateCounts()
+    {
+        var workspace = ContentPackWorkspace.Load(ContentLoader.DefaultDirectory);
+        var viewModel = new UnlockGraphViewModel(workspace, _ => { });
+        Assert.Equal(Enum.GetValues<UnlockGraphNodeKind>().Length, viewModel.NodeFilters.Count);
+        Assert.All(viewModel.NodeFilters, filter => Assert.True(filter.IsVisible));
+        Assert.All(viewModel.Nodes, node => Assert.True(node.IsVisible));
+        Assert.All(viewModel.Edges, edge => Assert.True(edge.IsVisible));
+        var programFilter = viewModel.NodeFilters.Single(filter => filter.Kind == UnlockGraphNodeKind.Program);
+        Assert.True(programFilter.Count > 0);
+        var programNode = viewModel.Nodes.First(node => node.Kind == UnlockGraphNodeKind.Program &&
+            viewModel.Edges.Any(edge => edge.SourceNode == node));
+        viewModel.SelectNodeCommand.Execute(programNode);
+        Assert.Same(programNode, viewModel.SelectedNode);
+
+        programFilter.IsVisible = false;
+
+        Assert.Null(viewModel.SelectedNode);
+        Assert.All(viewModel.Nodes.Where(node => node.Kind == UnlockGraphNodeKind.Program),
+            node => Assert.False(node.IsVisible));
+        Assert.All(viewModel.Edges.Where(edge =>
+                edge.SourceNode.Kind == UnlockGraphNodeKind.Program ||
+                edge.TargetNode.Kind == UnlockGraphNodeKind.Program),
+            edge => Assert.False(edge.IsVisible));
+        Assert.Contains("visible", viewModel.CountsText, StringComparison.OrdinalIgnoreCase);
+        var filterLabel = programFilter.DisplayLabel;
+        programFilter.IsVisible = true;
+        Assert.Equal(filterLabel, programFilter.DisplayLabel);
+        Assert.All(viewModel.Nodes, node => Assert.True(node.IsVisible));
+    }
+
+    [Fact]
+    public void ViewModel_LayoutVisibleNodes_RepositionsVisibleNodesAndKeepsSessionPositions()
+    {
+        var workspace = ContentPackWorkspace.Load(ContentLoader.DefaultDirectory);
+        var viewModel = new UnlockGraphViewModel(workspace, _ => { });
+        var programFilter = viewModel.NodeFilters.Single(filter => filter.Kind == UnlockGraphNodeKind.Program);
+        programFilter.IsVisible = false;
+        var hiddenNode = viewModel.Nodes.First(node => node.Kind == UnlockGraphNodeKind.Program);
+        var hiddenPosition = hiddenNode.LocationPoint;
+        var visibleNode = viewModel.Nodes.First(node => node.Kind == UnlockGraphNodeKind.Unlock && node.IsVisible);
+        visibleNode.LocationPoint = new UnlockGraphPoint(visibleNode.X + 400, visibleNode.Y + 300);
+        var fitBefore = viewModel.FitRequest;
+
+        viewModel.LayoutCommand.Execute(null);
+
+        Assert.Equal(fitBefore + 1, viewModel.FitRequest);
+        Assert.Equal(hiddenPosition, hiddenNode.LocationPoint);
+        var projection = UnlockGraphProjector.Project(workspace);
+        var visibleIds = viewModel.Nodes.Where(node => node.IsVisible).Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        var visibleProjection = new UnlockGraphProjection(
+            projection.Nodes.Where(node => visibleIds.Contains(node.Id)).ToArray(),
+            projection.Edges.Where(edge => visibleIds.Contains(edge.SourceId) && visibleIds.Contains(edge.TargetId)).ToArray(),
+            []);
+        var expected = UnlockGraphLayoutEngine.Compute(visibleProjection);
+        foreach (var node in viewModel.Nodes.Where(node => node.IsVisible))
+            Assert.Equal(expected.Positions[node.Id], node.LocationPoint);
+        var moved = viewModel.Nodes.Single(node => node.Id == visibleNode.Id);
+        viewModel.Refresh([]);
+        Assert.Equal(moved.LocationPoint, viewModel.Nodes.Single(node => node.Id == moved.Id).LocationPoint);
+    }
+
+    [Fact]
     public void Workspace_UnlockGraphNavigation_SelectsOwningContentTypesAndDefinitions()
     {
         using var content = new TemporaryContent();

@@ -4,7 +4,10 @@ using NullByte.Core.Content;
 using NullByte.Presentation.ContentEditor.Documents;
 using NullByte.Presentation.ContentEditor.EventRules;
 using NullByte.Presentation.ContentEditor.Graph;
+using NullByte.Presentation.ContentEditor.Graphs;
 using NullByte.Presentation.ContentEditor.Schema;
+using NullByte.Presentation.ContentEditor.Tables;
+using NullByte.Presentation.Shared.Dialogs;
 using System.Collections.ObjectModel;
 using System.Globalization;
 
@@ -17,6 +20,7 @@ namespace NullByte.Presentation.ContentEditor.Framework;
 public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 {
     private readonly ContentTypeRegistration[] registrations;
+    private readonly IDialogService? dialogs;
     private readonly Dictionary<string, ContentJsonEditorViewModel> jsonEditors = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (ContentJsonObject File, ContentJsonObject Discovery)> autoCreatedDiscoveryFiles =
         new(StringComparer.OrdinalIgnoreCase);
@@ -66,20 +70,65 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
     public partial ContentEditorMode Mode { get; set; } = ContentEditorMode.Structured;
 
     [ObservableProperty]
+    public partial bool IsDefinitionPanelCollapsed { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsDiagnosticsPanelCollapsed { get; set; }
+
+    public string DiagnosticsPanelToggleLabel => IsDiagnosticsPanelCollapsed ? "Expand" : "Collapse";
+
+    partial void OnIsDiagnosticsPanelCollapsedChanged(bool value) =>
+        OnPropertyChanged(nameof(DiagnosticsPanelToggleLabel));
+
+    [RelayCommand]
+    private void ToggleDefinitionPanel() => IsDefinitionPanelCollapsed = !IsDefinitionPanelCollapsed;
+
+    [RelayCommand]
+    private void ToggleDiagnosticsPanel() => IsDiagnosticsPanelCollapsed = !IsDiagnosticsPanelCollapsed;
+
+    [ObservableProperty]
     public partial ContentJsonEditorViewModel? JsonEditor { get; set; }
+
+    [ObservableProperty]
+    public partial BalanceTableViewModel? BalanceTable { get; set; }
+
+    [ObservableProperty]
+    public partial ContentGraphEditorViewModel? ActiveGraph { get; set; }
 
     public bool IsJsonMode => Mode == ContentEditorMode.Json;
 
     public bool IsStructuredMode => Mode == ContentEditorMode.Structured;
 
+    public ContentViewArchetype CurrentViewArchetype =>
+        SelectedContentType?.Registration.ViewArchetype ?? ContentViewArchetype.ListForm;
+
+    public bool IsListFormView => CurrentViewArchetype == ContentViewArchetype.ListForm;
+
+    public bool IsBalanceView => CurrentViewArchetype == ContentViewArchetype.Table;
+
+    public bool IsGraphView => CurrentViewArchetype == ContentViewArchetype.Graph;
+
+    public bool IsDialogueGraphView => ActiveGraph is DialogueGraphEditorViewModel;
+
+    public bool IsDialogueTreeView =>
+        ActiveGraph is DialogueGraphEditorViewModel { IsTreeLevel: true };
+
+    partial void OnActiveGraphChanged(ContentGraphEditorViewModel? value)
+    {
+        OnPropertyChanged(nameof(IsDialogueGraphView));
+        OnPropertyChanged(nameof(IsDialogueTreeView));
+    }
+
     public ContentEditorWorkspaceViewModel(
         ContentPackWorkspace workspace,
-        IEnumerable<ContentTypeRegistration> registrations)
+        IEnumerable<ContentTypeRegistration> registrations,
+        IDialogService? dialogs = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(registrations);
 
         Workspace = workspace;
+        this.dialogs = dialogs;
         this.registrations = registrations.ToArray();
         var duplicate = this.registrations
             .GroupBy(registration => registration.Identifier, StringComparer.Ordinal)
@@ -153,6 +202,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         if (!CanShowStructuredEditor())
             return;
         Mode = ContentEditorMode.Structured;
+        EnsureArchetypeView();
         UpdateDiagnostics();
     }
 
@@ -165,7 +215,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             return;
         }
 
-        var identity = NextUniqueId(array, registration, "new");
+        var identity = ContentNodeFactory.NextUniqueId(array, registration, "new");
         ContentJsonObject node;
         if (registration.SpecializedEditor == ContentSpecializedEditor.EventRule)
         {
@@ -186,83 +236,11 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             var definitionSchema = ContentJsonSchemaCatalog.GetDefinitionSchema(
                 registration.ManifestSection,
                 registration.JsonPath);
-            node = CreateDefinitionNode(registration, identity, definitionSchema);
+            node = ContentNodeFactory.CreateDefinitionNode(registration, identity, definitionSchema);
         }
 
         array.Add(node);
         AfterStructuralChange(array.Items.Count - 1, identity);
-    }
-
-    private static ContentJsonObject CreateDefinitionNode(
-        ContentTypeRegistration registration,
-        string identity,
-        ContentJsonSchema? definitionSchema)
-    {
-        var node = new ContentJsonObject();
-        if (definitionSchema is null)
-        {
-            node.Add(registration.IdentityProperty!, ContentJsonScalar.FromString(identity));
-            if (!string.IsNullOrWhiteSpace(registration.TitleProperty) &&
-                !string.Equals(registration.TitleProperty, registration.IdentityProperty, StringComparison.Ordinal))
-            {
-                node.Add(registration.TitleProperty, ContentJsonScalar.FromString($"New {registration.DisplayName}"));
-            }
-            return node;
-        }
-
-        foreach (var property in definitionSchema.Properties)
-        {
-            ContentJsonNode value;
-            if (string.Equals(property.Name, registration.IdentityProperty, StringComparison.Ordinal))
-            {
-                value = ContentJsonScalar.FromString(identity);
-            }
-            else if (!string.IsNullOrWhiteSpace(registration.TitleProperty) &&
-                string.Equals(property.Name, registration.TitleProperty, StringComparison.Ordinal) &&
-                !string.Equals(registration.TitleProperty, registration.IdentityProperty, StringComparison.Ordinal) &&
-                property.Schema.Kind == ContentJsonSchemaKind.String)
-            {
-                value = ContentJsonScalar.FromString($"New {registration.DisplayName}");
-            }
-            else
-            {
-                value = CreateDefaultValue(property);
-            }
-
-            node.Add(property.Name, value);
-        }
-
-        if (node.Get(registration.IdentityProperty!) is null)
-            node.Insert(0, registration.IdentityProperty!, ContentJsonScalar.FromString(identity));
-        return node;
-    }
-
-    private static ContentJsonNode CreateDefaultValue(ContentJsonPropertySchema property)
-    {
-        if (!property.Required && property.AllowsNull)
-            return ContentJsonScalar.CreateNull();
-        return CreateDefaultValue(property.Schema);
-    }
-
-    private static ContentJsonNode CreateDefaultValue(ContentJsonSchema schema) =>
-        schema.Kind switch
-        {
-            ContentJsonSchemaKind.String => ContentJsonScalar.FromString(string.Empty),
-            ContentJsonSchemaKind.Number => ContentJsonScalar.FromNumber(0),
-            ContentJsonSchemaKind.Integer => ContentJsonScalar.FromNumber(0),
-            ContentJsonSchemaKind.Boolean => ContentJsonScalar.FromBoolean(false),
-            ContentJsonSchemaKind.Enum => ContentJsonScalar.FromString(schema.EnumValues.FirstOrDefault() ?? string.Empty),
-            ContentJsonSchemaKind.Array => new ContentJsonArray(),
-            ContentJsonSchemaKind.Object => CreateDefaultObject(schema),
-            _ => ContentJsonScalar.CreateNull()
-        };
-
-    private static ContentJsonObject CreateDefaultObject(ContentJsonSchema schema)
-    {
-        var obj = new ContentJsonObject();
-        foreach (var property in schema.Properties)
-            obj.Add(property.Name, CreateDefaultValue(property));
-        return obj;
     }
 
     [RelayCommand(CanExecute = nameof(CanDuplicateDefinition))]
@@ -277,7 +255,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         }
 
         var existingIdentity = ReadString(source, registration.IdentityProperty) ?? string.Empty;
-        var identity = NextUniqueId(
+        var identity = ContentNodeFactory.NextUniqueId(
             array,
             registration,
             existingIdentity.Length == 0 ? "copy" : $"{existingIdentity}-copy");
@@ -326,11 +304,112 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             IsUnlockGraphVisible = false;
         SelectedPropertyPath = null;
         RebuildOverview(preserveSelection: false);
+        EnsureArchetypeView();
+        NotifyArchetypeChanged();
         if (IsJsonMode)
         {
             EnsureJsonEditorForSelectedContentType(reloadValidEditor: true);
             UpdateDiagnostics();
         }
+    }
+
+    private void EnsureArchetypeView()
+    {
+        if (CurrentViewArchetype == ContentViewArchetype.Table)
+        {
+            ActiveGraph = null;
+            if (BalanceTable is null)
+                BalanceTable = new BalanceTableViewModel(Workspace, OnBalanceEdited);
+            else
+                BalanceTable.Refresh();
+        }
+        else if (CurrentViewArchetype == ContentViewArchetype.Graph)
+        {
+            EnsureGraphEditor();
+        }
+        else
+        {
+            ActiveGraph = null;
+        }
+    }
+
+    private void EnsureGraphEditor()
+    {
+        if (SelectedContentType?.Registration is not { } registration)
+        {
+            ActiveGraph = null;
+            return;
+        }
+
+        if (string.Equals(registration.Identifier, "network.servers", StringComparison.Ordinal))
+        {
+            ServerGraph ??= new ServerGraphEditorViewModel(Workspace, registration, OnGraphEdited, dialogs);
+            ActiveGraph = ServerGraph;
+            ServerGraph.Refresh(Diagnostics);
+        }
+        else if (string.Equals(registration.Identifier, "augmentations.augmentations", StringComparison.Ordinal))
+        {
+            AugmentationGraph ??= new AugmentationGraphEditorViewModel(Workspace, registration, OnGraphEdited, dialogs);
+            ActiveGraph = AugmentationGraph;
+            AugmentationGraph.Refresh(Diagnostics);
+        }
+        else if (string.Equals(registration.Identifier, "narrative.dialogues", StringComparison.Ordinal))
+        {
+            if (DialogueGraph is null)
+            {
+                DialogueGraph = new DialogueGraphEditorViewModel(Workspace, registration, OnGraphEdited, dialogs);
+                DialogueGraph.PropertyChanged += OnDialogueGraphPropertyChanged;
+            }
+            ActiveGraph = DialogueGraph;
+            DialogueGraph.Refresh(Diagnostics);
+        }
+    }
+
+    [ObservableProperty]
+    public partial ServerGraphEditorViewModel? ServerGraph { get; set; }
+
+    [ObservableProperty]
+    public partial AugmentationGraphEditorViewModel? AugmentationGraph { get; set; }
+
+    [ObservableProperty]
+    public partial DialogueGraphEditorViewModel? DialogueGraph { get; set; }
+
+    private void OnDialogueGraphPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(DialogueGraphEditorViewModel.IsTreeLevel) or
+            nameof(DialogueGraphEditorViewModel.IsEntryLevel) or
+            nameof(DialogueGraphEditorViewModel.Level))
+        {
+            OnPropertyChanged(nameof(IsDialogueTreeView));
+        }
+    }
+
+    private void OnGraphEdited()
+    {
+        Workspace.Validate();
+        RefreshNavigationCounts();
+        ReloadJsonEditorIfClean();
+        UpdateDiagnostics();
+        NotifyStateChanged();
+    }
+
+    private void OnBalanceEdited()
+    {
+        Workspace.Validate();
+        RefreshNavigationCounts();
+        ReloadJsonEditorIfClean();
+        UpdateDiagnostics();
+        NotifyStateChanged();
+    }
+
+    private void NotifyArchetypeChanged()
+    {
+        OnPropertyChanged(nameof(CurrentViewArchetype));
+        OnPropertyChanged(nameof(IsListFormView));
+        OnPropertyChanged(nameof(IsBalanceView));
+        OnPropertyChanged(nameof(IsGraphView));
+        OnPropertyChanged(nameof(IsDialogueGraphView));
+        OnPropertyChanged(nameof(IsDialogueTreeView));
     }
 
     partial void OnSearchTextChanged(string value)
@@ -411,6 +490,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             Workspace.Validate();
             RefreshNavigationCounts();
             RebuildOverview(preserveSelection: true);
+            BalanceTable?.Refresh();
         }
         UpdateDiagnostics();
         NotifyStateChanged();
@@ -563,6 +643,7 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
             combined.AddRange(JsonEditor.Diagnostics);
         Diagnostics = combined;
         UnlockGraph?.Refresh(Diagnostics);
+        ActiveGraph?.Refresh(Diagnostics);
         ShowStructuredEditorCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(HasErrors));
         OnPropertyChanged(nameof(HasWarnings));
@@ -583,6 +664,12 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
                 Workspace.FindDocumentBySection(candidate.ManifestSection)?.RelativePath,
                 document.RelativePath,
                 StringComparison.OrdinalIgnoreCase));
+        if (registration is null &&
+            string.Equals(document.SectionKey, "network.connections", StringComparison.Ordinal))
+        {
+            registration = registrations.FirstOrDefault(candidate =>
+                string.Equals(candidate.Identifier, "network.servers", StringComparison.Ordinal));
+        }
         if (registration is null)
             return;
         var navigation = ContentTypes.FirstOrDefault(item =>
@@ -607,6 +694,13 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
 
         SelectedPropertyPath = diagnostic.JsonPath;
         DefinitionEditor?.HighlightProperty(diagnostic.JsonPath);
+        BalanceTable?.HighlightProperty(diagnostic.JsonPath);
+        if (ActiveGraph is not null && ActiveGraph.SelectForDiagnostic(diagnostic))
+        {
+            if (EventRuleEditor is not null)
+                EventRuleEditor.HighlightedPath = diagnostic.JsonPath;
+            return;
+        }
         if (EventRuleEditor is not null)
             EventRuleEditor.HighlightedPath = diagnostic.JsonPath;
     }
@@ -1099,26 +1193,4 @@ public sealed partial class ContentEditorWorkspaceViewModel : ObservableObject
         }
     }
 
-    private static string NextUniqueId(ContentJsonArray array, ContentTypeRegistration registration, string baseId)
-    {
-        var used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var item in array.Items)
-        {
-            if (item.Value is ContentJsonObject obj &&
-                ReadString(obj, registration.IdentityProperty) is { Length: > 0 } existing)
-            {
-                used.Add(existing);
-            }
-        }
-
-        var candidate = baseId;
-        var suffix = 2;
-        while (used.Contains(candidate))
-        {
-            candidate = string.Create(CultureInfo.InvariantCulture, $"{baseId}-{suffix}");
-            suffix++;
-        }
-
-        return candidate;
-    }
 }

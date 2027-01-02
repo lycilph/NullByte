@@ -10,7 +10,8 @@ public static class ContentTypeCatalog
         Collection("narrative.discoveries", "Discoveries", "narrative.discoveries", "/discoveries", "id", null,
             [new("ID", "id"), new("Hostname", "hostname"), new("Path", "path")]),
         Collection("narrative.dialogues", "Dialogues", "narrative.dialogues", "/dialogues", "id", "title",
-            [new("ID", "id"), new("Title", "title"), new("Kind", "kind")]),
+            [new("ID", "id"), new("Title", "title"), new("Kind", "kind")],
+            viewArchetype: ContentViewArchetype.Graph),
         Collection("narrative.unlocks", "Unlocks", "narrative.unlocks", "/unlocks", "id", "name",
             [new("ID", "id"), new("Name", "name"), new("Initially available", "initiallyAvailable")]),
         Collection("narrative.journalGuideEntries", "Journal guide entries", "narrative.journalGuideEntries", "/journalGuideEntries", "id", "title",
@@ -26,11 +27,13 @@ public static class ContentTypeCatalog
         Collection("factions.factions", "Factions", "factions", "/factions", "id", "name",
             [new("ID", "id"), new("Name", "name")]),
         Collection("augmentations.augmentations", "Augmentations", "augmentations", "/augmentations", "id", "name",
-            [new("ID", "id"), new("Name", "name")]),
+            [new("ID", "id"), new("Name", "name")],
+            viewArchetype: ContentViewArchetype.Graph),
         Collection("hardware.hardware", "Hardware", "hardware", "/hardware", "id", "name",
             [new("ID", "id"), new("Name", "name")]),
         Collection("network.servers", "Servers", "network.servers", "/servers", "id", "hostname",
-            [new("ID", "id"), new("Hostname", "hostname"), new("RAM", "ramGb")]),
+            [new("ID", "id"), new("Hostname", "hostname"), new("RAM", "ramGb")],
+            viewArchetype: ContentViewArchetype.Graph),
         Collection("programs.programs", "Programs", "programs", "/programs", "id", "name",
             [new("ID", "id"), new("Name", "name")]),
         Collection("eventRules.rules", "Event rules", "eventRules", "/rules", "id", null,
@@ -41,7 +44,8 @@ public static class ContentTypeCatalog
             "Balance",
             "balance",
             string.Empty,
-            ContentTypeMultiplicity.Single)
+            ContentTypeMultiplicity.Single,
+            viewArchetype: ContentViewArchetype.Table)
     ];
 
     public static IReadOnlyList<ContentTypeRegistration> CreateDefault() => DefaultTypes;
@@ -54,7 +58,8 @@ public static class ContentTypeCatalog
         string identityProperty,
         string? titleProperty,
         IReadOnlyList<ContentOverviewColumn> columns,
-        ContentSpecializedEditor specializedEditor = ContentSpecializedEditor.None) =>
+        ContentSpecializedEditor specializedEditor = ContentSpecializedEditor.None,
+        ContentViewArchetype viewArchetype = ContentViewArchetype.ListForm) =>
         new(
             identifier,
             displayName,
@@ -64,5 +69,6 @@ public static class ContentTypeCatalog
             identityProperty,
             titleProperty,
             columns,
-            specializedEditor);
+            specializedEditor,
+            viewArchetype);
 }

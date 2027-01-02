@@ -11,6 +11,7 @@ namespace NullByte.Presentation.Shared.Controls;
 
 public partial class ContentUnlockGraphView : UserControl
 {
+    private readonly GraphNodeDragController dragController = new();
     private UnlockGraphViewModel? subscribedViewModel;
 
     public ContentUnlockGraphView()
@@ -100,6 +101,15 @@ public partial class ContentUnlockGraphView : UserControl
         }
     }
 
+    private void OnClearSearchClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: TextBox box })
+            return;
+        box.Text = string.Empty;
+        box.Focus();
+        e.Handled = true;
+    }
+
     private void OnConnectionMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: UnlockGraphEdgeViewModel edge } &&
@@ -109,6 +119,45 @@ public partial class ContentUnlockGraphView : UserControl
             e.Handled = true;
         }
     }
+
+    private void OnNodePreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: UnlockGraphNodeViewModel node } element ||
+            DataContext is not UnlockGraphViewModel viewModel)
+        {
+            return;
+        }
+        viewModel.SelectNode(node, navigateToTarget: false);
+        if (e.ChangedButton != MouseButton.Left)
+            return;
+        dragController.Begin(
+            Editor,
+            element,
+            node.X,
+            node.Y,
+            e,
+            (x, y) => node.LocationPoint = new UnlockGraphPoint(x, y));
+        e.Handled = true;
+    }
+
+    private void OnNodeMouseMove(object sender, MouseEventArgs e) => dragController.Move(e);
+
+    private void OnNodePreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!dragController.IsDragging)
+            return;
+        var moved = dragController.HasMoved;
+        dragController.End();
+        e.Handled = true;
+        if (!moved &&
+            sender is FrameworkElement { DataContext: UnlockGraphNodeViewModel node } &&
+            DataContext is UnlockGraphViewModel viewModel)
+        {
+            viewModel.SelectNode(node);
+        }
+    }
+
+    private void OnNodeLostMouseCapture(object sender, MouseEventArgs e) => dragController.End();
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

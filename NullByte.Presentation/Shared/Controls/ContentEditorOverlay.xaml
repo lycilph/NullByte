@@ -138,7 +138,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="150" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0"
@@ -212,7 +212,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="420" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource EditorPanelBorderStyle}" Margin="0,0,12,0">
@@ -292,6 +292,9 @@
                             <DataTrigger Binding="{Binding Editor.IsUnlockGraphVisible}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsListFormView}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
@@ -317,13 +320,32 @@
                                     Style="{StaticResource EditorButtonStyle}"
                                     Margin="6,0,0,0" />
                         </StackPanel>
-                        <TextBox x:Name="SearchBox"
-                                 Text="{Binding Editor.SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource EditorTextBoxStyle}"
-                                 MinWidth="220"
-                                 Margin="0,0,12,0"
-                                 VerticalContentAlignment="Center"
-                                 AutomationProperties.Name="Search definitions" />
+                        <Grid MinWidth="220" Margin="0,0,12,0">
+                            <TextBox x:Name="SearchBox"
+                                     Text="{Binding Editor.SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource EditorTextBoxStyle}"
+                                     Padding="8,4,22,4"
+                                     VerticalContentAlignment="Center"
+                                     KeyDown="OnClearableSearchKeyDown"
+                                     AutomationProperties.Name="Search definitions" />
+                            <Button x:Name="SearchClearButton"
+                                    Content="×"
+                                    Tag="{Binding ElementName=SearchBox}"
+                                    Click="OnClearSearchClick"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,2,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
                     </DockPanel>
                     <ListBox x:Name="OverviewList"
                              Grid.Row="1"
@@ -389,15 +411,31 @@
                                        Margin="10,0,0,0" />
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <TextBox x:Name="JsonSearchBox"
-                                     Width="140"
-                                     Style="{StaticResource EditorTextBoxStyle}"
-                                     Padding="6,3"
-                                     FontSize="11"
-                                     VerticalAlignment="Center"
-                                     Margin="0,0,6,0"
-                                     ToolTip="Find in JSON (Enter finds next)"
-                                     KeyDown="OnJsonSearchKeyDown" />
+                            <Grid Width="140" VerticalAlignment="Center" Margin="0,0,6,0">
+                                <TextBox x:Name="JsonSearchBox"
+                                         Style="{StaticResource EditorTextBoxStyle}"
+                                         Padding="6,3,22,3"
+                                         FontSize="11"
+                                         ToolTip="Find in JSON (Enter finds next, Esc clears)"
+                                         KeyDown="OnJsonSearchKeyDown" />
+                                <Button x:Name="JsonSearchClearButton"
+                                        Content="×"
+                                        Tag="{Binding ElementName=JsonSearchBox}"
+                                        Click="OnClearSearchClick"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,1,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=JsonSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </Grid>
                             <Button x:Name="FindJsonButton"
                                     Content="Find"
                                     Click="OnFindJsonClick"
@@ -425,16 +463,349 @@
                                        FontFamily="Consolas"
                                        FontSize="12"
                                        HorizontalScrollBarVisibility="Auto"
-                                       VerticalScrollBarVisibility="Auto"
+                                       VerticalScrollBarVisibility="Visible"
                                        WordWrap="False" />
                 </Grid>
             </Border>
 
-            <Border x:Name="DefinitionPanel" Grid.Column="2">
+            <Border x:Name="BalanceTablePanel"
+                    Grid.Column="1"
+                    Grid.ColumnSpan="2">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Editor.IsJsonMode}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsUnlockGraphVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsBalanceView}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="12,10,12,8" LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="BALANCE"
+                                   Style="{StaticResource EditorSectionHeaderStyle}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="No matches"
+                                   Foreground="{DynamicResource WarningBrush}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   Visibility="{Binding Editor.BalanceTable.SearchNoMatch, Converter={StaticResource BoolToVisibility}}" />
+                        <Grid DockPanel.Dock="Right" Width="240">
+                            <TextBox x:Name="BalanceSearchBox"
+                                     Style="{StaticResource EditorTextBoxStyle}"
+                                     Text="{Binding Editor.BalanceTable.SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Padding="8,4,22,4"
+                                     VerticalContentAlignment="Center"
+                                     KeyDown="OnClearableSearchKeyDown"
+                                     AutomationProperties.Name="Search balance settings" />
+                            <Button x:Name="BalanceSearchClearButton"
+                                    Content="×"
+                                    Tag="{Binding ElementName=BalanceSearchBox}"
+                                    Click="OnClearSearchClick"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,2,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SearchClearButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=BalanceSearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Editor.BalanceTable.Groups}" Margin="12,0,12,12">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <TextBlock Text="{Binding Heading}"
+                                                   Visibility="{Binding HasHeading, Converter={StaticResource BoolToVisibility}}"
+                                                   Style="{StaticResource EditorSectionHeaderStyle}"
+                                                   Margin="0,4,0,4" />
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,2,0,0" Padding="8,6" CornerRadius="4" BorderThickness="1">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="Transparent" />
+                                                                <Setter Property="BorderBrush" Value="Transparent" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="250" />
+                                                                    <ColumnDefinition Width="150" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding Key}"
+                                                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                                                           FontFamily="Consolas"
+                                                                           FontSize="11"
+                                                                           VerticalAlignment="Center"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip="{Binding Key}" />
+                                                                <TextBox Grid.Column="1"
+                                                                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                         Margin="10,0,10,0"
+                                                                         Padding="6,3"
+                                                                         FontSize="11"
+                                                                         VerticalContentAlignment="Center">
+                                                                    <TextBox.Style>
+                                                                        <Style TargetType="TextBox" BasedOn="{StaticResource EditorTextBoxStyle}">
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsEditable}" Value="False">
+                                                                                    <Setter Property="IsReadOnly" Value="True" />
+                                                                                    <Setter Property="Opacity" Value="0.65" />
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBox.Style>
+                                                                </TextBox>
+                                                                <TextBlock Grid.Column="2"
+                                                                           Text="{Binding Description}"
+                                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                                           FontSize="11"
+                                                                           TextWrapping="Wrap"
+                                                                           VerticalAlignment="Center" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding Error}" Style="{StaticResource EditorErrorTextStyle}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border x:Name="GraphPanel"
+                    Grid.Column="1"
+                    Margin="0,0,12,0">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Editor.IsJsonMode}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsUnlockGraphVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsGraphView}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border x:Name="DialogueLevelBar"
+                            Grid.Row="0"
+                            Background="{DynamicResource PanelBackgroundBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="12,8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Editor.IsDialogueGraphView}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="DialogueBackButton"
+                                        Content="Back to entries"
+                                        Command="{Binding Editor.DialogueGraph.BackToEntryGraphCommand}"
+                                        Style="{StaticResource EditorButtonStyle}"
+                                        Margin="0,0,10,0" />
+                                <TextBlock Text="{Binding Editor.DialogueGraph.BreadcrumbText}"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="DialogueOpenButton"
+                                        Content="Open conversation"
+                                        Command="{Binding Editor.DialogueGraph.OpenConversationCommand}"
+                                        CommandParameter="{Binding Editor.ActiveGraph.SelectedNode}"
+                                        Margin="0,0,6,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource EditorButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Editor.IsDialogueTreeView}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button x:Name="DialogueSetRootButton"
+                                        Content="Set as root"
+                                        Command="{Binding Editor.DialogueGraph.SetAsRootCommand}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource EditorButtonStyle}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Editor.IsDialogueTreeView}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <controls:ContentGraphCanvasView x:Name="GraphCanvas"
+                                                     Grid.Row="1"
+                                                     DataContext="{Binding Editor.ActiveGraph}" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="GraphInspectorPanel" Grid.Column="2" Width="420">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Editor.IsJsonMode}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsUnlockGraphVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsGraphView}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsDefinitionPanelCollapsed}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Margin="12,10,34,6">
+                        <TextBlock Text="{Binding Editor.ActiveGraph.InspectorTitle}"
+                                   Style="{StaticResource EditorSectionHeaderStyle}" />
+                        <TextBlock Text="{Binding Editor.ActiveGraph.InspectorIdentity}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding Editor.ActiveGraph.SelectedPropertyPath}"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="10"
+                                   Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Editor.ActiveGraph.StatusMessage}"
+                                   Foreground="{DynamicResource WarningBrush}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Editor.ActiveGraph.DefinitionEditor.Fields}" Margin="12,0,12,12">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <TextBlock Text="{Binding Name}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="10" />
+                                        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                 Margin="0,3,0,0"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 MaxHeight="124"
+                                                 VerticalScrollBarVisibility="Auto">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox" BasedOn="{StaticResource EditorTextBoxStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                            <Setter Property="BorderThickness" Value="2" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                        <TextBlock Text="{Binding Error}" Style="{StaticResource EditorErrorTextStyle}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Button x:Name="GraphInspectorCollapseButton"
+                            Content="›"
+                            Command="{Binding Editor.ToggleDefinitionPanelCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Padding="7,2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,8,8,0"
+                            Panel.ZIndex="2"
+                            ToolTip="Collapse definition panel"
+                            AutomationProperties.Name="Collapse definition panel" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="DefinitionPanel" Grid.Column="2" Width="420">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Editor.IsUnlockGraphVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsListFormView}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Editor.IsDefinitionPanelCollapsed}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -456,7 +827,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="12,10,12,6">
+                        <StackPanel Grid.Row="0" Margin="12,10,34,6">
                             <TextBlock Text="DEFINITION" Style="{StaticResource EditorSectionHeaderStyle}" />
                             <TextBlock Text="{Binding Editor.SelectedDefinition.Identity}"
                                        Foreground="{DynamicResource PrimaryTextBrush}"
@@ -516,7 +887,49 @@
                             </Style>
                         </controls:EventRuleEditorView.Style>
                     </controls:EventRuleEditorView>
+                    <Button x:Name="DefinitionCollapseButton"
+                            Content="›"
+                            Command="{Binding Editor.ToggleDefinitionPanelCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Padding="7,2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,8,8,0"
+                            Panel.ZIndex="2"
+                            ToolTip="Collapse definition panel"
+                            AutomationProperties.Name="Collapse definition panel" />
                 </Grid>
+            </Border>
+
+            <Border x:Name="DefinitionPanelCollapsedStrip"
+                    Grid.Column="2"
+                    Width="40">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource EditorPanelBorderStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Editor.IsDefinitionPanelCollapsed}" Value="True" />
+                                    <Condition Binding="{Binding Editor.IsStructuredMode}" Value="True" />
+                                    <Condition Binding="{Binding Editor.IsUnlockGraphVisible}" Value="False" />
+                                    <Condition Binding="{Binding Editor.IsBalanceView}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Button x:Name="DefinitionExpandButton"
+                        Content="‹"
+                        Command="{Binding Editor.ToggleDefinitionPanelCommand}"
+                        Style="{StaticResource EditorButtonStyle}"
+                        Padding="7,2"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="0,10,0,0"
+                        ToolTip="Expand definition panel"
+                        AutomationProperties.Name="Expand definition panel" />
             </Border>
 
             <controls:ContentUnlockGraphView x:Name="UnlockGraphPanel"
@@ -536,11 +949,22 @@
             </controls:ContentUnlockGraphView>
         </Grid>
 
-        <Border Grid.Row="2"
+        <Border x:Name="DiagnosticsPanel"
+                Grid.Row="2"
                 Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="12,8">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Height" Value="150" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Editor.IsDiagnosticsPanelCollapsed}" Value="True">
+                            <Setter Property="Height" Value="Auto" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -567,6 +991,13 @@
                                TextTrimming="CharacterEllipsis"
                                Margin="12,0,0,0"
                                DockPanel.Dock="Right" />
+                    <Button x:Name="DiagnosticsToggleButton"
+                            Content="{Binding Editor.DiagnosticsPanelToggleLabel}"
+                            Command="{Binding Editor.ToggleDiagnosticsPanelCommand}"
+                            Style="{StaticResource EditorButtonStyle}"
+                            Padding="8,2"
+                            Margin="10,0,0,0"
+                            DockPanel.Dock="Right" />
                 </DockPanel>
                 <ListBox x:Name="DiagnosticsList"
                          Grid.Row="1"
@@ -579,6 +1010,15 @@
                          Margin="0,4,0,0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Editor.IsDiagnosticsPanelCollapsed}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>

@@ -6,9 +6,9 @@ using System.Collections.ObjectModel;
 namespace NullByte.Presentation.ContentEditor.Graph;
 
 /// <summary>
-/// WPF/Nodify-free view model for the read-only cross-content unlock graph. Projects directly
-/// from the in-memory content documents, preserves selection/camera on refresh and navigates
-/// selections back to the owning definition through the workspace callback.
+/// WPF/Nodify-free view model for the cross-content unlock graph. Projects directly from the
+/// in-memory content documents, preserves selection/camera and session node positions on refresh,
+/// filters node kinds, and navigates selections back to the owning definition through the workspace callback.
 /// </summary>
 public sealed class UnlockGraphViewModel : ObservableObject
 {
@@ -18,8 +18,11 @@ public sealed class UnlockGraphViewModel : ObservableObject
     private readonly RelayCommand<UnlockGraphEdgeViewModel?> selectEdgeCommand;
     private readonly RelayCommand centreOnSelectionCommand;
     private readonly RelayCommand requestFitCommand;
+    private readonly RelayCommand requestLayoutCommand;
     private readonly RelayCommand zoomInCommand;
     private readonly RelayCommand zoomOutCommand;
+    private readonly Dictionary<string, UnlockGraphPoint> sessionPositions = new(StringComparer.Ordinal);
+    private readonly Dictionary<UnlockGraphNodeKind, UnlockGraphNodeFilterViewModel> filtersByKind = [];
     private string searchText = string.Empty;
     private bool searchNoMatch;
     private UnlockGraphNodeViewModel? selectedNode;
@@ -53,14 +56,23 @@ public sealed class UnlockGraphViewModel : ObservableObject
         selectEdgeCommand = new RelayCommand<UnlockGraphEdgeViewModel?>(edge => SelectEdge(edge));
         centreOnSelectionCommand = new RelayCommand(CentreOnSelection);
         requestFitCommand = new RelayCommand(RequestFit);
+        requestLayoutCommand = new RelayCommand(RequestLayout);
         zoomInCommand = new RelayCommand(ZoomIn);
         zoomOutCommand = new RelayCommand(ZoomOut);
+        foreach (var kind in Enum.GetValues<UnlockGraphNodeKind>())
+        {
+            var filter = new UnlockGraphNodeFilterViewModel(kind, KindFilterLabel(kind), OnFilterChanged);
+            NodeFilters.Add(filter);
+            filtersByKind[kind] = filter;
+        }
         Refresh([]);
     }
 
     public ObservableCollection<UnlockGraphNodeViewModel> Nodes { get; } = [];
 
     public ObservableCollection<UnlockGraphEdgeViewModel> Edges { get; } = [];
+
+    public ObservableCollection<UnlockGraphNodeFilterViewModel> NodeFilters { get; } = [];
 
     public IReadOnlyList<ContentDiagnostic> Diagnostics
     {
@@ -167,6 +179,8 @@ public sealed class UnlockGraphViewModel : ObservableObject
 
     public IRelayCommand RequestFitCommand => requestFitCommand;
 
+    public IRelayCommand LayoutCommand => requestLayoutCommand;
+
     public IRelayCommand ZoomInCommand => zoomInCommand;
 
     public IRelayCommand ZoomOutCommand => zoomOutCommand;
@@ -246,6 +260,11 @@ public sealed class UnlockGraphViewModel : ObservableObject
         var layout = UnlockGraphLayoutEngine.Compute(projection);
         LayoutWidth = layout.Width;
         LayoutHeight = layout.Height;
+        var projectedIds = projection.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var stale in sessionPositions.Keys.Where(id => !projectedIds.Contains(id)).ToArray())
+            sessionPositions.Remove(stale);
+        foreach (var filter in NodeFilters)
+            filter.Count = projection.Nodes.Count(node => node.Kind == filter.Kind);
 
         var nodeViewModels = new Dictionary<string, UnlockGraphNodeViewModel>(StringComparer.Ordinal);
         foreach (var node in projection.Nodes)
@@ -261,10 +280,12 @@ public sealed class UnlockGraphViewModel : ObservableObject
                     .Distinct()
                     .ToArray()
             };
-            var position = layout.Positions.TryGetValue(node.Id, out var found)
-                ? found
-                : new UnlockGraphPoint(0, 0);
-            nodeViewModels[node.Id] = new UnlockGraphNodeViewModel(effective, position);
+            var position = sessionPositions.TryGetValue(node.Id, out var moved)
+                ? moved
+                : layout.Positions.TryGetValue(node.Id, out var found)
+                    ? found
+                    : new UnlockGraphPoint(0, 0);
+            nodeViewModels[node.Id] = new UnlockGraphNodeViewModel(effective, position, OnNodeMoved);
         }
 
         var edgeViewModels = new List<UnlockGraphEdgeViewModel>();
@@ -321,13 +342,12 @@ public sealed class UnlockGraphViewModel : ObservableObject
         CycleCount = projection.Nodes.Count(node => node.IsCycle);
         MissingCount = projection.Nodes.Count(node => node.Kind == UnlockGraphNodeKind.MissingReference);
         UnreferencedSourceCount = projection.Nodes.Count(node => node.IsUnreferencedSource);
-        CountsText =
-            $"{Nodes.Count} nodes · {Edges.Count} edges · {OrphanCount} orphan unlocks · " +
-            $"{CycleCount} cyclic nodes · {MissingCount} missing refs · {Diagnostics.Count} diagnostics";
+        ApplyVisibility();
         ApplySearch();
+        UpdateCountsText();
     }
 
-    public void SelectNode(UnlockGraphNodeViewModel? node)
+    public void SelectNode(UnlockGraphNodeViewModel? node, bool navigateToTarget = true)
     {
         if (SelectedEdge is not null)
         {
@@ -340,7 +360,7 @@ public sealed class UnlockGraphViewModel : ObservableObject
         if (node is not null)
         {
             node.IsSelected = true;
-            if (node.Target is not null)
+            if (navigateToTarget && node.Target is not null)
                 navigate(node.Target);
         }
     }
@@ -365,7 +385,7 @@ public sealed class UnlockGraphViewModel : ObservableObject
 
     public void SelectFirstSearchMatch()
     {
-        var match = Nodes.FirstOrDefault(node => !node.IsDimmed);
+        var match = Nodes.FirstOrDefault(node => node.IsVisible && !node.IsDimmed);
         if (match is not null)
         {
             SelectNode(match);
@@ -407,6 +427,89 @@ public sealed class UnlockGraphViewModel : ObservableObject
         FitRequest++;
     }
 
+    private void RequestLayout()
+    {
+        var visibleNodes = Nodes.Where(node => node.IsVisible).ToArray();
+        if (visibleNodes.Length == 0)
+        {
+            IsCameraTouched = false;
+            FitRequest++;
+            return;
+        }
+        var visibleIds = visibleNodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        var layout = UnlockGraphLayoutEngine.Compute(new UnlockGraphProjection(
+            visibleNodes.Select(node => node.Definition).ToArray(),
+            Edges
+                .Where(edge => edge.IsVisible &&
+                    visibleIds.Contains(edge.SourceNode.Id) &&
+                    visibleIds.Contains(edge.TargetNode.Id))
+                .Select(edge => edge.Definition)
+                .ToArray(),
+            []));
+        foreach (var node in visibleNodes)
+        {
+            if (layout.Positions.TryGetValue(node.Id, out var position))
+                node.LocationPoint = position;
+        }
+        LayoutWidth = layout.Width;
+        LayoutHeight = layout.Height;
+        IsCameraTouched = false;
+        FitRequest++;
+    }
+
+    private void OnNodeMoved(string nodeId, UnlockGraphPoint position) =>
+        sessionPositions[nodeId] = position;
+
+    private void OnFilterChanged()
+    {
+        ApplyVisibility();
+        ApplySearch();
+        UpdateCountsText();
+    }
+
+    private void ApplyVisibility()
+    {
+        foreach (var node in Nodes)
+        {
+            node.IsVisible = !filtersByKind.TryGetValue(node.Kind, out var filter) || filter.IsVisible;
+        }
+        foreach (var edge in Edges)
+            edge.IsVisible = edge.SourceNode.IsVisible && edge.TargetNode.IsVisible;
+        if (SelectedNode is not null && !SelectedNode.IsVisible)
+        {
+            SelectedNode.IsSelected = false;
+            SelectedNode = null;
+        }
+        if (SelectedEdge is not null && !SelectedEdge.IsVisible)
+        {
+            SelectedEdge.IsSelected = false;
+            SelectedEdge = null;
+        }
+    }
+
+    private void UpdateCountsText()
+    {
+        var visibleNodes = Nodes.Count(node => node.IsVisible);
+        var visibleEdges = Edges.Count(edge => edge.IsVisible);
+        CountsText =
+            $"{visibleNodes}/{Nodes.Count} nodes visible · {visibleEdges}/{Edges.Count} edges · " +
+            $"{OrphanCount} orphan unlocks · {CycleCount} cyclic nodes · {MissingCount} missing refs · {Diagnostics.Count} diagnostics";
+    }
+
+    private static string KindFilterLabel(UnlockGraphNodeKind kind) => kind switch
+    {
+        UnlockGraphNodeKind.Initial => "Sources",
+        UnlockGraphNodeKind.Unlock => "Unlocks",
+        UnlockGraphNodeKind.Rule => "Rules",
+        UnlockGraphNodeKind.Milestone => "Milestones",
+        UnlockGraphNodeKind.Program => "Programs",
+        UnlockGraphNodeKind.Hardware => "Hardware",
+        UnlockGraphNodeKind.JournalGuide => "Journal guides",
+        UnlockGraphNodeKind.Condition => "Conditions",
+        UnlockGraphNodeKind.MissingReference => "Missing references",
+        _ => kind.ToString()
+    };
+
     private void ZoomIn()
     {
         IsCameraTouched = true;
@@ -422,17 +525,19 @@ public sealed class UnlockGraphViewModel : ObservableObject
     private void ApplySearch()
     {
         var query = SearchText.Trim();
+        var visibleNodes = Nodes.Where(node => node.IsVisible).ToArray();
         var matchingIds = query.Length == 0
-            ? Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal)
-            : Nodes
+            ? visibleNodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal)
+            : visibleNodes
                 .Where(node => MatchesSearch(node, query))
                 .Select(node => node.Id)
                 .ToHashSet(StringComparer.Ordinal);
         foreach (var node in Nodes)
-            node.IsDimmed = query.Length > 0 && !matchingIds.Contains(node.Id);
+            node.IsDimmed = node.IsVisible && query.Length > 0 && !matchingIds.Contains(node.Id);
         foreach (var edge in Edges)
         {
             edge.IsDimmed = query.Length > 0 &&
+                edge.IsVisible &&
                 !matchingIds.Contains(edge.SourceNode.Id) &&
                 !matchingIds.Contains(edge.TargetNode.Id);
         }
