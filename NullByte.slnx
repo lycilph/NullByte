@@ -10,6 +10,7 @@
     <File Path="Docs/WPF.md" />
   </Folder>
   <Folder Name="/Specs/">
+    <File Path="Specs/ARCHITECTURAL_SIMPLIFICATION_SPECIFICATION.md" />
     <File Path="Specs/CLOUD_SERVERS_AND_SERVER_ID.md" />
     <File Path="Specs/CONTENT_EDITOR.md" />
     <File Path="Specs/CORE_VOCABULARY.md" />
